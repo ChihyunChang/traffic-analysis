@@ -1,170 +1,161 @@
 {
-  "title": "任務",
-  "description": "監控和管理您的交通分析任務",
-  "list": {
-    "title": "任務列表",
-    "columns": {
-      "name": "名稱",
-      "description": "描述",
-      "status": "狀態",
-      "progress": "進度",
-      "type": "類型",
-      "recipe": "配方",
-      "createdAt": "建立時間",
-      "actions": "操作"
-    }
-  },
-  "status": {
-    "pending": "待處理",
-    "queued": "等待中",
-    "running": "執行中",
-    "completed": "已完成",
-    "failed": "失敗",
-    "cancelled": "已取消",
-    "stopped": "已停止"
-  },
-  "taskType": {
-    "title": "任務類型",
-    "placeholder": "選擇任務類型",
-    "trafficStatistics": "交通量統計",
-    "trainDetection": "列車偵測"
-  },
-  "noTasks": "沒有找到任務",
-  "noDescription": "無描述",
+  "// ========== ACTIONS ==========": "",
   "action": {
-    "view": "查看任務",
-    "viewDetails": "查看詳情",
     "cancel": "取消任務",
     "delete": "刪除任務",
-    "viewMetrics": "查看指標",
-    "start": "開始任務",
-    "stop": "停止任務"
+    "edit": "編輯任務",
+    "viewDetails": "查看詳情",
+    "viewMetrics": "檢視指標"
   },
-  "details": {
-    "title": "任務詳情",
-    "id": "任務ID",
-    "name": "任務名稱",
-    "description": "描述",
-    "status": "狀態",
-    "progress": "進度",
-    "type": "任務類型",
-    "recipe": "配方",
-    "createdAt": "建立時間",
-    "updatedAt": "更新時間",
-    "duration": "持續時間",
-    "results": "結果"
-  },
-  "metrics": {
-    "title": "任務指標",
-    "totalFrames": "總幀數",
-    "processedFrames": "已處理幀數",
-    "objectsDetected": "已檢測物體",
-    "averageConfidence": "平均置信度",
-    "processingTime": "處理時間",
-    "performanceMetrics": "性能指標",
-    "noMetricsAvailable": "沒有可用的指標",
-    "detectionRate": "檢測率",
-    "modelConfidence": "模型置信度",
-    "totalObjects": "總物件數",
-    "processingSpeed": "處理速度",
-    "fps": "FPS",
-    "objectDistribution": "物件分佈",
-    "percentOfTotal": "% 佔總數",
-    "noObjectDistributionData": "沒有可用的物件分佈數據"
-  },
-  "table": {
-    "title": "任務",
-    "name": "名稱",
-    "status": "狀態",
-    "progress": "進度",
-    "type": "類型",
-    "recipe": "配方",
-    "createdAt": "建立時間",
-    "search": "搜尋任務..."
-  },
+  
+  "// ========== BACK TO TASKS ==========": "",
+  "backToTasks": "返回任務",
+  
+  "// ========== CREATE TASK ==========": "",
+  "createTask": "建立任務",
+  "createTaskDescription": "建立新的交通分析任務",
+  
+  "// ========== CREATION ==========": "",
   "creation": {
-    "taskConfiguration": "任務配置",
-    "taskConfigurationDescription": "選擇要執行的任務類型",
-    "selectRecipe": "選擇配方",
-    "selectRecipeDescription": "根據任務類型選擇合適的配方",
-    "selectTaskTypeFirst": "請先選擇任務類型",
-    "selectTaskTypeFirstDescription": "選擇任務類型後，相關配方將顯示在此處",
-    "noRecipesAvailable": "沒有可用的配方",
-    "noRecipesAvailableDescription": "此任務類型目前沒有可用的配方",
-    "taskSettings": "任務設定",
-    "taskSettingsDescription": "配置任務執行參數",
+    "createTask": "建立任務",
     "localPath": "本地檔案路徑",
     "localPathPlaceholder": "輸入影片檔案路徑",
+    "noRecipesAvailable": "沒有可用的流程",
+    "noRecipesAvailableDescription": "此任務類型目前沒有可用的流程",
+    "selectRecipe": "選擇流程",
+    "selectRecipeDescription": "根據任務類型選擇合適的流程",
+    "selectTaskTypeFirst": "請先選擇任務類型",
+    "selectTaskTypeFirstDescription": "選擇任務類型後，相關流程將顯示在此處",
     "startImmediately": "立即啟動辨識",
-    "createTask": "建立任務"
+    "taskConfiguration": "任務配置"
   },
-  "taskDetails": "任務詳情",
-  "taskDetailsDescription": "查看任務狀態和指標",
-  "taskInformation": "任務資訊",
-  "recipeId": "配方ID",
-  "taskType": "任務類型",
-  "taskTypes": {
-    "trafficStatistics": "交通量統計",
-    "trainDetection": "列車偵測"
-  },
-  "createdAgo": "{{time}} 前建立",
-  "startedAgo": "{{time}} 前開始",
-  "endedAgo": "{{time}} 前結束",
-  "error": "錯誤",
-  "progress": "進度",
-  "processingSpeed": "處理速度",
-  "objectsCounted": "物件計數",
-  "startTask": "開始任務",
-  "stopTask": "停止任務",
+  
+  "// ========== DELETE TASK ==========": "",
   "deleteTask": "刪除任務",
-  "refreshTaskData": "重新整理任務資料",
-  "taskNotFound": "找不到任務",
-  "backToTasks": "返回任務",
-  "videoWillAppearWhenStarted": "任務開始時將顯示影片串流",
-  "taskFailedNoVideo": "任務失敗 - 沒有可用的影片",
-  "taskCompletedVideoEnded": "任務已完成 - 影片串流結束",
-  "taskStoppedVideoEnded": "任務已停止 - 影片串流結束",
+  
+  "// ========== DESCRIPTION ==========": "",
+  "description": "監控和管理您的交通分析任務",
+  
+  "// ========== EDIT ==========": "",
+  "edit": {
+    "description": "更新 {{name}} 的任務設定",
+    "error": "載入任務資料時發生錯誤",
+    "loading": "載入任務資料中...",
+    "title": "編輯任務",
+    "updateTask": "更新任務"
+  },
+  
+  "// ========== MODALS ==========": "",
+  "modals": {
+    "deleteTask": {
+      "confirm": "刪除任務",
+      "message": "您確定要刪除任務 '{{name}}' 嗎？此操作無法復原。",
+      "title": "刪除任務"
+    },
+    "stopTask": {
+      "confirm": "停止任務",
+      "message": "您確定要停止任務 '{{name}}' 嗎？此操作無法復原。",
+      "title": "停止任務"
+    }
+  },
+  
+  "// ========== NO DESCRIPTION ==========": "",
+  "noDescription": "無描述",
+  
+  "// ========== NO TASKS ==========": "",
+  "noTasks": "沒有找到任務",
+  
+  "// ========== NOTIFICATIONS ==========": "",
   "notifications": {
+    "taskCreated": "任務已建立",
+    "taskCreatedMessage": "任務 '{{name}}' 已成功建立",
+    "taskCreateError": "建立任務失敗",
+    "deleteSuccess": "任務已刪除",
+    "deleteSuccessMessage": "任務 '{{name}}' 已成功刪除",
+    "deleteError": "刪除任務失敗",
     "taskStarted": "任務已開始",
     "taskStartedMessage": "任務 '{{name}}' 已成功開始",
     "taskStartError": "啟動任務失敗",
     "taskStopped": "任務已停止",
     "taskStoppedMessage": "任務 '{{name}}' 已成功停止",
     "taskStopError": "停止任務失敗",
-    "taskDeleted": "任務已刪除",
-    "taskDeletedMessage": "任務 '{{name}}' 已成功刪除",
-    "taskDeleteError": "刪除任務失敗",
-    "deleteSuccess": "刪除成功",
-    "deleteSuccessMessage": "任務已成功刪除",
-    "deleteError": "刪除失敗"
+    "taskUpdated": "任務已更新",
+    "taskUpdatedMessage": "任務 '{{name}}' 已成功更新",
+    "taskUpdateError": "更新任務失敗"
   },
-  "modals": {
-    "stopTask": {
-      "title": "停止任務",
-      "message": "您確定要停止任務 '{{name}}' 嗎？此操作無法復原。",
-      "confirm": "停止任務"
+  
+  "// ========== START/STOP TASK ==========": "",
+  "startTask": "開始任務",
+  "stopTask": "停止任務",
+  
+  "// ========== TABLE ==========": "",
+  "table": {
+    "createdAt": "建立時間",
+    "name": "名稱",
+    "progress": "進度",
+    "recipe": "流程",
+    "status": "狀態",
+    "title": "任務",
+    "type": "類型"
+  },
+  
+  "// ========== TASK NOT FOUND ==========": "",
+  "taskNotFound": "找不到任務",
+  
+  "// ========== TITLE ==========": "",
+  "title": "任務",
+
+  "// ========== TASK TYPES ==========": "",
+  "taskType": {
+    "placeholder": "選擇任務類型",
+    "trafficStatistics": "交通量統計",
+    "trainDetection": "列車偵測"
+  },
+
+  "// ========== VALIDATION ==========": "",
+  "validation": {
+    "localPathRequired": "本地檔案路徑為必填項目",
+    "recipeRequired": "必須選擇流程"
+  },
+
+  "// ========== STATUS ==========": "",
+  "status": {
+    "pending": "等待中",
+    "running": "執行中",
+    "completed": "已完成",
+    "failed": "失敗",
+    "cancelled": "已取消",
+    "queued": "佇列中",
+    "stopped": "已停止",
+    "unknown": "未知"
+  },
+
+  "// ========== COMMON ==========": "",
+  "common": {
+    "task": "任務"
+  },
+
+  "// ========== DETAILS ==========": "",
+  "details": {
+    "restart": "重新啟動",
+    "taskRestarted": "任務已重新啟動",
+    "taskRestartedMessage": "{{name}} 已重新啟動",
+    "restartFailed": "重新啟動失敗",
+    "progress": "進度",
+    "percentComplete": "{{percent}}% 完成",
+    "createdAgo": "{{time}}前建立",
+    "startedAgo": "{{time}}前開始",
+    "videoStatus": {
+      "pending": "任務開始時將顯示影片",
+      "failed": "任務失敗 - 無影片可用",
+      "completed": "任務已完成 - 影片串流已結束",
+      "stopped": "任務已停止 - 影片串流已結束"
     },
-    "deleteTask": {
-      "title": "刪除任務",
-      "message": "您確定要刪除任務 '{{name}}' 嗎？此操作無法復原。",
-      "confirm": "刪除任務"
+    "videoDescription": {
+      "pending": "點擊上方的開始按鈕以開始處理",
+      "failed": "檢查任務日誌以獲取錯誤詳情",
+      "completed": "任務成功完成。您可以重新啟動以再次執行。",
+      "stopped": "任務已手動停止。您可以重新啟動以繼續。"
     }
-  },
-  "confirmDelete": {
-    "title": "確認刪除",
-    "message": "您確定要刪除任務 '{{name}}' 嗎？"
-  },
-  "action": {
-    "viewDetails": "查看詳情"
-  },
-  "createTask": "建立任務",
-  "createTaskDescription": "建立新的交通分析任務",
-  "video": {
-    "noVideoLoaded": "沒有載入影片",
-    "prevFrame": "上一幀",
-    "nextFrame": "下一幀",
-    "customVideo": "自訂影片",
-    "sampleVideo": "範例影片",
-    "frame": "幀"
   }
 }

@@ -25,7 +25,6 @@ import {
   useMantineTheme,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import type { KonvaEventObject } from "konva/lib/Node";
 import type { Stage as KonvaStage } from "konva/lib/Stage";
 import React, { useEffect,useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -233,7 +232,7 @@ export function RegionSetupStep() {
     setPendingRoadType(null);
   };
 
-  const handleStageMouseMove = (_: KonvaEventObject<MouseEvent>) => {
+  const handleStageMouseMove = () => {
     const stage = stageRef.current;
     if (!stage) return;
 
@@ -247,7 +246,7 @@ export function RegionSetupStep() {
     }
   };
 
-  const handleStageClick = (_: KonvaEventObject<MouseEvent>) => {
+  const handleStageClick = () => {
     if (isDraggingRegion) return;
     if (isEditMode) return;
     if (!isDrawing) return;
@@ -633,9 +632,12 @@ export function RegionSetupStep() {
             >
               {isRectangleMode
                 ? regions.length > 0
-                  ? "ROI configured"
-                  : "No ROI"
-                : `${regions.length} regions • ${connections.length} connections`}
+                  ? t("recipes:region.roiConfigured", "ROI configured")
+                  : t("recipes:region.noROI", "No ROI")
+                : t("recipes:region.summary", "{{regions}} regions • {{connections}} connections", {
+                    connections: connections.length,
+                    regions: regions.length
+                  })}
             </Badge>
           </Group>
 
@@ -783,8 +785,8 @@ export function RegionSetupStep() {
                       style={{ fontStyle: "italic" }}
                     >
                       {isRectangleMode
-                        ? "Click to set rectangle corners"
-                        : "Click to add points (min 3)"}
+                        ? t("recipes:region.instructionRectangle", "Click to set rectangle corners")
+                        : t("recipes:region.instructionPolygon", "Click to add points (min 3)")}
                     </Text>
                   </Group>
                 )}
@@ -800,7 +802,7 @@ export function RegionSetupStep() {
                       c={isDark ? "gray.5" : "gray.6"}
                       style={{ fontStyle: "italic" }}
                     >
-                      Drag region to move, drag points to adjust
+                      {t("recipes:region.instructionEdit", "Drag region to move, drag points to adjust")}
                     </Text>
                   </Group>
                 )}
@@ -808,7 +810,10 @@ export function RegionSetupStep() {
                   <Group gap="xs" align="center">
                     <Icons.Camera size={14} color={theme.colors.gray[6]} />
                     <Text size="xs" c="dimmed">
-                      Frame: {videoSize.width} × {videoSize.height} px
+                      {t("recipes:region.frameSize", "Frame: {{width}} × {{height}} px", {
+                        height: videoSize.height,
+                        width: videoSize.width
+                      })}
                     </Text>
                   </Group>
                 )}
@@ -829,8 +834,8 @@ export function RegionSetupStep() {
                       variant="light"
                     >
                       {isRectangleMode && regions.length > 0
-                        ? "Update Region"
-                        : "Add Region"}
+                        ? t("recipes:region.updateRegion", "Update Region")
+                        : t("recipes:region.addRegion", "Add Region")}
                     </Button>
                   )}
                   {isDrawing && !isEditMode && (
@@ -842,7 +847,7 @@ export function RegionSetupStep() {
                         size="xs"
                         leftSection={<Icons.X size={14} />}
                       >
-                        Cancel
+                        {t("recipes:region.cancel")}
                       </Button>
                       <Button
                         variant="light"
@@ -855,7 +860,7 @@ export function RegionSetupStep() {
                         size="xs"
                         leftSection={<Icons.Check size={14} />}
                       >
-                        Save
+                        {t("recipes:region.save")}
                       </Button>
                     </>
                   )}
@@ -868,7 +873,7 @@ export function RegionSetupStep() {
                         size="sm"
                         leftSection={<Icons.X size={14} />}
                       >
-                        Cancel
+                        {t("recipes:region.cancel")}
                       </Button>
                       <Button
                         onClick={handleSaveEdit}
@@ -876,7 +881,7 @@ export function RegionSetupStep() {
                         variant="light"
                         leftSection={<Icons.Check size={14} />}
                       >
-                        Save Changes
+                        {t("recipes:region.saveChanges")}
                       </Button>
                     </>
                   )}
@@ -1235,32 +1240,32 @@ export function RegionSetupStep() {
             >
               <Stack gap="sm">
                 <TextInput
-                  label="Region Name"
+                  label={t("recipes:region.regionName")}
                   value={regionName}
                   onChange={(e) => {
                     setRegionName(e.currentTarget.value);
                     setShowNameError(false);
                   }}
-                  placeholder="Enter region name"
+                  placeholder={t("recipes:region.regionNamePlaceholder")}
                   size="sm"
                   error={
                     showNameError
                       ? regionName.trim() === ""
-                        ? "Region name is required"
+                        ? t("recipes:region.regionNameRequired")
                         : regions.some(
                               (r) =>
                                 r.name.toLowerCase() ===
                                   regionName.trim().toLowerCase() &&
                                 r.id !== editingRegion
                             )
-                          ? "Region name already exists"
+                          ? t("recipes:region.regionNameExists")
                           : null
                       : null
                   }
                 />
                 <Group justify="space-between">
                   <Text size="xs" c="dimmed">
-                    Points:{" "}
+                    {t("recipes:region.points")}:{" "}
                     {isEditMode ? editablePoints.length : currentPoints.length}
                   </Text>
                   {isDrawing && currentPoints.length > 0 && (
@@ -1270,7 +1275,7 @@ export function RegionSetupStep() {
                       size="xs"
                       onClick={() => setCurrentPoints([])}
                     >
-                      Clear points
+                      {t("recipes:region.clearPoints")}
                     </Button>
                   )}
                 </Group>
@@ -1296,21 +1301,21 @@ export function RegionSetupStep() {
               <Stack gap="xs">
                 <Group justify="space-between">
                   <Text size="sm" fw={600}>
-                    Detection Area (ROI)
+                    {t("recipes:region.detectionArea")}
                   </Text>
                   {regions.length > 0 && (
                     <Badge color="green" size="sm">
-                      Configured
+                      {t("recipes:region.configured")}
                     </Badge>
                   )}
                 </Group>
                 {isDrawing && (
                   <Text size="xs" c="dimmed">
                     {currentPoints.length === 0
-                      ? "Click to set first corner"
+                      ? t("recipes:region.firstCorner")
                       : currentPoints.length < 4
-                        ? "Click to set second corner"
-                        : "Rectangle complete"}
+                        ? t("recipes:region.secondCorner")
+                        : t("recipes:region.rectangleComplete")}
                   </Text>
                 )}
                 {regions.length > 0 && !isDrawing && formValues.roi && (
@@ -1319,7 +1324,7 @@ export function RegionSetupStep() {
                     <Group gap="xs">
                       <Box>
                         <Text size="xs" c="dimmed">
-                          Position
+                          {t("recipes:region.position")}
                         </Text>
                         <Text size="sm" fw={500}>
                           ({Math.round(formValues.roi.x1)},{" "}
@@ -1328,7 +1333,7 @@ export function RegionSetupStep() {
                       </Box>
                       <Box>
                         <Text size="xs" c="dimmed">
-                          Size
+                          {t("recipes:region.size")}
                         </Text>
                         <Text size="sm" fw={500}>
                           {Math.round(
@@ -1355,7 +1360,7 @@ export function RegionSetupStep() {
                         }}
                         fullWidth
                       >
-                        Clear
+                        {t("recipes:region.clear")}
                       </Button>
                     </Group>
                   </>
@@ -1400,7 +1405,7 @@ export function RegionSetupStep() {
                       </Badge>
                     }
                   >
-                    Regions
+                    {t("recipes:region.regions")}
                   </Tabs.Tab>
                   <Tabs.Tab
                     value="connections"
@@ -1410,7 +1415,7 @@ export function RegionSetupStep() {
                       </Badge>
                     }
                   >
-                    Connections
+                    {t("recipes:region.connections")}
                   </Tabs.Tab>
                 </Tabs.List>
 
@@ -1429,7 +1434,7 @@ export function RegionSetupStep() {
                         <Stack align="center" gap="xs">
                           <Icons.Polygon size={30} opacity={0.3} />
                           <Text size="sm" c="dimmed">
-                            No regions yet
+                            {t("recipes:region.noRegionsYet")}
                           </Text>
                         </Stack>
                       </Center>
@@ -1473,13 +1478,13 @@ export function RegionSetupStep() {
                                       color="green"
                                       variant="dot"
                                     >
-                                      Connected
+                                      {t("recipes:region.connected")}
                                     </Badge>
                                   )}
                                 </Group>
                                 {!isRectangleMode && (
                                   <Group gap={4}>
-                                    <Tooltip label="Edit">
+                                    <Tooltip label={t("recipes:region.edit")}>
                                       <ActionIcon
                                         size="sm"
                                         variant="subtle"
@@ -1488,7 +1493,7 @@ export function RegionSetupStep() {
                                         <Icons.Edit size={14} />
                                       </ActionIcon>
                                     </Tooltip>
-                                    <Tooltip label="Delete">
+                                    <Tooltip label={t("recipes:region.delete")}>
                                       <ActionIcon
                                         size="sm"
                                         variant="subtle"
@@ -1540,11 +1545,11 @@ export function RegionSetupStep() {
                             fw={600}
                             c={isDark ? "gray.4" : "gray.7"}
                           >
-                            Create Connection
+                            {t("recipes:region.createConnection")}
                           </Text>
                           <Group gap="xs" align="center">
                             <Select
-                              placeholder="From"
+                              placeholder={t("recipes:region.from")}
                               size="xs"
                               value={sourceRegionId}
                               onChange={(value) => {
@@ -1564,7 +1569,7 @@ export function RegionSetupStep() {
                               color={theme.colors.green[5]}
                             />
                             <Select
-                              placeholder="To"
+                              placeholder={t("recipes:region.to")}
                               size="xs"
                               value={destinationRegionId}
                               onChange={(value) => {
@@ -1585,12 +1590,14 @@ export function RegionSetupStep() {
                               onClick={handleSaveDirection}
                               color="green"
                             >
-                              Add
+                              {t("recipes:region.add")}
                             </Button>
                           </Group>
                           {connectionError && (
                             <Text size="xs" c="red">
-                              {connectionError}
+                              {connectionError === "This connection already exists" 
+                                ? t("recipes:region.connectionExists") 
+                                : connectionError}
                             </Text>
                           )}
                         </Stack>
@@ -1608,8 +1615,8 @@ export function RegionSetupStep() {
                             <Icons.ArrowRight size={30} opacity={0.3} />
                             <Text size="sm" c="dimmed">
                               {regions.length < 2
-                                ? "Need 2+ regions"
-                                : "No connections yet"}
+                                ? t("recipes:region.needTwoRegions")
+                                : t("recipes:region.noConnectionsYet")}
                             </Text>
                           </Stack>
                         </Center>

@@ -125,16 +125,16 @@ export function ModelsTable({
       label: t("models:list.columns.type"),
       render: (model) => {
         // Show task type if available, otherwise show model type
-        const taskType = (model as any).task || model.type;
+        const taskType = (model as Model & { task?: string }).task || model.type;
         const typeInfo = getTaskTypeInfo(taskType);
         return (
           <Group gap="xs">
             <Badge color={typeInfo.color} variant="light" size="md">
               {typeInfo.label}
             </Badge>
-            {(model as any).format && (
+            {(model as Model & { format?: string }).format && (
               <Badge color="gray" variant="outline" size="sm">
-                {(model as any).format.toUpperCase()}
+                {(model as Model & { format?: string }).format.toUpperCase()}
               </Badge>
             )}
           </Group>

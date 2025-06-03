@@ -6,7 +6,6 @@ import type {
   LicensesList, 
   UpdateLicenseRequest} from '../validator/license';
 import { 
-  createLicenseSchema, 
   licenseSchema, 
   licensesListSchema, 
   updateLicenseSchema} from '../validator/license';

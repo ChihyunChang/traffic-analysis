@@ -1,5 +1,4 @@
 import type { MantineThemeOverride } from "@mantine/core";
-import { createTheme, mergeMantineTheme } from "@mantine/core";
 
 /**
  * IMPORTANT: Theme Property Access in Mantine v8
@@ -427,11 +426,11 @@ ui: {
     }
   },
   
-primaryColor: "blue",
+  primaryColor: "blue",
 };
 
 // Light theme specific overrides
-const lightThemeOverrides: MantineThemeOverride = {
+/* const lightThemeOverrides: MantineThemeOverride = {
   focusRing: "auto",
   other: {
     // Background colors for light mode
@@ -486,10 +485,10 @@ ui: {
       shadow: "rgba(0,0,0,0.1)"
     }
   }
-};
+}; */
 
 // Dark theme specific overrides
-const darkThemeOverrides: MantineThemeOverride = {
+/* const darkThemeOverrides: MantineThemeOverride = {
   focusRing: "auto",
   other: {
     // Background colors for dark mode
@@ -544,7 +543,7 @@ ui: {
       shadow: "rgba(0,0,0,0.3)"
     }
   }
-};
+}; */
 
 // Export the base theme configuration for Mantine v8
 // Mantine v8 handles light/dark mode automatically via CSS variables

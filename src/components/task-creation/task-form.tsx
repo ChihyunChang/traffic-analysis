@@ -38,22 +38,24 @@ import { useNavigate } from "react-router-dom";
 import { z } from "zod";
 
 import { Icons } from "@/components/icons";
+import { ApiError } from "@/lib/api/index";
 import { taskService } from "@/lib/api/task-service";
 import { mockRecipes } from "@/lib/config/mock-recipes";
+import { highlightSearchTerm } from "@/lib/utils";
 import { taskTypeSchema } from "@/lib/validator/recipe";
 import type { Task } from "@/lib/validator/task";
 import type { TaskType } from "@/types/recipe";
 import type { Recipe } from "@/types/recipe";
 
 // Form validation schema
-const taskFormSchema = z.object({
-  localPath: z.string().min(1, "Local file path is required"),
-  recipeId: z.string().min(1, "Recipe selection is required"),
+const createTaskFormSchema = (t: (key: string) => string) => z.object({
+  localPath: z.string().min(1, t("tasks:validation.localPathRequired")),
+  recipeId: z.string().min(1, t("tasks:validation.recipeRequired")),
   startImmediately: z.boolean(),
   taskType: taskTypeSchema.nullable(),
 });
 
-type TaskFormValues = z.infer<typeof taskFormSchema>;
+type TaskFormValues = z.infer<ReturnType<typeof createTaskFormSchema>>;
 
 interface TaskFormProps {
   mode: "create" | "edit";
@@ -87,16 +89,12 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
       startImmediately: false, // Always false for edit mode
       taskType: task?.taskType || null,
     },
-    validate: zodResolver(taskFormSchema),
+    validate: zodResolver(createTaskFormSchema(t)),
   });
 
   // Load the selected recipe and update form values when task data is available
   useEffect(() => {
     if (mode === "edit" && task) {
-      console.log('TaskForm - Edit mode - task data:', task);
-      console.log('TaskForm - task.taskType:', task.taskType);
-      console.log('TaskForm - task.recipeId:', task.recipeId);
-      console.log('TaskForm - Available recipes:', mockRecipes.map(r => ({ id: r.id, name: r.name, taskType: r.taskType })));
       
       // Update form values with task data
       form.setValues({
@@ -108,20 +106,11 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
 
       // Set the selected recipe
       const recipe = mockRecipes.find(r => r.id === task.recipeId);
-      console.log('TaskForm - found recipe:', recipe);
       if (recipe) {
         setSelectedRecipe(recipe);
-        console.log('TaskForm - selectedRecipe set to:', recipe.name);
-      } else {
-        console.log('TaskForm - No recipe found for ID:', task.recipeId);
       }
-      
-      // Force update form display
-      setTimeout(() => {
-        console.log('TaskForm - Current form values after update:', form.values);
-      }, 100);
     }
-  }, [mode, task]); // Removed form dependency to avoid infinite loops
+  }, [mode, task]); // Remove form dependency to prevent infinite loop
 
   // Filter recipes based on selected task type
   const filteredRecipes = useMemo(
@@ -143,11 +132,11 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
         form.setFieldValue("recipeId", recipeId);
       }
     },
-    [filteredRecipes, form]
+    [filteredRecipes]
   );
 
   // Define table columns
-  const columns = useMemo<ColumnDef<Recipe, any>[]>(
+  const columns = useMemo<ColumnDef<Recipe>[]>(
     () => [
       {
         cell: ({ row }) => {
@@ -173,7 +162,7 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
           const name = getValue() as string;
           return (
             <Text fw={500} size="xs" lineClamp={1}>
-              {name}
+              {globalFilter ? highlightSearchTerm(name, globalFilter, { isDark, theme }) : name}
             </Text>
           );
         },
@@ -183,9 +172,10 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
         accessorKey: "description",
         cell: ({ getValue }) => {
           const description = getValue() as string;
+          const displayText = description || t("recipes:noDescription");
           return (
             <Text size="xs" c="dimmed" lineClamp={1}>
-              {description || t("recipes:noDescription")}
+              {globalFilter && description ? highlightSearchTerm(displayText, globalFilter, { isDark, theme }) : displayText}
             </Text>
           );
         },
@@ -231,7 +221,7 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
         header: t("recipes:table.createdAt"),
       },
     ],
-    [t, form.values.recipeId, handleRecipeSelect]
+    [t, form.values.recipeId, handleRecipeSelect, globalFilter, theme, isDark]
   );
 
   // React Table instance
@@ -257,9 +247,6 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
 
   // Reset pagination when task type changes
   const handleTaskTypeChange = (value: TaskType | null) => {
-    console.log('TaskForm - handleTaskTypeChange called with:', value);
-    console.log('TaskForm - current mode:', mode);
-    
     form.setFieldValue("taskType", value);
     form.setFieldValue("recipeId", "");
     setSelectedRecipe(null);
@@ -306,10 +293,15 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
 
       return task;
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
+      const message = error instanceof ApiError 
+        ? error.message 
+        : error instanceof Error 
+        ? error.message 
+        : t("common:error.generic");
       notifications.show({
         color: "red",
-        message: error.message || t("common:error.generic"),
+        message,
         title: t("tasks:notifications.taskCreateError"),
       });
     },
@@ -341,10 +333,15 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
 
       return await taskService.updateTask(task.id, updateData);
     },
-    onError: (error: any) => {
+    onError: (error: unknown) => {
+      const message = error instanceof ApiError 
+        ? error.message 
+        : error instanceof Error 
+        ? error.message 
+        : t("common:error.generic");
       notifications.show({
         color: "red",
-        message: error.message || t("common:error.generic"),
+        message,
         title: t("tasks:notifications.taskUpdateError"),
       });
     },
@@ -384,10 +381,6 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
 
   const isLoading = createTaskMutation.isPending || updateTaskMutation.isPending;
 
-  // Debug current form state
-  console.log('TaskForm - Current form values:', form.values);
-  console.log('TaskForm - Current mode:', mode);
-  console.log('TaskForm - Selected recipe:', selectedRecipe?.name);
 
   return (
     <form onSubmit={form.onSubmit(handleSubmit)}>
@@ -405,14 +398,14 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
           <Group grow align="flex-end" gap="md">
             <Select
               label={t("tasks:creation.taskConfiguration")}
-              placeholder={t("tasks:taskType.placeholder")}
+              placeholder={t("common:taskType.placeholder")}
               data={[
                 {
-                  label: t("tasks:taskType.trafficStatistics"),
+                  label: t("common:taskType.trafficStatistics"),
                   value: "trafficStatistics",
                 },
                 {
-                  label: t("tasks:taskType.trainDetection"),
+                  label: t("common:taskType.trainDetection"),
                   value: "trainDetection",
                 },
               ]}
@@ -774,59 +767,67 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
                         })}
                       </Text>
                       
-                      {/* Center: Page navigation */}
-                      <Group gap="xs">
-                        <Button
-                          variant="subtle"
-                          size="xs"
-                          onClick={() => table.setPageIndex(0)}
-                          disabled={!table.getCanPreviousPage()}
-                        >
-                          <Icons.ChevronsLeft size={14} />
-                        </Button>
-                        <Button
-                          variant="subtle"
-                          size="xs"
-                          onClick={() => table.previousPage()}
-                          disabled={!table.getCanPreviousPage()}
-                        >
-                          <Icons.ChevronLeft size={14} />
-                        </Button>
+                      {/* Right side: Page navigation and items per page */}
+                      <Group gap="xs" align="center">
+                        <Group gap={4}>
+                          <ActionIcon
+                            onClick={() => table.setPageIndex(0)}
+                            disabled={!table.getCanPreviousPage()}
+                            variant="default"
+                            size="sm"
+                          >
+                            <Icons.ChevronsLeft size={14} />
+                          </ActionIcon>
+                          <ActionIcon
+                            onClick={() => table.previousPage()}
+                            disabled={!table.getCanPreviousPage()}
+                            variant="default"
+                            size="sm"
+                          >
+                            <Icons.ChevronLeft size={14} />
+                          </ActionIcon>
 
-                        <Text size="sm" c="dimmed" fw={500}>
-                          {table.getState().pagination.pageIndex + 1} / {table.getPageCount()}
-                        </Text>
+                          <Text
+                            size="sm"
+                            fw={500}
+                            px="sm"
+                            style={{ minWidth: 60, textAlign: "center" }}
+                          >
+                            {table.getState().pagination.pageIndex + 1} / {table.getPageCount()}
+                          </Text>
 
-                        <Button
-                          variant="subtle"
-                          size="xs"
-                          onClick={() => table.nextPage()}
-                          disabled={!table.getCanNextPage()}
-                        >
-                          <Icons.ChevronRight size={14} />
-                        </Button>
-                        <Button
-                          variant="subtle"
-                          size="xs"
-                          onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-                          disabled={!table.getCanNextPage()}
-                        >
-                          <Icons.ChevronsRight size={14} />
-                        </Button>
-                      </Group>
-                      
-                      {/* Right side: Items per page */}
-                      <Group gap="xs">
-                        <Text size="sm" c="dimmed">
-                          {t("common:pagination.itemsPerPage")}:
-                        </Text>
+                          <ActionIcon
+                            onClick={() => table.nextPage()}
+                            disabled={!table.getCanNextPage()}
+                            variant="default"
+                            size="sm"
+                          >
+                            <Icons.ChevronRight size={14} />
+                          </ActionIcon>
+                          <ActionIcon
+                            onClick={() => table.setPageIndex(table.getPageCount() - 1)}
+                            disabled={!table.getCanNextPage()}
+                            variant="default"
+                            size="sm"
+                          >
+                            <Icons.ChevronsRight size={14} />
+                          </ActionIcon>
+                        </Group>
+
                         <Select
-                          size="xs"
-                          w={70}
                           value={table.getState().pagination.pageSize.toString()}
                           onChange={handlePageSizeChange}
-                          data={["10", "20", "30", "50"]}
+                          data={[
+                            { label: "10", value: "10" },
+                            { label: "20", value: "20" },
+                            { label: "50", value: "50" },
+                          ]}
+                          size="xs"
+                          w={70}
                         />
+                        <Text size="sm" c="dimmed">
+                          per page
+                        </Text>
                       </Group>
                     </Group>
                   </div>
@@ -901,8 +902,8 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
               mt="md"
             >
               <Text size="sm">
-                {createTaskMutation.error?.message || 
-                 updateTaskMutation.error?.message ||
+                {(createTaskMutation.error instanceof Error ? createTaskMutation.error.message : null) || 
+                 (updateTaskMutation.error instanceof Error ? updateTaskMutation.error.message : null) ||
                  t("common:error.generic")}
               </Text>
             </Alert>

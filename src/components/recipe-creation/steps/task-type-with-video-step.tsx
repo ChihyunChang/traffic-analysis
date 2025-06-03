@@ -457,7 +457,10 @@ export function TaskTypeWithVideoStep() {
                         )}
                       </Text>
                       <Text size="xs" c="dimmed">
-                        Supports MP4, MKV, and WebM formats
+                        {t(
+                          "recipes:creation.importVideo.supportedFormats",
+                          "Supports MP4, MKV, and WebM formats"
+                        )}
                       </Text>
                       <Text size="sm" c="dimmed">
                         {t("recipes:creation.importVideo.or", "or")}

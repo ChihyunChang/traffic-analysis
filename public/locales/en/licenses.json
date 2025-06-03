@@ -1,133 +1,113 @@
 {
-  "title": "License Management",
-  "description": "Manage system licenses",
+  "// ========== ACTIONS ==========": "",
+  "actions": {
+    "delete": "Delete",
+    "download": "Download",
+    "setAsDefault": "Set as Default",
+    "uploadLicense": "Upload License"
+  },
   
+  "// ========== CREATE DIALOG ==========": "",
+  "createDialog": {
+    "title": "Upload New License"
+  },
+  
+  "// ========== DEFAULT LICENSE ==========": "",
+  "defaultLicense": "Default License",
+  
+  "// ========== DELETE ==========": "",
+  "delete": {
+    "message": "Are you sure you want to delete the license \"{{name}}\"? This action cannot be undone.",
+    "title": "Delete License",
+    "confirm": "Delete License",
+    "cancel": "Cancel"
+  },
+  
+  "// ========== DETAIL VIEW ==========": "",
+  "detail": {
+    "expiresAt": "Expiration Date",
+    "fileName": "File Name",
+    "lastChecked": "Last Checked",
+    "licenseInfo": "License Information",
+    "name": "License Name",
+    "notFound": "License not found",
+    "timeline": "Timeline",
+    "title": "License Details",
+    "uploaded": "Uploaded",
+    "uploadedAt": "Upload Date",
+    "uploadedBy": "Uploaded By",
+    "uploadedByUser": "by {{user}}"
+  },
+  
+  "// ========== FORM ==========": "",
+  "form": {
+    "filePathPlaceholder": "Enter local file path",
+    "name": "License Name",
+    "namePlaceholder": "Enter license name",
+    "setAsDefault": "Set as Default License",
+    "setAsDefaultDescription": "Use this license as the system default",
+    "uploadLicense": "Upload License"
+  },
+  
+  "// ========== NO LICENSES ==========": "",
+  "noLicenses": "No licenses found",
+  
+  "// ========== NOTIFICATIONS ==========": "",
+  "notifications": {
+    "defaultSet": "Default License Set",
+    "defaultSetMessage": "License has been set as default",
+    "deleteError": "Failed to delete license",
+    "deleteSuccess": "License Deleted",
+    "deleteSuccessMessage": "License has been deleted successfully",
+    "updateError": "Failed to update license"
+  },
+  
+  "// ========== PAGE ==========": "",
+  "page": {
+    "description": "Manage and upload system licenses",
+    "title": "License Management"
+  },
+  
+  "// ========== SET AS DEFAULT ==========": "",
+  "setAsDefault": "Set as Default",
+  
+  "// ========== TABLE ==========": "",
+  "table": {
+    "actions": "Actions",
+    "default": "Default",
+    "defaultLicense": "Default License",
+    "expiresAt": "Expires",
+    "fileName": "File Name",
+    "fileSize": "Size",
+    "name": "Name",
+    "noExpiry": "No Expiry",
+    "setAsDefault": "Set as default",
+    "status": "Status",
+    "uploadedAt": "Uploaded",
+    "uploadedBy": "Uploaded By"
+  },
+  
+  "// ========== UPLOAD ==========": "",
+  "upload": {
+    "browse": "Browse Files",
+    "localFilePath": "Local File Path",
+    "taskConfiguration": "Task Configuration",
+    "taskConfigurationDescription": "Select the type of task to execute and configure the license file path",
+    "taskType": {
+      "placeholder": "Select task type",
+      "title": "Task Type"
+    }
+  },
+
+  "// ========== STATUS ==========": "",
   "status": {
     "active": "Active",
     "expired": "Expired",
     "invalid": "Invalid"
   },
-  
-  "form": {
-    "name": "License Name",
-    "namePlaceholder": "Enter license name",
-    "licenseFile": "License File",
-    "setAsDefault": "Set as Default License",
-    "setAsDefaultDescription": "Use this license as the system default",
-    "uploadLicense": "Upload License",
-    "filePathPlaceholder": "Enter local file path"
-  },
-  
-  "upload": {
-    "dragDrop": "Drag and drop license file here",
-    "acceptedFormats": "Accepted formats: .rsa, .pem, .key, .lic (max 5MB)",
-    "or": "or",
-    "browse": "Browse Files",
-    "setupProgress": "Setup Progress",
-    "licenseName": "License Name",
-    "licenseFile": "License File",
-    "licenseInformation": "License Information",
-    "licenseInformationDescription": "Enter a descriptive name for this license and configure its settings",
-    "uploadLicenseFile": "Upload License File",
-    "uploadDescription": "Select or drag a valid license file to upload",
-    "infoMessage": "The license file will be validated upon upload. Make sure it's a valid license file from your vendor.",
-    "taskConfiguration": "Task Configuration",
-    "taskConfigurationDescription": "Select the type of task to execute and configure the license file path",
-    "taskType": {
-      "title": "Task Type",
-      "placeholder": "Select task type"
-    },
-    "localFilePath": "Local File Path"
-  },
-  
-  "table": {
-    "title": "License List",
-    "name": "Name",
-    "fileName": "File Name",
-    "fileSize": "Size",
-    "status": "Status",
-    "uploadedBy": "Uploaded By",
-    "uploadedAt": "Uploaded",
-    "expiresAt": "Expires",
-    "default": "Default",
-    "actions": "Actions",
-    "noExpiry": "No Expiry",
-    "defaultLicense": "Default License",
-    "setAsDefault": "Set as default"
-  },
-  
-  "createDialog": {
-    "title": "Upload New License",
-    "description": "Upload a new license file to the system"
-  },
-  
-  "detail": {
-    "title": "License Details",
-    "notFound": "License not found",
-    "licenseInfo": "License Information",
-    "name": "License Name",
-    "fileName": "File Name",
-    "fileSize": "File Size",
-    "uploadedBy": "Uploaded By",
-    "uploadedAt": "Upload Date",
-    "expiresAt": "Expiration Date",
-    "timeline": "Timeline",
-    "lastChecked": "Last Checked",
-    "uploaded": "Uploaded",
-    "uploadedByUser": "by {{user}}"
-  },
-  
-  "edit": {
-    "title": "Edit License",
-    "notFound": "License not found",
-    "notFoundDescription": "The license you are looking for does not exist.",
-    "licenseSettings": "License Settings",
-    "licenseSettingsDescription": "Modify license name and default status",
-    "nameDescription": "A descriptive name for this license",
-    "defaultLicense": "Default License",
-    "defaultLicenseDescription": "Use this license as the system default",
-    "warningTitle": "Important",
-    "warningMessage": "Setting a license as default will remove the default status from other licenses."
-  },
-  
-  "noLicenses": "No licenses found",
-  "expiresInDays": "Expires in {{days}} days",
-  "defaultLicense": "Default License",
-  "setAsDefault": "Set as Default",
-  "page": {
-    "title": "License Management",
-    "description": "Manage and upload system licenses"
-  },
-  
-  "actions": {
-    "download": "Download",
-    "delete": "Delete",
-    "setAsDefault": "Set as Default",
-    "createLicense": "Upload License",
-    "uploadLicense": "Upload License"
-  },
-  
-  "delete": {
-    "title": "Delete License",
-    "message": "Are you sure you want to delete the license \"{{name}}\"? This action cannot be undone."
-  },
-  
-  "confirmDelete": {
-    "title": "Delete License",
-    "message": "Are you sure you want to delete the license \"{{name}}\"? This action cannot be undone."
-  },
-  
-  "notifications": {
-    "deleteSuccess": "License Deleted",
-    "deleteSuccessMessage": "License has been deleted successfully",
-    "deleteError": "Failed to delete license",
-    "defaultSet": "Default License Set",
-    "defaultSetMessage": "License has been set as default",
-    "updateError": "Failed to update license",
-    "createSuccess": "License Created",
-    "createSuccessMessage": "License has been uploaded successfully",
-    "createError": "Failed to upload license"
-  },
-  
-  "error": "Error"
+
+  "// ========== COMMON ==========": "",
+  "common": {
+    "license": "license"
+  }
 }

@@ -16,6 +16,7 @@ import {
   useMantineTheme,
 } from "@mantine/core";
 import { useCallback,useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { FrameData } from "../../types/recipe";
 import { Icons } from "../icons";
@@ -58,6 +59,8 @@ export function UnifiedVideoPlayer({
   height = 300,
   fastMode = false,
 }: UnifiedVideoPlayerProps) {
+  const { t } = useTranslation(['components']);
+  
   // Unified loading state
   const [loadingStatus, setLoadingStatus] = useState<LoadingStatus>({
     message: "",
@@ -138,25 +141,7 @@ export function UnifiedVideoPlayer({
     };
   }, []);
 
-  // Process video when file changes
-  useEffect(() => {
-    if (!file) {
-      setVideoUrl(null);
-      setLoadingStatus({ message: "", progress: 0, state: "idle" });
-      currentFileRef.current = null;
-      return;
-    }
-
-    // Skip if it's the same file
-    if (currentFileRef.current === file) {
-      return;
-    }
-
-    currentFileRef.current = file;
-    processVideo(file);
-  }, [file]);
-
-  const processVideo = async (videoFile: File) => {
+  const processVideo = useCallback(async (videoFile: File) => {
     try {
       // Create a unique key for this file
       const fileKey = `${videoFile.name}_${videoFile.size}_${videoFile.lastModified}`;
@@ -223,17 +208,19 @@ export function UnifiedVideoPlayer({
           videoCache.set(fileKey, { timestamp: Date.now(), url });
           setVideoUrl(url);
           setLoadingStatus({
-            message: "Video loaded successfully",
+            message: t("components:videoStatus.loadedSuccessfully"),
             progress: 100,
             state: "ready",
           });
           return;
-        } catch (e) {}
+        } catch {
+          // Video can't be played directly, will be processed with FFmpeg
+        }
       }
 
       // Process with FFmpeg
       setLoadingStatus({
-        message: "Processing video file...",
+        message: t("components:videoStatus.processingFile"),
         progress: 10,
         state: "processing-video",
       });
@@ -243,7 +230,7 @@ export function UnifiedVideoPlayer({
       // Write file to FFmpeg
       setLoadingStatus((prev) => ({
         ...prev,
-        message: "Reading video file...",
+        message: t("components:videoStatus.readingFile"),
         progress: 20,
       }));
 
@@ -252,7 +239,7 @@ export function UnifiedVideoPlayer({
       // Convert to MP4
       setLoadingStatus((prev) => ({
         ...prev,
-        message: "Converting video format...",
+        message: t("components:videoStatus.convertingFormat"),
         progress: 30,
       }));
 
@@ -344,7 +331,25 @@ export function UnifiedVideoPlayer({
         state: "error",
       });
     }
-  };
+  }, [t]);
+
+  // Process video when file changes
+  useEffect(() => {
+    if (!file) {
+      setVideoUrl(null);
+      setLoadingStatus({ message: "", progress: 0, state: "idle" });
+      currentFileRef.current = null;
+      return;
+    }
+
+    // Skip if it's the same file
+    if (currentFileRef.current === file) {
+      return;
+    }
+
+    currentFileRef.current = file;
+    processVideo(file);
+  }, [file, processVideo]);
 
   // Manage cache size to prevent memory leaks
   const manageCacheSize = () => {
@@ -555,7 +560,7 @@ export function UnifiedVideoPlayer({
               disabled={!videoUrl || !onFrameCaptured}
               variant="filled"
             >
-              Capture Frame
+              {t("components:videoPlayer.captureFrame")}
             </Button>
           </Tooltip>
         </Group>

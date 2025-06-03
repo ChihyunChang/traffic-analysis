@@ -1,4 +1,5 @@
 import { Box,Button, Group, Modal, Stack, Text, ThemeIcon, useComputedColorScheme,useMantineTheme } from "@mantine/core";
+import { useTranslation } from "react-i18next";
 
 import { Icons } from "../icons";
 
@@ -25,7 +26,7 @@ export function ConfirmationModal({
   title,
   message,
   confirmText,
-  cancelText = "Cancel",
+  cancelText,
   confirmColor = "red",
   icon = "none",
   size = "sm",
@@ -33,9 +34,11 @@ export function ConfirmationModal({
   variant = "standard",
   subMessage,
 }: ConfirmationModalProps) {
+  const { t } = useTranslation('common');
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
+  const finalCancelText = cancelText || t('confirmations.defaultCancel');
 
   const getIcon = () => {
     switch (icon) {
@@ -208,7 +211,7 @@ export function ConfirmationModal({
                 fontWeight: 500,
               }}
             >
-              {cancelText}
+              {finalCancelText}
             </Button>
           </Stack>
         ) : (
@@ -226,7 +229,7 @@ export function ConfirmationModal({
                 minWidth: 90,
               }}
             >
-              {cancelText}
+              {finalCancelText}
             </Button>
             <Button
               color={confirmColor}

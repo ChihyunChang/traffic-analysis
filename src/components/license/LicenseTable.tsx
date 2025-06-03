@@ -3,13 +3,13 @@ import {
   Badge,
   Box,
   Group,
-  Input,
   Menu,
   Pagination,
   Paper,
   Select,
   Table,
   Text,
+  TextInput,
   Tooltip,
 } from '@mantine/core';
 import { modals } from '@mantine/modals';
@@ -263,10 +263,10 @@ export function LicenseTable({ onEditLicense, isLoading: externalIsLoading }: Li
             </Group>
           );
         },
-        header: t('licenses:table.actions'),
+        header: '',
       },
     ],
-    [t, navigate, onEditLicense, setDefaultMutation, deleteMutation, handleDelete]
+    [t, navigate, onEditLicense, setDefaultMutation, handleDelete]
   );
 
   const licenses = data?.results || [];
@@ -318,12 +318,30 @@ export function LicenseTable({ onEditLicense, isLoading: externalIsLoading }: Li
   return (
     <Paper withBorder p="md">
       <Group justify="flex-end" mb="md">
-        <Input
+        <TextInput
           placeholder={t('common:action.search')}
           value={globalFilter ?? ''}
           onChange={(e) => setGlobalFilter(e.target.value)}
           leftSection={<Icons.Search size={16} />}
           style={{ maxWidth: 300 }}
+          radius="md"
+          rightSection={
+            globalFilter && (
+              <ActionIcon
+                size="sm"
+                variant="subtle"
+                onClick={() => setGlobalFilter('')}
+                radius="sm"
+              >
+                <Icons.X size={16} />
+              </ActionIcon>
+            )
+          }
+          styles={{
+            input: {
+              paddingRight: globalFilter ? "36px" : undefined,
+            },
+          }}
         />
       </Group>
 

@@ -29,6 +29,7 @@ import {
   IconVolume,
   IconVolumeOff} from '@tabler/icons-react';
 import { useCallback,useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { VideoPlayer } from '@/components/video-player';
 import type { Task } from '@/types/task';
@@ -64,6 +65,7 @@ export function TaskVideoStream({
   onFrameCapture,
   onStreamError
 }: TaskVideoStreamProps) {
+  const { t } = useTranslation(['components']);
   const theme = useMantineTheme();
   const colorScheme = useComputedColorScheme();
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -215,7 +217,7 @@ export function TaskVideoStream({
                 size="lg"
                 radius="md"
               >
-                {uploadedFile ? 'Uploaded' : streamUrl ? 'Live Stream' : 'Ready'}
+                {uploadedFile ? t('components:video.uploaded') : streamUrl ? t('components:video.liveStream') : t('components:video.ready')}
               </Badge>
               {duration > 0 && (
                 <Badge 
@@ -257,7 +259,7 @@ export function TaskVideoStream({
                     size="md"
                     radius="md"
                   >
-                    Upload Video File
+                    {t("components:video.uploadVideoFile")}
                   </Button>
                 )}
               </FileButton>
@@ -320,7 +322,7 @@ export function TaskVideoStream({
             <Box
               style={{
                 backdropFilter: 'blur(4px)',
-                background: `linear-gradient(transparent, ${theme.other.overlay.gradient})`,
+                background: `linear-gradient(transparent, ${theme.other?.overlay?.gradient || 'rgba(0, 0, 0, 0.8)'})`,
                 bottom: 0,
                 left: 0,
                 padding: theme.spacing?.md || '16px',
@@ -353,7 +355,7 @@ export function TaskVideoStream({
                         radius="xl"
                         style={{
                           backgroundColor: isDark ? theme.colors.blue[6] : theme.colors.blue[5],
-                          boxShadow: `0 4px 12px ${theme.other.overlay.blueShadow}`
+                          boxShadow: `0 4px 12px ${theme.other?.overlay?.blueShadow || 'rgba(0, 0, 0, 0.2)'}`
                         }}
                       >
                         {isPlaying ? <IconPlayerPause size={24} /> : <IconPlayerPlay size={24} />}
@@ -369,7 +371,7 @@ export function TaskVideoStream({
                         radius="xl"
                         style={{
                           backdropFilter: 'blur(8px)',
-                          backgroundColor: theme.other.overlay.lightButton
+                          backgroundColor: theme.other?.overlay?.lightButton || 'rgba(255, 255, 255, 0.1)'
                         }}
                       >
                         <IconPlayerStop size={20} />
@@ -385,7 +387,7 @@ export function TaskVideoStream({
                         radius="xl"
                         style={{
                           backdropFilter: 'blur(8px)',
-                          backgroundColor: theme.other.overlay.lightButton
+                          backgroundColor: theme.other?.overlay?.lightButton || 'rgba(255, 255, 255, 0.1)'
                         }}
                       >
                         {isMuted ? <IconVolumeOff size={20} /> : <IconVolume size={20} />}
@@ -395,7 +397,7 @@ export function TaskVideoStream({
                     <Box
                       style={{
                         backdropFilter: 'blur(8px)',
-                        backgroundColor: theme.other.overlay.controls,
+                        backgroundColor: theme.other?.overlay?.controls || 'rgba(0, 0, 0, 0.7)',
                         borderRadius: theme.radius?.md || '8px',
                         padding: '6px 12px'
                       }}
@@ -408,7 +410,7 @@ export function TaskVideoStream({
                   
                   <Group gap="xs">
                     {onFrameCapture && (
-                      <Tooltip label="Capture Frame" position="top">
+                      <Tooltip label={t("components:videoPlayer.captureFrame")} position="top">
                         <ActionIcon
                           onClick={handleFrameCapture}
                           size="lg"
@@ -417,7 +419,7 @@ export function TaskVideoStream({
                           radius="xl"
                           style={{
                             backdropFilter: 'blur(8px)',
-                            backgroundColor: theme.other.overlay.lightButton
+                            backgroundColor: theme.other?.overlay?.lightButton || 'rgba(255, 255, 255, 0.1)'
                           }}
                         >
                           <IconEye size={20} />
@@ -434,7 +436,7 @@ export function TaskVideoStream({
                         radius="xl"
                         style={{
                           backdropFilter: 'blur(8px)',
-                          backgroundColor: theme.other.overlay.lightButton
+                          backgroundColor: theme.other?.overlay?.lightButton || 'rgba(255, 255, 255, 0.1)'
                         }}
                       >
                         <IconMaximize size={20} />

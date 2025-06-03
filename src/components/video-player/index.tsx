@@ -141,7 +141,9 @@ export const VideoPlayer = forwardRef<HTMLVideoElement, VideoPlayerProps>(({
       <video
         ref={(element) => {
           if (videoRef) {
-            (videoRef as any).current = element;
+            if ('current' in videoRef) {
+              (videoRef as React.MutableRefObject<HTMLVideoElement | null>).current = element;
+            }
           }
           if (ref) {
             if (typeof ref === 'function') {

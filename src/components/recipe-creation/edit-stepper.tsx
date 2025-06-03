@@ -24,16 +24,16 @@ import { RegionSetupStep } from "./steps/region-setup-step";
 
 const steps = [
   {
-    description: "Define analysis regions",
+    description: "creation.regionSetup.description",
     icon: Icons.Map,
     id: "regionSetup",
-    title: "Region Setup",
+    title: "creation.stepper.regionSetup",
   },
   {
-    description: "Select and configure AI model",
+    description: "creation.modelConfig.description",
     icon: Icons.Brain,
-    id: "modelConfig",
-    title: "Model Config",
+    id: "modelConfig",  
+    title: "creation.stepper.modelConfig",
   },
 ];
 
@@ -159,7 +159,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
                   {t("edit.title")}
                 </Title>
                 <Text size="xs" c="dimmed">
-                  {t("edit.description", "Modify recipe configuration")}
+                  {t("edit.description")}
                 </Text>
               </div>
               
@@ -223,7 +223,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
                               : "dimmed"
                           }
                         >
-                          {step.title}
+                          {t(step.title)}
                         </Text>
                       </Group>
 
@@ -266,7 +266,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
                   : theme.colors.red[6],
               }}
             >
-              {t("common:button.exit", "Exit")}
+              {t("common:button.exit")}
             </Button>
           </Group>
         </Container>
@@ -316,7 +316,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
                 visibility: currentStep === 0 ? "hidden" : "visible",
               }}
             >
-              {t("common:button.back", "Back")}
+              {t("common:button.back")}
             </Button>
 
             <Button
@@ -339,8 +339,8 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
               }}
             >
               {currentStep === steps.length - 1
-                ? t("edit.save", "Save Changes")
-                : t("common:button.next", "Next")}
+                ? t("edit.save")
+                : t("common:button.next")}
             </Button>
           </Group>
         </Container>
@@ -360,7 +360,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
               variant="subtle"
               onClick={() => setShowCancelModal(false)}
             >
-              {t("common:action.continue")}
+              {t("common:button.continueEditing")}
             </Button>
             <Button
               color="red"

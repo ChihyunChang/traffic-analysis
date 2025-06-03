@@ -35,6 +35,7 @@ import { useCallback,useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { Icons } from "@/components/icons";
 import { getTaskTypeColor } from "@/lib/utils";
 import type { Region } from "@/types/recipe";
 
@@ -81,7 +82,7 @@ const formatDate = (dateString: string) => {
     } else {
       return date.toLocaleDateString();
     }
-  } catch (e) {
+  } catch {
     return dateString;
   }
 };
@@ -238,6 +239,24 @@ export function RecipesList() {
           onChange={handleFilterChange}
           leftSection={<IconSearch size={16} />}
           w={300}
+          radius="md"
+          rightSection={
+            globalFilter && (
+              <ActionIcon
+                size="sm"
+                variant="subtle"
+                onClick={() => setGlobalFilter("")}
+                radius="sm"
+              >
+                <Icons.X size={16} />
+              </ActionIcon>
+            )
+          }
+          styles={{
+            input: {
+              paddingRight: globalFilter ? "36px" : undefined,
+            },
+          }}
         />
         <Button
           leftSection={<IconPlus size={16} />}

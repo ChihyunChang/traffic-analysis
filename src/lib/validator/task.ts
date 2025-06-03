@@ -15,8 +15,10 @@ export type TaskStatus = z.infer<typeof taskStatusSchema>;
 export const taskPrioritySchema = z.enum(['low', 'medium', 'high']);
 
 export const taskSchema = z.object({
+  completedAt: z.string().optional(),
   createdAt: z.string(),
   description: z.string().optional(),
+  duration: z.number().optional(),
   endTime: z.string().optional(),
   error: z.string().optional(),
   id: z.string(),
@@ -28,20 +30,18 @@ export const taskSchema = z.object({
   recipeId: z.string(),
   recipeName: z.string().optional(),
   resultType: taskTypeSchema.optional(),
+  resultsCount: z.number().optional(),
   startTime: z.string().optional(),
   startedAt: z.string().optional(),
-  completedAt: z.string().optional(),
   status: taskStatusSchema,
   taskType: taskTypeSchema,
+  thumbnail: z.string().optional(),
   userId: z.string().optional().default('user-1'),
   userName: z.string().optional(),
   videoId: z.string().optional(),
   videoName: z.string().optional(),
   videoStreamUrl: z.string().optional(),
-  videoUrl: z.string().optional(),
-  resultsCount: z.number().optional(),
-  thumbnail: z.string().optional(),
-  duration: z.number().optional()
+  videoUrl: z.string().optional()
 });
 
 export type Task = z.infer<typeof taskSchema>;

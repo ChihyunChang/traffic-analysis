@@ -1,5 +1,7 @@
 import axios from 'axios';
 
+import type { ApiErrorData } from '@/types';
+
 // Base API URL
 const API_URL = import.meta.env.VITE_API_URL || 'https://api.example.com';
 
@@ -57,11 +59,12 @@ export const clients = {
 export const api = clients.v1.private;
 
 // Generic API error handler
+// Export the ApiError class
 export class ApiError extends Error {
   status: number;
-  data: any;
+  data: ApiErrorData | undefined;
 
-  constructor(message: string, status: number, data: any) {
+  constructor(message: string, status: number, data?: ApiErrorData) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
@@ -69,8 +72,8 @@ export class ApiError extends Error {
   }
 }
 
-export function handleApiError(error: any): never {
-  if (axios.isAxiosError(error) && error.response) {
+export function handleApiError(error: unknown): never {
+  if (axios.isAxiosError<ApiErrorData>(error) && error.response) {
     throw new ApiError(
       error.response.data?.message || 'API request failed',
       error.response.status,

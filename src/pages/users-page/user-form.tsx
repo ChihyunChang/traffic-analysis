@@ -15,7 +15,7 @@ import type { CreateUserRequest, UserRole } from '../../lib/validator/user';
 import { createUserSchema } from '../../lib/validator/user';
 
 interface UserFormProps {
-  onSubmit: (values: any) => void;
+  onSubmit: (values: CreateUserRequest | { role: UserRole }) => void;
   isLoading?: boolean;
   onCancel?: () => void;
   submitLabel?: string;
@@ -38,7 +38,7 @@ export function UserForm({
       email: initialValues?.email || '',
       password: '',
       password2: '',
-      role: initialValues?.role || 'Operator',
+      role: initialValues?.role || 'operator',
       username: initialValues?.username || '',
     },
     validate: isEdit ? undefined : zodResolver(createUserSchema),
@@ -46,7 +46,7 @@ export function UserForm({
 
   const roleOptions: { value: UserRole; label: string }[] = [
     { label: t('users:role.admin'), value: 'admin' },
-    { label: t('users:role.Operator'), value: 'Operator' },
+    { label: t('users:role.operator'), value: 'operator' },
   ];
 
   const handleSubmit = (values: CreateUserRequest) => {

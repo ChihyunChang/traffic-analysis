@@ -2,71 +2,312 @@ import { Box, Tooltip } from '@mantine/core';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-type RoadType = 'straight' | 'tJunction' | 'crossroads';
+export type RoadType = 'straight' | 'tJunction' | 'crossroads';
 
 interface RoadTypeIconProps {
   type: RoadType;
   size?: number;
   showLabel?: boolean;
+  color?: string;
 }
 
-export function RoadTypeIcon({ type, size = 32, showLabel = false }: RoadTypeIconProps) {
+export function RoadTypeIcon({
+  type,
+  size = 32,
+  showLabel = false,
+  color = 'currentColor',
+}: RoadTypeIconProps) {
   const { t } = useTranslation(['recipes']);
-  
+
   const svgContent = useMemo(() => {
-    const commonProps = {
-      fill: "none",
+    const svgProps = {
       height: size,
-      stroke: "currentColor",
-      strokeLinecap: "round" as const,
-      strokeLinejoin: "round" as const,
-      strokeWidth: 2,
-      viewBox: "0 0 24 24",
-      width: size
+      style: { color },
+      viewBox: '0 0 100 100',
+      width: size,
     };
 
     switch (type) {
       case 'straight':
         return (
-          <svg {...commonProps}>
-            {/* Straight Road - simple vertical line with horizontal markers */}
-            <path d="M12 3v18" />
-            <path d="M8 6h8" />
-            <path d="M8 18h8" />
+          <svg {...svgProps}>
+            {/* Straight horizontal road */}
+            <line
+              x1="8"
+              y1="40"
+              x2="92"
+              y2="40"
+              stroke="black"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <line
+              x1="8"
+              y1="60"
+              x2="92"
+              y2="60"
+              stroke="black"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+
+            {/* Labels */}
+            <text
+              x="30"
+              y="54"
+              fontFamily="Arial, sans-serif"
+              fontSize="12"
+              fontWeight="bold"
+              textAnchor="middle"
+              fill="black"
+            >
+              A
+            </text>
+            <text
+              x="70"
+              y="54"
+              fontFamily="Arial, sans-serif"
+              fontSize="12"
+              fontWeight="bold"
+              textAnchor="middle"
+              fill="black"
+            >
+              B
+            </text>
           </svg>
         );
       case 'tJunction':
         return (
-          <svg {...commonProps}>
-            {/* T-Junction - T shaped road */}
-            <path d="M12 3v10" />
-            <path d="M3 13h18" />
-            <path d="M8 16l-2 4" />
-            <path d="M16 16l2 4" />
+          <svg {...svgProps}>
+            {/* Top vertical road (A) */}
+            <line
+              x1="40"
+              y1="8"
+              x2="40"
+              y2="40"
+              stroke="black"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <line
+              x1="60"
+              y1="8"
+              x2="60"
+              y2="40"
+              stroke="black"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+
+            {/* Left horizontal road (C) - top line only */}
+            <line
+              x1="8"
+              y1="40"
+              x2="40"
+              y2="40"
+              stroke="black"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+
+            {/* Right horizontal road (B) - top line only */}
+            <line
+              x1="60"
+              y1="40"
+              x2="92"
+              y2="40"
+              stroke="black"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+
+            {/* Connected bottom horizontal line */}
+            <line
+              x1="8"
+              y1="60"
+              x2="92"
+              y2="60"
+              stroke="black"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+
+            {/* Labels */}
+            <text
+              x="76"
+              y="54"
+              fontFamily="Arial, sans-serif"
+              fontSize="12"
+              fontWeight="bold"
+              textAnchor="middle"
+              fill="black"
+            >
+              B
+            </text>
+            <text
+              x="24"
+              y="54"
+              fontFamily="Arial, sans-serif"
+              fontSize="12"
+              fontWeight="bold"
+              textAnchor="middle"
+              fill="black"
+            >
+              C
+            </text>
+            <text
+              x="50"
+              y="28"
+              fontFamily="Arial, sans-serif"
+              fontSize="12"
+              fontWeight="bold"
+              textAnchor="middle"
+              fill="black"
+            >
+              A
+            </text>
           </svg>
         );
       case 'crossroads':
         return (
-          <svg {...commonProps}>
-            {/* Crossroads - intersection of two roads */}
-            <path d="M12 3v18" />
-            <path d="M3 12h18" />
-            <path d="M5 5l2 2" />
-            <path d="M19 5l-2 2" />
-            <path d="M5 19l2-2" />
-            <path d="M19 19l-2-2" />
+          <svg {...svgProps}>
+            {/* Top vertical road (D) */}
+            <line
+              x1="40"
+              y1="8"
+              x2="40"
+              y2="40"
+              stroke="black"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <line
+              x1="60"
+              y1="8"
+              x2="60"
+              y2="40"
+              stroke="black"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+
+            {/* Bottom vertical road (B) */}
+            <line
+              x1="40"
+              y1="60"
+              x2="40"
+              y2="92"
+              stroke="black"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <line
+              x1="60"
+              y1="60"
+              x2="60"
+              y2="92"
+              stroke="black"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+
+            {/* Left horizontal road (C) */}
+            <line
+              x1="8"
+              y1="40"
+              x2="40"
+              y2="40"
+              stroke="black"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <line
+              x1="8"
+              y1="60"
+              x2="40"
+              y2="60"
+              stroke="black"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+
+            {/* Right horizontal road (A) */}
+            <line
+              x1="60"
+              y1="40"
+              x2="92"
+              y2="40"
+              stroke="black"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+            <line
+              x1="60"
+              y1="60"
+              x2="92"
+              y2="60"
+              stroke="black"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+
+            {/* Labels */}
+            <text
+              x="76"
+              y="54"
+              fontFamily="Arial, sans-serif"
+              fontSize="12"
+              fontWeight="bold"
+              textAnchor="middle"
+              fill="black"
+            >
+              A
+            </text>
+            <text
+              x="50"
+              y="80"
+              fontFamily="Arial, sans-serif"
+              fontSize="12"
+              fontWeight="bold"
+              textAnchor="middle"
+              fill="black"
+            >
+              B
+            </text>
+            <text
+              x="24"
+              y="54"
+              fontFamily="Arial, sans-serif"
+              fontSize="12"
+              fontWeight="bold"
+              textAnchor="middle"
+              fill="black"
+            >
+              C
+            </text>
+            <text
+              x="50"
+              y="28"
+              fontFamily="Arial, sans-serif"
+              fontSize="12"
+              fontWeight="bold"
+              textAnchor="middle"
+              fill="black"
+            >
+              D
+            </text>
           </svg>
         );
       default:
         return null;
     }
-  }, [type, size]);
+  }, [type, size, color]);
 
   const label = t(`recipes:roadType.${type}`);
 
   if (showLabel) {
     return (
-      <Box style={{ alignItems: 'center', display: 'flex', gap: 'var(--mantine-spacing-xs)' }}>
+      <Box style={{ alignItems: 'center', display: 'flex', gap: '0.5rem' }}>
         {svgContent}
         <span>{label}</span>
       </Box>
@@ -75,56 +316,7 @@ export function RoadTypeIcon({ type, size = 32, showLabel = false }: RoadTypeIco
 
   return (
     <Tooltip label={label}>
-      {svgContent}
+      <span>{svgContent}</span>
     </Tooltip>
-  );
-}
-
-// Component to display all road types in a row
-export function RoadTypeSelector({ 
-  value, 
-  onChange, 
-  size = 32 
-}: { 
-  value: RoadType; 
-  onChange: (type: RoadType) => void; 
-  size?: number;
-}) {
-  const { t } = useTranslation(['recipes']);
-  const roadTypes: RoadType[] = ['straight', 'tJunction', 'crossroads'];
-
-  return (
-    <Box style={{ display: 'flex', gap: 'var(--mantine-spacing-md)' }}>
-      {roadTypes.map(type => (
-        <Box 
-          key={type}
-          onClick={() => onChange(type)}
-          style={{
-            backgroundColor: value === type ? 'var(--mantine-color-blue-0)' : 'transparent',
-            border: `2px solid ${value === type ? 'var(--mantine-color-blue-6)' : 'transparent'}`,
-            borderRadius: '4px',
-            cursor: 'pointer',
-            padding: '8px',
-            transition: 'all 0.2s ease'
-          }}
-          onMouseEnter={(e) => {
-            if (value !== type) {
-              e.currentTarget.style.backgroundColor = 'var(--mantine-color-gray-0)';
-            }
-          }}
-          onMouseLeave={(e) => {
-            if (value !== type) {
-              e.currentTarget.style.backgroundColor = 'transparent';
-            }
-          }}
-        >
-          <Tooltip label={t(`recipes:roadType.${type}`)}>
-            <div>
-              <RoadTypeIcon type={type} size={size} />
-            </div>
-          </Tooltip>
-        </Box>
-      ))}
-    </Box>
   );
 }

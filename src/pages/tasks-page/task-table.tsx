@@ -12,6 +12,8 @@ import {
   Table,
   Text,
   Title,
+  useComputedColorScheme,
+  useMantineTheme,
 } from "@mantine/core";
 import type { ColumnDef,PaginationState, SortingState } from "@tanstack/react-table";
 import {
@@ -28,6 +30,7 @@ import { useNavigate } from "react-router-dom";
 
 import { Icons } from "../../components/icons";
 import { TableLoading } from "../../components/ui";
+import { highlightSearchTerm } from "../../lib/utils";
 import type { Task } from "../../types/task";
 
 interface TaskTableProps {
@@ -45,6 +48,9 @@ export function TaskTable({
 }: TaskTableProps) {
   const { t } = useTranslation(["tasks", "common"]);
   const navigate = useNavigate();
+  const theme = useMantineTheme();
+  const computedColorScheme = useComputedColorScheme();
+  const isDark = computedColorScheme === 'dark';
   const [sorting, setSorting] = useState<SortingState>([
     { desc: true, id: "createdAt" },
   ]);
@@ -110,7 +116,7 @@ export function TaskTable({
       } else {
         return date.toLocaleDateString();
       }
-    } catch (e) {
+    } catch {
       return dateString;
     }
   };
@@ -121,11 +127,14 @@ export function TaskTable({
         accessorKey: "name",
         cell: (info) => {
           const name = info.getValue() as string;
+          const description = info.row.original.description || t("tasks:noDescription");
           return (
             <Box>
-              <Text fw={500}>{name}</Text>
+              <Text fw={500}>
+                {globalFilter ? highlightSearchTerm(name, globalFilter, { isDark, theme }) : name}
+              </Text>
               <Text size="xs" c="dimmed" lineClamp={1}>
-                {info.row.original.description || t("tasks:noDescription")}
+                {globalFilter && info.row.original.description ? highlightSearchTerm(description, globalFilter, { isDark, theme }) : description}
               </Text>
             </Box>
           );
@@ -248,10 +257,10 @@ export function TaskTable({
             </Group>
           );
         },
-        header: t("tasks:table.actions"),
+        header: "",
       },
     ],
-    [t, navigate, onCancel, onDelete]
+    [t, navigate, onCancel, onDelete, globalFilter, theme, isDark]
   );
 
   const table = useReactTable({

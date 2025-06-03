@@ -6,10 +6,10 @@ import { useNavigate } from "react-router-dom";
 
 import { Icons } from "@/components/icons";
 import { PageLayout } from "@/components/page-layout/page-layout";
-import { DataTable } from "@/components/ui";
+import { DataTable, type DataTableColumn } from "@/components/ui";
 import { confirmDelete } from "@/lib/confirmation";
 import { useDeleteTask,useTasks } from "@/lib/queries/task";
-import { getTaskTypeColor } from "@/lib/utils";
+import { getTaskTypeColor, highlightSearchTerm } from "@/lib/utils";
 import type { Task } from "@/types/task";
 
 export function TasksPage() {
@@ -39,7 +39,7 @@ export function TasksPage() {
           message: t("tasks:notifications.deleteSuccessMessage"),
           title: t("tasks:notifications.deleteSuccess"),
         });
-      } catch (error) {
+      } catch {
         notifications.show({
           color: "red",
           message: t("tasks:notifications.deleteError"),
@@ -67,15 +67,17 @@ export function TasksPage() {
   };
 
 
-  const columns = [
+  const columns: DataTableColumn<Task>[] = [
     {
       key: "name",
       label: t("tasks:table.name"),
-      render: (task: Task) => (
+      render: (task: Task, globalFilter?: string) => (
         <Box>
-          <Text fw={500} size="sm">{task.name}</Text>
+          <Text fw={500} size="sm">
+            {globalFilter ? highlightSearchTerm(task.name, globalFilter) : task.name}
+          </Text>
           <Text size="xs" c="dimmed" lineClamp={1}>
-            {task.description || t("tasks:noDescription")}
+            {globalFilter && task.description ? highlightSearchTerm(task.description, globalFilter) : (task.description || t("tasks:noDescription"))}
           </Text>
         </Box>
       ),
@@ -88,7 +90,6 @@ export function TasksPage() {
           {t(`tasks:status.${task.status}`)}
         </Badge>
       ),
-      width: 120,
     },
     {
       key: "progress",
@@ -108,7 +109,6 @@ export function TasksPage() {
           </Text>
         </Box>
       ),
-      width: 150,
     },
     {
       key: "resultType",
@@ -118,7 +118,6 @@ export function TasksPage() {
           {t(`tasks:taskType.${task.resultType}`)}
         </Badge>
       ),
-      width: 140,
     },
     {
       key: "recipeName",
@@ -137,11 +136,10 @@ export function TasksPage() {
         const date = new Date(task.createdAt);
         return <Text size="sm">{date.toLocaleDateString()}</Text>;
       },
-      width: 120,
     },
   ];
 
-  const actions = (task: Task) => (
+  const actions = (task: Task): React.ReactNode => (
     <Menu position="bottom-end" withArrow withinPortal>
       <Menu.Target>
         <ActionIcon variant="subtle" color="gray">
@@ -190,7 +188,7 @@ export function TasksPage() {
     >
       <Stack gap="lg">
         <DataTable
-          data={tasks}
+          data={tasks || []}
           columns={columns}
           loading={isLoading}
           actions={actions}

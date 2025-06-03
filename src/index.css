@@ -23,3 +23,28 @@ body {
 .mantine-Modal-root {
   z-index: 9998 !important;
 }
+
+/* Ensure dropdown menus appear above the header */
+.mantine-Menu-dropdown {
+  z-index: 1001 !important;
+}
+
+/* Ensure popover dropdowns also appear above the header */
+.mantine-Popover-dropdown {
+  z-index: 1001 !important;
+}
+
+/* Ensure select dropdowns appear above the header */
+.mantine-Select-dropdown {
+  z-index: 1001 !important;
+}
+
+/* Ensure autocomplete dropdowns appear above the header */
+.mantine-Autocomplete-dropdown {
+  z-index: 1001 !important;
+}
+
+/* Ensure date picker dropdowns appear above the header */
+.mantine-DatePicker-dropdown {
+  z-index: 1001 !important;
+}

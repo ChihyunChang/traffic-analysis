@@ -15,6 +15,7 @@ import {
 import { Dropzone, type FileRejection } from "@mantine/dropzone";
 import { IconCheck, IconFileZip, IconUpload, IconX } from "@tabler/icons-react";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { ModelParser } from "@/lib/model-parser";
 import type { ModelConfig } from "@/types/model";
@@ -34,10 +35,11 @@ export function ModelUploadDialog({
   opened,
   onClose,
   onModelConfigured,
-  title = "Upload & Configure Model",
+  title,
   isEditMode = false,
   initialConfig,
 }: ModelUploadDialogProps) {
+  const { t } = useTranslation("models");
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
@@ -98,10 +100,10 @@ export function ModelUploadDialog({
         setModelConfig(result.config);
         setTimeout(() => setUploadProgress(0), 500);
       } else {
-        setError(result.error || "Failed to parse model file");
+        setError(result.error || t("upload.uploadError"));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error occurred");
+      setError(err instanceof Error ? err.message : t("upload.uploadError"));
     } finally {
       setIsUploading(false);
     }
@@ -116,7 +118,7 @@ export function ModelUploadDialog({
         const errorMessages = errors.map((error) => error.message).join(", ");
         setError(`File rejected: ${errorMessages}`);
       } else {
-        setError("File rejected. Please ensure you upload a valid .zip file under 100MB.");
+        setError(t("upload.invalidFileType"));
       }
     }
   }, []);
@@ -141,7 +143,7 @@ export function ModelUploadDialog({
     <Modal
       opened={opened}
       onClose={handleClose}
-      title={title}
+      title={title || t("upload.uploadAndConfigure")}
       size="xl"
       centered
       withinPortal
@@ -220,13 +222,13 @@ export function ModelUploadDialog({
 
                 <div>
                   <Title order={4} mb="xs">
-                    Upload Model Archive
+                    {t("upload.title")}
                   </Title>
                   <Text size="sm" c="dimmed" mb="xs">
-                    Drag & drop a .zip file here, or click to select
+                    {t("upload.dropzone_text")}
                   </Text>
                   <Text size="xs" c="dimmed">
-                    Archive should contain model.label and model_info.json files
+                    {t("upload.dropzone_hint")}
                   </Text>
                 </div>
 
@@ -238,7 +240,7 @@ export function ModelUploadDialog({
                   disabled={isUploading}
                   style={{ pointerEvents: "none" }} // Prevent button click since dropzone handles it
                 >
-                  {isUploading ? "Processing..." : "Drop files here or click to browse"}
+                  {isUploading ? t("upload.processing") : t("upload.dropzone_text")}
                 </Button>
               </Stack>
             </Dropzone>
@@ -249,7 +251,7 @@ export function ModelUploadDialog({
                 <Stack gap="xs">
                   <Group justify="space-between">
                     <Text size="sm" fw={500}>
-                      Parsing model file...
+                      {t("upload.validating")}
                     </Text>
                     <Text size="sm" c="dimmed">
                       {uploadProgress}%
@@ -269,7 +271,7 @@ export function ModelUploadDialog({
             {error && (
               <Alert
                 color="red"
-                title="Upload Failed"
+                title={t("upload.uploadFailed")}
                 icon={<IconX size={16} />}
                 variant={isDark ? "light" : "filled"}
               >
@@ -283,12 +285,11 @@ export function ModelUploadDialog({
             {!isEditMode && modelConfig && (
               <Alert
                 color="green"
-                title="Model Loaded Successfully"
+                title={t("upload.uploadComplete")}
                 icon={<IconCheck size={16} />}
                 variant="light"
               >
-                Model configuration loaded with {modelConfig.labels?.length || 0}{" "}
-                labels. You can now customize the settings below.
+                {t("upload.modelLoadedMessage", { count: modelConfig.labels?.length || 0 })}
               </Alert>
             )}
 
@@ -303,10 +304,10 @@ export function ModelUploadDialog({
             {/* Action Buttons */}
             <Group justify="flex-end" gap="sm">
               <Button variant="light" onClick={handleClose}>
-                Cancel
+                {t("form.cancel")}
               </Button>
               <Button variant="filled" color="blue" onClick={handleSaveConfig}>
-                {isEditMode ? "Save Changes" : "Use This Configuration"}
+                {isEditMode ? t("form.save") : t("upload.uploadAndConfigure")}
               </Button>
             </Group>
           </>

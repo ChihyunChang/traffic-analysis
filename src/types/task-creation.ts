@@ -17,6 +17,9 @@ export interface CreateTaskRequest {
   description?: string;
   priority: "low" | "medium" | "high";
   recipeId: string;
+  recipeName?: string;
   localPath: string;
   taskType: TaskType;
+  videoId?: string;
+  videoName?: string;
 }

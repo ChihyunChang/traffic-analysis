@@ -155,21 +155,18 @@ export function highlightSearchTerm(
         (options?.theme ? options.theme.colors.yellow[3] : '#ffeb3b');
       const textColor = options?.textColor || 
         (options?.theme && options?.isDark ? options.theme.colors.yellow[9] : '#000000');
-      const shadowColor = options?.theme ? options.theme.colors.yellow[4] : 'rgba(255, 235, 59, 0.5)';
       
       return (
         <mark
           key={index}
           style={{
+            WebkitBoxDecorationBreak: 'clone',
             backgroundColor,
-            borderRadius: '3px',
-            boxShadow: `0 0 0 1px ${shadowColor}`,
+            borderRadius: '2px',
+            boxDecorationBreak: 'clone',
             color: textColor,
-            display: 'inline-block',
             fontWeight: 600,
-            lineHeight: 'inherit',
-            margin: '0 1px',
-            padding: '2px 4px',
+            padding: '0 2px',
           }}
         >
           {part}

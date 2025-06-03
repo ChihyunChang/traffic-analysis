@@ -1,0 +1,366 @@
+import { notifications } from '@mantine/notifications';
+import { AxiosError } from 'axios';
+import type { TFunction } from 'react-i18next';
+import { z } from 'zod';
+
+import type { ApiError } from '@/lib/api';
+
+// Error types enum for categorization
+export enum ErrorType {
+  NETWORK = 'NETWORK',
+  VALIDATION = 'VALIDATION',
+  AUTHENTICATION = 'AUTHENTICATION',
+  AUTHORIZATION = 'AUTHORIZATION',
+  NOT_FOUND = 'NOT_FOUND',
+  SERVER_ERROR = 'SERVER_ERROR',
+  TIMEOUT = 'TIMEOUT',
+  UNKNOWN = 'UNKNOWN',
+  BUSINESS_LOGIC = 'BUSINESS_LOGIC',
+  FILE_UPLOAD = 'FILE_UPLOAD',
+  WEBSOCKET = 'WEBSOCKET',
+}
+
+// Error severity levels
+export enum ErrorSeverity {
+  INFO = 'info',
+  WARNING = 'warning',
+  ERROR = 'error',
+  CRITICAL = 'critical',
+}
+
+// Error context interface
+export interface ErrorContext {
+  action?: string; // What the user was trying to do
+  resource?: string; // What resource was being accessed
+  details?: Record<string, unknown>; // Additional context
+}
+
+// Standardized error interface
+export interface StandardError {
+  type: ErrorType;
+  severity: ErrorSeverity;
+  message: string;
+  title: string;
+  code?: string;
+  context?: ErrorContext;
+  originalError?: unknown;
+}
+
+// Error mapping configuration
+const errorTypeMap: Record<number, ErrorType> = {
+  400: ErrorType.VALIDATION,
+  401: ErrorType.AUTHENTICATION,
+  403: ErrorType.AUTHORIZATION,
+  404: ErrorType.NOT_FOUND,
+  408: ErrorType.TIMEOUT,
+  422: ErrorType.VALIDATION,
+  500: ErrorType.SERVER_ERROR,
+  502: ErrorType.SERVER_ERROR,
+  503: ErrorType.SERVER_ERROR,
+  504: ErrorType.TIMEOUT,
+};
+
+// Get error type from HTTP status code
+function getErrorTypeFromStatus(status: number): ErrorType {
+  return errorTypeMap[status] || ErrorType.UNKNOWN;
+}
+
+// Extract error details from various error types
+export function extractErrorDetails(error: unknown): {
+  message: string;
+  type: ErrorType;
+  code?: string;
+  details?: Record<string, unknown>;
+} {
+  // Handle Axios errors
+  if (error instanceof AxiosError) {
+    const status = error.response?.status || 0;
+    const data = error.response?.data;
+    
+    // Network error (no response)
+    if (!error.response) {
+      return {
+        code: 'NETWORK_ERROR',
+        message: error.message || 'Network connection failed',
+        type: ErrorType.NETWORK,
+      };
+    }
+
+    // Timeout error
+    if (error.code === 'ECONNABORTED' || status === 408 || status === 504) {
+      return {
+        code: 'TIMEOUT',
+        message: 'Request timed out. Please try again.',
+        type: ErrorType.TIMEOUT,
+      };
+    }
+
+    // API error with response
+    return {
+      code: data?.code || `HTTP_${status}`,
+      details: data?.details || data?.errors,
+      message: data?.message || data?.error || error.message || 'Request failed',
+      type: getErrorTypeFromStatus(status),
+    };
+  }
+
+  // Handle ApiError (custom API error class)
+  if (error instanceof ApiError) {
+    return {
+      code: error.data?.code,
+      details: error.data?.details,
+      message: error.message,
+      type: getErrorTypeFromStatus(error.status),
+    };
+  }
+
+  // Handle Zod validation errors
+  if (error instanceof z.ZodError) {
+    const issues = error.errors.map(e => `${e.path.join('.')}: ${e.message}`);
+    return {
+      code: 'VALIDATION_ERROR',
+      details: { issues },
+      message: issues.length === 1 ? issues[0] : 'Validation failed',
+      type: ErrorType.VALIDATION,
+    };
+  }
+
+  // Handle standard Error
+  if (error instanceof Error) {
+    return {
+      code: error.name,
+      message: error.message,
+      type: ErrorType.UNKNOWN,
+    };
+  }
+
+  // Handle string errors
+  if (typeof error === 'string') {
+    return {
+      message: error,
+      type: ErrorType.UNKNOWN,
+    };
+  }
+
+  // Fallback for unknown errors
+  return {
+    code: 'UNKNOWN_ERROR',
+    message: 'An unexpected error occurred',
+    type: ErrorType.UNKNOWN,
+  };
+}
+
+// Get user-friendly error message based on error type and context
+export function getUserFriendlyMessage(
+  error: StandardError,
+  t: TFunction,
+  namespace = 'errors'
+): { title: string; message: string } {
+  const { type, context } = error;
+  const resource = context?.resource || 'resource';
+  const action = context?.action || 'action';
+
+  // Define message patterns for each error type
+  const messagePatterns: Record<ErrorType, { title: string; message: string }> = {
+    [ErrorType.NETWORK]: {
+      message: t(`${namespace}:network.message`, 'Unable to connect to the server. Please check your internet connection and try again.'),
+      title: t(`${namespace}:network.title`, 'Connection Error'),
+    },
+    [ErrorType.VALIDATION]: {
+      message: error.message || t(`${namespace}:validation.message`, 'Please check your input and try again.'),
+      title: t(`${namespace}:validation.title`, 'Validation Error'),
+    },
+    [ErrorType.AUTHENTICATION]: {
+      message: t(`${namespace}:authentication.message`, 'Please log in to continue.'),
+      title: t(`${namespace}:authentication.title`, 'Authentication Required'),
+    },
+    [ErrorType.AUTHORIZATION]: {
+      message: t(`${namespace}:authorization.message`, 'You do not have permission to {{action}} this {{resource}}.', { action, resource }),
+      title: t(`${namespace}:authorization.title`, 'Access Denied'),
+    },
+    [ErrorType.NOT_FOUND]: {
+      message: t(`${namespace}:notFound.message`, 'The {{resource}} you are looking for could not be found.', { resource }),
+      title: t(`${namespace}:notFound.title`, 'Not Found'),
+    },
+    [ErrorType.SERVER_ERROR]: {
+      message: t(`${namespace}:serverError.message`, 'An error occurred on the server. Please try again later.'),
+      title: t(`${namespace}:serverError.title`, 'Server Error'),
+    },
+    [ErrorType.TIMEOUT]: {
+      message: t(`${namespace}:timeout.message`, 'The request took too long to complete. Please try again.'),
+      title: t(`${namespace}:timeout.title`, 'Request Timeout'),
+    },
+    [ErrorType.FILE_UPLOAD]: {
+      message: error.message || t(`${namespace}:fileUpload.message`, 'Failed to upload the file. Please try again.'),
+      title: t(`${namespace}:fileUpload.title`, 'Upload Error'),
+    },
+    [ErrorType.WEBSOCKET]: {
+      message: t(`${namespace}:websocket.message`, 'Real-time connection lost. Some features may not update automatically.'),
+      title: t(`${namespace}:websocket.title`, 'Connection Error'),
+    },
+    [ErrorType.BUSINESS_LOGIC]: {
+      message: error.message || t(`${namespace}:businessLogic.message`, 'The operation could not be completed.'),
+      title: t(`${namespace}:businessLogic.title`, 'Operation Failed'),
+    },
+    [ErrorType.UNKNOWN]: {
+      message: error.message || t(`${namespace}:unknown.message`, 'An unexpected error occurred. Please try again.'),
+      title: t(`${namespace}:unknown.title`, 'Error'),
+    },
+  };
+
+  return messagePatterns[type] || messagePatterns[ErrorType.UNKNOWN];
+}
+
+// Main error handler function
+export function handleError(
+  error: unknown,
+  context?: ErrorContext,
+  options?: {
+    showNotification?: boolean;
+    severity?: ErrorSeverity;
+    t?: TFunction;
+    namespace?: string;
+    onRetry?: () => void;
+  }
+): StandardError {
+  const {
+    showNotification = true,
+    severity,
+    t,
+    namespace = 'errors',
+    onRetry,
+  } = options || {};
+
+  // Extract error details
+  const errorDetails = extractErrorDetails(error);
+
+  // Create standard error object
+  const standardError: StandardError = {
+    code: errorDetails.code,
+    context,
+    message: errorDetails.message,
+    originalError: error,
+    severity: severity || getSeverityFromErrorType(errorDetails.type),
+    title: 'Error',
+    type: errorDetails.type,
+  };
+
+  // Get user-friendly messages if translation function is provided
+  if (t) {
+    const userFriendly = getUserFriendlyMessage(standardError, t, namespace);
+    standardError.title = userFriendly.title;
+    standardError.message = userFriendly.message;
+  }
+
+  // Log error for debugging
+  if (import.meta.env.DEV) {
+    console.error('[Error Handler]', {
+      context,
+      error: standardError,
+      originalError: error,
+    });
+  }
+
+  // Show notification if enabled
+  if (showNotification) {
+    showErrorNotification(standardError, onRetry);
+  }
+
+  return standardError;
+}
+
+// Get severity based on error type
+function getSeverityFromErrorType(type: ErrorType): ErrorSeverity {
+  switch (type) {
+    case ErrorType.NETWORK:
+    case ErrorType.TIMEOUT:
+      return ErrorSeverity.WARNING;
+    case ErrorType.SERVER_ERROR:
+      return ErrorSeverity.CRITICAL;
+    case ErrorType.VALIDATION:
+    case ErrorType.NOT_FOUND:
+      return ErrorSeverity.INFO;
+    default:
+      return ErrorSeverity.ERROR;
+  }
+}
+
+// Show error notification
+function showErrorNotification(error: StandardError, onRetry?: () => void) {
+  const colorMap: Record<ErrorSeverity, string> = {
+    [ErrorSeverity.INFO]: 'blue',
+    [ErrorSeverity.WARNING]: 'yellow',
+    [ErrorSeverity.ERROR]: 'red',
+    [ErrorSeverity.CRITICAL]: 'red',
+  };
+
+  const autoCloseMap: Record<ErrorSeverity, number | false> = {
+    [ErrorSeverity.INFO]: 5000,
+    [ErrorSeverity.WARNING]: 7000,
+    [ErrorSeverity.ERROR]: 10000,
+    [ErrorSeverity.CRITICAL]: false, // Don't auto-close critical errors
+  };
+
+  notifications.show({
+    autoClose: autoCloseMap[error.severity],
+    color: colorMap[error.severity],
+    message: error.message,
+    title: error.title,
+    withCloseButton: true,
+    ...(onRetry && {
+      actions: [
+        {
+          label: 'Retry',
+          onClick: onRetry,
+        },
+      ],
+    }),
+  });
+}
+
+// Utility function for handling async operations with error handling
+export async function withErrorHandling<T>(
+  operation: () => Promise<T>,
+  context?: ErrorContext,
+  options?: Parameters<typeof handleError>[2]
+): Promise<T | null> {
+  try {
+    return await operation();
+  } catch (error) {
+    handleError(error, context, options);
+    return null;
+  }
+}
+
+// React Query error handler factory
+export function createQueryErrorHandler(
+  context: ErrorContext,
+  t?: TFunction
+): (error: unknown) => void {
+  return (error: unknown) => {
+    handleError(error, context, { showNotification: true, t });
+  };
+}
+
+// Form validation error handler
+export function handleFormValidationError(
+  errors: Record<string, string | string[]>,
+  t?: TFunction
+): void {
+  const errorCount = Object.keys(errors).length;
+  const message = errorCount === 1
+    ? Object.values(errors)[0]
+    : t
+      ? t('errors:validation.multiple', {
+          count: errorCount,
+          defaultValue: `Please fix {{count}} validation errors`,
+        })
+      : `Please fix ${errorCount} validation errors`;
+
+  notifications.show({
+    autoClose: errorCount > 1 ? 10000 : 5000,
+    color: 'yellow',
+    message,
+    title: t ? t('errors:validation.title', 'Validation Error') : 'Validation Error',
+  });
+}

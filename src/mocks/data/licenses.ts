@@ -299,7 +299,7 @@ export function getMockLicense(id: number): License | undefined {
 }
 
 // Helper function to upload a new license
-export function uploadMockLicense(data: any): License {
+export function uploadMockLicense(data: { file: { name: string; size: number }; is_default: boolean; name: string }): License {
   const newLicense: License = {
     expires_at: null,
     file_name: data.file.name,
@@ -329,7 +329,7 @@ uploaded_at: new Date().toISOString(),
 }
 
 // Helper function to update a license
-export function updateMockLicense(id: number, data: any): License | undefined {
+export function updateMockLicense(id: number, data: Partial<License>): License | undefined {
   const licenseIndex = MOCK_LICENSES.findIndex(l => l.id === id);
   if (licenseIndex === -1) return undefined;
   

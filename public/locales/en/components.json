@@ -1,77 +1,57 @@
 {
+  "// ========== LAYOUT ==========": "",
   "layout": {
     "nav": {
-      "main_menu": "Main Menu",
-      "tasks": "Tasks",
-      "recipes": "Recipes", 
+      "license": "License",
       "models": "Models",
-      "users": "Users",
-      "license": "License"
+      "recipes": "Recipes",
+      "tasks": "Tasks",
+      "users": "Users"
     }
   },
+  
+  "// ========== THEME ==========": "",
   "theme": {
     "switch_to_dark": "Switch to dark mode",
-    "switch_to_light": "Switch to light mode",
-    "dark": "Dark",
-    "light": "Light"
+    "switch_to_light": "Switch to light mode"
   },
-  "users": {
-    "title": "User Management",
-    "description": "Manage system users and their permissions",
-    "create": "Create User",
-    "list": {
-      "id": "ID",
-      "username": "Username",
-      "email": "Email",
-      "status": "Status",
-      "role": "Role",
-      "created": "Created",
-      "actions": "Actions"
-    },
-    "status": {
-      "active": "Active",
-      "disabled": "Disabled"
-    },
-    "role": {
-      "admin": "Administrator",
-      "user": "Regular User",
-      "viewer": "Viewer"
-    },
-    "actions": {
-      "view": "View Details",
-      "edit": "Edit",
-      "delete": "Delete",
-      "enable": "Enable",
-      "disable": "Disable"
-    }
+  
+  
+  "// ========== VIDEO MESSAGES ==========": "",
+  "video": {
+    "loadingFFmpeg": "Loading FFmpeg...",
+    "processingVideo": "Processing video...",
+    "failedToLoadFFmpeg": "Failed to load FFmpeg",
+    "readingVideoFile": "Reading video file...",
+    "convertingToMP4": "Converting to MP4...",
+    "finalizing": "Finalizing...",
+    "videoReady": "Video ready!",
+    "failedToProcessVideo": "Failed to process video",
+    "converting": "Converting: {{time}} processed",
+    "convertingSeconds": "Converting: {{seconds}}s processed",
+    "ready": "Ready",
+    "uploadVideoFile": "Upload Video File",
+    "uploaded": "Uploaded",
+    "liveStream": "Live Stream"
   },
-  "license": {
-    "title": "License Management",
-    "description": "View and manage system license information",
-    "info": {
-      "title": "License Information",
-      "key": "License Key",
-      "status": "Status",
-      "product": "Product",
-      "customer": "Customer",
-      "issued": "Issued Date",
-      "expiry": "Expiry Date",
-      "features": "Enabled Features",
-      "deviceUsage": "Device Usage",
-      "devices": "Maximum Devices",
-      "devicesActive": "devices active",
-      "usage": "usage"
-    },
-    "status": {
-      "active": "Active",
-      "expired": "Expired",
-      "trial": "Trial"
-    },
-    "renewal": {
-      "title": "License Renewal",
-      "description": "To renew your license, please contact our sales team",
-      "contact": "Contact Sales",
-      "remaining": "{{days}} days remaining"
-    }
+  
+  "// ========== NAVIGATION GUARD ==========": "",
+  "navigationGuard": {
+    "leaveWithoutSaving": "Leave Without Saving"
+  },
+
+  "// ========== VIDEO STATUS ==========": "",
+  "videoStatus": {
+    "loadedSuccessfully": "Video loaded successfully",
+    "processingFile": "Processing video file...",
+    "readingFile": "Reading video file...",
+    "convertingFormat": "Converting video format...",
+    "finalizingConversion": "Finalizing conversion...",
+    "conversionComplete": "Conversion complete"
+  },
+
+  "// ========== VIDEO PLAYER ==========": "",
+  "videoPlayer": {
+    "captureFrame": "Capture Frame"
   }
 }

@@ -10,6 +10,8 @@ import {
   Select,
   Table,
   Text,
+  useComputedColorScheme,
+  useMantineTheme,
 } from "@mantine/core";
 import type { ColumnDef,PaginationState, SortingState } from "@tanstack/react-table";
 import {
@@ -24,7 +26,7 @@ import { useMemo,useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { getTaskTypeColor } from "@/lib/utils";
+import { getTaskTypeColor, highlightSearchTerm } from "@/lib/utils";
 import type { Region } from "@/types/recipe";
 
 import { Icons } from "../../components/icons";
@@ -44,6 +46,9 @@ export function RecipesTable({
 }: RecipesTableProps) {
   const { t } = useTranslation(["recipes", "common"]);
   const navigate = useNavigate();
+  const theme = useMantineTheme();
+  const computedColorScheme = useComputedColorScheme();
+  const isDark = computedColorScheme === 'dark';
   const [sorting, setSorting] = useState<SortingState>([
     { desc: true, id: "createdAt" },
   ]);
@@ -79,7 +84,7 @@ export function RecipesTable({
     return regions.length;
   };
 
-  // Format date to human readable
+  // Format date to human readable with localization
   const formatDate = (dateString: string | undefined) => {
     if (!dateString) return "";
 
@@ -91,15 +96,16 @@ export function RecipesTable({
       const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
 
       if (diffDays === 0) {
-        return "Today";
+        return t("recipes:dateFormat.today");
       } else if (diffDays === 1) {
-        return "Yesterday";
+        return t("recipes:dateFormat.yesterday");
       } else if (diffDays < 7) {
-        return `${diffDays} days ago`;
+        return t("recipes:dateFormat.daysAgo", { count: diffDays });
       } else if (diffDays < 30) {
-        return `${Math.floor(diffDays / 7)} weeks ago`;
+        return t("recipes:dateFormat.weeksAgo", { count: Math.floor(diffDays / 7) });
       } else {
-        return date.toLocaleDateString();
+        // Use locale-specific date formatting
+        return date.toLocaleDateString('en-US');
       }
     } catch {
       return dateString;
@@ -110,14 +116,20 @@ export function RecipesTable({
     () => [
       {
         accessorKey: "name",
-        cell: (info) => (
-          <Box>
-            <Text fw={500}>{info.getValue() as string}</Text>
-            <Text size="xs" c="dimmed">
-              {info.row.original.id}
-            </Text>
-          </Box>
-        ),
+        cell: (info) => {
+          const name = info.getValue() as string;
+          const id = info.row.original.id;
+          return (
+            <Box>
+              <Text fw={500}>
+                {globalFilter ? highlightSearchTerm(name, globalFilter, { isDark, theme }) : name}
+              </Text>
+              <Text size="xs" c="dimmed">
+                {globalFilter ? highlightSearchTerm(id, globalFilter, { isDark, theme }) : id}
+              </Text>
+            </Box>
+          );
+        },
         header: t("recipes:table.name"),
       },
       {
@@ -141,7 +153,7 @@ export function RecipesTable({
       {
         accessorKey: "regions",
         cell: (info) => (
-          <Text size="sm">{getRegionCount(info.getValue() as any[])}</Text>
+          <Text size="sm">{getRegionCount(info.getValue() as Region[])}</Text>
         ),
         header: t("recipes:table.regions"),
       },
@@ -187,10 +199,10 @@ export function RecipesTable({
             </Menu>
           </Group>
         ),
-        header: t("recipes:list.columns.actions"),
+        header: "",
       },
     ],
-    [t, getTaskTypeLabel, navigate, onDelete]
+    [t, getTaskTypeLabel, navigate, onDelete, globalFilter, theme, isDark]
   );
 
   const table = useReactTable({

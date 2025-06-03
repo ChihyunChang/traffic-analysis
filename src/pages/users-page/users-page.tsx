@@ -1,15 +1,9 @@
 import {
   ActionIcon,
   Badge,
-  Box,
   Button,
-  Card,
-  Group,
   Menu,
-  Modal,
-  Progress,
   Stack,
-  Tabs,
   Text,
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
@@ -36,12 +30,6 @@ export function UsersPage() {
   const { t } = useTranslation(["users", "common"]);
   const [opened, { open, close }] = useDisclosure(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
-  const [
-    relationshipModalOpened,
-    { close: closeRelationshipModal },
-  ] = useDisclosure(false);
-  const [selectedUser] = useState<User | null>(null);
-  const [activeTab, setActiveTab] = useState<string | null>("tasks");
   const { data, isLoading } = useUsers();
   const toggleStatusMutation = useToggleUserStatus();
   const deleteUserMutation = useDeleteUser();
@@ -51,90 +39,6 @@ export function UsersPage() {
   };
 
 
-  // Mock data for user relationships - in a real app this would come from API
-  const getUserRelationships = (user: User) => {
-    return {
-      activity: [
-        {
-          description: "Created traffic analysis task",
-          timestamp: "2024-12-26T10:30:00Z",
-          type: "task_created",
-        },
-        {
-          description: "Updated Highway Traffic Monitor recipe",
-          timestamp: "2024-12-25T14:15:00Z",
-          type: "recipe_updated",
-        },
-        {
-          description: "Logged into system",
-          timestamp: "2024-12-25T09:00:00Z",
-          type: "login",
-        },
-        {
-          description: "Completed Vehicle Count task",
-          timestamp: "2024-12-24T16:45:00Z",
-          type: "task_completed",
-        },
-      ],
-      permissions: [
-        { action: "create", granted: true, resource: "tasks" },
-        { action: "edit", granted: true, resource: "tasks" },
-        { action: "delete", granted: user.role === "admin", resource: "tasks" },
-        { action: "create", granted: true, resource: "recipes" },
-        { action: "edit", granted: true, resource: "recipes" },
-        {
-          action: "delete",
-          granted: user.role === "admin",
-          resource: "recipes",
-        },
-        { action: "manage", granted: user.role === "admin", resource: "users" },
-        {
-          action: "manage",
-          granted: user.role === "admin",
-          resource: "licenses",
-        },
-      ],
-      recipes: [
-        {
-          id: "1",
-          lastUsed: "2024-12-25",
-          name: "Highway Traffic Monitor",
-          status: "active",
-          usage: 24,
-        },
-        {
-          id: "2",
-          lastUsed: "2024-12-24",
-          name: "City Center Detection",
-          status: "active",
-          usage: 12,
-        },
-      ],
-      tasks: [
-        {
-          createdAt: "2024-12-20",
-          id: "1",
-          name: "Traffic Analysis - Main Street",
-          progress: 100,
-          status: "completed",
-        },
-        {
-          createdAt: "2024-12-25",
-          id: "2",
-          name: "Vehicle Count - Highway A1",
-          progress: 75,
-          status: "running",
-        },
-        {
-          createdAt: "2024-12-26",
-          id: "3",
-          name: "Speed Detection - Zone B",
-          progress: 0,
-          status: "pending",
-        },
-      ],
-    };
-  };
 
   const handleDeleteUser = (user: User) => {
     confirmDelete(user.username, t("users:common.user"), async () => {
@@ -145,7 +49,7 @@ export function UsersPage() {
           message: t("users:notifications.deleteSuccessMessage"),
           title: t("users:notifications.deleteSuccess"),
         });
-      } catch (error) {
+      } catch {
         notifications.show({
           color: "red",
           message: t("users:notifications.deleteError"),
@@ -169,7 +73,7 @@ export function UsersPage() {
           : t("users:notifications.userDisabled"),
         title: t("users:notifications.statusUpdated"),
       });
-    } catch (error) {
+    } catch {
       notifications.show({
         color: "red",
         message: t("users:notifications.statusUpdateError"),
@@ -211,8 +115,8 @@ export function UsersPage() {
       key: "role",
       label: t("users:table.role"),
       render: (user: User) => (
-        <Badge variant="light" color={user.role === "admin" ? "blue" : "gray"} size="md">
-          {t(`users:role.${user.role}`)}
+        <Badge variant="light" color={user.role?.toLowerCase() === "admin" ? "blue" : "gray"} size="md">
+          {t(`users:role.${user.role?.toLowerCase() || 'operator'}`)}
         </Badge>
       ),
       width: 120,
@@ -258,12 +162,6 @@ export function UsersPage() {
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
-        {/* <Menu.Item
-          leftSection={<Icons.Eye size={16} />}
-          onClick={() => handleViewRelationships(user)}
-        >
-          {t("users:action.viewRelationships")}
-        </Menu.Item> */}
         <Menu.Item
           leftSection={<Icons.Edit size={16} />}
           onClick={() => handleEditUser(user)}
@@ -337,158 +235,6 @@ export function UsersPage() {
         />
       )}
 
-      {/* User Relationships Modal */}
-      <Modal
-        opened={relationshipModalOpened}
-        onClose={closeRelationshipModal}
-        title={
-          selectedUser
-            ? `${selectedUser.username} - Relationships`
-            : "User Relationships"
-        }
-        size="xl"
-        centered
-        scrollAreaComponent={undefined}
-      >
-        {selectedUser && (
-          <Tabs value={activeTab} onChange={setActiveTab}>
-            <Tabs.List>
-              <Tabs.Tab value="tasks" leftSection={<Icons.Play size={16} />}>
-                Tasks
-              </Tabs.Tab>
-              <Tabs.Tab value="recipes" leftSection={<Icons.Book size={16} />}>
-                Recipes
-              </Tabs.Tab>
-              <Tabs.Tab
-                value="activity"
-                leftSection={<Icons.Clock size={16} />}
-              >
-                Activity
-              </Tabs.Tab>
-              <Tabs.Tab
-                value="permissions"
-                leftSection={<Icons.Shield size={16} />}
-              >
-                Permissions
-              </Tabs.Tab>
-            </Tabs.List>
-
-            <Tabs.Panel value="tasks" pt="md">
-              <Stack gap="md">
-                {getUserRelationships(selectedUser).tasks.map((task) => (
-                  <Card key={task.id} p="md" withBorder>
-                    <Group justify="space-between" mb="xs">
-                      <Text fw={500}>{task.name}</Text>
-                      <Badge
-                        variant="light"
-                        color={
-                          task.status === "completed"
-                            ? "green"
-                            : task.status === "running"
-                              ? "blue"
-                              : task.status === "pending"
-                                ? "yellow"
-                                : "gray"
-                        }
-                      >
-                        {task.status}
-                      </Badge>
-                    </Group>
-                    <Group justify="space-between" align="center">
-                      <Text size="sm" c="dimmed">
-                        Created: {new Date(task.createdAt).toLocaleDateString()}
-                      </Text>
-                      <Group gap="xs">
-                        <Text size="sm">Progress:</Text>
-                        <Progress value={task.progress} w={100} size="sm" />
-                        <Text size="sm">{task.progress}%</Text>
-                      </Group>
-                    </Group>
-                  </Card>
-                ))}
-              </Stack>
-            </Tabs.Panel>
-
-            <Tabs.Panel value="recipes" pt="md">
-              <Stack gap="md">
-                {getUserRelationships(selectedUser).recipes.map((recipe) => (
-                  <Card key={recipe.id} p="md" withBorder>
-                    <Group justify="space-between" mb="xs">
-                      <Text fw={500}>{recipe.name}</Text>
-                      <Badge
-                        variant="light"
-                        color={recipe.status === "active" ? "green" : "gray"}
-                      >
-                        {recipe.status}
-                      </Badge>
-                    </Group>
-                    <Group justify="space-between">
-                      <Text size="sm" c="dimmed">
-                        Used {recipe.usage} times
-                      </Text>
-                      <Text size="sm" c="dimmed">
-                        Last used:{" "}
-                        {new Date(recipe.lastUsed).toLocaleDateString()}
-                      </Text>
-                    </Group>
-                  </Card>
-                ))}
-              </Stack>
-            </Tabs.Panel>
-
-            <Tabs.Panel value="activity" pt="md">
-              <Stack gap="md">
-                {getUserRelationships(selectedUser).activity.map(
-                  (activity, index) => (
-                    <Card key={index} p="md" withBorder>
-                      <Group gap="md">
-                        <Icons.Clock size={16} />
-                        <Box style={{ flex: 1 }}>
-                          <Text fw={500}>{activity.description}</Text>
-                          <Text size="sm" c="dimmed">
-                            {new Date(activity.timestamp).toLocaleString()}
-                          </Text>
-                        </Box>
-                        <Badge variant="light" size="sm">
-                          {activity.type.replace("_", " ")}
-                        </Badge>
-                      </Group>
-                    </Card>
-                  )
-                )}
-              </Stack>
-            </Tabs.Panel>
-
-            <Tabs.Panel value="permissions" pt="md">
-              <Stack gap="md">
-                {getUserRelationships(selectedUser).permissions.map(
-                  (permission, index) => (
-                    <Card key={index} p="md" withBorder>
-                      <Group justify="space-between" align="center">
-                        <Group gap="md">
-                          <Icons.Shield size={16} />
-                          <Box>
-                            <Text fw={500}>{permission.resource}</Text>
-                            <Text size="sm" c="dimmed">
-                              {permission.action}
-                            </Text>
-                          </Box>
-                        </Group>
-                        <Badge
-                          variant="light"
-                          color={permission.granted ? "green" : "red"}
-                        >
-                          {permission.granted ? "Granted" : "Denied"}
-                        </Badge>
-                      </Group>
-                    </Card>
-                  )
-                )}
-              </Stack>
-            </Tabs.Panel>
-          </Tabs>
-        )}
-      </Modal>
     </>
   );
 }

@@ -9,7 +9,7 @@ import { DataTable } from "@/components/ui";
 import { confirmDelete } from "@/lib/confirmation";
 import { useDeleteRecipe,useRecipes } from "@/lib/queries/recipe";
 import { useRecipeStore } from "@/lib/store/recipe-store";
-import { getTaskTypeColor } from "@/lib/utils";
+import { getTaskTypeColor, highlightSearchTerm } from "@/lib/utils";
 import type { Recipe } from "@/types/recipe";
 
 export function RecipesPage() {
@@ -40,7 +40,7 @@ export function RecipesPage() {
           message: t("recipes:notifications.deleteSuccessMessage"),
           title: t("recipes:notifications.deleteSuccess"),
         });
-      } catch (error) {
+      } catch {
         notifications.show({
           color: "red",
           message: t("recipes:notifications.deleteError"),
@@ -54,18 +54,18 @@ export function RecipesPage() {
     {
       key: "name",
       label: t("recipes:table.name"),
-      render: (recipe: Recipe) => (
+      render: (recipe: Recipe, globalFilter?: string) => (
         <Text fw={500} size="sm">
-          {recipe.name}
+          {globalFilter ? highlightSearchTerm(recipe.name, globalFilter) : recipe.name}
         </Text>
       ),
     },
     {
       key: "description",
       label: t("recipes:table.description"),
-      render: (recipe: Recipe) => (
+      render: (recipe: Recipe, globalFilter?: string) => (
         <Text size="sm" c="dimmed" lineClamp={1}>
-          {recipe.description || "—"}
+          {globalFilter && recipe.description ? highlightSearchTerm(recipe.description, globalFilter) : (recipe.description || "—")}
         </Text>
       ),
     },

@@ -15,7 +15,7 @@ import { useRecipeStore } from "../../lib/store/recipe-store";
 
 export function RecipeNavigationGuard() {
   const { isDirty, resetForm } = useRecipeStore();
-  const { t } = useTranslation(["recipes", "common"]);
+  const { t } = useTranslation(["recipes", "common", "components"]);
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
@@ -111,7 +111,7 @@ export function RecipeNavigationGuard() {
               backgroundColor: theme.colors.red[6],
             }}
           >
-            {t("common:button.exit", "Leave Without Saving")}
+            {t("components:navigationGuard.leaveWithoutSaving")}
           </Button>
         </Group>
       </Stack>

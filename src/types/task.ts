@@ -1,3 +1,12 @@
+// Task Metrics interface
+export interface TaskMetrics {
+  processingTime?: number;
+  objectsDetected?: number;
+  frameRate?: number;
+  accuracy?: number;
+  [key: string]: number | undefined;
+}
+
 // Task types
 export type TaskStatus =
   | "pending"
@@ -41,7 +50,8 @@ export interface Task {
   error?: string;
   userId: string;
   userName?: string;
-  metrics?: Record<string, any>; // Added for task metrics
+  metrics?: TaskMetrics; // Added for task metrics
+  [key: string]: unknown;
 }
 
 // Task statistics interface

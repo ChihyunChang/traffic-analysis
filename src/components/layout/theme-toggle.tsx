@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Icons } from "../icons";
 
 export function ThemeToggle() {
-  const { t } = useTranslation(["components"]);
+  const { t } = useTranslation(["components", "common"]);
   const { toggleColorScheme } = useMantineColorScheme();
   const colorScheme = useComputedColorScheme();
 
@@ -18,9 +18,9 @@ export function ThemeToggle() {
       }
     >
       <ActionIcon
-        variant="light"
+        variant="subtle"
         size="lg"
-        aria-label="Toggle color theme"
+        aria-label={t("common:accessibility.toggleColorTheme")}
         onClick={toggleColorScheme}
       >
         {colorScheme === "light" ? (

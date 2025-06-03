@@ -1,175 +1,161 @@
 {
-  "title": "Tasks",
-  "description": "Monitor and manage your traffic analysis tasks",
-  "list": {
-    "title": "Tasks List",
-    "columns": {
-      "name": "Name",
-      "description": "Description",
-      "status": "Status",
-      "progress": "Progress",
-      "type": "Type",
-      "recipe": "Recipe",
-      "createdAt": "Created",
-      "actions": "Actions"
-    }
-  },
-  "status": {
-    "pending": "Pending",
-    "queued": "Queued",
-    "running": "Running",
-    "completed": "Completed",
-    "failed": "Failed",
-    "cancelled": "Cancelled",
-    "stopped": "Stopped"
-  },
-  "taskType": {
-    "title": "Task Type",
-    "placeholder": "Select task type",
-    "trafficStatistics": "Traffic Statistics",
-    "trainDetection": "Train Detection"
-  },
-  "noTasks": "No tasks found",
-  "noDescription": "No description",
+  "// ========== ACTIONS ==========": "",
   "action": {
-    "view": "View Task",
-    "viewDetails": "View Details",
     "cancel": "Cancel Task",
     "delete": "Delete Task",
-    "viewMetrics": "View Metrics",
-    "start": "Start Task",
-    "stop": "Stop Task",
-    "edit": "Edit Task"
+    "edit": "Edit Task",
+    "viewDetails": "View Details",
+    "viewMetrics": "View Metrics"
   },
-  "details": {
-    "title": "Task Details",
-    "id": "Task ID",
-    "name": "Task Name",
-    "description": "Description",
-    "status": "Status",
-    "progress": "Progress",
-    "type": "Task Type",
-    "recipe": "Recipe",
-    "createdAt": "Created At",
-    "updatedAt": "Updated At",
-    "duration": "Duration",
-    "results": "Results"
-  },
-  "metrics": {
-    "title": "Task Metrics",
-    "totalFrames": "Total Frames",
-    "processedFrames": "Processed Frames",
-    "objectsDetected": "Objects Detected",
-    "averageConfidence": "Average Confidence",
-    "processingTime": "Processing Time",
-    "performanceMetrics": "Performance Metrics",
-    "noMetricsAvailable": "No metrics available",
-    "detectionRate": "Detection Rate",
-    "modelConfidence": "Model confidence",
-    "totalObjects": "Total Objects",
-    "processingSpeed": "Processing Speed",
-    "fps": "FPS",
-    "objectDistribution": "Object Distribution",
-    "percentOfTotal": "% of total",
-    "noObjectDistributionData": "No object distribution data available"
-  },
-  "table": {
-    "title": "Tasks",
-    "name": "Name",
-    "status": "Status",
-    "progress": "Progress",
-    "type": "Type",
-    "recipe": "Recipe",
-    "createdAt": "Created At",
-    "search": "Search tasks..."
-  },
+  
+  "// ========== BACK TO TASKS ==========": "",
+  "backToTasks": "Back to Tasks",
+  
+  "// ========== CREATE TASK ==========": "",
+  "createTask": "Create Task",
+  "createTaskDescription": "Create a new traffic analysis task",
+  
+  "// ========== CREATION ==========": "",
   "creation": {
-    "taskConfiguration": "Task Configuration",
-    "taskConfigurationDescription": "Select the type of task to execute",
+    "createTask": "Create Task",
+    "localPath": "Local File Path",
+    "localPathPlaceholder": "Enter video file path",
+    "noRecipesAvailable": "No recipes available",
+    "noRecipesAvailableDescription": "There are no recipes available for this task type",
     "selectRecipe": "Select Recipe",
     "selectRecipeDescription": "Choose an appropriate recipe based on task type",
     "selectTaskTypeFirst": "Please select a task type first",
     "selectTaskTypeFirstDescription": "After selecting a task type, relevant recipes will be displayed here",
-    "noRecipesAvailable": "No recipes available",
-    "noRecipesAvailableDescription": "There are no recipes available for this task type",
-    "taskSettings": "Task Settings",
-    "taskSettingsDescription": "Configure task execution parameters",
-    "localPath": "Local File Path",
-    "localPathPlaceholder": "Enter video file path",
     "startImmediately": "Start recognition immediately",
-    "createTask": "Create Task"
+    "taskConfiguration": "Task Configuration"
   },
-  "taskDetails": "Task Details",
-  "taskDetailsDescription": "View task status and metrics",
-  "taskInformation": "Task Information",
-  "recipeId": "Recipe ID",
-  "taskType": "Task Type",
-  "taskTypes": {
-    "trafficStatistics": "Traffic Statistics",
-    "trainDetection": "Train Detection"
-  },
-  "createdAgo": "Created {{time}} ago",
-  "startedAgo": "Started {{time}} ago",
-  "endedAgo": "Ended {{time}} ago",
-  "error": "Error",
-  "progress": "Progress",
-  "processingSpeed": "Processing Speed",
-  "objectsCounted": "Objects Counted",
-  "startTask": "Start Task",
-  "stopTask": "Stop Task",
+  
+  "// ========== DELETE TASK ==========": "",
   "deleteTask": "Delete Task",
-  "refreshTaskData": "Refresh task data",
-  "taskNotFound": "Task not found",
-  "backToTasks": "Back to Tasks",
-  "videoWillAppearWhenStarted": "Video stream will appear when task is started",
-  "taskFailedNoVideo": "Task failed - No video available",
-  "taskCompletedVideoEnded": "Task completed - Video stream ended",
-  "taskStoppedVideoEnded": "Task stopped - Video stream ended",
+  
+  "// ========== DESCRIPTION ==========": "",
+  "description": "Monitor and manage your traffic analysis tasks",
+  
+  "// ========== EDIT ==========": "",
+  "edit": {
+    "description": "Update task configuration for {{name}}",
+    "error": "Error loading task data",
+    "loading": "Loading task data...",
+    "title": "Edit Task",
+    "updateTask": "Update Task"
+  },
+  
+  "// ========== MODALS ==========": "",
+  "modals": {
+    "deleteTask": {
+      "confirm": "Delete Task",
+      "message": "Are you sure you want to delete the task '{{name}}'? This action cannot be undone.",
+      "title": "Delete Task"
+    },
+    "stopTask": {
+      "confirm": "Stop Task",
+      "message": "Are you sure you want to stop the task '{{name}}'? This action cannot be undone.",
+      "title": "Stop Task"
+    }
+  },
+  
+  "// ========== NO DESCRIPTION ==========": "",
+  "noDescription": "No description",
+  
+  "// ========== NO TASKS ==========": "",
+  "noTasks": "No tasks found",
+  
+  "// ========== NOTIFICATIONS ==========": "",
   "notifications": {
+    "taskCreated": "Task Created",
+    "taskCreatedMessage": "Task '{{name}}' has been created successfully",
+    "taskCreateError": "Failed to Create Task",
+    "deleteSuccess": "Task Deleted",
+    "deleteSuccessMessage": "Task '{{name}}' has been deleted successfully",
+    "deleteError": "Failed to Delete Task",
     "taskStarted": "Task Started",
     "taskStartedMessage": "Task '{{name}}' has been started successfully",
     "taskStartError": "Failed to Start Task",
     "taskStopped": "Task Stopped",
     "taskStoppedMessage": "Task '{{name}}' has been stopped successfully",
     "taskStopError": "Failed to Stop Task",
-    "taskDeleted": "Task Deleted",
-    "taskDeletedMessage": "Task '{{name}}' has been deleted successfully",
-    "taskDeleteError": "Failed to Delete Task",
-    "taskCreated": "Task Created",
-    "taskCreatedMessage": "Task '{{name}}' has been created successfully",
-    "taskCreateError": "Failed to Create Task",
     "taskUpdated": "Task Updated",
     "taskUpdatedMessage": "Task '{{name}}' has been updated successfully",
     "taskUpdateError": "Failed to Update Task"
   },
-  "modals": {
-    "stopTask": {
-      "title": "Stop Task",
-      "message": "Are you sure you want to stop the task '{{name}}'? This action cannot be undone.",
-      "confirm": "Stop Task"
+  
+  "// ========== START/STOP TASK ==========": "",
+  "startTask": "Start Task",
+  "stopTask": "Stop Task",
+  
+  "// ========== TABLE ==========": "",
+  "table": {
+    "createdAt": "Created At",
+    "name": "Name",
+    "progress": "Progress",
+    "recipe": "Recipe",
+    "status": "Status",
+    "title": "Tasks",
+    "type": "Type"
+  },
+  
+  "// ========== TASK NOT FOUND ==========": "",
+  "taskNotFound": "Task not found",
+  
+  "// ========== TITLE ==========": "",
+  "title": "Tasks",
+
+  "// ========== TASK TYPES ==========": "",
+  "taskType": {
+    "placeholder": "Select task type",
+    "trafficStatistics": "Traffic Statistics",
+    "trainDetection": "Train Detection"
+  },
+
+  "// ========== VALIDATION ==========": "",
+  "validation": {
+    "localPathRequired": "Local file path is required",
+    "recipeRequired": "Recipe selection is required"
+  },
+
+  "// ========== STATUS ==========": "",
+  "status": {
+    "pending": "Pending",
+    "running": "Running",
+    "completed": "Completed",
+    "failed": "Failed",
+    "cancelled": "Cancelled",
+    "queued": "Queued",
+    "stopped": "Stopped",
+    "unknown": "Unknown"
+  },
+
+  "// ========== COMMON ==========": "",
+  "common": {
+    "task": "task"
+  },
+
+  "// ========== DETAILS ==========": "",
+  "details": {
+    "restart": "Restart",
+    "taskRestarted": "Task Restarted",
+    "taskRestartedMessage": "{{name}} has been restarted",
+    "restartFailed": "Restart Failed",
+    "progress": "Progress",
+    "percentComplete": "{{percent}}% complete",
+    "createdAgo": "Created {{time}} ago",
+    "startedAgo": "Started {{time}} ago",
+    "videoStatus": {
+      "pending": "Video will appear when task starts",
+      "failed": "Task failed - no video available",
+      "completed": "Task completed - video stream ended",
+      "stopped": "Task stopped - video stream ended"
     },
-    "deleteTask": {
-      "title": "Delete Task",
-      "message": "Are you sure you want to delete the task '{{name}}'? This action cannot be undone.",
-      "confirm": "Delete Task"
+    "videoDescription": {
+      "pending": "Click the Start button above to begin processing",
+      "failed": "Check the task logs for error details",
+      "completed": "Task completed successfully. You can restart to run again.",
+      "stopped": "Task was manually stopped. You can restart to continue."
     }
-  },
-  "createTask": "Create Task",
-  "createTaskDescription": "Create a new traffic analysis task",
-  "video": {
-    "noVideoLoaded": "No video loaded",
-    "prevFrame": "Prev Frame",
-    "nextFrame": "Next Frame",
-    "customVideo": "Custom Video",
-    "sampleVideo": "Sample Video",
-    "frame": "Frame"
-  },
-  "edit": {
-    "title": "Edit Task",
-    "description": "Update task configuration for {{name}}",
-    "loading": "Loading task data...",
-    "error": "Error loading task data",
-    "formTitle": "Task Configuration",
-    "updateTask": "Update Task"
   }
 }

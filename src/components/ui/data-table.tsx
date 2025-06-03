@@ -37,6 +37,7 @@ import {
 } from "@tanstack/react-table";
 import type { ReactNode } from "react";
 import { useEffect,useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Icons } from "@/components/icons";
 import { highlightSearchTerm } from "@/lib/utils";
@@ -75,16 +76,17 @@ interface DataTableProps<T> {
   showDensityToggle?: boolean;
   exportable?: boolean;
   onExport?: () => void;
+  globalFilter?: string;
 }
 
-export function DataTable<T extends Record<string, any>>({
+export function DataTable<T extends Record<string, unknown>>({
   data,
   columns,
   loading = false,
   pageSize: initialPageSize = 10,
   onRowClick,
   selectedRowId,
-  getRowId = (item) => item.id,
+  getRowId = (item) => (item as Record<string, unknown>).id as string | number,
   stickyHeader = true,
   height = 600,
   showPagination = true,
@@ -95,7 +97,9 @@ export function DataTable<T extends Record<string, any>>({
   selectedIds = new Set(),
   onSelectionChange,
   enableGlobalFilter = true,
+  globalFilter: externalGlobalFilter,
 }: DataTableProps<T>) {
+  const { t } = useTranslation('common');
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
@@ -110,7 +114,15 @@ export function DataTable<T extends Record<string, any>>({
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [searchInput, setSearchInput] = useState("");
-  const [globalFilter, setGlobalFilter] = useState("");
+  const [globalFilter, setGlobalFilter] = useState(externalGlobalFilter || "");
+
+  // Update internal globalFilter when external prop changes
+  useEffect(() => {
+    if (externalGlobalFilter !== undefined) {
+      setGlobalFilter(externalGlobalFilter);
+      setSearchInput(externalGlobalFilter);
+    }
+  }, [externalGlobalFilter]);
 
   // Handle search submission
   const handleSearch = () => {
@@ -300,18 +312,7 @@ export function DataTable<T extends Record<string, any>>({
         cell: ({ row }) => actions(row.original),
         enableHiding: false,
         enableSorting: false,
-        header: () => (
-          <Text
-            size="xs"
-            fw={600}
-            tt="uppercase"
-            style={{
-              color: isDark ? theme.colors.gray[4] : theme.colors.gray[6],
-            }}
-          >
-            Actions
-          </Text>
-        ),
+        header: () => null,
         id: "actions",
         size: 80,
       });
@@ -377,7 +378,7 @@ export function DataTable<T extends Record<string, any>>({
           <Stack align="center" gap="md">
             <Loader size="lg" variant="dots" />
             <Text size="sm" c="dimmed">
-              Loading data...
+              {t('dataTable.loading')}
             </Text>
           </Stack>
         </Center>
@@ -415,15 +416,16 @@ export function DataTable<T extends Record<string, any>>({
           }}
         >
           <Flex justify="flex-end" align="center" gap="md">
-            <Group gap="xs">
+            <Group gap={4}>
               <TextInput
-                placeholder="Search all columns..."
+                placeholder={t('form.searchPlaceholder')}
                 leftSection={<Icons.Search size={16} />}
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 onKeyPress={handleKeyPress}
-                style={{ width: 300 }}
+                style={{ width: 280 }}
                 size="sm"
+                radius="md"
                 rightSection={
                   searchInput && (
                     <ActionIcon
@@ -431,35 +433,35 @@ export function DataTable<T extends Record<string, any>>({
                       variant="subtle"
                       onClick={handleClearSearch}
                       style={{ cursor: "pointer" }}
+                      radius="sm"
                     >
-                      <Icons.X size={14} />
+                      <Icons.X size={16} />
                     </ActionIcon>
                   )
                 }
                 styles={{
                   input: {
                     "&:focus": {
-                      borderColor:
-                        theme.colors.blue?.[6] || theme.colors.blue[5],
+                      borderColor: theme.colors.blue[5],
                     },
                     backgroundColor: isDark
                       ? theme.colors.dark?.[7] || theme.colors.gray[8]
                       : theme.white,
                     border: `1px solid ${isDark ? theme.colors.dark?.[4] || theme.colors.gray[6] : theme.colors.gray[3]}`,
+                    paddingRight: searchInput ? "36px" : undefined,
                   },
                 }}
               />
-              <Tooltip label="Search" withArrow>
-                <ActionIcon
-                  size="lg"
-                  variant="filled"
-                  color="blue"
-                  onClick={handleSearch}
-                  disabled={!searchInput}
-                >
-                  <Icons.Search size={18} />
-                </ActionIcon>
-              </Tooltip>
+              <ActionIcon
+                size={36}
+                variant="filled"
+                color="blue"
+                onClick={handleSearch}
+                disabled={!searchInput}
+                radius="md"
+              >
+                <Icons.Search size={18} />
+              </ActionIcon>
             </Group>
           </Flex>
         </Box>
@@ -567,7 +569,7 @@ export function DataTable<T extends Record<string, any>>({
                   </Table.Td>
                 </Table.Tr>
               ) : (
-                table.getRowModel().rows.map((row, index) => {
+                table.getRowModel().rows.map((row) => {
                   const rowData = row.original;
                   const rowId = getRowId(rowData);
                   const isSelected =
@@ -662,14 +664,14 @@ export function DataTable<T extends Record<string, any>>({
                   color="blue"
                   leftSection={<Icons.Check size={12} />}
                 >
-                  {table.getSelectedRowModel().rows.length} selected
+                  {table.getSelectedRowModel().rows.length} {t('dataTable.selected')}
                 </Badge>
               )}
             </Box>
 
             <Flex align="center" gap="lg">
               <Group gap={4}>
-                <Tooltip label="First page">
+                <Tooltip label={t('dataTable.first')}>
                   <ActionIcon
                     onClick={() => table.setPageIndex(0)}
                     disabled={!table.getCanPreviousPage()}
@@ -679,7 +681,7 @@ export function DataTable<T extends Record<string, any>>({
                     <Icons.ChevronsLeft size={14} />
                   </ActionIcon>
                 </Tooltip>
-                <Tooltip label="Previous page">
+                <Tooltip label={t('dataTable.previous')}>
                   <ActionIcon
                     onClick={() => table.previousPage()}
                     disabled={!table.getCanPreviousPage()}
@@ -700,7 +702,7 @@ export function DataTable<T extends Record<string, any>>({
                   {table.getPageCount()}
                 </Text>
 
-                <Tooltip label="Next page">
+                <Tooltip label={t('dataTable.next')}>
                   <ActionIcon
                     onClick={() => table.nextPage()}
                     disabled={!table.getCanNextPage()}
@@ -710,7 +712,7 @@ export function DataTable<T extends Record<string, any>>({
                     <Icons.ChevronRight size={14} />
                   </ActionIcon>
                 </Tooltip>
-                <Tooltip label="Last page">
+                <Tooltip label={t('dataTable.last')}>
                   <ActionIcon
                     onClick={() => table.setPageIndex(table.getPageCount() - 1)}
                     disabled={!table.getCanNextPage()}
@@ -749,14 +751,18 @@ export function DataTable<T extends Record<string, any>>({
                   }}
                 />
                 <Text size="sm" c="dimmed">
-                  / page
+                  {t('pagination.per_page')}
                 </Text>
               </Group>
 
               <Text size="sm" c="dimmed">
                 {table.getFilteredRowModel().rows.length === 0
-                  ? "No results"
-                  : `Showing ${Math.min(table.getState().pagination.pageIndex * table.getState().pagination.pageSize + 1, table.getFilteredRowModel().rows.length)}-${Math.min((table.getState().pagination.pageIndex + 1) * table.getState().pagination.pageSize, table.getFilteredRowModel().rows.length)} of ${table.getFilteredRowModel().rows.length} results`}
+                  ? t('dataTable.noData')
+                  : t('pagination.showing', {
+                      from: Math.min(table.getState().pagination.pageIndex * table.getState().pagination.pageSize + 1, table.getFilteredRowModel().rows.length),
+                      to: Math.min((table.getState().pagination.pageIndex + 1) * table.getState().pagination.pageSize, table.getFilteredRowModel().rows.length),
+                      total: table.getFilteredRowModel().rows.length
+                    })}
               </Text>
             </Flex>
           </Flex>

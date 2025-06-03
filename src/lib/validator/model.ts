@@ -71,7 +71,7 @@ export const modelSchema = z.object({
   type: z.string(),
   uploadedAt: z.string().datetime().optional(),
   version: z.string().optional(),
-});
+}).passthrough();
 
 export type ModelValidationSchema = z.infer<typeof modelSchema>;
 export type Model = ModelValidationSchema;

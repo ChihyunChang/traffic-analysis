@@ -14,13 +14,14 @@ import {
   TextInput,
   Title,
   Tooltip,
-  useMantineTheme,
   useComputedColorScheme,
+  useMantineTheme,
 } from "@mantine/core";
 import {
   IconSettings,
 } from "@tabler/icons-react";
 import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
 
 import type { ModelConfig, ModelLabel } from "@/types/model";
 
@@ -37,6 +38,7 @@ export function ModelConfigEditor({
   onConfigChange,
   onSave,
 }: ModelConfigEditorProps) {
+  const { t } = useTranslation("models");
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
@@ -98,17 +100,17 @@ export function ModelConfigEditor({
           <Group justify="space-between" align="flex-start">
             <Box>
               <Title order={3} mb="xs">
-                Model Configuration
+                {t("form.modelConfiguration")}
               </Title>
               <Group gap="xs">
                 <Badge variant="light" color="blue" size="lg">
                   {config.task || "object_detection"}
                 </Badge>
                 <Badge variant="outline" color="gray">
-                  {config.labels.length} labels
+                  {config.labels.length} {t("form.labels")}
                 </Badge>
                 <Badge variant="outline" color="green">
-                  {enabledLabels.length} enabled
+                  {enabledLabels.length} {t("form.enabled")}
                 </Badge>
               </Group>
             </Box>
@@ -116,7 +118,7 @@ export function ModelConfigEditor({
             <Group gap="sm">
               {onSave && (
                 <Button variant="light" color="blue" onClick={onSave}>
-                  Save Changes
+                  {t("form.save")}
                 </Button>
               )}
               {/* {onExport && (
@@ -134,7 +136,7 @@ export function ModelConfigEditor({
 
           <Group grow>
             <TextInput
-              label="Model Name"
+              label={t("form.modelName")}
               value={config.name}
               onChange={(e) =>
                 onConfigChange({ ...config, name: e.target.value })
@@ -142,7 +144,7 @@ export function ModelConfigEditor({
             />
 
             <TextInput
-              label="Task Type"
+              label={t("form.taskType")}
               value={config.task}
               onChange={(e) =>
                 onConfigChange({ ...config, task: e.target.value })
@@ -151,12 +153,12 @@ export function ModelConfigEditor({
           </Group>
 
           <Textarea
-            label="Description"
+            label={t("form.description")}
             value={config.description || ""}
             onChange={(e) =>
               onConfigChange({ ...config, description: e.target.value })
             }
-            placeholder="Enter model description..."
+            placeholder={t("form.descriptionPlaceholder")}
             minRows={2}
           />
         </Stack>
@@ -166,9 +168,9 @@ export function ModelConfigEditor({
       <Paper p="lg" radius="md" withBorder style={{ backgroundColor: cardBg }}>
         <Stack gap="md">
           <Group justify="space-between" align="center">
-            <Title order={4}>Label Configuration</Title>
+            <Title order={4}>{t("form.labelConfiguration")}</Title>
 
-            <Tooltip label="Toggle all labels">
+            <Tooltip label={t("form.toggleAllLabels")}>
               <ActionIcon
                 variant="light"
                 color="orange"
@@ -182,9 +184,7 @@ export function ModelConfigEditor({
           {disabledLabels.length > 0 && (
             <Alert variant="light" color="orange">
               <Text size="sm">
-                {disabledLabels.length} label
-                {disabledLabels.length !== 1 ? "s" : ""} disabled. These won't
-                be used for detection.
+                {t("form.labelsDisabledMessage", { count: disabledLabels.length })}
               </Text>
             </Alert>
           )}
@@ -200,7 +200,7 @@ export function ModelConfigEditor({
                   style={{ backgroundColor: surfaceBg }}
                 >
                   <Text ta="center" c="dimmed">
-                    No labels configured
+                    {t("form.noLabelsConfigured")}
                   </Text>
                 </Paper>
               ) : (

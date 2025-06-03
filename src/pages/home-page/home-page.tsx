@@ -1,18 +1,17 @@
-import { Card,Container, Grid, Paper, Text, Title, useComputedColorScheme,useMantineTheme } from '@mantine/core';
+import { Card,Container, Grid, Paper, Text, Title } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 
 export function HomePage() {
-  const theme = useMantineTheme();
-  const computedColorScheme = useComputedColorScheme();
-  const isDark = computedColorScheme === 'dark';
+  const { t } = useTranslation(['common']);
   
   return (
     <Container className="py-8 max-w-6xl">
       <Paper withBorder p="xl" radius="md" className="mb-8">
         <Title order={1} mb="md" c="blue.5">
-          Traffic AI Dashboard
+          {t('common:homePage.title')}
         </Title>
         <Text>
-          Welcome to the Traffic AI system. Use the sidebar to navigate through different sections.
+          {t('common:homePage.welcome')}
         </Text>
       </Paper>
 
@@ -20,36 +19,36 @@ export function HomePage() {
         <Grid.Col span={{ base: 12, lg: 3, md: 6 }}>
           <Card shadow="sm" p="lg" radius="md" withBorder className="h-full">
             <Card.Section bg="blue.6" p="md">
-              <Title order={3} c="white">Tasks</Title>
+              <Title order={3} c="white">{t('common:homePage.cards.tasks.title')}</Title>
             </Card.Section>
-            <Text mt="md">Manage and monitor traffic analysis tasks</Text>
+            <Text mt="md">{t('common:homePage.cards.tasks.description')}</Text>
           </Card>
         </Grid.Col>
 
         <Grid.Col span={{ base: 12, lg: 3, md: 6 }}>
           <Card shadow="sm" p="lg" radius="md" withBorder className="h-full">
             <Card.Section bg="blue.6" p="md">
-              <Title order={3} c="white">Recipes</Title>
+              <Title order={3} c="white">{t('common:homePage.cards.recipes.title')}</Title>
             </Card.Section>
-            <Text mt="md">Configure and save analysis recipes</Text>
+            <Text mt="md">{t('common:homePage.cards.recipes.description')}</Text>
           </Card>
         </Grid.Col>
 
         <Grid.Col span={{ base: 12, lg: 3, md: 6 }}>
           <Card shadow="sm" p="lg" radius="md" withBorder className="h-full">
             <Card.Section bg="blue.6" p="md">
-              <Title order={3} c="white">Models</Title>
+              <Title order={3} c="white">{t('common:homePage.cards.models.title')}</Title>
             </Card.Section>
-            <Text mt="md">Manage AI models used for traffic analysis</Text>
+            <Text mt="md">{t('common:homePage.cards.models.description')}</Text>
           </Card>
         </Grid.Col>
 
         <Grid.Col span={{ base: 12, lg: 3, md: 6 }}>
           <Card shadow="sm" p="lg" radius="md" withBorder className="h-full">
             <Card.Section bg="blue.6" p="md">
-              <Title order={3} c="white">Users</Title>
+              <Title order={3} c="white">{t('common:homePage.cards.users.title')}</Title>
             </Card.Section>
-            <Text mt="md">Manage user access and permissions</Text>
+            <Text mt="md">{t('common:homePage.cards.users.description')}</Text>
           </Card>
         </Grid.Col>
       </Grid>

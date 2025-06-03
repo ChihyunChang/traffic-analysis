@@ -12,7 +12,6 @@ import {
   ThemeIcon,
   Title,
 } from "@mantine/core";
-import { useComputedColorScheme,useMantineTheme } from '@mantine/core';
 import { useDisclosure } from "@mantine/hooks";
 import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
@@ -27,12 +26,14 @@ import { useSelf } from "@/lib/queries/user";
 import { formatDistanceToNow } from "@/lib/utils";
 import type { Self } from "@/lib/validator/user";
 
+
 interface ProfileEditModalProps {
   user: Self;
   opened: boolean;
   onClose: () => void;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function ProfileEditModal(_props: ProfileEditModalProps) {
   // Placeholder for future edit functionality - will be implemented later
   return null;
@@ -41,9 +42,6 @@ function ProfileEditModal(_props: ProfileEditModalProps) {
 export function ProfilePage() {
   const { t } = useTranslation(["users", "common"]);
   const navigate = useNavigate();
-  const theme = useMantineTheme();
-  const computedColorScheme = useComputedColorScheme();
-  const colorScheme = computedColorScheme;
   
   const [editOpened, { open: openEdit, close: closeEdit }] = useDisclosure(false);
 
@@ -59,7 +57,7 @@ export function ProfilePage() {
         </Text>
       ),
       confirmProps: { color: "red" },
-      labels: { cancel: t("common:actions.cancel"), confirm: t("common:actions.logout") },
+      labels: { cancel: t("common:action.cancel"), confirm: t("common:action.logout") },
       onConfirm: () => {
         logout(undefined, {
           onSuccess: () => {
@@ -111,7 +109,7 @@ export function ProfilePage() {
 
   if (error || !user) {
     return (
-      <PageLayout title="Profile">
+      <PageLayout title={t("users:profile.title")}>
         <Container size="md" py="xl">
           <Center style={{ minHeight: "60vh" }}>
             <Stack align="center" gap="xl">
@@ -119,9 +117,9 @@ export function ProfilePage() {
                 <Icons.AlertCircle size={40} />
               </ThemeIcon>
               <Stack align="center" gap="xs">
-                <Title order={2} c="dimmed">Profile Unavailable</Title>
+                <Title order={2} c="dimmed">{t("users:profile.profileUnavailable")}</Title>
                 <Text c="dimmed" size="md" ta="center">
-                  Unable to load your profile information. Please try again.
+                  {t("users:profile.profileLoadError")}
                 </Text>
               </Stack>
               <Button 
@@ -129,7 +127,7 @@ export function ProfilePage() {
                 leftSection={<Icons.Refresh size={20} />}
                 onClick={() => refetch()}
               >
-                Retry
+                {t("users:profile.retry")}
               </Button>
             </Stack>
           </Center>
@@ -139,7 +137,7 @@ export function ProfilePage() {
   }
 
   return (
-    <PageLayout title="Profile">
+    <PageLayout title={t("users:profile.title")}>
       <Container size="lg" py="md">
         <Stack gap="lg">
           {/* Profile Header */}
@@ -169,11 +167,11 @@ export function ProfilePage() {
                         color={getRoleBadgeColor(user.role || "")}
                         radius="sm"
                       >
-                        {user.role || "User"}
+                        {user.role ? t(`users:role.${user.role.toLowerCase()}`) : t("users:profile.user")}
                       </Badge>
                       {user.is_superuser && (
                         <Badge size="md" variant="filled" color="red" radius="sm">
-                          Super Admin
+                          {t("users:profile.superAdmin")}
                         </Badge>
                       )}
                     </Group>
@@ -186,15 +184,15 @@ export function ProfilePage() {
                       <Group gap="xs">
                         <Icons.Calendar size={16} />
                         <Text size="sm" c="dimmed">
-                          Joined {user.date_joined ? formatDistanceToNow(new Date(user.date_joined)) : "recently"} ago
+                          {user.date_joined ? t("users:profile.joinedAgo", { time: formatDistanceToNow(new Date(user.date_joined)) }) : t("time.justNow", { ns: "common" })}
                         </Text>
                       </Group>
                       
                       <Group gap="xs">
                         <Icons.Shield size={16} />
                         <Text size="sm" c="dimmed">
-                          Status: <Text span fw={500} c={user.is_active ? "green" : "red"}>
-                            {user.is_active ? "Active" : "Inactive"}
+                          {t("users:profile.status")}: <Text span fw={500} c={user.is_active ? "green" : "red"}>
+                            {user.is_active ? t("users:profile.active") : t("users:profile.inactive")}
                           </Text>
                         </Text>
                       </Group>
@@ -210,7 +208,7 @@ export function ProfilePage() {
                     leftSection={<Icons.Edit size={18} />}
                     onClick={openEdit}
                   >
-                    Edit Profile
+                    {t("users:profile.editProfile")}
                   </Button>
                   
                   <Button
@@ -220,7 +218,7 @@ export function ProfilePage() {
                     onClick={handleLogout}
                     loading={isLoggingOut}
                   >
-                    Logout
+                    {t("users:profile.logout")}
                   </Button>
                 </Group>
               </Grid.Col>
@@ -229,37 +227,37 @@ export function ProfilePage() {
 
           {/* Account Information */}
           <Paper p="lg" radius="md" withBorder>
-            <Title order={4} mb="md">Account Information</Title>
+            <Title order={4} mb="md">{t("users:profile.accountInformation")}</Title>
             <Grid>
               <Grid.Col span={{ base: 12, md: 6 }}>
                 <Stack gap="md">
                   <Group>
-                    <Text fw={500} size="sm" w={120}>Username:</Text>
+                    <Text fw={500} size="sm" w={120}>{t("users:profile.username")}:</Text>
                     <Text size="sm">{user.username}</Text>
                   </Group>
                   
                   <Group>
-                    <Text fw={500} size="sm" w={120}>Email:</Text>
+                    <Text fw={500} size="sm" w={120}>{t("users:profile.email")}:</Text>
                     <Text size="sm">{user.email}</Text>
                   </Group>
                   
                   <Group>
-                    <Text fw={500} size="sm" w={120}>Role:</Text>
+                    <Text fw={500} size="sm" w={120}>{t("users:profile.userRole")}:</Text>
                     <Badge variant="light" color={getRoleBadgeColor(user.role || "")}>
-                      {user.role || "User"}
+                      {user.role ? t(`users:role.${user.role.toLowerCase()}`) : t("users:profile.user")}
                     </Badge>
                   </Group>
 
                   {user.first_name && (
                     <Group>
-                      <Text fw={500} size="sm" w={120}>First Name:</Text>
+                      <Text fw={500} size="sm" w={120}>{t("users:profile.firstName")}:</Text>
                       <Text size="sm">{user.first_name}</Text>
                     </Group>
                   )}
 
                   {user.last_name && (
                     <Group>
-                      <Text fw={500} size="sm" w={120}>Last Name:</Text>
+                      <Text fw={500} size="sm" w={120}>{t("users:profile.lastName")}:</Text>
                       <Text size="sm">{user.last_name}</Text>
                     </Group>
                   )}
@@ -269,24 +267,24 @@ export function ProfilePage() {
               <Grid.Col span={{ base: 12, md: 6 }}>
                 <Stack gap="md">
                   <Group>
-                    <Text fw={500} size="sm" w={120}>Status:</Text>
+                    <Text fw={500} size="sm" w={120}>{t("users:profile.status")}:</Text>
                     <Badge variant="light" color={user.is_active ? "green" : "red"}>
-                      {user.is_active ? "Active" : "Inactive"}
+                      {user.is_active ? t("users:profile.active") : t("users:profile.inactive")}
                     </Badge>
                   </Group>
                   
                   {user.is_superuser && (
                     <Group>
-                      <Text fw={500} size="sm" w={120}>Privileges:</Text>
+                      <Text fw={500} size="sm" w={120}>{t("users:profile.privileges")}:</Text>
                       <Badge variant="filled" color="red" size="sm">
-                        Super Admin
+                        {t("users:profile.superAdmin")}
                       </Badge>
                     </Group>
                   )}
                   
                   {user.date_joined && (
                     <Group>
-                      <Text fw={500} size="sm" w={120}>Joined:</Text>
+                      <Text fw={500} size="sm" w={120}>{t("users:profile.joined")}:</Text>
                       <Text size="sm">
                         {new Date(user.date_joined).toLocaleDateString()}
                       </Text>
@@ -295,7 +293,7 @@ export function ProfilePage() {
                   
                   {user.expiry_time && (
                     <Group>
-                      <Text fw={500} size="sm" w={120}>Expires:</Text>
+                      <Text fw={500} size="sm" w={120}>{t("users:profile.expires")}:</Text>
                       <Text size="sm">
                         {new Date(user.expiry_time).toLocaleDateString()}
                       </Text>
@@ -303,7 +301,7 @@ export function ProfilePage() {
                   )}
 
                   <Group>
-                    <Text fw={500} size="sm" w={120}>User ID:</Text>
+                    <Text fw={500} size="sm" w={120}>{t("users:profile.userId")}:</Text>
                     <Text size="sm" ff="monospace" c="dimmed">{user.id}</Text>
                   </Group>
                 </Stack>
@@ -313,14 +311,14 @@ export function ProfilePage() {
 
           {/* Quick Actions */}
           <Paper p="lg" radius="md" withBorder>
-            <Title order={4} mb="md">Quick Actions</Title>
+            <Title order={4} mb="md">{t("users:profile.quickActions")}</Title>
             <Group gap="md">
               <Button
                 variant="light"
                 leftSection={<Icons.Plus size={16} />}
                 onClick={() => navigate("/tasks/create")}
               >
-                Create Task
+                {t("users:profile.createTask")}
               </Button>
               
               <Button
@@ -328,7 +326,7 @@ export function ProfilePage() {
                 leftSection={<Icons.FileText size={16} />}
                 onClick={() => navigate("/recipes/create")}
               >
-                Create Recipe
+                {t("users:profile.createRecipe")}
               </Button>
               
               <Button
@@ -336,7 +334,7 @@ export function ProfilePage() {
                 leftSection={<Icons.Upload size={16} />}
                 onClick={() => navigate("/models")}
               >
-                Upload Model
+                {t("users:profile.uploadModel")}
               </Button>
 
               <Button
@@ -344,7 +342,7 @@ export function ProfilePage() {
                 leftSection={<Icons.Users size={16} />}
                 onClick={() => navigate("/users")}
               >
-                Manage Users
+                {t("users:profile.manageUsers")}
               </Button>
             </Group>
           </Paper>

@@ -42,7 +42,7 @@ export function TableLoading({
   fullWidth = true,
   noData = false,
   noDataMessage = "No data found",
-  emptyIcon = <Icons.InfoCircle size={48} stroke={1.5} />,
+  emptyIcon = <Icons.InfoCircle size={48} />,
 }: TableLoadingProps) {
   // Show empty state if specified
   if (noData) {

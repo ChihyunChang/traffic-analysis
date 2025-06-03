@@ -16,7 +16,8 @@ import {
   useComputedColorScheme,
   useMantineTheme,
 } from '@mantine/core';
-import { useEffect,useRef, useState } from 'react';
+import { useCallback, useEffect,useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { FrameData } from '../../types/recipe';
 import { Icons } from '../icons';
@@ -36,6 +37,7 @@ export function FFmpegVideoPlayer({
   height = 300,
   fastMode = false
 }: FFmpegVideoPlayerProps) {
+  const { t } = useTranslation(['common', 'components']);
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [transcoding, setTranscoding] = useState(false);
@@ -54,25 +56,116 @@ export function FFmpegVideoPlayer({
   const messageRef = useRef<HTMLParagraphElement>(null);
   const currentFileRef = useRef<File | null>(null);
 
+  // Load FFmpeg core automatically in background
+  const loadFFmpeg = useCallback(async () => {
+    if (loading || loaded) return;
+    
+    setLoading(true);
+    setLoadingMessage(t('components:video.processingVideo'));
+    
+    try {
+      // Use the latest multi-threaded core for better performance
+      const baseURL = "https://unpkg.com/@ffmpeg/core-mt@0.12.6/dist/esm";
+      const ffmpeg = ffmpegRef.current;
+      
+      // Listen to log event like in the example
+      ffmpeg.on("log", ({ message }) => {
+        // Extract more detailed progress information from logs
+        const progressMatch = message.match(/time=(\d{2}):(\d{2}):(\d{2}\.\d+)/);
+        if (progressMatch && messageRef.current) {
+          const time = `${progressMatch[1]}:${progressMatch[2]}:${progressMatch[3]}`;
+          setLoadingMessage(t('components:video.converting', { time }));
+        }
+      });
+      
+      setLoadingMessage(t('components:video.loadingFFmpeg'));
+      
+      // Load with multi-threaded core and worker for maximum performance
+      await ffmpeg.load({
+        coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, "text/javascript"),
+        wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, "application/wasm"),
+        workerURL: await toBlobURL(`${baseURL}/ffmpeg-core.worker.js`, "text/javascript"),
+      });
+      
+      setLoaded(true);
+    } catch (error) {
+      console.error('Failed to load FFmpeg:', error);
+      setLoadingMessage(t('components:video.failedToLoadFFmpeg'));
+    } finally {
+      setLoading(false);
+    }
+  }, [loading, loaded, t]);
+
+  const transcode = useCallback(async () => {
+    if (!file || !loaded || transcoding || videoReady) {
+      return;
+    }
+    
+    setTranscoding(true);
+    setTranscodeProgress(0);
+    setLoadingMessage(t('components:video.processingVideo'));
+    
+    try {
+      const ffmpeg = ffmpegRef.current;
+      
+      // Write the input file to FFmpeg's virtual file system
+      await ffmpeg.writeFile('input', await fetchFile(file));
+      
+      // Use ultra-fast preset for real-time processing with H.264 baseline profile
+      const outputFileName = 'output.mp4';
+      const ffmpegArgs = fastMode 
+        ? ['-i', 'input', '-c:v', 'libx264', '-preset', 'ultrafast', '-profile:v', 'baseline', '-level', '3.0', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', outputFileName]
+        : ['-i', 'input', '-c:v', 'libx264', '-preset', 'fast', '-profile:v', 'high', '-level', '4.0', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', outputFileName];
+      
+      // Execute FFmpeg with progress tracking
+      ffmpeg.on("progress", ({ progress }) => {
+        setTranscodeProgress(Math.round(progress * 100));
+      });
+      
+      setLoadingMessage(t('components:video.converting'));
+      await ffmpeg.exec(ffmpegArgs);
+      
+      // Read the transcoded file and create a blob URL
+      const data = await ffmpeg.readFile(outputFileName);
+      const blob = new Blob([data], { type: 'video/mp4' });
+      const url = URL.createObjectURL(blob);
+      
+      if (videoRef.current) {
+        videoRef.current.src = url;
+        setVideoReady(true);
+        setIsProcessingFile(false);
+      }
+      
+      // Clean up virtual files
+      await ffmpeg.deleteFile('input');
+      await ffmpeg.deleteFile(outputFileName);
+      
+      setLoadingMessage(t('components:video.ready'));
+    } catch (error) {
+      console.error('FFmpeg processing failed:', error);
+      setLoadingMessage(t('components:video.conversionFailed'));
+      setIsProcessingFile(false);
+    } finally {
+      setTranscoding(false);
+    }
+  }, [file, loaded, transcoding, videoReady, fastMode, t]);
+
   // Auto-load FFmpeg when file is provided
   useEffect(() => {
     if (file && !loaded && !loading) {
       loadFFmpeg();
     }
-  }, [file, loaded, loading]);
+  }, [file, loaded, loading, loadFFmpeg]);
 
   // Reset state when file changes
   useEffect(() => {
     if (file && file !== currentFileRef.current) {
       currentFileRef.current = file;
       setVideoReady(false);
-      setIsProcessingFile(false);
+      setTranscoding(false);
       setTranscodeProgress(0);
-      
-      // Clear any existing video
-      if (videoRef.current) {
-        videoRef.current.src = '';
-      }
+      setLoadingMessage('');
+      setIsProcessingFile(false);
     }
   }, [file]);
 
@@ -122,183 +215,7 @@ export function FFmpegVideoPlayer({
         transcode();
       }
     }
-  }, [file, loaded, transcoding, loading, videoReady, isProcessingFile]);
-
-  // Load FFmpeg core automatically in background
-  const loadFFmpeg = async () => {
-    if (loading || loaded) return;
-    
-    setLoading(true);
-    setLoadingMessage('Processing video...');
-    
-    try {
-      // Use the latest multi-threaded core for better performance
-      const baseURL = "https://unpkg.com/@ffmpeg/core-mt@0.12.6/dist/esm";
-      const ffmpeg = ffmpegRef.current;
-      
-      // Listen to log event like in the example
-      ffmpeg.on("log", ({ message }) => {
-        // Extract more detailed progress information from logs
-        const progressMatch = message.match(/time=(\d{2}):(\d{2}):(\d{2}\.\d+)/);
-        if (progressMatch && messageRef.current) {
-          const time = `${progressMatch[1]}:${progressMatch[2]}:${progressMatch[3]}`;
-          setLoadingMessage(`Converting: ${time} processed`);
-        }
-      });
-      
-      setLoadingMessage('Loading FFmpeg...');
-      
-      // Load with multi-threaded core and worker for maximum performance
-      await ffmpeg.load({
-        coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, "text/javascript"),
-        wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, "application/wasm"),
-        workerURL: await toBlobURL(`${baseURL}/ffmpeg-core.worker.js`, "text/javascript"),
-      });
-      
-      setLoaded(true);
-    } catch (error) {
-      console.error('Failed to load FFmpeg:', error);
-      setLoadingMessage('Failed to load FFmpeg');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const transcode = async () => {
-    if (!file || !loaded || transcoding || videoReady) {
-      return;
-    }
-    
-    setTranscoding(true);
-    setTranscodeProgress(0);
-    setLoadingMessage('Processing video...');
-    
-    try {
-      const ffmpeg = ffmpegRef.current;
-      const inputName = file.name;
-      let totalDuration = 0;
-      
-      // Add progress listener
-      ffmpeg.on('progress', ({ progress, time }) => {
-        // Progress is a value between 0 and 1
-        const percent = Math.round(progress * 100);
-        setTranscodeProgress(percent);
-        
-        // Parse time from log messages
-        if (time) {
-          const seconds = time / 1000000; // Convert from microseconds
-          setLoadingMessage(`Converting: ${seconds.toFixed(1)}s processed`);
-        }
-      });
-      
-      // Also parse log messages for more detailed progress
-      ffmpeg.on('log', ({ message }) => {
-        // Extract time from log message like "time=00:01:51.48"
-        const timeMatch = message.match(/time=(\d{2}):(\d{2}):(\d{2}\.\d+)/);
-        if (timeMatch) {
-          const hours = parseInt(timeMatch[1]);
-          const minutes = parseInt(timeMatch[2]);
-          const seconds = parseFloat(timeMatch[3]);
-          const currentTime = hours * 3600 + minutes * 60 + seconds;
-          
-          // If we don't know total duration, estimate based on current progress
-          if (totalDuration === 0 && currentTime > 0) {
-            // Estimate total duration (this is approximate)
-            totalDuration = currentTime * 2; // Rough estimate
-          }
-          
-          if (totalDuration > 0) {
-            const percent = Math.min(95, Math.round((currentTime / totalDuration) * 100));
-            setTranscodeProgress(percent);
-          }
-        }
-      });
-      
-      setLoadingMessage('Reading video file...');
-      await ffmpeg.writeFile(inputName, await fetchFile(file));
-      
-      setLoadingMessage('Converting to MP4...');
-      
-      // Different conversion parameters based on speed preference
-      let ffmpegArgs: string[];
-      
-      if (fastMode) {
-        // Ultra-fast mode: prioritize speed over quality
-        ffmpegArgs = [
-          "-i", inputName,
-          "-c:v", "libx264",           // H.264 codec
-          "-preset", "ultrafast",      // Fastest possible preset
-          "-crf", "28",               // Lower quality for faster encoding
-          "-c:a", "aac",              // AAC audio
-          "-b:a", "64k",              // Lower audio bitrate
-          "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", // Ensure even dimensions
-          "-movflags", "+faststart",   // Web optimization
-          "-threads", "0",            // Use all CPU threads
-          "-tune", "fastdecode",      // Fast decoding
-          "-f", "mp4",               // Force MP4 format
-          "output.mp4"
-        ];
-      } else {
-        // Balanced mode: good quality with optimized speed
-        ffmpegArgs = [
-          "-i", inputName,
-          "-c:v", "libx264",           // Use H.264 codec for maximum compatibility
-          "-preset", "veryfast",       // Fast encoding preset
-          "-crf", "23",               // Constant Rate Factor for good quality/speed balance
-          "-c:a", "aac",              // AAC audio codec
-          "-b:a", "128k",             // Audio bitrate
-          "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", // Ensure even dimensions
-          "-movflags", "+faststart",   // Optimize for web streaming
-          "-threads", "0",            // Use all available CPU threads
-          "-tune", "fastdecode",      // Optimize for fast decoding
-          "output.mp4"
-        ];
-      }
-      
-      await ffmpeg.exec(ffmpegArgs);
-      
-      setLoadingMessage('Finalizing...');
-      setTranscodeProgress(98);
-      
-      const fileData = await ffmpeg.readFile("output.mp4");
-      const data = new Uint8Array(fileData as ArrayBuffer);
-      
-      if (videoRef.current) {
-        videoRef.current.src = URL.createObjectURL(
-          new Blob([data.buffer], { type: "video/mp4" })
-        );
-        setVideoReady(true);
-      }
-      
-      setLoadingMessage('Video ready!');
-      setTranscodeProgress(100);
-      setIsProcessingFile(false); // Mark processing as complete
-      // Clean up listeners
-      // Note: FFmpeg.wasm doesn't support removing specific log listeners
-      
-      setLoadingMessage('');
-      setIsProcessingFile(false);
-      setTranscodeProgress(100);
-    } catch (error: any) {
-      console.error('Transcoding failed:', error);
-      setLoadingMessage(error.message || 'Failed to process video');
-      setIsProcessingFile(false);
-      
-      // Try direct loading for MP4 files if transcode fails
-      if (file.name.endsWith('.mp4') && videoRef.current) {
-        const url = URL.createObjectURL(file);
-        videoRef.current.src = url;
-      }
-    } finally {
-      // Clean up listeners
-      // Note: FFmpeg.wasm doesn't support removing specific log listeners
-      
-      setTimeout(() => {
-        setTranscoding(false);
-        setTranscodeProgress(0);
-      }, 500);
-    }
-  };
+  }, [file, loaded, transcoding, loading, videoReady, isProcessingFile, transcode]);
 
   const handleCaptureFrame = () => {
     const video = videoRef.current;
@@ -346,185 +263,128 @@ export function FFmpegVideoPlayer({
   // Show placeholder when no file is provided
   if (!file) {
     return (
-      <Paper p="xl" radius="md" withBorder>
-        <Stack align="center" gap="lg">
-          <ThemeIcon size={64} radius="xl" variant="light" color="gray">
-            <Icons.Video size={32} />
+      <Paper 
+        withBorder 
+        p="xl" 
+        h={height}
+        w={width}
+        style={{
+          alignItems: 'center',
+          backgroundColor: isDark ? theme.colors.dark?.[8] : theme.colors.gray[0],
+          display: 'flex',
+          justifyContent: 'center',
+        }}
+      >
+        <Stack align="center" gap="sm">
+          <ThemeIcon 
+            size="xl" 
+            color="gray"
+            variant="light"
+          >
+            <Icons.Video size={24} />
           </ThemeIcon>
-          
-          <Stack align="center" gap="xs">
-            <Text fw={600} size="lg">Video Player</Text>
-            <Text size="sm" c="dimmed" ta="center">
-              Upload a video file to start processing
-            </Text>
-          </Stack>
+          <Text c="dimmed" size="sm" ta="center">
+            {t('common:video.selectVideoFile')}
+          </Text>
         </Stack>
       </Paper>
     );
   }
 
-  // Show unified loading state
-  if ((loading || transcoding) && !videoReady) {
-    const isIndeterminate = transcoding && transcodeProgress === 0;
-    
+  // Show loading state
+  if (loading || transcoding || (file && !videoReady && isProcessingFile)) {
     return (
-      <>
-        <Paper p="xl" radius="md" withBorder>
-          <Stack align="center" gap="lg">
-            <ThemeIcon size={64} radius="xl" variant="light" color="blue">
-              <Loader size={32} />
-            </ThemeIcon>
-            
-            <Stack align="center" gap="xs">
-              <Group gap="xs" align="center">
-                <Text fw={600} size="lg">
-                  Processing Video
-                </Text>
-                {fastMode && (
-                  <Badge size="xs" color="orange" variant="light">
-                    FAST MODE
-                  </Badge>
-                )}
-              </Group>
-              <Text size="sm" c="dimmed" ta="center">
-                {loadingMessage || 'Please wait while we prepare your video'}
-              </Text>
-              {fastMode && (
-                <Text size="xs" c="dimmed" ta="center">
-                  Using ultra-fast conversion settings
-                </Text>
-              )}
-            </Stack>
-            
-            {/* Progress bar */}
-            <Box w="100%" maw={300}>
+      <Paper 
+        withBorder 
+        p="xl" 
+        h={height}
+        w={width}
+        style={{
+          alignItems: 'center',
+          backgroundColor: isDark ? theme.colors.dark?.[8] : theme.colors.gray[0],
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+        }}
+      >
+        <Stack align="center" gap="lg">
+          <Loader size="lg" />
+          <Box ta="center">
+            <Text size="sm" mb={4}>
+              {loadingMessage || t('components:video.processing')}
+            </Text>
+            {transcoding && (
               <Progress 
-                value={isIndeterminate ? 0 : (loading ? 30 : transcodeProgress)} 
-                size="lg" 
-                radius="xl"
-                animated={!isIndeterminate}
-                striped={!isIndeterminate}
+                value={transcodeProgress} 
+                w={200}
                 color="blue"
+                size="sm"
+                animated
               />
-              <Text size="xs" ta="center" mt="xs" c="dimmed">
-                {isIndeterminate ? 'Processing...' : loading ? 'Initializing...' : `${transcodeProgress}% complete`}
-              </Text>
-            </Box>
-          </Stack>
-        </Paper>
-        
-        {/* Hidden video element to allow loading during processing */}
-        <video 
+            )}
+          </Box>
+        </Stack>
+      </Paper>
+    );
+  }
+
+  return (
+    <Stack gap="sm" w={width}>
+      <Paper withBorder radius="md" style={{ overflow: 'hidden' }}>
+        <video
           ref={videoRef}
-          style={{ display: 'none' }}
           width={width}
           height={height}
-          onLoadedMetadata={() => {
-            const video = videoRef.current;
-            if (video) {
-              setDuration(video.duration);
-              setVideoReady(true);
-            }
-          }}
+          controls
+          style={{ display: 'block' }}
+          onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+          onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
         />
-      </>
-    );
-  }
-
-  // Main video player UI
-  return (
-    <Stack gap="md">
-      {/* Video Container */}
-      <Paper p="sm" radius="md" withBorder style={{ backgroundColor: isDark ? theme.colors.dark[8] : theme.colors.gray[0] }}>
-        <Box pos="relative">
-          <video 
-            ref={videoRef} 
-            controls
-            width={width}
-            height={height}
-            onLoadedMetadata={() => {
-              const video = videoRef.current;
-              if (video) {
-                setDuration(video.duration);
-                setVideoReady(true);
-              }
-            }}
-            onTimeUpdate={() => {
-              const video = videoRef.current;
-              if (video) {
-                setCurrentTime(video.currentTime);
-              }
-            }}
-            style={{
-              backgroundColor: theme.other.backgrounds.videoPlayer,
-              borderRadius: 8,
-              height: 'auto',
-              maxWidth: width,
-              width: '100%',
-            }}
-          />
+      </Paper>
+      
+      {onFrameCaptured && videoReady && (
+        <Group justify="center" gap="xs">
+          <Tooltip label={t('components:video.previousFrame')}>
+            <ActionIcon
+              variant="light"
+              onClick={() => stepFrame('backward')}
+            >
+              <Icons.ChevronLeft size={16} />
+            </ActionIcon>
+          </Tooltip>
           
-        </Box>
-      </Paper>
-
-      {/* Frame Control Panel */}
-      <Paper p="md" radius="md" withBorder>
-        <Stack gap="md">
-          <Group justify="space-between" align="center">
-            <Text fw={600} size="sm">Frame Controls</Text>
-            <Group gap="xs">
-              <Text size="xs" c="dimmed">
-                {currentTime.toFixed(2)}s
-              </Text>
-              <Text size="xs" c="dimmed">/</Text>
-              <Text size="xs" c="dimmed">
-                {duration.toFixed(2)}s
-              </Text>
-            </Group>
-          </Group>
-
-          <Group justify="space-between">
-            {/* Frame Navigation */}
-            <Group gap="xs">
-              <Tooltip label="Previous frame">
-                <ActionIcon
-                  variant="light"
-                  size="lg"
-                  onClick={() => stepFrame('backward')}
-                  disabled={!videoReady}
-                >
-                  <Icons.ChevronLeft size={18} />
-                </ActionIcon>
-              </Tooltip>
-              
-              <Tooltip label="Next frame">
-                <ActionIcon
-                  variant="light"
-                  size="lg"
-                  onClick={() => stepFrame('forward')}
-                  disabled={!videoReady}
-                >
-                  <Icons.ChevronRight size={18} />
-                </ActionIcon>
-              </Tooltip>
-            </Group>
-            
-            {/* Capture Button */}
-            <Tooltip label="Capture current frame">
-              <Button
-                leftSection={<Icons.Camera size={18} />}
-                variant="gradient"
-                gradient={{ from: 'blue', to: 'cyan' }}
-                size="sm"
-                onClick={handleCaptureFrame}
-                disabled={!videoReady || !onFrameCaptured}
-              >
-                Capture Frame
-              </Button>
-            </Tooltip>
-          </Group>
-        </Stack>
-      </Paper>
+          <Button
+            variant="light"
+            leftSection={<Icons.Camera size={16} />}
+            onClick={handleCaptureFrame}
+          >
+            {t('components:video.captureFrame')}
+          </Button>
+          
+          <Tooltip label={t('components:video.nextFrame')}>
+            <ActionIcon
+              variant="light"
+              onClick={() => stepFrame('forward')}
+            >
+              <Icons.ChevronRight size={16} />
+            </ActionIcon>
+          </Tooltip>
+        </Group>
+      )}
+      
+      {videoReady && (
+        <Group justify="space-between" align="center">
+          <Badge variant="light" color="green">
+            {t('components:video.ready')}
+          </Badge>
+          <Text size="xs" c="dimmed">
+            {Math.round(currentTime)}s / {Math.round(duration)}s
+          </Text>
+        </Group>
+      )}
+      
+      {/* Hidden message element for FFmpeg logs */}
+      <p ref={messageRef} style={{ display: 'none' }} />
     </Stack>
   );
 }

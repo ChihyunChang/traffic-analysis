@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { ErrorService } from '@/lib/errors';
+
 import type { 
   Task, 
   TaskFilter, 
@@ -27,6 +29,7 @@ recipeName: 'Urban Traffic Flow Analysis',
     resultsCount: 342,
     startedAt: '2023-05-01T08:32:00Z',
     status: 'completed',
+    taskType: 'trafficStatistics',
     thumbnail: '/public/task-thumbnails/downtown-traffic.jpg',
     userId: 'user-1',
     userName: 'Admin User',
@@ -45,6 +48,7 @@ recipeName: 'Urban Traffic Flow Analysis',
     resultType: 'trafficStatistics',
     startedAt: '2023-05-02T10:17:00Z',
     status: 'running',
+    taskType: 'trafficStatistics',
     thumbnail: '/public/task-thumbnails/downtown-traffic.jpg',
     userId: 'user-1',
     userName: 'Admin User',
@@ -62,6 +66,7 @@ recipeName: 'Urban Traffic Flow Analysis',
     recipeName: 'High-Speed Rail Monitoring',
     resultType: 'trainDetection',
     status: 'queued',
+    taskType: 'trainDetection',
     thumbnail: '/public/task-thumbnails/railway.jpg',
     userId: 'user-2',
     userName: 'Analyst User',
@@ -82,6 +87,7 @@ recipeName: 'Urban Traffic Flow Analysis',
     resultType: 'trainDetection',
     startedAt: '2023-05-04T09:05:00Z',
     status: 'failed',
+    taskType: 'trainDetection',
     thumbnail: '/public/task-thumbnails/subway.jpg',
     userId: 'user-1',
     userName: 'Admin User',
@@ -105,6 +111,7 @@ recipeName: 'Traffic Congestion Analysis',
     resultsCount: 156,
     startedAt: '2023-05-05T11:32:00Z',
     status: 'completed',
+    taskType: 'trafficStatistics',
     thumbnail: '/public/task-thumbnails/highway-junction.jpg',
     userId: 'user-3',
     userName: 'Manager User',
@@ -124,6 +131,7 @@ recipeName: 'Traffic Congestion Analysis',
     resultType: 'trainDetection',
     startedAt: '2023-05-06T16:05:00Z',
     status: 'cancelled',
+    taskType: 'trainDetection',
     thumbnail: '/public/task-thumbnails/railway-crossing.jpg',
     userId: 'user-2',
     userName: 'Analyst User',
@@ -147,6 +155,7 @@ recipeName: 'Rush Hour Traffic Analysis',
     resultsCount: 87,
     startedAt: '2023-05-07T08:05:00Z',
     status: 'completed',
+    taskType: 'trafficStatistics',
     thumbnail: '/public/task-thumbnails/rush-hour.jpg',
     userId: 'user-1',
     userName: 'Admin User',
@@ -165,6 +174,7 @@ recipeName: 'Rush Hour Traffic Analysis',
     resultType: 'trainDetection',
     startedAt: '2023-05-08T07:35:00Z',
     status: 'running',
+    taskType: 'trainDetection',
     thumbnail: '/public/task-thumbnails/freight-train.jpg',
     userId: 'user-3',
     userName: 'Manager User',
@@ -188,6 +198,7 @@ recipeName: 'Urban Traffic Density Analysis',
     resultsCount: 243,
     startedAt: '2023-06-10T09:20:00Z',
     status: 'completed',
+    taskType: 'trafficStatistics',
     thumbnail: '/public/task-thumbnails/urban-traffic.jpg',
     userId: 'user-1',
     userName: 'Admin User',
@@ -211,6 +222,7 @@ recipeName: 'Commuter Train Schedule Verification',
     resultsCount: 78,
     startedAt: '2023-06-15T12:35:00Z',
     status: 'completed',
+    taskType: 'trainDetection',
     thumbnail: '/public/task-thumbnails/commuter-train.jpg',
     userId: 'user-2',
     userName: 'Analyst User',
@@ -229,6 +241,7 @@ recipeName: 'Commuter Train Schedule Verification',
     resultType: 'trafficStatistics',
     startedAt: '2023-06-20T08:50:00Z',
     status: 'running',
+    taskType: 'trafficStatistics',
     thumbnail: '/public/task-thumbnails/highway-lanes.jpg',
     userId: 'user-1',
     userName: 'Admin User',
@@ -246,6 +259,7 @@ recipeName: 'Commuter Train Schedule Verification',
     recipeName: 'Railway Maintenance Inspection',
     resultType: 'trainDetection',
     status: 'queued',
+    taskType: 'trainDetection',
     thumbnail: '/public/task-thumbnails/maintenance-train.jpg',
     userId: 'user-3',
     userName: 'Manager User',
@@ -269,6 +283,7 @@ recipeName: 'School Zone Traffic Monitoring',
     resultsCount: 187,
     startedAt: '2023-07-05T09:05:00Z',
     status: 'completed',
+    taskType: 'trafficStatistics',
     thumbnail: '/public/task-thumbnails/school-zone.jpg',
     userId: 'user-1',
     userName: 'Admin User',
@@ -289,6 +304,7 @@ recipeName: 'School Zone Traffic Monitoring',
     resultType: 'trainDetection',
     startedAt: '2023-07-10T14:20:00Z',
     status: 'failed',
+    taskType: 'trainDetection',
     thumbnail: '/public/task-thumbnails/bullet-train.jpg',
     userId: 'user-2',
     userName: 'Analyst User',
@@ -312,6 +328,7 @@ recipeName: 'City Center Traffic Management',
     resultsCount: 312,
     startedAt: '2023-07-15T10:35:00Z',
     status: 'completed',
+    taskType: 'trafficStatistics',
     thumbnail: '/public/task-thumbnails/city-center.jpg',
     userId: 'user-1',
     userName: 'Admin User',
@@ -330,6 +347,7 @@ recipeName: 'City Center Traffic Management',
     resultType: 'trainDetection',
     startedAt: '2023-07-20T13:50:00Z',
     status: 'running',
+    taskType: 'trainDetection',
     thumbnail: '/public/task-thumbnails/railway-junction.jpg',
     userId: 'user-3',
     userName: 'Manager User',
@@ -347,6 +365,7 @@ recipeName: 'City Center Traffic Management',
     recipeName: 'Peak Hour Congestion Analysis',
     resultType: 'trafficStatistics',
     status: 'queued',
+    taskType: 'trafficStatistics',
     thumbnail: '/public/task-thumbnails/peak-hour.jpg',
     userId: 'user-1',
     userName: 'Admin User',
@@ -366,6 +385,7 @@ recipeName: 'City Center Traffic Management',
     resultType: 'trainDetection',
     startedAt: '2023-08-01T09:35:00Z',
     status: 'cancelled',
+    taskType: 'trainDetection',
     thumbnail: '/public/task-thumbnails/crossing-safety.jpg',
     userId: 'user-2',
     userName: 'Analyst User',
@@ -389,6 +409,7 @@ recipeName: 'Highway Traffic Speed Analysis',
     resultsCount: 203,
     startedAt: '2023-08-05T11:05:00Z',
     status: 'completed',
+    taskType: 'trafficStatistics',
     thumbnail: '/public/task-thumbnails/highway-speed.jpg',
     userId: 'user-1',
     userName: 'Admin User',
@@ -407,6 +428,7 @@ recipeName: 'Highway Traffic Speed Analysis',
     resultType: 'trainDetection',
     startedAt: '2023-08-10T14:35:00Z',
     status: 'running',
+    taskType: 'trainDetection',
     thumbnail: '/public/task-thumbnails/cargo-train.jpg',
     userId: 'user-3',
     userName: 'Manager User',
@@ -430,6 +452,7 @@ recipeName: 'Urban Traffic Flow Analysis',
     resultsCount: 287,
     startedAt: '2023-08-15T07:05:00Z',
     status: 'completed',
+    taskType: 'trafficStatistics',
     thumbnail: '/public/task-thumbnails/morning-rush.jpg',
     userId: 'user-1',
     userName: 'Admin User',
@@ -447,6 +470,7 @@ recipeName: 'Urban Traffic Flow Analysis',
     recipeName: 'High-Speed Rail Monitoring',
     resultType: 'trainDetection',
     status: 'queued',
+    taskType: 'trainDetection',
     thumbnail: '/public/task-thumbnails/express-train.jpg',
     userId: 'user-2',
     userName: 'Analyst User',
@@ -465,6 +489,7 @@ recipeName: 'Urban Traffic Flow Analysis',
     resultType: 'trafficStatistics',
     startedAt: '2023-08-25T09:35:00Z',
     status: 'running',
+    taskType: 'trafficStatistics',
     thumbnail: '/public/task-thumbnails/intersection.jpg',
     userId: 'user-1',
     userName: 'Admin User',
@@ -485,6 +510,7 @@ recipeName: 'Urban Traffic Flow Analysis',
     resultType: 'trainDetection',
     startedAt: '2023-09-01T13:50:00Z',
     status: 'failed',
+    taskType: 'trainDetection',
     thumbnail: '/public/task-thumbnails/commuter-rail.jpg',
     userId: 'user-3',
     userName: 'Manager User',
@@ -508,6 +534,7 @@ recipeName: 'Peak Hour Congestion Analysis',
     resultsCount: 326,
     startedAt: '2023-09-05T17:05:00Z',
     status: 'completed',
+    taskType: 'trafficStatistics',
     thumbnail: '/public/task-thumbnails/evening-peak.jpg',
     userId: 'user-1',
     userName: 'Admin User',
@@ -633,20 +660,27 @@ export function useCreateTask() {
       const { taskService } = await import('../api/task-service');
       
       const createTaskRequest = {
-        name: taskSubmission.name,
         description: taskSubmission.description,
+        localPath: taskSubmission.videoId || '',
+        name: taskSubmission.name,
         priority: taskSubmission.priority,
         recipeId: taskSubmission.recipeId,
-        localPath: taskSubmission.videoId || '',
         taskType: 'trafficStatistics' as const, // Default, will be updated based on recipe
       };
       
       return await taskService.createTask(createTaskRequest);
     },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Create Task'
+      });
+    },
     onSuccess: () => {
       // Invalidate tasks query to refetch data
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['taskStats'] });
+      
+      ErrorService.showSuccess({ key: 'success.taskCreated' });
     }
   });
 }
@@ -681,10 +715,17 @@ startedAt: new Date().toISOString(),
       console.log('Starting task from recipe:', newTask);
       return newTask;
     },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Start Task'
+      });
+    },
     onSuccess: () => {
       // Invalidate tasks query to refetch data
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['taskStats'] });
+      
+      ErrorService.showSuccess({ key: 'success.taskStarted' });
     }
   });
 }
@@ -706,11 +747,18 @@ export function useUpdateTask() {
       
       return await taskService.updateTask(taskUpdate.id, updateData);
     },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Update Task'
+      });
+    },
     onSuccess: (data) => {
       // Invalidate both the tasks list and the specific task query
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task', data.id] });
       queryClient.invalidateQueries({ queryKey: ['taskStats'] });
+      
+      ErrorService.showSuccess({ key: 'success.taskUpdated' });
     }
   });
 }
@@ -725,11 +773,18 @@ export function useCancelTask() {
       const { taskService } = await import('../api/task-service');
       return await taskService.stopTask(taskId);
     },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Cancel Task'
+      });
+    },
     onSuccess: (data) => {
       // Invalidate both the tasks list and the specific task query
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task', data.id] });
       queryClient.invalidateQueries({ queryKey: ['taskStats'] });
+      
+      ErrorService.showSuccess({ key: 'success.taskCancelled' });
     }
   });
 }
@@ -745,10 +800,17 @@ export function useDeleteTask() {
       await taskService.deleteTask(taskId);
       return taskId;
     },
-    onSuccess: (taskId) => {
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Delete Task'
+      });
+    },
+    onSuccess: () => {
       // Invalidate the tasks query to refetch data
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['taskStats'] });
+      
+      ErrorService.showSuccess({ key: 'success.taskDeleted' });
     }
   });
 }
@@ -763,11 +825,18 @@ export function useStopTask() {
       const { taskService } = await import('../api/task-service');
       return await taskService.stopTask(taskId);
     },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Stop Task'
+      });
+    },
     onSuccess: (data) => {
       // Invalidate both the tasks list and the specific task query
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task', data.id] });
       queryClient.invalidateQueries({ queryKey: ['taskStats'] });
+      
+      ErrorService.showSuccess({ key: 'success.taskStopped' });
     }
   });
 }

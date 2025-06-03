@@ -1,5 +1,6 @@
 import type { BadgeProps } from "@mantine/core";
 import { Badge } from "@mantine/core";
+import { useTranslation } from "react-i18next";
 
 import type { TaskStatus } from "@/lib/validator/task";
 
@@ -9,23 +10,25 @@ interface TaskStatusBadgeProps {
 }
 
 export function TaskStatusBadge({ status, size = "md" }: TaskStatusBadgeProps) {
+  const { t } = useTranslation("tasks");
+  
   const getColorAndLabel = (): {
     color: BadgeProps["color"];
     label: string;
   } => {
     switch (status) {
       case "pending":
-        return { color: "gray", label: "Pending" };
+        return { color: "gray", label: t("status.pending") };
       case "running":
-        return { color: "blue", label: "Running" };
+        return { color: "blue", label: t("status.running") };
       case "completed":
-        return { color: "green", label: "Completed" };
+        return { color: "green", label: t("status.completed") };
       case "failed":
-        return { color: "red", label: "Failed" };
+        return { color: "red", label: t("status.failed") };
       case "stopped":
-        return { color: "orange", label: "Stopped" };
+        return { color: "orange", label: t("status.stopped") };
       default:
-        return { color: "gray", label: "Unknown" };
+        return { color: "gray", label: t("status.unknown") };
     }
   };
 

@@ -1,111 +1,171 @@
 {
-  "title": "User Management",
-  "description": "Manage system users and permissions",
-  
-  "roles": {
-    "admin": "Administrator",
-    "operator": "Operator",
-    "viewer": "Viewer"
-  },
-  
-  "status": {
-    "active": "Active",
-    "inactive": "Inactive",
-    "disabled": "Disabled"
-  },
-  
-  "form": {
-    "username": "Username",
-    "usernamePlaceholder": "Enter username",
-    "email": "Email",
-    "emailPlaceholder": "Enter email address",
-    "password": "Password",
-    "passwordPlaceholder": "Enter password",
-    "confirmPassword": "Confirm Password",
-    "confirmPasswordPlaceholder": "Re-enter password",
-    "role": "Role",
-    "rolePlaceholder": "Select user role",
-    "createUser": "Create User",
-    "editUser": "Edit User"
-  },
-  
-  "table": {
-    "username": "Username",
-    "email": "Email",
-    "role": "Role",
-    "status": "Status",
-    "createdAt": "Created",
-    "lastLogin": "Last Login",
-    "actions": "Actions",
-    "neverLoggedIn": "Never"
-  },
-  
-  "createDialog": {
-    "title": "Create New User",
-    "description": "Add a new user to the system"
-  },
-  
-  "detail": {
-    "title": "User Details",
-    "notFound": "User not found",
-    "userInfo": "User Information",
-    "username": "Username",
-    "email": "Email",
-    "role": "Role",
-    "createdAt": "Created",
-    "activity": "Activity",
-    "lastLogin": "Last Login",
-    "lastUpdated": "Last Updated",
-    "accountCreated": "Account Created"
-  },
-  
-  "edit": {
-    "title": "Edit User",
-    "notFound": "User not found",
-    "notFoundDescription": "The user you are looking for does not exist.",
-    "userSettings": "User Settings",
-    "userSettingsDescription": "Modify user role and account status for {{username}}",
-    "roleDescription": "The user's permission level in the system",
-    "accountStatus": "Account Status",
-    "accountStatusDescription": "Enable or disable user access to the system",
-    "warningTitle": "Important",
-    "warningMessage": "Changes to user role and status take effect immediately."
-  },
-  
-  "actions": {
-    "activate": "Activate User",
-    "deactivate": "Deactivate User"
-  },
-  
+  "// ========== ACTIONS ==========": "",
   "action": {
     "disable": "Disable User",
     "enable": "Enable User",
     "viewRelationships": "View Relationships"
   },
   
-  "role": {
-    "admin": "Administrator",
-    "Operator": "Operator"
+  "// ========== CREATE DIALOG ==========": "",
+  "createDialog": {
+    "description": "Add a new user to the system",
+    "title": "Create New User"
   },
-  
-  "notifications": {
-    "createSuccess": "User Created",
-    "createSuccessMessage": "User has been created successfully",
-    "updateSuccess": "User Updated",
-    "updateSuccessMessage": "User has been updated successfully",
-    "deleteSuccess": "User Deleted",
-    "deleteSuccessMessage": "User has been deleted successfully",
-    "deleteError": "Failed to delete user",
-    "statusUpdated": "Status Updated",
-    "userEnabled": "User has been enabled",
-    "userDisabled": "User has been disabled",
-    "statusUpdateError": "Failed to update user status"
-  },
-  
+
+  "// ========== DELETE CONFIRMATION ==========": "",
   "confirmDelete": {
     "title": "Delete User",
-    "message": "Are you sure you want to delete user {{username}}? This action cannot be undone."
+    "message": "Are you sure you want to delete \"{{name}}\"? This action cannot be undone and will permanently remove the user from the system.",
+    "confirm": "Delete User",
+    "cancel": "Cancel"
   },
   
-  "noUsers": "No users found"
+  "// ========== DESCRIPTION ==========": "",
+  "description": "Manage system users and permissions",
+  
+  "// ========== FORM ==========": "",
+  "form": {
+    "confirmPassword": "Confirm Password",
+    "confirmPasswordPlaceholder": "Re-enter password",
+    "createUser": "Create User",
+    "editUser": "Edit User",
+    "email": "Email",
+    "emailPlaceholder": "Enter email address",
+    "password": "Password",
+    "passwordPlaceholder": "Enter password",
+    "role": "Role",
+    "rolePlaceholder": "Select user role",
+    "username": "Username",
+    "usernamePlaceholder": "Enter username"
+  },
+  
+  "// ========== NO USERS ==========": "",
+  "noUsers": "No users found",
+  
+  "// ========== NOTIFICATIONS ==========": "",
+  "notifications": {
+    "deleteError": "Failed to delete user",
+    "deleteSuccess": "User Deleted",
+    "deleteSuccessMessage": "User has been deleted successfully",
+    "statusUpdated": "Status Updated",
+    "statusUpdateError": "Failed to update user status",
+    "userDisabled": "User has been disabled",
+    "userEnabled": "User has been enabled"
+  },
+  
+  "// ========== ROLE ==========": "",
+  "role": {
+    "admin": "Administrator",
+    "operator": "Operator"
+  },
+  
+  "// ========== STATUS ==========": "",
+  "status": {
+    "active": "Active",
+    "disabled": "Disabled"
+  },
+  
+  "// ========== TABLE ==========": "",
+  "table": {
+    "created": "Created",
+    "email": "Email",
+    "lastLogin": "Last Login",
+    "role": "Role",
+    "status": "Status",
+    "username": "Username"
+  },
+  
+  "// ========== TITLE ==========": "",
+  "title": "User Management",
+
+  "// ========== PROFILE ==========": "",
+  "profile": {
+    "title": "User Profile",
+    "description": "View and manage your account information",
+    "personalInfo": "Personal Information",
+    "accountInfo": "Account Information",
+    "securitySettings": "Security Settings",
+    "preferences": "Preferences",
+    "firstName": "First Name",
+    "firstNamePlaceholder": "Enter your first name",
+    "lastName": "Last Name",
+    "lastNamePlaceholder": "Enter your last name",
+    "displayName": "Display Name",
+    "displayNamePlaceholder": "Enter display name",
+    "bio": "Bio",
+    "bioPlaceholder": "Tell us about yourself",
+    "phone": "Phone Number",
+    "phonePlaceholder": "Enter phone number",
+    "location": "Location",
+    "locationPlaceholder": "Enter your location",
+    "language": "Language",
+    "theme": "Theme",
+    "notifications": "Notifications",
+    "emailNotifications": "Email Notifications",
+    "pushNotifications": "Push Notifications",
+    "currentPassword": "Current Password",
+    "currentPasswordPlaceholder": "Enter current password",
+    "newPassword": "New Password",
+    "newPasswordPlaceholder": "Enter new password",
+    "confirmNewPassword": "Confirm New Password",
+    "confirmNewPasswordPlaceholder": "Confirm new password",
+    "changePassword": "Change Password",
+    "updateProfile": "Update Profile",
+    "saveChanges": "Save Changes",
+    "cancel": "Cancel",
+    "profileUpdated": "Profile Updated",
+    "profileUpdateError": "Failed to update profile",
+    "passwordChanged": "Password Changed",
+    "passwordChangeError": "Failed to change password",
+    "passwordMismatch": "Passwords do not match",
+    "currentPasswordRequired": "Current password is required",
+    "newPasswordRequired": "New password is required",
+    "avatar": "Profile Picture",
+    "uploadAvatar": "Upload Photo",
+    "removeAvatar": "Remove Photo",
+    "avatarUploadError": "Failed to upload photo",
+    "avatarRemoveError": "Failed to remove photo",
+    "memberSince": "Member since {{date}}",
+    "lastActive": "Last active {{date}}",
+    "accountType": "Account Type",
+    "timezone": "Timezone",
+    "dateFormat": "Date Format",
+    "timeFormat": "Time Format",
+    "editProfile": "Edit Profile",
+    "logout": "Logout",
+    "username": "Username",
+    "email": "Email",
+    "role": "Role",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Inactive",
+    "superAdmin": "Super Admin",
+    "privileges": "Privileges",
+    "joined": "Joined",
+    "joinedAgo": "Joined {{time}} ago",
+    "expires": "Expires",
+    "userId": "User ID",
+    "quickActions": "Quick Actions",
+    "createTask": "Create Task",
+    "createRecipe": "Create Recipe",
+    "uploadModel": "Upload Model",
+    "manageUsers": "Manage Users",
+    "profileUnavailable": "Profile Unavailable",
+    "profileLoadError": "Unable to load your profile information. Please try again.",
+    "retry": "Retry",
+    "accountInformation": "Account Information",
+    "accountInfoDescription": "View your account details and system information",
+    "userRole": "Role",
+    "user": "User",
+    "admin": "Admin",
+    "operator": "Operator",
+    "viewer": "Viewer",
+    "firstName": "First Name",
+    "lastName": "Last Name"
+  },
+
+  "// ========== COMMON ==========": "",
+  "common": {
+    "user": "user"
+  }
 }

@@ -1,281 +1,357 @@
 {
-  "title": "配方",
-  "description": "配置和管理交通分析配方",
-  "create": "創建配方",
-  "noRecipes": "未找到配方",
-  "noRecipesDescription": "創建您的第一個配方開始使用",
-  "noRecipesFound": "此頁面沒有找到配方",
-  "noDescription": "未提供描述",
-  "runTask": "運行任務",
-  "view": {
-    "grid": "網格視圖",
-    "list": "列表視圖"
+  "// ========== ACTIONS ==========": "",
+  "actions": {
+    "createTask": "創建任務",
+    "viewDetails": "查看詳情"
   },
+  
+  "// ========== MODALS ==========": "",
+  "modals": {
+    "deleteRecipe": {
+      "confirm": "刪除流程",
+      "message": "確定要刪除流程「{{name}}」嗎？此操作無法撤銷。",
+      "title": "刪除流程"
+    }
+  },
+  
+  "// ========== CREATE ==========": "",
+  "create": "創建流程",
+  
+  "// ========== CREATION ==========": "",
+  "creation": {
+    "description": "設置AI驅動的影片分析工作流程",
+    "exitMessage": "確定要退出嗎？所有進度將會遺失。",
+    "exitTitle": "退出流程創建？",
+    "changeTaskType": "更改任務類型",
+    "changeTaskTypeMessage": "更改任務類型將會移除已擷取的影格和影片。確定要繼續嗎？",
+    "changeTaskTypeTitle": "更改任務類型？",
+    "changeVideo": "更改影片",
+    "changeVideoMessage": "更改影片將會移除已擷取的影格。確定要繼續嗎？",
+    "changeVideoTitle": "更改影片？",
+    "importVideo": {
+      "backToVideo": "返回影片",
+      "browse": "瀏覽檔案",
+      "capturedFrame": "已擷取影格",
+      "changeVideo": "更改影片",
+      "description": "上傳要分析的影片檔案。支援格式：MP4、AVI、MOV、WebM。此影片將用於物件偵測和追蹤。",
+      "dragDrop": "拖放影片至此處",
+      "or": "或",
+      "selectTaskFirst": "請先選擇任務類型",
+      "selectTaskToBegin": "選擇任務類型以開始影片匯入",
+      "supportedFormats": "支援 MP4、MKV 和 WebM 格式",
+      "time": "時間",
+      "title": "導入影片",
+      "videoPreview": "影片預覽"
+    },
+    "regionSetup": {
+      "description": "定義分析區域",
+      "title": "設置分析區域"
+    },
+    "modelConfig": {
+      "description": "選擇並配置AI模型"
+    },
+    "stepper": {
+      "modelConfig": "模型配置",
+      "regionSetup": "設置區域",
+      "taskWithVideo": "任務與影片"
+    },
+    "taskType": {
+      "description": "選擇此流程的分析任務類型",
+      "descriptions": {
+        "trafficStatistics": "分析和收集路口交通流量統計，監控車輛數量、速度和移動模式",
+        "trainDetection": "在鐵路環境中偵測和追蹤火車，監控火車存在、方向和時間"
+      },
+      "title": "選擇任務類型",
+      "types": {
+        "trafficStatistics": "交通統計",
+        "trainDetection": "火車偵測"
+      }
+    },
+    "title": "創建新流程"
+  },
+  
+  "// ========== DESCRIPTION ==========": "",
+  "description": "配置和管理交通分析流程",
+  
+  "// ========== EDIT ==========": "",
+  "edit": {
+    "description": "修改流程配置",
+    "save": "保存更改",
+    "title": "編輯流程",
+    "unsavedChanges": {
+      "message": "您有未保存的更改。是否要放棄更改並退出？",
+      "title": "未保存的更改"
+    }
+  },
+  
+  "// ========== DETAILS ==========": "",
+  "details": {
+    "notFound": "流程未找到",
+    "notFoundDescription": "您尋找的流程不存在或已被刪除。",
+    "regionConfiguration": "區域配置",
+    "regionVisualization": "區域視覺化",
+    "regionVisualizationDescription": "互動式區域視覺化與道路類型配置將顯示在此處。",
+    "comingSoon": "即將推出",
+    "definedRegions": "已定義區域",
+    "connections": "連接",
+    "routes": "路線",
+    "regions": "區域",
+    "pointsDefined": "已定義 {{count}} 個點",
+    "detectionLabels": "偵測標籤",
+    "detectionLabelsDescription": "模型將偵測的物件及其信心閾值",
+    "noDetectionLabels": "此模型未配置偵測標籤",
+    "taskType": "任務類型",
+    "status": "狀態",
+    "created": "創建時間",
+    "model": "模型",
+    "type": "類型",
+    "size": "大小",
+    "totalLabels": "總標籤數",
+    "activeLabels": "啟用標籤",
+    "configured": "已配置",
+    "enabled": "已啟用",
+    "modelId": "模型 ID",
+    "active": "啟用中",
+    "confidence": "信心度：{{percent}}%",
+    "minSize": "最小尺寸：{{width}}×{{height}}像素",
+    "regionSetup": "區域設置",
+    "modelConfig": "模型配置",
+    "overflowDemo": "溢出演示",
+    "area": "區域",
+    "version": "版本 {{version}}"
+  },
+  
+  
+  "// ========== LIST ==========": "",
   "list": {
-    "title": "配方列表",
-    "empty": "沒有可用的配方。在上方創建您的第一個配方。",
     "columns": {
-      "name": "名稱",
-      "taskType": "任務類型",
-      "status": "狀態",
-      "regions": "區域",
-      "date": "日期",
       "actions": "操作"
     }
   },
-  "table": {
-    "title": "所有配方",
-    "name": "名稱",
-    "description": "描述",
-    "taskType": "任務類型",
-    "status": "狀態",
-    "regions": "區域",
-    "createdAt": "創建時間",
-    "search": "搜索配方..."
-  },
-  "status": {
-    "active": "活躍",
-    "inactive": "非活躍",
-    "error": "錯誤"
-  },
-  "delete": {
-    "confirm": "確定要刪除此配方嗎？"
-  },
-  "actions": {
-    "create": "創建配方",
-    "createTask": "創建任務",
-    "view": "查看配方",
-    "viewDetails": "查看詳情",
-    "edit": "編輯配方",
-    "delete": "刪除配方",
-    "run": "運行配方"
-  },
-  "roadType": {
-    "straight": "路段",
-    "tJunction": "T字路口",
-    "crossroads": "十字路口"
-  },
-  "direction": {
-    "title": "交通方向",
-    "northToSouth": "北到南",
-    "southToNorth": "南到北",
-    "eastToWest": "東到西",
-    "westToEast": "西到東",
-    "northEastToSouthWest": "東北到西南",
-    "southWestToNorthEast": "西南到東北",
-    "northWestToSouthEast": "西北到東南",
-    "southEastToNorthWest": "東南到西北"
-  },
-  "creation": {
-    "title": "創建新配方",
-    "stepper": {
-      "taskType": "任務類型",
-      "importVideo": "導入視頻",
-      "regionSetup": "設置區域",
-      "modelConfig": "模型配置",
-      "review": "審查與提交"
-    },
-    "taskType": {
-      "title": "選擇任務類型",
-      "description": "為此配方選擇分析任務類型",
-      "types": {
-        "trafficStatistics": "交通量統計",
-        "trainDetection": "列車偵測"
-      },
-      "descriptions": {
-        "trafficStatistics": "分析和收集交通流量統計數據",
-        "trainDetection": "在鐵路環境中檢測和追踪列車"
-      }
-    },
-    "importVideo": {
-      "title": "導入視頻",
-      "description": "上傳或選擇樣本視頻進行配方配置",
-      "upload": "上傳視頻",
-      "uploading": "上傳中...",
-      "uploadingDescription": "您的視頻正在處理中。依文件大小不同，這可能需要一些時間。",
-      "dragDrop": "將視頻文件拖放到此處",
-      "or": "或",
-      "browse": "瀏覽文件",
-      "sample": "樣本視頻",
-      "sampleDescription": "選擇其中一個樣本視頻快速開始",
-      "recent": "最近使用的視頻",
-      "selectFrameInstructions": "從視頻中選擇特定幀以設置檢測區域",
-      "selectFrameTooltip": "播放視頻並在想要捕獲的幀上暫停",
-      "captureFrame": "捕獲幀",
-      "capturedAt": "幀捕獲於",
-      "recapture": "選擇不同幀",
-      "continueToRegion": "繼續設置區域"
-    },
-    "regionSetup": {
-      "title": "設置分析區域",
-      "description": "定義交通分析區域",
-      "addRegion": "添加區域",
-      "deleteRegion": "刪除區域",
-      "regionName": "區域名稱",
-      "regionType": "區域類型",
-      "showConnections": "顯示交通流",
-      "types": {
-        "countLine": "計數線",
-        "areaOfInterest": "感興趣區域",
-        "exclusionZone": "排除區域"
-      },
-      "drawInstructions": "點擊視頻繪製多邊形點。通過連接到第一個點完成。",
-      "drawRegions": "繪製區域",
-      "importFromVideo": "從視頻導入",
-      "videoObjectsDetected": "已檢測到視頻對象",
-      "objectsDetectedDescription": "您的視頻幀中有 {{count}} 個對象。您可以將它們導入為區域。",
-      "importObjectsAsRegions": "將對象導入為區域",
-      "noRegionsDefinedDescription": "未定義區域。使用添加區域按鈕創建一個。",
-      "regions": "區域 ({{count}})",
-      "actions": "操作",
-      "pointsCount": "點數",
-      "connectionInstructions": "點擊箭頭選擇交通流方向",
-      "selectedFlows": "已選擇的交通流",
-      "source": "來源",
-      "destination": "目的地"
-    },
-    "region": {
-      "deleteTitle": "刪除區域？",
-      "deleteMessage": "您確定要刪除區域",
-      "deleteConnectionsWarning": "這也會移除",
-      "deleteConfirm": "刪除區域",
-      "changeRoadTypeTitle": "更改道路類型？",
-      "changeRoadTypeMessage": "更改道路類型將移除所有現有的區域和連接。您確定要繼續嗎？",
-      "changeRoadTypeWarning": "這將刪除",
-      "changeRoadTypeConfirm": "更改道路類型"
-    },
-    "modelConfig": {
-      "title": "配置模型",
-      "description": "選擇並配置要使用的AI模型",
-      "selectModel": "選擇模型",
-      "confidence": "置信度閾值",
-      "classFilter": "對象類別",
-      "advanced": "高級設置",
-      "noModels": "沒有可用的模型。請先上傳模型。"
-    },
-    "review": {
-      "title": "審查與提交",
-      "description": "審查您的配方配置",
-      "summary": "配方摘要",
-      "name": "配方名稱",
-      "taskType": "任務類型",
-      "video": "樣本視頻",
-      "regions": "分析區域",
-      "model": "模型",
-      "submit": "提交配方"
-    }
-  },
-  "validation": {
-    "required": "此字段為必填項",
-    "videoRequired": "請上傳或選擇視頻",
-    "regionRequired": "至少需要一個分析區域",
-    "modelRequired": "請選擇模型",
-    "nameRequired": "配方名稱為必填項",
-    "nameLength": "名稱必須在3到50個字符之間",
-    "confidenceRange": "置信度必須在0.1到1.0之間"
-  },
-  "success": {
-    "created": "配方創建成功"
-  },
-  "errors": {
-    "creation": "創建配方失敗",
-    "upload": "上傳視頻失敗",
-    "invalidRegion": "無效的區域配置"
-  },
-  "common": {
-    "next": "下一步",
-    "previous": "上一步",
-    "save": "保存",
-    "cancel": "取消"
-  },
-  "details": {
-    "notFound": "配方未找到",
-    "notFoundDescription": "您尋找的配方不存在或已被刪除。",
-    "createdOn": "創建於{{date}}",
-    "tabs": {
-      "overview": "概覽",
-      "configuration": "配置",
-      "regions": "區域",
-      "model": "模型",
-      "usage": "使用情況"
-    },
-    "description": "描述",
-    "metrics": "關鍵指標",
-    "totalTasks": "總任務數",
-    "successRate": "成功率",
-    "quickInfo": "快速信息",
-    "processingTime": "平均處理時間",
-    "lastUsed": "最後使用",
-    "modelSize": "模型大小",
-    "recentActivity": "最近活動",
-    "taskConfiguration": "任務配置",
-    "frameInterval": "幀間隔",
-    "confidenceThreshold": "置信度閾值",
-    "speedEstimation": "速度估算",
-    "vehicleClasses": "車輛類別",
-    "countingLines": "計數線",
-    "regionConfiguration": "區域配置",
-    "modelConfiguration": "模型配置",
-    "detectionLabels": "檢測標籤",
-    "usageHistory": "使用歷史",
-    "performanceStats": "性能統計",
-    "recommendations": "建議",
-    "processEveryFrames": "每{{count}}幀處理一次",
-    "regionVisualization": "區域可視化",
-    "pointsCount": "{{count}}個點",
-    "type": "類型",
-    "version": "版本",
-    "size": "大小",
-    "label": "標籤",
-    "color": "顏色",
-    "confidence": "置信度",
-    "status": "狀態",
-    "date": "日期",
-    "tasksRun": "執行任務數",
-    "successRateColumn": "成功率",
-    "averageProcessingTime": "平均處理時間",
-    "totalProcessingHours": "總處理小時數",
-    "dataProcessed": "處理的數據",
-    "recommendationBicycle": "考慮降低置信度閾值以更好地檢測自行車",
-    "recommendationExcellent": "此配方成功率為{{rate}}% - 性能優秀！"
-  },
-  "confirmDelete": {
-    "title": "刪除配方",
-    "message": "確定要刪除「{{name}}」嗎？此操作無法撤銷。"
-  },
+  
+  "// ========== NO DESCRIPTION ==========": "",
+  "noDescription": "未提供描述",
+  
+  "// ========== NO RECIPES ==========": "",
+  "noRecipes": "未找到流程",
+  "noRecipesFound": "此頁面沒有找到流程",
+  "noRecipesMatchingSearch": "沒有符合「{{query}}」的流程",
+  
+  "// ========== NOTIFICATIONS ==========": "",
   "notifications": {
-    "deleteSuccess": "配方已刪除",
-    "deleteSuccessMessage": "配方已成功刪除。",
-    "deleteError": "刪除配方失敗",
-    "updateSuccess": "配方已更新",
-    "updateSuccessMessage": "配方已成功更新。"
+    "deleteError": "刪除流程失敗",
+    "deleteSuccess": "流程已刪除",
+    "deleteSuccessMessage": "流程已成功刪除。",
+    "updateError": "更新流程失敗",
+    "updateSuccess": "流程已更新",
+    "updateSuccessMessage": "流程已成功更新。"
   },
-  "edit": {
-    "title": "編輯配方",
-    "description": "修改配方配置",
-    "save": "保存更改",
-    "unsaved_changes": "未保存的更改",
-    "unsavedChanges": {
-      "title": "未保存的更改",
-      "message": "您有未保存的更改。是否要丟棄它們？"
+  
+  "// ========== ROAD TYPE ==========": "",
+  "roadType": {
+    "crossroads": "十字路口",
+    "straight": "路段",
+    "tJunction": "T字路口"
+  },
+  
+  "// ========== RUN TASK ==========": "",
+  "runTask": "運行任務",
+  
+  "// ========== STATUS ==========": "",
+  "status": {
+    "active": "啟用中",
+    "error": "錯誤",
+    "inactive": "停用"
+  },
+  
+  "// ========== TABLE ==========": "",
+  "table": {
+    "createdAt": "創建時間",
+    "description": "描述",
+    "model": "模型",
+    "name": "名稱",
+    "regions": "區域",
+    "search": "搜索流程...",
+    "status": "狀態",
+    "taskType": "任務類型",
+    "title": "所有流程"
+  },
+  
+  "// ========== TITLE ==========": "",
+  "title": "流程",
+  
+  "// ========== TRY DIFFERENT FILTERS ==========": "",
+  "tryDifferentFilters": "嘗試調整您的搜尋條件",
+
+  "// ========== ERRORS ==========": "",
+  "errors": {
+    "loadFailed": "無法載入流程",
+    "updateFailed": "無法更新流程"
+  },
+
+  "// ========== VALIDATION ==========": "",
+  "validation": {
+    "connectionsRequired": "請定義區域之間至少一條路線。路線決定車輛追蹤的有效交通流向路徑。",
+    "error": "驗證錯誤",
+    "frameRequired": "請從影片中擷取一個影格。此影格將用於定義偵測區域和配置AI模型。",
+    "labelsRequired": "請配置至少一個偵測標籤。啟用您想要偵測的物件類型（例如：汽車、卡車、公車）。",
+    "modelRequired": "請選擇用於物件偵測的AI模型。選擇與您的任務類型相符的模型（交通或火車偵測）。",
+    "regionsRequired": "請在影格上繪製至少一個偵測區域。區域定義車輛將被計數和追蹤的位置。",
+    "roiRequired": "請在影格上繪製感興趣區域（ROI）。ROI定義AI將偵測火車的位置。在鐵軌周圍繪製矩形。",
+    "taskTypeRequired": "請選擇任務類型以繼續。選擇「交通統計」進行路口監控或「火車偵測」進行鐵路監控。",
+    "videoRequired": "請上傳要分析的影片檔案。支援格式：MP4、AVI、MOV、WebM。影片將用於物件偵測和追蹤。"
+  },
+
+  "// ========== NAVIGATION ==========": "",
+  "navigation": {
+    "backMessage": "返回將清除您在此步驟的當前進度。",
+    "backTitle": "返回？",
+    "loseModelConfig": "模型配置和標籤將會遺失。",
+    "loseRegions": "所有繪製的區域和連接將會遺失。"
+  },
+
+  "// ========== REVIEW ==========": "",
+  "review": {
+    "submit": "創建流程",
+    "submitting": "創建中..."
+  },
+
+  "// ========== REGION ==========": "",
+  "region": {
+    "addRegion": "添加區域",
+    "changeRoadTypeConfirm": "更改道路類型",
+    "changeRoadTypeMessage": "更改道路類型將會移除所有現有區域和連接。確定要繼續嗎？",
+    "changeRoadTypeTitle": "更改道路類型？",
+    "changeRoadTypeWarning": "這將刪除",
+    "deleteConfirm": "刪除區域",
+    "deleteConnectionsWarning": "這也將移除",
+    "deleteMessage": "確定要刪除區域",
+    "deleteTitle": "刪除區域？",
+    "frameSize": "影格：{{width}} × {{height}} 像素",
+    "instructionEdit": "拖拽區域移動，拖拽點調整",
+    "instructionPolygon": "點擊添加點（最少3個）",
+    "instructionRectangle": "點擊設置矩形角落",
+    "noROI": "未設置 ROI",
+    "roiConfigured": "ROI 已配置",
+    "summary": "{{regions}} 個區域 • {{connections}} 個連接",
+    "updateRegion": "更新區域",
+    "regionName": "區域名稱",
+    "regionNamePlaceholder": "輸入區域名稱",
+    "regionNameRequired": "區域名稱為必填項",
+    "regionNameExists": "區域名稱已存在",
+    "points": "點數",
+    "clearPoints": "清除點",
+    "detectionArea": "偵測區域 (ROI)",
+    "configured": "已配置",
+    "firstCorner": "點擊設置第一個角落",
+    "secondCorner": "點擊設置第二個角落",
+    "rectangleComplete": "矩形完成",
+    "position": "位置",
+    "size": "尺寸",
+    "clear": "清除",
+    "regions": "區域",
+    "connections": "連接",
+    "noRegionsYet": "尚無區域",
+    "connected": "已連接",
+    "edit": "編輯",
+    "delete": "刪除",
+    "createConnection": "創建連接",
+    "from": "起點",
+    "to": "終點",
+    "add": "添加",
+    "connectionExists": "此連接已存在",
+    "needTwoRegions": "需要2個以上區域",
+    "noConnectionsYet": "尚無連接",
+    "cancel": "取消",
+    "save": "保存",
+    "saveChanges": "保存更改"
+  },
+
+  "// ========== TABS ==========": "",
+  "tabs": {
+    "regionSetup": "區域設置",
+    "modelConfig": "模型配置"
+  },
+
+  "// ========== MODEL CONFIG ==========": "",
+  "modelConfig": {
+    "title": "模型配置",
+    "description": "AI 模型配置和偵測標籤",
+    "modelInfo": "模型資訊",
+    "modelName": "模型名稱",
+    "modelType": "模型類型",
+    "modelSize": "模型大小",
+    "modelStatus": "模型狀態",
+    "createdAt": "創建時間",
+    "version": "版本",
+    "active": "啟用中",
+    "type": "類型",
+    "size": "大小",
+    "totalLabels": "總標籤數",
+    "activeLabels": "啟用標籤",
+    "modelId": "模型 ID",
+    "configured": "已配置",
+    "enabled": "已啟用",
+    "detectionLabels": "偵測標籤",
+    "detectionLabelsDescription": "模型將偵測的物件及其信心閾值",
+    "labelName": "標籤",
+    "confidence": "信心度",
+    "minSize": "最小尺寸",
+    "disabled": "已停用",
+    "noLabelsConfigured": "未配置偵測標籤",
+    "confidenceThreshold": "信心度：{{value}}%",
+    "minSizeThreshold": "最小尺寸：{{width}}×{{height}}像素",
+    "labelEnabled": "標籤已啟用",
+    "labelDisabled": "標籤已停用",
+    "objectTypes": {
+      "person": "人員",
+      "car": "汽車", 
+      "truck": "卡車",
+      "bus": "公車",
+      "motorcycle": "機車",
+      "bicycle": "自行車",
+      "train": "火車",
+      "traffic_light": "交通號誌",
+      "stop_sign": "停止標誌",
+      "vehicle": "車輛"
     },
-    "tabs": {
-      "regions": "編輯區域",
-      "model": "編輯模型"
-    },
-    "regionConfiguration": "區域配置",
-    "regionDescription": "使用保存的捕獲圖像修改此配方的檢測區域。",
-    "modelConfiguration": "模型配置",
-    "modelDescription": "配置AI模型設置和檢測參數。",
-    "configureModel": "配置模型",
-    "editModelConfiguration": "編輯模型配置",
-    "error": {
-      "title": "加載配方錯誤",
-      "not_found": "未找到配方"
+    "modelTypes": {
+      "object_detection": "物件偵測",
+      "classification": "分類",
+      "segmentation": "分割"
     }
   },
+
+  "// ========== COMMON LABELS ==========": "",
+  "labels": {
+    "taskType": "任務類型",
+    "status": "狀態", 
+    "created": "創建時間",
+    "model": "模型",
+    "straight": "直路",
+    "tJunction": "T字路口",
+    "crossroads": "十字路口",
+    "unknown": "未知",
+    "regionConfiguration": "區域配置",
+    "defined": "已定義"
+  },
+
+  "// ========== DATE FORMATTING ==========": "",
+  "dateFormat": {
+    "today": "今天",
+    "yesterday": "昨天",
+    "daysAgo": "{{count}} 天前",
+    "weeksAgo": "{{count}} 週前"
+  },
+
+  "// ========== TASK TYPE ==========": "",
   "taskType": {
     "trafficStatistics": "交通統計",
-    "trainDetection": "火車檢測"
+    "trainDetection": "列車偵測"
+  },
+
+  "// ========== COMMON ==========": "",
+  "common": {
+    "recipe": "流程"
   }
 }

@@ -1,4 +1,4 @@
-import axios, { type AxiosRequestConfig } from "axios";
+import axios, { type AxiosRequestConfig, type AxiosResponse } from "axios";
 
 import {
   MOCK_CREDENTIALS,
@@ -56,12 +56,12 @@ export const authService = {
           undefined,
           undefined,
           {
-            config: config as any,
+            config: config as AxiosRequestConfig,
             data: { message: "Invalid email or password" },
             headers: {},
             status: 401,
             statusText: "Unauthorized",
-          } as any
+          } as AxiosResponse
         );
       }
 
@@ -98,12 +98,12 @@ export const userService = {
           undefined,
           undefined,
           {
-            config: config as any,
+            config: config as AxiosRequestConfig,
             data: { message: "Unauthorized" },
             headers: {},
             status: 401,
             statusText: "Unauthorized",
-          } as any
+          } as AxiosResponse
         );
       }
 
@@ -121,3 +121,6 @@ export const userService = {
 // Export the model service from the module
 export { modelService } from "./api/model-service";
 export { settingsService } from "./api/settings-service";
+
+// Export ApiError from the api module
+export { ApiError } from "./api/index";

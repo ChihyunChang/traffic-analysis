@@ -83,3 +83,9 @@ export interface TaskWebSocketConfig {
   reconnectDelay?: number;
   heartbeatInterval?: number;
 }
+
+// Additional types for WebSocket data
+export type TaskStreamData = TaskStreamFrame;
+export type TaskStreamStatus = TaskProgress;
+export type TaskStreamUpdate = TaskLog;
+export type WebSocketData = TaskWebSocketEvent;

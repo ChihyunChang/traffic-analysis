@@ -16,6 +16,12 @@ i18next
       'components',
       'auth',
       'models',
+      'tasks',
+      'recipes',
+      'users',
+      'licenses',
     ],
     supportedLngs: ['en', 'zh-TW'],
   });
+
+export default i18next;

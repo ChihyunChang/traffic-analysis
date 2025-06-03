@@ -15,6 +15,7 @@ import {
   useComputedColorScheme,  useMantineTheme} from '@mantine/core';
 import { IconChevronDown, IconChevronUp,IconGripVertical, IconHelp } from '@tabler/icons-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { ColorPicker } from '@/components/ui/color-picker';
 import type { ModelLabel } from '@/types/model';
@@ -35,6 +36,7 @@ export function LabelEditor({
   isNew = false,
   showReorderControls = true
 }: LabelEditorProps) {
+  const { t } = useTranslation('models');
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
@@ -127,7 +129,7 @@ export function LabelEditor({
           </Group>
           
           <Group gap="xs" wrap="nowrap">
-            <Tooltip label={label.enabled ? 'Disable label' : 'Enable label'}>
+            <Tooltip label={label.enabled ? t('labelEditor.disableLabel') : t('labelEditor.enableLabel')}>
               <Switch
                 checked={label.enabled}
                 onChange={(e) => {
@@ -173,11 +175,11 @@ export function LabelEditor({
             <Grid gutter="md" align="flex-end">
               <Grid.Col span={8}>
                 <TextInput
-                  label="Label Name"
+                  label={t('labelEditor.labelName')}
                   value={label.name}
                   onChange={(e) => handleUpdate('name', e.target.value)}
                   size="sm"
-                  placeholder="Enter label name"
+                  placeholder={t('labelEditor.labelNamePlaceholder')}
                   styles={{
                     input: {
                       backgroundColor: isDark ? theme.colors.dark?.[6] || theme.colors.gray[7] : theme.colors.gray[0]
@@ -187,7 +189,7 @@ export function LabelEditor({
               </Grid.Col>
               <Grid.Col span={4}>
                 <ColorPicker
-                  label="Color"
+                  label={t('labelEditor.color')}
                   value={label.color || '#1890ff'}
                   onChange={(color) => handleUpdate('color', color)}
                   disabled={!label.enabled}
@@ -200,9 +202,9 @@ export function LabelEditor({
             {/* Threshold Settings */}
             <Box>
               <Group gap="xs" mb="sm">
-                <Text size="sm" fw={600}>Detection Settings</Text>
+                <Text size="sm" fw={600}>{t('labelEditor.detectionSettings')}</Text>
                 <Tooltip 
-                  label="Configure detection parameters for this label" 
+                  label={t('labelEditor.detectionSettingsTooltip')} 
                   position="top"
                 >
                   <ActionIcon variant="subtle" size="xs" color={mutedTextColor}>
@@ -214,8 +216,8 @@ export function LabelEditor({
               <Grid gutter="md">
                 <Grid.Col span={3}>
                   <NumberInput
-                    label="Confidence"
-                    description="Min detection score"
+                    label={t('labelEditor.confidence')}
+                    description={t('labelEditor.confidenceDescription')}
                     value={label.confidence !== undefined ? label.confidence : 0.5}
                     onChange={(value) => handleUpdate('confidence', value !== undefined ? value : 0.5)}
                     min={0}
@@ -229,7 +231,7 @@ export function LabelEditor({
                       }
                     }}
                     rightSection={
-                      <Tooltip label="Higher values = more accurate but may miss detections">
+                      <Tooltip label={t('labelEditor.confidenceTooltip')}>
                         <ActionIcon variant="subtle" size="xs" color={mutedTextColor}>
                           <IconHelp size={12} />
                         </ActionIcon>
@@ -240,8 +242,8 @@ export function LabelEditor({
                 
                 <Grid.Col span={3}>
                   <NumberInput
-                    label="Min Width"
-                    description="Pixels"
+                    label={t('labelEditor.minWidth')}
+                    description={t('labelEditor.pixels')}
                     value={label.width_threshold !== undefined ? label.width_threshold : 0}
                     onChange={(value) => handleUpdate('width_threshold', value !== undefined ? value : 0)}
                     min={0}
@@ -257,8 +259,8 @@ export function LabelEditor({
                 
                 <Grid.Col span={3}>
                   <NumberInput
-                    label="Min Height"
-                    description="Pixels"
+                    label={t('labelEditor.minHeight')}
+                    description={t('labelEditor.pixels')}
                     value={label.height_threshold !== undefined ? label.height_threshold : 0}
                     onChange={(value) => handleUpdate('height_threshold', value !== undefined ? value : 0)}
                     min={0}
@@ -274,8 +276,8 @@ export function LabelEditor({
                 
                 <Grid.Col span={3}>
                   <NumberInput
-                    label="Min Area"
-                    description="Square pixels"
+                    label={t('labelEditor.minArea')}
+                    description={t('labelEditor.squarePixels')}
                     value={label.area_threshold !== undefined ? label.area_threshold : 0}
                     onChange={(value) => handleUpdate('area_threshold', value !== undefined ? value : 0)}
                     min={0}
@@ -298,7 +300,7 @@ export function LabelEditor({
                 color={label.enabled ? 'green' : 'gray'}
                 size="sm"
               >
-                {label.enabled ? 'Active' : 'Inactive'}
+                {label.enabled ? t('labelEditor.active') : t('labelEditor.inactive')}
               </Badge>
             </Group>
           </Stack>

@@ -23,6 +23,7 @@ import {
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useEffect,useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { Icons } from "@/components/icons";
 import { formatDistanceToNow } from "@/lib/utils";
@@ -104,6 +105,7 @@ export function TaskControlPanel({
   isStopping = false,
   isRestarting = false,
 }: TaskControlPanelProps) {
+  const { t } = useTranslation('common');
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
@@ -121,8 +123,8 @@ export function TaskControlPanel({
         notifications.show({
           color: "green",
           icon: <Icons.Wifi size={16} />,
-          message: "Real-time updates enabled",
-          title: "WebSocket Connected",
+          message: t('taskControl.realtimeUpdates'),
+          title: t('taskControl.webSocketConnected'),
         });
       }, 1000);
 
@@ -153,7 +155,7 @@ export function TaskControlPanel({
         setLogs([]);
       };
     }
-  }, [task.status, task.progress]);
+  }, [task.status, task.progress, t]);
 
   const formatETA = (seconds: number) => {
     const hours = Math.floor(seconds / 3600);
@@ -202,7 +204,7 @@ export function TaskControlPanel({
       <Card p="lg" radius="md" withBorder>
         <Group justify="space-between" mb="md">
           <Group>
-            <Title order={4}>Task Control</Title>
+            <Title order={4}>{t('taskControl.title')}</Title>
             {wsConnected && task.status === "running" && (
               <Badge
                 color="green"
@@ -210,7 +212,7 @@ export function TaskControlPanel({
                 size="sm"
                 leftSection={<Icons.Wifi size={12} />}
               >
-                Live
+                {t('taskControl.live')}
               </Badge>
             )}
           </Group>
@@ -224,7 +226,7 @@ export function TaskControlPanel({
                 loading={isStarting}
                 disabled={isStarting}
               >
-                Start Task
+                {t('taskControl.startTask')}
               </Button>
             )}
             
@@ -238,7 +240,7 @@ export function TaskControlPanel({
                   loading={isStopping}
                   disabled={isStopping}
                 >
-                  Pause
+                  {t('taskControl.pause')}
                 </Button>
                 <Button
                   color="red"
@@ -247,7 +249,7 @@ export function TaskControlPanel({
                   loading={isStopping}
                   disabled={isStopping}
                 >
-                  Stop
+                  {t('taskControl.stop')}
                 </Button>
               </>
             )}
@@ -260,7 +262,7 @@ export function TaskControlPanel({
                 loading={isRestarting}
                 disabled={isRestarting}
               >
-                Restart
+                {t('taskControl.restart')}
               </Button>
             )}
           </Group>
@@ -289,13 +291,13 @@ export function TaskControlPanel({
                 {task.status.toUpperCase()}
               </Badge>
               <Text size="sm" c="dimmed">
-                Started {formatDistanceToNow(new Date(task.startedAt || task.createdAt))} ago
+                {t('taskControl.started', { time: formatDistanceToNow(new Date(task.startedAt || task.createdAt)) })}
               </Text>
             </Group>
             
             {progress && task.status === "running" && (
               <Group gap="xs">
-                <Text size="sm" fw={500}>ETA:</Text>
+                <Text size="sm" fw={500}>{t('taskControl.eta')}</Text>
                 <Text size="sm">{formatETA(progress.eta)}</Text>
               </Group>
             )}
@@ -307,7 +309,7 @@ export function TaskControlPanel({
       {task.status === "running" && progress && (
         <Card p="lg" radius="md" withBorder>
           <Group justify="space-between" mb="md">
-            <Title order={4}>Processing Progress</Title>
+            <Title order={4}>{t('taskControl.processingProgress')}</Title>
             <ActionIcon
               variant="subtle"
               onClick={() => setIsExpanded(!isExpanded)}
@@ -321,7 +323,7 @@ export function TaskControlPanel({
               {/* Main Progress Bar */}
               <Box mb="xl">
                 <Group justify="space-between" mb="xs">
-                  <Text size="sm" fw={500}>Overall Progress</Text>
+                  <Text size="sm" fw={500}>{t('taskControl.overallProgress')}</Text>
                   <Text size="sm" fw={500}>{progress.progress.toFixed(1)}%</Text>
                 </Group>
                 <Progress
@@ -333,10 +335,10 @@ export function TaskControlPanel({
                 />
                 <Group justify="space-between" mt="xs">
                   <Text size="xs" c="dimmed">
-                    Frame {progress.currentFrame} of {progress.totalFrames}
+                    {t('taskControl.frame', { current: progress.currentFrame, total: progress.totalFrames })}
                   </Text>
                   <Text size="xs" c="dimmed">
-                    {progress.fps.toFixed(1)} FPS • {progress.processingSpeed.toFixed(1)}x speed
+                    {t('taskControl.performance', { fps: progress.fps.toFixed(1), speed: progress.processingSpeed.toFixed(1) })}
                   </Text>
                 </Group>
               </Box>
@@ -347,7 +349,7 @@ export function TaskControlPanel({
               <Grid gutter="md" mb="md">
                 <Grid.Col span={4}>
                   <Paper p="sm" radius="md" withBorder>
-                    <Text size="xs" c="dimmed" mb={4}>CPU Usage</Text>
+                    <Text size="xs" c="dimmed" mb={4}>{t('taskControl.cpuUsage')}</Text>
                     <Center>
                       <RingProgress
                         size={80}
@@ -365,7 +367,7 @@ export function TaskControlPanel({
                 
                 <Grid.Col span={4}>
                   <Paper p="sm" radius="md" withBorder>
-                    <Text size="xs" c="dimmed" mb={4}>Memory</Text>
+                    <Text size="xs" c="dimmed" mb={4}>{t('taskControl.memory')}</Text>
                     <Center>
                       <RingProgress
                         size={80}
@@ -383,7 +385,7 @@ export function TaskControlPanel({
                 
                 <Grid.Col span={4}>
                   <Paper p="sm" radius="md" withBorder>
-                    <Text size="xs" c="dimmed" mb={4}>GPU Usage</Text>
+                    <Text size="xs" c="dimmed" mb={4}>{t('taskControl.gpuUsage')}</Text>
                     <Center>
                       <RingProgress
                         size={80}
@@ -402,7 +404,7 @@ export function TaskControlPanel({
 
               {/* Detection Counts */}
               <Paper p="md" radius="md" withBorder>
-                <Text size="sm" fw={500} mb="sm">Objects Detected</Text>
+                <Text size="sm" fw={500} mb="sm">{t('taskControl.objectsDetected')}</Text>
                 <Grid gutter="xs">
                   {Object.entries(progress.detections).map(([type, count]) => (
                     <Grid.Col span={6} key={type}>
@@ -423,8 +425,8 @@ export function TaskControlPanel({
       {task.status === "running" && logs.length > 0 && (
         <Card p="lg" radius="md" withBorder>
           <Group justify="space-between" mb="md">
-            <Title order={4}>Activity Log</Title>
-            <Tooltip label="Clear logs">
+            <Title order={4}>{t('taskControl.activityLog')}</Title>
+            <Tooltip label={t('taskControl.clearLogs')}>
               <ActionIcon
                 variant="subtle"
                 onClick={() => setLogs([])}
@@ -478,7 +480,7 @@ export function TaskControlPanel({
       {task.status === "failed" && task.error && (
         <Alert
           icon={<Icons.AlertCircle size={16} />}
-          title="Task Failed"
+          title={t('taskControl.taskFailed')}
           color="red"
           variant="light"
         >

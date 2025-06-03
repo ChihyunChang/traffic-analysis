@@ -1,9 +1,11 @@
 import { useCallback,useEffect, useState } from 'react';
 
+import type { TaskWebSocketEvent } from '@/types/task-websocket';
+
 interface UseTaskStreamOptions {
   url?: string;
   autoConnect?: boolean;
-  onMessage?: (data: any) => void;
+  onMessage?: (data: TaskWebSocketEvent | string) => void;
   onError?: (error: Event) => void;
   onClose?: (event: CloseEvent) => void;
 }
@@ -17,7 +19,7 @@ export function useTaskStream({
 }: UseTaskStreamOptions) {
   const [socket, setSocket] = useState<WebSocket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
-  const [lastMessage, setLastMessage] = useState<any>(null);
+  const [lastMessage, setLastMessage] = useState<TaskWebSocketEvent | string | null>(null);
   const [error, setError] = useState<Event | null>(null);
 
   // Connect to WebSocket
@@ -36,7 +38,7 @@ export function useTaskStream({
         const data = JSON.parse(event.data);
         setLastMessage(data);
         onMessage?.(data);
-      } catch (e) {
+      } catch {
         // If data is not JSON (e.g., binary stream), handle it directly
         setLastMessage(event.data);
         onMessage?.(event.data);
@@ -111,7 +113,7 @@ export class MockWebSocket {
   private interval: NodeJS.Timeout | null = null;
   private frameCount = 0;
   private taskId: string;
-  private listeners: Record<string, Array<(event: any) => void>> = {
+  private listeners: Record<string, Array<(event: Event | MessageEvent | CloseEvent) => void>> = {
     close: [],
     error: [],
     message: [],
@@ -126,46 +128,46 @@ export class MockWebSocket {
     
     // Simulate connection delay
     setTimeout(() => {
-      this.dispatchEvent('open', {});
+      this.dispatchEvent('open', new Event('open'));
       this.startStreaming();
     }, 500);
   }
 
-  addEventListener(type: string, callback: (event: any) => void) {
+  addEventListener(type: string, callback: (event: Event | MessageEvent | CloseEvent) => void) {
     if (this.listeners[type]) {
       this.listeners[type].push(callback);
     }
   }
 
-  removeEventListener(type: string, callback: (event: any) => void) {
+  removeEventListener(type: string, callback: (event: Event | MessageEvent | CloseEvent) => void) {
     if (this.listeners[type]) {
       this.listeners[type] = this.listeners[type].filter(cb => cb !== callback);
     }
   }
 
-  dispatchEvent(type: string, event: any) {
+  dispatchEvent(type: string, event: Event | MessageEvent | CloseEvent) {
     if (this.listeners[type]) {
       this.listeners[type].forEach(callback => callback(event));
     }
   }
 
-  set onopen(callback: (event: any) => void) {
+  set onopen(callback: (event: Event) => void) {
     this.listeners.open = [callback];
   }
 
-  set onmessage(callback: (event: any) => void) {
+  set onmessage(callback: (event: MessageEvent) => void) {
     this.listeners.message = [callback];
   }
 
-  set onerror(callback: (event: any) => void) {
+  set onerror(callback: (event: Event) => void) {
     this.listeners.error = [callback];
   }
 
-  set onclose(callback: (event: any) => void) {
+  set onclose(callback: (event: CloseEvent) => void) {
     this.listeners.close = [callback];
   }
 
-  send(data: any) {
+  send(data: string | ArrayBufferLike | Blob | ArrayBufferView) {
     // Mock send - you can add logic to simulate responses here
     console.log('Mock WebSocket sent data:', data);
   }
@@ -176,7 +178,7 @@ export class MockWebSocket {
       this.interval = null;
     }
     
-    this.dispatchEvent('close', { code: 1000, reason: 'Normal closure', wasClean: true });
+    this.dispatchEvent('close', new CloseEvent('close', { code: 1000, reason: 'Normal closure', wasClean: true }));
   }
 
   private startStreaming() {
@@ -207,18 +209,18 @@ export class MockWebSocket {
           type: 'status'
         };
         
-        this.dispatchEvent('message', { data: JSON.stringify(statusUpdate) });
+        this.dispatchEvent('message', new MessageEvent('message', { data: JSON.stringify(statusUpdate) }));
       }
       
       // Frame update (for binary stream this would be the video frame)
       // For the sake of mock implementation, we'll just send a placeholder
-      this.dispatchEvent('message', { 
+      this.dispatchEvent('message', new MessageEvent('message', {
         data: JSON.stringify({
           frameId: this.frameCount,
           timestamp: Date.now(),
           type: 'frame'
         })
-      });
+      }));
       
       // Auto-complete after 100 frames
       if (this.frameCount >= 300) {
@@ -226,7 +228,7 @@ export class MockWebSocket {
         this.interval = null;
         
         // Send completion message
-        this.dispatchEvent('message', { 
+        this.dispatchEvent('message', new MessageEvent('message', {
           data: JSON.stringify({
             endTime: new Date().toISOString(),
             progress: 100,
@@ -234,7 +236,7 @@ export class MockWebSocket {
             taskId: this.taskId,
             type: 'status'
           })
-        });
+        }));
         
         // Close connection
         setTimeout(() => {
@@ -255,7 +257,7 @@ export function useMockTaskStream({
 }: UseTaskStreamOptions) {
   const [socket, setSocket] = useState<MockWebSocket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
-  const [lastMessage, setLastMessage] = useState<any>(null);
+  const [lastMessage, setLastMessage] = useState<TaskWebSocketEvent | string | null>(null);
   const [error, setError] = useState<Event | null>(null);
 
   const connect = useCallback(() => {
@@ -273,7 +275,7 @@ export function useMockTaskStream({
         const data = JSON.parse(event.data);
         setLastMessage(data);
         onMessage?.(data);
-      } catch (e) {
+      } catch {
         setLastMessage(event.data);
         onMessage?.(event.data);
       }
@@ -306,7 +308,7 @@ export function useMockTaskStream({
     }
   }, [socket]);
 
-  const send = useCallback((data: string | any) => {
+  const send = useCallback((data: string | ArrayBufferLike | Blob | ArrayBufferView) => {
     if (socket && isConnected) {
       socket.send(data);
     }

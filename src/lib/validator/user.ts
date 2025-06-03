@@ -15,7 +15,7 @@ export const selfSchema = z.object({
 export type Self = z.infer<typeof selfSchema>;
 
 // User role enum - matching API exactly
-export const userRoleSchema = z.enum(['admin', 'Operator']);
+export const userRoleSchema = z.enum(['admin', 'operator']);
 export type UserRole = z.infer<typeof userRoleSchema>;
 
 // Create user schema

@@ -1,3 +1,20 @@
+// Common types
+export interface ApiErrorData {
+  message?: string;
+  code?: string;
+  details?: Record<string, unknown>;
+}
+
+export interface ProgressEvent {
+  loaded: number;
+  total: number;
+  percent: number;
+}
+
+export interface FormSubmitValues<T = Record<string, unknown>> {
+  [key: string]: T[keyof T];
+}
+
 // Re-export all types
 export * from './model';
 export * from './recipe';

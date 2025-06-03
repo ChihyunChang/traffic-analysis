@@ -2,7 +2,7 @@ import { Modal } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 
 import { useUpdateUser } from "@/lib/queries/user";
-import type { User } from "@/lib/validator/user";
+import type { User, UserRole } from "@/lib/validator/user";
 
 import { UserForm } from "./user-form";
 
@@ -17,16 +17,16 @@ export function UserEdit({ user, opened, onClose, onSuccess }: UserEditProps) {
   const { t } = useTranslation(["users"]);
   const updateMutation = useUpdateUser();
 
-  const handleSubmit = async (values: any) => {
+  const handleSubmit = async (values: { role: UserRole }) => {
     // Only send changed fields
-    const updates: any = {};
+    const updates: Partial<{ role: UserRole }> = {};
     if (values.role !== user.role) {
       updates.role = values.role;
     }
     
     await updateMutation.mutateAsync({ 
       data: updates, 
-      id: user.id 
+      id: parseInt(user.id) 
     });
     onSuccess?.();
   };

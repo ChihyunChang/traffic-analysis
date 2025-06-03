@@ -1,14 +1,9 @@
-import type { AxiosRequestConfig } from "axios";
 
 import type { CreateTaskRequest } from "../../types/task-creation";
-import { clients } from "../api";
 import { taskSchema, tasksListSchema } from "../validator/task";
 
 export const taskService = {
-  async createTask(
-    taskData: CreateTaskRequest,
-    config?: AxiosRequestConfig<unknown>
-  ) {
+  async createTask(taskData: CreateTaskRequest) {
     // In production, this would call the actual API
     // const { data } = await clients.v1.private.post('/tasks', taskData, config);
     // return taskSchema.parse(data);
@@ -17,18 +12,21 @@ export const taskService = {
     const taskId = `task-${Date.now()}`;
     const newTask = {
       createdAt: new Date().toISOString(),
-      description: taskData.description,
+      description: taskData.description || "",
       id: taskId,
       localPath: taskData.localPath,
       name: taskData.name,
       priority: taskData.priority,
       progress: 0,
       recipeId: taskData.recipeId,
+      recipeName: taskData.recipeName || "Unknown Recipe",
       resultType: taskData.taskType,
       status: "pending" as const,
       taskType: taskData.taskType,
       userId: "user-1",
       userName: "Admin User",
+      videoId: taskData.videoId || `video-${Date.now()}`,
+      videoName: taskData.videoName || "Unknown Video",
       videoStreamUrl: `wss://example.com/ws/tasks/${taskId}/stream`,
       videoUrl: taskData.localPath,
     };
@@ -37,7 +35,7 @@ export const taskService = {
     return taskSchema.parse(newTask);
   },
 
-  async deleteTask(taskId: string, config?: AxiosRequestConfig<unknown>) {
+  async deleteTask(taskId: string) {
     // In production, this would call the actual API
     // await clients.v1.private.delete(`/tasks/${taskId}`, config);
 
@@ -48,14 +46,12 @@ export const taskService = {
     }
   },
 
-  async getTask(id: string, config?: AxiosRequestConfig<unknown>) {
+  async getTask(id: string) {
     // In production, this would call the actual API
     // const { data } = await clients.v1.private.get(`/tasks/${id}`, config);
     // return taskSchema.parse(data);
 
     // Mock implementation for development
-    console.log('TaskService.getTask - Looking for task ID:', id);
-    console.log('TaskService.getTask - Available task IDs:', MOCK_TASKS.map(t => t.id));
     
     // First try exact match
     let task = MOCK_TASKS.find((task) => task.id === id);
@@ -63,34 +59,29 @@ export const taskService = {
     // If not found and ID is numeric, try with "task-" prefix
     if (!task && /^\d+$/.test(id)) {
       const convertedId = `task-${id}`;
-      console.log('TaskService.getTask - Trying converted ID:', convertedId);
       task = MOCK_TASKS.find((task) => task.id === convertedId);
     }
     
     // If still not found and ID starts with "task-", try just the number
     if (!task && id.startsWith('task-')) {
       const numericId = id.replace('task-', '');
-      console.log('TaskService.getTask - Trying numeric ID:', numericId);
       task = MOCK_TASKS.find((task) => task.id === numericId);
     }
     
     if (!task) {
-      console.error('TaskService.getTask - Task not found:', id);
-      console.error('TaskService.getTask - Tried variations:', [id, `task-${id}`, id.replace('task-', '')]);
       throw new Error("Task not found");
     }
     
-    console.log('TaskService.getTask - Found task:', task.name, 'with ID:', task.id);
     return taskSchema.parse(task);
   },
 
   // Alias for getTask
-async getTaskById(taskId: string, config?: AxiosRequestConfig<unknown>) {
-    return this.getTask(taskId, config);
+async getTaskById(taskId: string) {
+    return this.getTask(taskId);
   },
 
   
-async getTasks(config?: AxiosRequestConfig<unknown>) {
+async getTasks() {
     // In production, this would call the actual API
     // const { data } = await clients.v1.private.get('/tasks', config);
     // return tasksListSchema.parse(data);
@@ -100,7 +91,7 @@ async getTasks(config?: AxiosRequestConfig<unknown>) {
   },
 
   
-async startTask(taskId: string, config?: AxiosRequestConfig<unknown>) {
+async startTask(taskId: string) {
     // In production, this would call the actual API
     // const { data } = await clients.v1.private.post(`/tasks/${taskId}/start`, undefined, config);
     // return taskSchema.parse(data);
@@ -126,7 +117,7 @@ async startTask(taskId: string, config?: AxiosRequestConfig<unknown>) {
   },
 
   
-async stopTask(taskId: string, config?: AxiosRequestConfig<unknown>) {
+async stopTask(taskId: string) {
     // In production, this would call the actual API
     // await clients.v1.private.post(`/tasks/${taskId}/stop`, undefined, config);
     // const { data } = await clients.v1.private.get(`/tasks/${taskId}`, config);
@@ -155,7 +146,6 @@ async stopTask(taskId: string, config?: AxiosRequestConfig<unknown>) {
   async updateTask(
     taskId: string,
     updateData: Partial<CreateTaskRequest>,
-    config?: AxiosRequestConfig<unknown>
   ) {
     // In production, this would call the actual API
     // const { data } = await clients.v1.private.patch(`/tasks/${taskId}`, updateData, config);
@@ -188,6 +178,18 @@ export const MOCK_TASKS = [
     description: "Analyzing traffic patterns at Main St intersection",
     endTime: "2023-05-10T15:15:00Z",
     id: "task-1",
+    localPath: "/local/videos/traffic-sample.mp4",
+    metrics: {
+      detectionRate: 0.96,
+      objectsCounted: 1245,
+      processingFps: 24.7,
+      totalObjects: {
+        bus: 45,
+        car: 876,
+        motorcycle: 182,
+        truck: 142,
+      },
+    },
     name: "Downtown Traffic Analysis",
     priority: "high" as const,
     progress: 100,
@@ -202,23 +204,22 @@ export const MOCK_TASKS = [
     videoId: "video-1",
     videoName: "City Center Intersection",
     videoUrl: "/local/videos/traffic-sample.mp4",
-    localPath: "/local/videos/traffic-sample.mp4",
-    metrics: {
-      detectionRate: 0.96,
-      objectsCounted: 1245,
-      processingFps: 24.7,
-      totalObjects: {
-        bus: 45,
-        car: 876,
-        motorcycle: 182,
-        truck: 142,
-      },
-    },
   },
   {
     createdAt: "2023-05-20T09:40:00Z",
     description: "Monitoring vehicle flow on Highway 101",
     id: "task-2",
+    localPath: "/local/videos/highway-sample.mp4",
+    metrics: {
+      detectionRate: 0.92,
+      objectsCounted: 876,
+      processingFps: 22.8,
+      totalObjects: {
+        bus: 37,
+        car: 652,
+        truck: 187,
+      },
+    },
     name: "Highway Traffic Monitoring",
     priority: "medium" as const,
     progress: 68,
@@ -233,22 +234,12 @@ export const MOCK_TASKS = [
     videoId: "video-2",
     videoName: "Highway Traffic",
     videoUrl: "/local/videos/highway-sample.mp4",
-    localPath: "/local/videos/highway-sample.mp4",
-    metrics: {
-      detectionRate: 0.92,
-      objectsCounted: 876,
-      processingFps: 22.8,
-      totalObjects: {
-        bus: 37,
-        car: 652,
-        truck: 187,
-      },
-    },
   },
   {
     createdAt: "2023-05-21T10:30:00Z",
     description: "Monitoring mall parking lot usage",
     id: "task-3",
+    localPath: "/local/videos/parking-lot.mp4",
     name: "Parking Lot Occupancy",
     priority: "low" as const,
     progress: 0,
@@ -262,7 +253,6 @@ export const MOCK_TASKS = [
     videoId: "video-3",
     videoName: "Parking Lot",
     videoUrl: "/local/videos/parking-lot.mp4",
-    localPath: "/local/videos/parking-lot.mp4",
   },
   {
     createdAt: "2023-05-19T16:15:00Z",
@@ -270,6 +260,7 @@ export const MOCK_TASKS = [
     endTime: "2023-05-19T16:35:00Z",
     error: "Model inference failed: GPU memory allocation error",
     id: "task-4",
+    localPath: "/local/videos/crosswalk.mp4",
     name: "Crosswalk Safety Analysis",
     priority: "high" as const,
     progress: 32,
@@ -284,13 +275,21 @@ export const MOCK_TASKS = [
     videoId: "video-4",
     videoName: "Crosswalk",
     videoUrl: "/local/videos/crosswalk.mp4",
-    localPath: "/local/videos/crosswalk.mp4",
   },
   {
     createdAt: "2023-05-18T11:55:00Z",
     description: "Monitoring traffic patterns in school safety zone",
     endTime: "2023-05-18T12:22:00Z",
     id: "task-5",
+    localPath: "/local/videos/school-zone.mp4",
+    metrics: {
+      objectsCounted: 246,
+      processingFps: 26.1,
+      totalObjects: {
+        bicycle: 59,
+        car: 187,
+      },
+    },
     name: "School Zone Traffic",
     priority: "medium" as const,
     progress: 45,
@@ -305,15 +304,6 @@ export const MOCK_TASKS = [
     videoId: "video-5",
     videoName: "School Zone",
     videoUrl: "/local/videos/school-zone.mp4",
-    localPath: "/local/videos/school-zone.mp4",
-    metrics: {
-      objectsCounted: 246,
-      processingFps: 26.1,
-      totalObjects: {
-        bicycle: 59,
-        car: 187,
-      },
-    },
   },
 ];
 

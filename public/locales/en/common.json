@@ -1,119 +1,354 @@
 {
+  "// ========== ACTIONS ==========": "",
+  "action": {
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "discard": "Discard",
+    "edit": "Edit",
+    "save": "Save",
+    "search": "Search...",
+    "logout": "Logout"
+  },
+  
+  "// ========== BUTTONS ==========": "",
+  "button": {
+    "back": "Back",
+    "cancel": "Cancel",
+    "continueEditing": "Continue Editing",
+    "delete": "Delete",
+    "edit": "Edit",
+    "exit": "Exit",
+    "goBack": "Go Back",
+    "next": "Next",
+    "stayHere": "Stay Here",
+    "view": "View"
+  },
+  
+  "// ========== CONFIRMATIONS ==========": "",
+  "confirm": {
+    "cancelTask": "Are you sure you want to cancel this task?",
+    "deleteTask": "Are you sure you want to delete this task?"
+  },
+  
+  "// ========== CONFIRMATIONS ==========": "",
+  "confirmations": {
+    "deleteTitle": "Delete {{itemType}}?",
+    "deleteMessage": "Are you sure you want to delete the {{itemType}} '{{itemName}}'?",
+    "deleteButton": "Delete {{itemType}}",
+    "undoWarning": "This action cannot be undone."
+  },
+  
+  "// ========== ERRORS ==========": "",
+  "error": "Error",
+  "error.generic": "An error occurred. Please try again.",
+  "errorOccurred": "An error occurred",
+  "errors": {
+    "errorTitle": "Error",
+    "UNKNOWN_ERROR": "An unexpected error occurred. Please try again.",
+    
+    "// ========== API ERRORS ==========": "",
+    "API_NETWORK_ERROR": "Network error. Please check your connection and try again.",
+    "API_TIMEOUT": "Request timed out. Please try again.",
+    "API_UNAUTHORIZED": "You are not authorized. Please log in again.",
+    "API_FORBIDDEN": "You don't have permission to perform this action.",
+    "API_NOT_FOUND": "The requested resource was not found.",
+    "API_CONFLICT": "A conflict occurred. Please refresh and try again.",
+    "API_VALIDATION_ERROR": "Validation error. Please check your input.",
+    "API_SERVER_ERROR": "Server error. Please try again later.",
+    "API_UNKNOWN_ERROR": "An unknown error occurred. Please try again.",
+    "API_GENERIC": "API request failed. Please try again.",
+    
+    "// ========== VALIDATION ERRORS ==========": "",
+    "VALIDATION_REQUIRED_FIELD": "{{field}} is required.",
+    "VALIDATION_INVALID_FORMAT": "Invalid format for {{field}}.",
+    "VALIDATION_MIN_LENGTH": "{{field}} must be at least {{limit}} characters.",
+    "VALIDATION_MAX_LENGTH": "{{field}} must be no more than {{limit}} characters.",
+    "VALIDATION_INVALID_TYPE": "{{field}} must be {{expected}}.",
+    "VALIDATION_GENERIC": "Please check your input and try again.",
+    
+    "// ========== BUSINESS LOGIC ERRORS ==========": "",
+    "TASK_ALREADY_RUNNING": "This task is already running.",
+    "RECIPE_IN_USE": "This recipe is currently in use and cannot be modified.",
+    "MODEL_INCOMPATIBLE": "The selected model is not compatible with this task type.",
+    "LICENSE_EXPIRED": "Your license has expired. Please contact support.",
+    "INSUFFICIENT_PERMISSIONS": "You don't have sufficient permissions for this action.",
+    
+    "// ========== FILE ERRORS ==========": "",
+    "FILE_TOO_LARGE": "File is too large. Maximum size is {{limit}}.",
+    "FILE_INVALID_TYPE": "Invalid file type. Allowed types: {{expected}}.",
+    "FILE_UPLOAD_FAILED": "File upload failed. Please try again.",
+    "FILE_GENERIC": "File operation failed. Please try again.",
+    
+    "// ========== WEBSOCKET ERRORS ==========": "",
+    "WEBSOCKET_CONNECTION_FAILED": "Failed to establish connection. Please refresh the page.",
+    "WEBSOCKET_CONNECTION_LOST": "Connection lost. Attempting to reconnect...",
+    "WEBSOCKET_GENERIC": "Connection error. Please check your network."
+  },
+  
+  "// ========== LABELS ==========": "",
   "label": {
     "email": "Email",
     "password": "Password",
-    "user_profile": "Profile",
-    "demo_accounts": "Demo Accounts"
+    "user_profile": "Profile"
   },
-  "button": {
-    "save": "Save",
-    "cancel": "Cancel",
-    "delete": "Delete",
-    "edit": "Edit",
-    "add": "Add",
-    "confirm": "Confirm",
-    "search": "Search",
-    "reset": "Reset",
-    "apply": "Apply",
-    "back": "Back",
-    "use": "Use",
-    "change": "Change",
-    "play": "Play",
-    "pause": "Pause",
-    "capture": "Capture",
-    "next": "Next",
-    "remove": "Remove",
-    "view": "View",
-    "continueEditing": "Continue Editing",
-    "goBack": "Go Back",
-    "stayHere": "Stay Here",
-    "exit": "Exit",
-    "create": "Create",
-    "update": "Update",
-    "submit": "Submit",
-    "close": "Close",
-    "refresh": "Refresh",
-    "export": "Export",
-    "import": "Import",
-    "logout": "Logout"
+  
+  "// ========== MISC ==========": "",
+  "cancel": "Cancel",
+  "clearSearch": "Clear search",
+  "saving": "Saving",
+  
+  "// ========== NOTIFICATIONS ==========": "",
+  "notifications": {
+    "success": "Success",
+    "info": "Information",
+    "warning": "Warning",
+    "error": "Error"
   },
-  "action": {
-    "search": "Search...",
-    "filter": "Filter",
-    "sort": "Sort",
-    "download": "Download",
-    "upload": "Upload",
-    "delete": "Delete",
-    "cancel": "Cancel",
-    "view": "View",
-    "edit": "Edit",
-    "save": "Save",
-    "discard": "Discard",
-    "create": "Create",
-    "update": "Update",
-    "submit": "Submit",
-    "logout": "Logout"
+  
+  "// ========== SUCCESS MESSAGES ==========": "",
+  "success": {
+    "login": "Login successful",
+    "logout": "Logged out successfully",
+    "taskCreated": "Task created successfully",
+    "taskStarted": "Task started successfully",
+    "taskUpdated": "Task updated successfully",
+    "taskStopped": "Task stopped successfully",
+    "taskCancelled": "Task cancelled successfully",
+    "taskDeleted": "Task deleted successfully",
+    "recipeCreated": "Recipe created successfully",
+    "recipeUpdated": "Recipe updated successfully",
+    "recipeDeleted": "Recipe deleted successfully",
+    "modelUploaded": "Model uploaded successfully",
+    "modelCreated": "Model created successfully",
+    "modelDeleted": "Model deleted successfully",
+    "videoUploaded": "Video uploaded successfully",
+    "userCreated": "User created successfully",
+    "userUpdated": "User updated successfully",
+    "userDeleted": "User deleted successfully",
+    "licenseUploaded": "License uploaded successfully",
+    "licenseUpdated": "License updated successfully",
+    "licenseDeleted": "License deleted successfully",
+    "defaultLicenseSet": "Default license updated successfully"
   },
-  "of": "of",
-  "stepsCompleted": "steps completed",
+  
+  "// ========== PAGINATION ==========": "",
   "pagination": {
-    "showing": "Showing {{from}}-{{to}} of {{total}}",
+    "itemsPerPage": "Items per page",
     "of": "of",
     "per_page": "per page",
-    "itemsPerPage": "Items per page",
-    "next": "Next",
-    "previous": "Previous",
-    "first": "First",
-    "last": "Last"
+    "showing": "Showing {{from}}-{{to}} of {{total}}"
   },
-  "status": {
-    "loading": "Loading",
-    "success": "Success",
-    "error": "Error",
-    "warning": "Warning",
-    "completed": "Completed",
-    "running": "Running",
-    "queued": "Queued",
-    "failed": "Failed",
-    "cancelled": "Cancelled"
-  },
-  "saving": "Saving",
-  "error": {
-    "generic": "An error occurred, please try again"
-  },
-  "cancel": "Cancel",
-  "taskStatus": "Task Status",
-  "taskDashboard": "Tasks",
-  "taskDashboardDescription": "Monitor and manage your tasks",
-  "createTask": "Create Task",
-  "view": {
-    "list": "List View",
-    "metrics": "Metrics View"
-  },
-  "confirm": {
-    "deleteTask": "Are you sure you want to delete this task?",
-    "cancelTask": "Are you sure you want to cancel this task?"
-  },
-  "tasks": "Tasks",
-  "noTasks": "No tasks available",
-  "noTasksDescription": "Create your first task to get started",
-  "table": {
-    "name": "Name",
-    "status": "Status",
-    "progress": "Progress",
-    "type": "Type",
-    "recipe": "Recipe",
-    "created": "Created"
-  },
+  
+  "// ========== TASK TYPES ==========": "",
   "taskType": {
     "trafficStatistics": "Traffic Statistics",
     "trainDetection": "Train Detection"
   },
-  "videos": "Videos",
-  "enabled": "Enabled",
-  "disabled": "Disabled",
-  "errorOccurred": "An error occurred",
-  "cancel": "Cancel",
-  "error": "Error",
-  "clearSearch": "Clear search"
+  
+  "// ========== VIDEO PLAYER ==========": "",
+  "videoPlayer": {
+    "title": "Video Player",
+    "uploadPrompt": "Upload a video file to start processing",
+    "processingVideo": "Processing Video",
+    "pleaseWait": "Please wait while we prepare your video",
+    "fastMode": "FAST MODE",
+    "ultraFastSettings": "Using ultra-fast conversion settings",
+    "processing": "Processing...",
+    "initializing": "Initializing...",
+    "complete": "{{percent}}% complete",
+    "frameControls": "Frame Controls",
+    "previousFrame": "Previous frame",
+    "nextFrame": "Next frame",
+    "captureFrame": "Capture Frame",
+    "captureCurrentFrame": "Capture current frame"
+  },
+  
+  "// ========== CONFIRMATIONS ==========": "",
+  "confirmations": {
+    "defaultCancel": "Cancel"
+  },
+  
+  "// ========== TASK CONTROL ==========": "",
+  "taskControl": {
+    "title": "Task Control",
+    "live": "Live",
+    "startTask": "Start Task",
+    "pause": "Pause",
+    "stop": "Stop",
+    "restart": "Restart",
+    "started": "Started {{time}} ago",
+    "eta": "ETA:",
+    "processingProgress": "Processing Progress",
+    "overallProgress": "Overall Progress",
+    "frame": "Frame {{current}} of {{total}}",
+    "performance": "{{fps}} FPS • {{speed}}x speed",
+    "cpuUsage": "CPU Usage",
+    "memory": "Memory",
+    "gpuUsage": "GPU Usage",
+    "objectsDetected": "Objects Detected",
+    "activityLog": "Activity Log",
+    "clearLogs": "Clear logs",
+    "taskFailed": "Task Failed",
+    "webSocketConnected": "WebSocket Connected",
+    "realtimeUpdates": "Real-time updates enabled"
+  },
+  
+  "// ========== LOGIN ==========": "",
+  "login": {
+    "mockCredentials": "Mock Credentials",
+    "adminAccount": "Admin Account",
+    "userAccount": "User Account",
+    "demoAccount": "Demo Account",
+    "email": "Email:",
+    "password": "Password:",
+    "use": "Use"
+  },
+  
+  "// ========== DATA TABLE ==========": "",
+  "dataTable": {
+    "noData": "No data available",
+    "loading": "Loading...",
+    "error": "Error loading data",
+    "retry": "Retry",
+    "rowsPerPage": "Rows per page",
+    "showingEntries": "Showing {{from}} to {{to}} of {{total}} entries",
+    "first": "First",
+    "last": "Last",
+    "previous": "Previous",
+    "next": "Next",
+    "selected": "selected"
+  },
+  
+  "// ========== FORM ==========": "",
+  "form": {
+    "required": "Required",
+    "optional": "Optional",
+    "submit": "Submit",
+    "submitting": "Submitting...",
+    "reset": "Reset",
+    "clear": "Clear",
+    "selectPlaceholder": "Select an option",
+    "searchPlaceholder": "Search...",
+    "noOptions": "No options available",
+    "loading": "Loading options..."
+  },
+  
+  "// ========== FILE UPLOAD ==========": "",
+  "fileUpload": {
+    "dropzone": "Drop files here or click to browse",
+    "dropzoneActive": "Drop files here",
+    "selectFile": "Select file",
+    "changeFile": "Change file",
+    "removeFile": "Remove file",
+    "uploadProgress": "Uploading... {{percent}}%",
+    "uploadComplete": "Upload complete",
+    "uploadFailed": "Upload failed",
+    "fileSize": "Size: {{size}}",
+    "fileType": "Type: {{type}}",
+    "maxSize": "Maximum file size: {{size}}",
+    "acceptedFormats": "Accepted formats: {{formats}}"
+  },
+  
+  "// ========== STATUS ==========": "",
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "pending": "Pending",
+    "running": "Running",
+    "completed": "Completed",
+    "failed": "Failed",
+    "stopped": "Stopped",
+    "paused": "Paused",
+    "cancelled": "Cancelled",
+    "error": "Error",
+    "success": "Success",
+    "warning": "Warning",
+    "info": "Info"
+  },
+  
+  "// ========== TIME ==========": "",
+  "time": {
+    "justNow": "Just now",
+    "secondsAgo": "{{count}} seconds ago",
+    "minutesAgo": "{{count}} minutes ago",
+    "hoursAgo": "{{count}} hours ago",
+    "daysAgo": "{{count}} days ago",
+    "weeksAgo": "{{count}} weeks ago",
+    "monthsAgo": "{{count}} months ago",
+    "yearsAgo": "{{count}} years ago",
+    "yesterday": "Yesterday",
+    "today": "Today",
+    "tomorrow": "Tomorrow"
+  },
+
+  "// ========== HOME PAGE ==========": "",
+  "homePage": {
+    "title": "Traffic AI Dashboard",
+    "welcome": "Welcome to the Traffic AI system. Use the sidebar to navigate through different sections.",
+    "cards": {
+      "tasks": {
+        "title": "Tasks",
+        "description": "Manage and monitor traffic analysis tasks"
+      },
+      "recipes": {
+        "title": "Recipes",
+        "description": "Configure and save analysis recipes"
+      },
+      "models": {
+        "title": "Models",
+        "description": "Manage AI models used for traffic analysis"
+      },
+      "users": {
+        "title": "Users",
+        "description": "Manage user access and permissions"
+      }
+    }
+  },
+
+  "// ========== PLACEHOLDERS ==========": "",
+  "placeholders": {
+    "email": "your.email@example.com",
+    "password": "••••••••",
+    "search": "Search...",
+    "selectOption": "Select an option"
+  },
+
+  "// ========== ACCESSIBILITY ==========": "",
+  "accessibility": {
+    "changeLanguage": "Change language",
+    "toggleColorTheme": "Toggle color theme",
+    "userMenuButton": "User menu",
+    "toggleSidebar": "Toggle sidebar"
+  },
+
+  "// ========== LAYOUT ==========": "",
+  "layout": {
+    "account": "Account",
+    "appVersion": "WinEdge v1.0",
+    "language": "Language"
+  },
+
+  "// ========== ENTITY NAMES ==========": "",
+  "entities": {
+    "task": "task",
+    "recipe": "recipe",
+    "model": "model", 
+    "user": "user",
+    "license": "license"
+  },
+
+  "// ========== TASKS ==========": "",
+  "taskType": {
+    "placeholder": "Select task type",
+    "trafficStatistics": "Traffic Statistics",
+    "trainDetection": "Train Detection"
+  },
+
+  "// ========== UNITS ==========": "",
+  "units": {
+    "mb": "MB",
+    "gb": "GB",
+    "kb": "KB",
+    "bytes": "Bytes"
+  }
 }

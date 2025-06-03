@@ -58,8 +58,8 @@ export class ModelParser {
     }
   }
   
-  private static mergeLabelsWithConfig(labelNames: string[], configLabels?: any[]): ModelLabel[] {
-    const labelMap = new Map<string, any>();
+  private static mergeLabelsWithConfig(labelNames: string[], configLabels?: ModelLabel[]): ModelLabel[] {
+    const labelMap = new Map<string, ModelLabel>();
     
     // Create map from config labels if they exist
     if (configLabels) {

@@ -1,32 +1,20 @@
-import {
-  ActionIcon,
-  Badge,
-  Button,
-  Menu,
-  Stack,
-  Text,
-  Tooltip,
-} from "@mantine/core";
-import { useDisclosure } from "@mantine/hooks";
-import { notifications } from "@mantine/notifications";
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
+import { ActionIcon, Badge, Button, Menu, Stack, Text, Tooltip } from '@mantine/core';
+import { useDisclosure } from '@mantine/hooks';
+import { notifications } from '@mantine/notifications';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import { Icons } from "@/components/icons";
-import { LicenseCreateDialog, LicenseEdit } from "@/components/license";
-import { PageLayout } from "@/components/page-layout/page-layout";
-import { DataTable } from "@/components/ui";
-import { confirmDelete } from "@/lib/confirmation";
-import {
-  useDeleteLicense,
-  useLicenses,
-  useUpdateLicense,
-} from "@/lib/queries/license";
-import { highlightSearchTerm } from "@/lib/utils";
-import type { License } from "@/lib/validator/license";
+import { Icons } from '@/components/icons';
+import { LicenseCreateDialog, LicenseEdit } from '@/components/license';
+import { PageLayout } from '@/components/page-layout/page-layout';
+import { DataTable } from '@/components/ui';
+import { confirmDelete } from '@/lib/confirmation';
+import { useDeleteLicense, useLicenses, useUpdateLicense } from '@/lib/queries/license';
+import { highlightSearchTerm } from '@/lib/utils';
+import type { License } from '@/lib/validator/license';
 
 export function LicensesPage() {
-  const { t } = useTranslation(["licenses", "common"]);
+  const { t } = useTranslation(['licenses', 'common']);
   const { data, isLoading } = useLicenses();
   const [opened, { open, close }] = useDisclosure(false);
   const [editingLicense, setEditingLicense] = useState<License | null>(null);
@@ -38,19 +26,19 @@ export function LicensesPage() {
   };
 
   const handleDeleteLicense = (license: License) => {
-    confirmDelete(license.name, t("licenses:common.license"), async () => {
+    confirmDelete(license.name, t('licenses:common.license'), async () => {
       try {
         await deleteLicenseMutation.mutateAsync(license.id);
         notifications.show({
-          color: "green",
-          message: t("licenses:notifications.deleteSuccessMessage"),
-          title: t("licenses:notifications.deleteSuccess"),
+          color: 'green',
+          message: t('licenses:notifications.deleteSuccessMessage'),
+          title: t('licenses:notifications.deleteSuccess'),
         });
-      } catch (error) {
+      } catch {
         notifications.show({
-          color: "red",
-          message: t("licenses:notifications.deleteError"),
-          title: t("common:error"),
+          color: 'red',
+          message: t('licenses:notifications.deleteError'),
+          title: t('common:error'),
         });
       }
     });
@@ -58,19 +46,15 @@ export function LicensesPage() {
 
   const columns = [
     {
-      key: "is_default",
-      label: "",
+      key: 'is_default',
+      label: '',
       render: (license: License) => (
         <Tooltip
-          label={
-            license.is_default
-              ? t("licenses:defaultLicense")
-              : t("licenses:setAsDefault")
-          }
+          label={license.is_default ? t('licenses:defaultLicense') : t('licenses:setAsDefault')}
           withArrow
         >
           <ActionIcon
-            variant={license.is_default ? "filled" : "subtle"}
+            variant={license.is_default ? 'filled' : 'subtle'}
             color="yellow"
             size="sm"
             onClick={async (e) => {
@@ -82,26 +66,22 @@ export function LicensesPage() {
                     id: license.id,
                   });
                   notifications.show({
-                    color: "green",
-                    message: t("licenses:notifications.defaultSetMessage"),
-                    title: t("licenses:notifications.defaultSet"),
+                    color: 'green',
+                    message: t('licenses:notifications.defaultSetMessage'),
+                    title: t('licenses:notifications.defaultSet'),
                   });
-                } catch (error) {
+                } catch {
                   notifications.show({
-                    color: "red",
-                    message: t("licenses:notifications.updateError"),
-                    title: t("common:error"),
+                    color: 'red',
+                    message: t('licenses:notifications.updateError'),
+                    title: t('common:error'),
                   });
                 }
               }
             }}
-            style={{ cursor: license.is_default ? "default" : "pointer" }}
+            style={{ cursor: license.is_default ? 'default' : 'pointer' }}
           >
-            {license.is_default ? (
-              <Icons.StarFilled size={16} />
-            ) : (
-              <Icons.Star size={16} />
-            )}
+            {license.is_default ? <Icons.StarFilled size={16} /> : <Icons.Star size={16} />}
           </ActionIcon>
         </Tooltip>
       ),
@@ -109,13 +89,13 @@ export function LicensesPage() {
       width: 50,
     },
     {
-      key: "name",
-      label: t("licenses:table.name"),
+      key: 'name',
+      label: t('licenses:table.name'),
       render: (license: License, globalFilter?: string) => {
         // Return highlighted content directly without Text wrapper to preserve highlight styles
         if (globalFilter) {
           return (
-            <div style={{ fontSize: "14px", fontWeight: 500 }}>
+            <div style={{ fontSize: '14px', fontWeight: 500 }}>
               {highlightSearchTerm(license.name, globalFilter)}
             </div>
           );
@@ -128,15 +108,13 @@ export function LicensesPage() {
       },
     },
     {
-      key: "file_name",
-      label: t("licenses:table.fileName"),
+      key: 'file_name',
+      label: t('licenses:table.fileName'),
       render: (license: License, globalFilter?: string) => {
         // Return highlighted content directly without Text wrapper to preserve highlight styles
         if (globalFilter) {
           return (
-            <div
-              style={{ color: "var(--mantine-color-dimmed)", fontSize: "14px" }}
-            >
+            <div style={{ color: 'var(--mantine-color-dimmed)', fontSize: '14px' }}>
               {highlightSearchTerm(license.file_name, globalFilter)}
             </div>
           );
@@ -149,17 +127,13 @@ export function LicensesPage() {
       },
     },
     {
-      key: "status",
-      label: t("licenses:table.status"),
+      key: 'status',
+      label: t('licenses:table.status'),
       render: (license: License) => (
         <Badge
           variant="light"
           color={
-            license.status === "active"
-              ? "green"
-              : license.status === "expired"
-                ? "red"
-                : "yellow"
+            license.status === 'active' ? 'green' : license.status === 'expired' ? 'red' : 'yellow'
           }
           size="md"
         >
@@ -169,14 +143,14 @@ export function LicensesPage() {
       width: 100,
     },
     {
-      key: "expires_at",
-      label: t("licenses:table.expiresAt"),
+      key: 'expires_at',
+      label: t('licenses:table.expiresAt'),
       render: (license: License) => {
         if (!license.expires_at) return <Text size="sm">—</Text>;
         const date = new Date(license.expires_at);
         const isExpired = date < new Date();
         return (
-          <Text size="sm" c={isExpired ? "red" : undefined}>
+          <Text size="sm" c={isExpired ? 'red' : undefined}>
             {date.toLocaleDateString()}
           </Text>
         );
@@ -184,13 +158,13 @@ export function LicensesPage() {
       width: 120,
     },
     {
-      key: "uploaded_by",
-      label: t("licenses:table.uploadedBy"),
+      key: 'uploaded_by',
+      label: t('licenses:table.uploadedBy'),
       render: (license: License, globalFilter?: string) => {
         // Return highlighted content directly without Text wrapper to preserve highlight styles
         if (globalFilter) {
           return (
-            <div style={{ fontSize: "14px" }}>
+            <div style={{ fontSize: '14px' }}>
               {highlightSearchTerm(license.uploaded_by, globalFilter)}
             </div>
           );
@@ -199,12 +173,10 @@ export function LicensesPage() {
       },
     },
     {
-      key: "uploaded_at",
-      label: t("licenses:table.uploadedAt"),
+      key: 'uploaded_at',
+      label: t('licenses:table.uploadedAt'),
       render: (license: License) => (
-        <Text size="sm">
-          {new Date(license.uploaded_at).toLocaleDateString()}
-        </Text>
+        <Text size="sm">{new Date(license.uploaded_at).toLocaleDateString()}</Text>
       ),
       width: 120,
     },
@@ -222,7 +194,7 @@ export function LicensesPage() {
           leftSection={<Icons.Edit size={16} />}
           onClick={() => handleEditLicense(license)}
         >
-          {t("common:action.edit")}
+          {t('common:action.edit')}
         </Menu.Item>
         <Menu.Divider />
         <Menu.Item
@@ -230,7 +202,7 @@ export function LicensesPage() {
           color="red"
           onClick={() => handleDeleteLicense(license)}
         >
-          {t("common:action.delete")}
+          {t('common:action.delete')}
         </Menu.Item>
       </Menu.Dropdown>
     </Menu>
@@ -239,15 +211,11 @@ export function LicensesPage() {
   return (
     <>
       <PageLayout
-        title={t("licenses:page.title")}
-        description={t("licenses:page.description")}
+        title={t('licenses:page.title')}
+        description={t('licenses:page.description')}
         actions={
-          <Button
-            leftSection={<Icons.Plus size={16} />}
-            onClick={open}
-            color="blue"
-          >
-            {t("licenses:actions.uploadLicense")}
+          <Button leftSection={<Icons.Plus size={16} />} onClick={open} color="blue">
+            {t('licenses:actions.uploadLicense')}
           </Button>
         }
       >
@@ -258,8 +226,8 @@ export function LicensesPage() {
             loading={isLoading}
             actions={actions}
             height={700}
-            emptyMessage={t("licenses:noLicenses")}
-            defaultSort={{ direction: "desc", key: "is_default" }}
+            emptyMessage={t('licenses:noLicenses')}
+            defaultSort={{ direction: 'desc', key: 'is_default' }}
             showPagination={true}
             pageSize={10}
             enableGlobalFilter={true}

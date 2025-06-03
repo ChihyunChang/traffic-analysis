@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { v4 as uuidv4 } from 'uuid';
 
+import { ErrorService } from '@/lib/errors';
+import type { ProgressEvent } from '@/types';
+
 import { modelService } from '../api';
 import { useModelStore } from '../store/model-store';
 
@@ -83,7 +86,7 @@ export function useUploadModel() {
       
       try {
         // Handle upload progress
-        const handleProgress = (progressEvent: any) => {
+        const handleProgress = (progressEvent: ProgressEvent) => {
           const percentCompleted = Math.round(
             (progressEvent.loaded * 100) / progressEvent.total
           );
@@ -123,10 +126,17 @@ export function useUploadModel() {
         throw error;
       }
     },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Upload Model'
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: modelKeys.lists(),
       });
+      
+      ErrorService.showSuccess({ key: 'success.modelUploaded' });
     },
   });
 }
@@ -141,10 +151,17 @@ export function useDeleteModel() {
       removeModel(id);
       return id;
     },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Delete Model'
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: modelKeys.lists(),
       });
+      
+      ErrorService.showSuccess({ key: 'success.modelDeleted' });
     },
   });
 }
@@ -165,10 +182,52 @@ export function useCreateModel() {
       addModel(newModel);
       return newModel;
     },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Create Model'
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: modelKeys.lists(),
       });
+      
+      ErrorService.showSuccess({ key: 'success.modelCreated' });
+    },
+  });
+}
+
+export function useUpdateModel() {
+  const queryClient = useQueryClient();
+  const updateModel = useModelStore((state) => state.updateModel);
+
+  return useMutation({
+    mutationFn: async ({
+      id,
+      data,
+    }: {
+      id: string;
+      data: {
+        name?: string;
+        description?: string;
+        parameters?: Record<string, string>;
+      };
+    }) => {
+      const updatedModel = await modelService.updateModel(id, data);
+      updateModel(id, updatedModel);
+      return updatedModel;
+    },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Update Model'
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: modelKeys.lists(),
+      });
+      
+      ErrorService.showSuccess({ key: 'success.modelUpdated' });
     },
   });
 }

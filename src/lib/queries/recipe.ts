@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { clients } from "../api";
-import { recipeService } from "../api/recipe-service";
+import { ErrorService } from '@/lib/errors';
+
+// import { recipeService } from "../api/recipe-service";
 import { useRecipeStore } from "../store/recipe-store";
 import type { RecipeFormValues } from "../validator/recipe";
 import { recipeSchema, recipesListSchema } from "../validator/recipe";
@@ -708,7 +709,12 @@ export function useCreateRecipe() {
         }, 1000);
       });
     },
-    onSuccess: (data: any) => {
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Create Recipe'
+      });
+    },
+    onSuccess: (data) => {
       // Add the new recipe to the store
       if (data && data.id) {
         addRecipe(data);
@@ -717,6 +723,8 @@ export function useCreateRecipe() {
       queryClient.invalidateQueries({
         queryKey: recipeKeys.lists(),
       });
+
+      ErrorService.showSuccess({ key: 'success.recipeCreated' });
     },
   });
 }
@@ -742,10 +750,17 @@ export function useDeleteRecipe() {
         }, 500);
       });
     },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Delete Recipe'
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: recipeKeys.lists(),
       });
+      
+      ErrorService.showSuccess({ key: 'success.recipeDeleted' });
     },
   });
 }
@@ -769,6 +784,14 @@ export function useUploadVideo() {
           resolve(`video-${Date.now()}`);
         }, 1500);
       });
+    },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Upload Video'
+      });
+    },
+    onSuccess: () => {
+      ErrorService.showSuccess({ key: 'success.videoUploaded' });
     },
   });
 }
@@ -828,13 +851,20 @@ export function useUpdateRecipe() {
         }, 500);
       });
     },
-    onSuccess: (data: any, variables) => {
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Update Recipe'
+      });
+    },
+    onSuccess: (data, variables) => {
       // Update the recipe in the store
       updateRecipe(variables.id, data);
       
       // Invalidate queries
       queryClient.invalidateQueries({ queryKey: ["recipes"] });
       queryClient.invalidateQueries({ queryKey: ["recipe", variables.id] });
+
+      ErrorService.showSuccess({ key: 'success.recipeUpdated' });
     },
   });
 }

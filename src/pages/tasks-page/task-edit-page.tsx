@@ -1,4 +1,4 @@
-import { Center, Loader, Alert } from "@mantine/core";
+import { Alert,Center, Loader } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 
@@ -14,11 +14,6 @@ export function TaskEditPage() {
   // Fetch task data for editing
   const { data: task, isLoading, error } = useTask(taskId || "");
 
-  // Debug logging
-  console.log('TaskEditPage - taskId:', taskId);
-  console.log('TaskEditPage - task data:', task);
-  console.log('TaskEditPage - isLoading:', isLoading);
-  console.log('TaskEditPage - error:', error);
 
   if (isLoading) {
     return (

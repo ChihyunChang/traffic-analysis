@@ -90,8 +90,8 @@ export function TaskDetailsPage() {
       await taskService.startTask(task.id);
       notifications.show({
         color: "blue",
-        message: `${task.name} has been restarted`,
-        title: "Task Restarted",
+        message: t("tasks:details.taskRestartedMessage", { name: task.name }),
+        title: t("tasks:details.taskRestarted"),
       });
       refetch();
     } catch (error) {
@@ -99,7 +99,7 @@ export function TaskDetailsPage() {
         color: "red",
         message:
           error instanceof Error ? error.message : t("common:errorOccurred"),
-        title: "Restart Failed",
+        title: t("tasks:details.restartFailed"),
       });
     }
   };
@@ -267,17 +267,14 @@ export function TaskDetailsPage() {
                     )}
                     variant="light"
                   >
-                    {task.resultType === "trainDetection"
-                      ? "Train Detection"
-                      : "Traffic Statistics"}
+                    {t(`tasks:taskType.${task.resultType || "trafficStatistics"}`)}
                   </Badge>
                   <Text size="sm" c="dimmed">
-                    Created {formatDistanceToNow(new Date(task.createdAt))} ago
+                    {t("tasks:details.createdAgo", { time: formatDistanceToNow(new Date(task.createdAt)) })}
                   </Text>
                   {task.startedAt && (
                     <Text size="sm" c="dimmed">
-                      • Started {formatDistanceToNow(new Date(task.startedAt))}{" "}
-                      ago
+                      • {t("tasks:details.startedAgo", { time: formatDistanceToNow(new Date(task.startedAt)) })}
                     </Text>
                   )}
                 </Group>
@@ -341,7 +338,7 @@ export function TaskDetailsPage() {
                   loading={isStartingTask}
                   size="md"
                 >
-                  Restart
+                  {t("tasks:details.restart")}
                 </Button>
               )}
 
@@ -364,10 +361,10 @@ export function TaskDetailsPage() {
             <div>
               <Group justify="space-between" mb="xs">
                 <Text size="sm" fw={500}>
-                  Progress
+                  {t("tasks:details.progress")}
                 </Text>
                 <Text size="sm" c="dimmed" fw={500}>
-                  {Math.round(task.progress)}% complete
+                  {t("tasks:details.percentComplete", { percent: Math.round(task.progress) })}
                 </Text>
               </Group>
               <TaskProgress
@@ -389,12 +386,7 @@ export function TaskDetailsPage() {
           <Center style={{ flexDirection: "column", height: "100%" }}>
             <Icons.Video size={72} style={{ opacity: 0.3 }} />
             <Text size="xl" fw={600} c="dimmed" mt="lg" ta="center">
-              {task.status === "pending" &&
-                "Video will appear when task starts"}
-              {task.status === "failed" && "Task failed - no video available"}
-              {task.status === "completed" &&
-                "Task completed - video stream ended"}
-              {task.status === "stopped" && "Task stopped - video stream ended"}
+              {t(`tasks:details.videoStatus.${task.status}`)}
             </Text>
             <Text
               size="md"
@@ -403,14 +395,7 @@ export function TaskDetailsPage() {
               ta="center"
               style={{ maxWidth: "500px" }}
             >
-              {task.status === "pending" &&
-                "Click the Start button above to begin processing"}
-              {task.status === "failed" &&
-                "Check the task logs for error details"}
-              {task.status === "completed" &&
-                "Task completed successfully. You can restart to run again."}
-              {task.status === "stopped" &&
-                "Task was manually stopped. You can restart to continue."}
+              {t(`tasks:details.videoDescription.${task.status}`)}
             </Text>
           </Center>
         </Card>

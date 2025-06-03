@@ -1,6 +1,5 @@
-import { Box, Button,Group, Stack, Text, ThemeIcon, useComputedColorScheme,useMantineTheme } from '@mantine/core';
+import { Box, Text, ThemeIcon } from '@mantine/core';
 import { modals } from '@mantine/modals';
-import React from 'react';
 
 import { Icons } from '@/components/icons';
 import type { ConfirmationModalProps } from '@/components/ui/confirmation-modal';
@@ -21,7 +20,6 @@ interface ConfirmOptions {
 export function showConfirmation(options: ConfirmOptions): void {
   const variant = options.variant || 'standard';
   const hasIcon = options.icon && options.icon !== 'none' && variant === 'warning';
-  const theme = useMantineTheme();
 
   const getIcon = () => {
     switch (options.icon) {
@@ -164,8 +162,8 @@ export function showConfirmation(options: ConfirmOptions): void {
     styles: {
       body: {
         padding: variant === 'warning' 
-          ? `${theme.spacing.md} ${theme.spacing.xl} ${theme.spacing.xl}` 
-          : `${theme.spacing.lg} ${theme.spacing.xl} ${theme.spacing.xl}`,
+          ? 'var(--mantine-spacing-md) var(--mantine-spacing-xl) var(--mantine-spacing-xl)' 
+          : 'var(--mantine-spacing-lg) var(--mantine-spacing-xl) var(--mantine-spacing-xl)',
       },
       close: {
         '&:hover': {
@@ -196,10 +194,10 @@ export function showConfirmation(options: ConfirmOptions): void {
       header: {
         backgroundColor: 'transparent',
         borderBottom: 'none',
-        padding: `${theme.spacing.xl} ${theme.spacing.xl} ${theme.spacing.xs}`,
+        padding: 'var(--mantine-spacing-xl) var(--mantine-spacing-xl) var(--mantine-spacing-xs)',
       },
       inner: {
-        padding: theme.spacing.md,
+        padding: 'var(--mantine-spacing-md)',
       },
       root: {
         zIndex: 1000,
@@ -214,90 +212,79 @@ export function showConfirmation(options: ConfirmOptions): void {
   });
 }
 
-// Delete confirmation component with Exit Recipe Creation styling
-function DeleteConfirmationModal({ 
-  itemName, 
-  itemType, 
-  onConfirm, 
-  onCancel 
-}: { 
-  itemName: string;
-  itemType: string;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  const theme = useMantineTheme();
-  const computedColorScheme = useComputedColorScheme();
-  const isDark = computedColorScheme === 'dark';
-  
-  return (
-    <Stack gap="md">
+// Helper function to create a translated delete confirmation
+export const openDeleteConfirmation = (
+  t: (key: string, options?: Record<string, unknown>) => string, 
+  itemName: string, 
+  itemType: string, 
+  onConfirm?: () => void | Promise<void>
+) => {
+  modals.openConfirmModal({
+    children: (
       <Text size="sm">
-        Are you sure you want to delete the {itemType.toLowerCase()} '{itemName}'?
+        {t('common:confirmations.deleteMessage', { itemName, itemType })}
       </Text>
-      <Text size="sm" c="dimmed">
-        This action cannot be undone.
-      </Text>
-      <Group justify="space-between">
-        <Button
-          variant="outline"
-          onClick={onCancel}
-          style={{
-            borderColor: isDark
-              ? theme.colors.dark[4]
-              : theme.colors.gray[4],
-            color: isDark ? theme.colors.gray[3] : theme.colors.gray[7],
-          }}
-        >
-          Cancel
-        </Button>
-        <Button
-          onClick={onConfirm}
-          style={{
-            "&:hover": {
-              backgroundColor: theme.colors.red[7],
-            },
-            backgroundColor: theme.colors.red[6],
-          }}
-        >
-          Delete {itemType}
-        </Button>
-      </Group>
-    </Stack>
-  );
-}
+    ),
+    confirmProps: { color: 'red' },
+    labels: { 
+      cancel: t('common:action.cancel'), 
+      confirm: t('common:confirmations.deleteButton', { itemType }) 
+    },
+    onConfirm: () => {
+      if (onConfirm) {
+        onConfirm();
+      }
+    },
+    title: t('common:confirmations.deleteTitle', { itemType }),
+  });
+};
 
-// Preset configurations for common actions
+// Simple delete confirmation function that accepts translated strings
 export const confirmDelete = (itemName: string, itemType: string = 'item', onConfirm?: () => void | Promise<void>) => {
-  let modalId: string;
+  // Detect if itemType is in Chinese based on common Chinese characters
+  const isChinese = /[\u4e00-\u9fa5]/.test(itemType);
   
-  const handleConfirm = () => {
-    modals.close(modalId);
-    if (onConfirm) {
-      onConfirm();
-    }
-  };
-  
-  const handleCancel = () => {
-    modals.close(modalId);
-  };
-  
-  modalId = modals.open({
+  const title = isChinese ? `刪除${itemType}` : `Delete ${itemType}?`;
+  const message = isChinese 
+    ? `您確定要刪除${itemType} '${itemName}' 嗎？此操作無法復原。`
+    : `Are you sure you want to delete the ${itemType.toLowerCase()} '${itemName}'? This action cannot be undone.`;
+  const confirmLabel = isChinese ? `刪除${itemType}` : `Delete ${itemType}`;
+  const cancelLabel = isChinese ? '取消' : 'Cancel';
+
+  modals.openConfirmModal({
     centered: true,
     children: (
-      <DeleteConfirmationModal
-        itemName={itemName}
-        itemType={itemType}
-        onConfirm={handleConfirm}
-        onCancel={handleCancel}
-      />
+      <Text size="sm">
+        {message}
+      </Text>
     ),
-    closeOnClickOutside: false,
-    closeOnEscape: true,
-    onClose: handleCancel,
-    size: 'sm',
-    title: `Delete ${itemType}?`,
-    withCloseButton: true,
+    confirmProps: { color: 'red' },
+    labels: { 
+      cancel: cancelLabel, 
+      confirm: confirmLabel 
+    },
+    onConfirm: () => {
+      if (onConfirm) {
+        onConfirm();
+      }
+    },
+    styles: {
+      body: {
+        '.mantine-Modal-inner': {
+          alignItems: 'center',
+        },
+      },
+      content: {
+        '.mantine-Modal-footer': {
+          borderTop: 'none',
+          gap: 'var(--mantine-spacing-md)',
+          justifyContent: 'space-between',
+          marginTop: 'var(--mantine-spacing-md)',
+          paddingTop: 0,
+        },
+      },
+    },
+    title,
   });
 };
 

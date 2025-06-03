@@ -1,3 +1,4 @@
+import type { MantineTheme } from "@mantine/core";
 import {
   ActionIcon,
   Badge,
@@ -13,7 +14,6 @@ import {
   Paper,
   rem,
   ScrollArea,
-  SimpleGrid,
   Stack,
   Tabs,
   Text,
@@ -21,20 +21,19 @@ import {
   useComputedColorScheme,
   useMantineTheme,
 } from "@mantine/core";
-import { modals } from "@mantine/modals";
 import { notifications } from "@mantine/notifications";
 import { useEffect,useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate,useParams } from "react-router-dom";
 
 import { Icons } from "@/components/icons";
+import { confirmDelete } from "@/lib/confirmation";
 import { useRecipeStore } from "@/lib/store/recipe-store";
 import { getRegionColor } from "@/lib/theme-utils";
 import { formatDateSimple,getTaskTypeColor } from "@/lib/utils";
-import type { Region } from "@/types/recipe";
 
 // Generate mock data for the recipe details using theme colors
-const generateMockRecipeDetails = (theme: any, showOverflow: boolean = false) => ({
+const generateMockRecipeDetails = (theme: MantineTheme, showOverflow: boolean = false) => ({
   // Task type specific configuration
 configuration: {
     classFilter: ["car", "truck", "bus", "motorcycle", "bicycle"],
@@ -322,26 +321,13 @@ export function RecipeDetailsPage() {
   };
 
   const handleDelete = () => {
-    modals.openConfirmModal({
-      children: (
-        <Text size="sm">
-          {t("recipes:confirmDelete.message", { name: recipe.name })}
-        </Text>
-      ),
-      confirmProps: { color: "red" },
-      labels: {
-        cancel: t("common:action.cancel"),
-        confirm: t("common:action.delete"),
-      },
-      onConfirm: () => {
-        notifications.show({
-          color: "green",
-          message: t("recipes:notifications.deleteSuccessMessage"),
-          title: t("recipes:notifications.deleteSuccess"),
-        });
-        navigate("/recipes");
-      },
-      title: t("recipes:confirmDelete.title"),
+    confirmDelete(recipe.name, t("recipes:common.recipe"), () => {
+      notifications.show({
+        color: "green",
+        message: t("recipes:notifications.deleteSuccessMessage"),
+        title: t("recipes:notifications.deleteSuccess"),
+      });
+      navigate("/recipes");
     });
   };
 
@@ -352,35 +338,35 @@ export function RecipeDetailsPage() {
 
 
   const renderRegionsTab = () => {
-    const getRoadTypeIcon = (roadType?: string) => {
-      switch (roadType) {
-        case "straight":
-          return <Icons.ArrowRight size={20} />;
-        case "tJunction":
-          return <Icons.Route2 size={20} />;
-        case "crossroads":
-          return <Icons.Plus size={20} />;
-        default:
-          return <Icons.Route size={20} />;
-      }
-    };
+    // const getRoadTypeIcon = (roadType?: string) => {
+    //   switch (roadType) {
+    //     case "straight":
+    //       return <Icons.ArrowRight size={20} />;
+    //     case "tJunction":
+    //       return <Icons.Route2 size={20} />;
+    //     case "crossroads":
+    //       return <Icons.Plus size={20} />;
+    //     default:
+    //       return <Icons.Route size={20} />;
+    //   }
+    // };
 
     const getRoadTypeName = (roadType?: string) => {
       switch (roadType) {
         case "straight":
-          return "Straight Road";
+          return t("recipes:labels.straight");
         case "tJunction":
-          return "T-Junction";
+          return t("recipes:labels.tJunction");
         case "crossroads":
-          return "Crossroads";
+          return t("recipes:labels.crossroads");
         default:
-          return "Unknown";
+          return t("recipes:labels.unknown");
       }
     };
 
     // Get the road type from the first region (assuming all regions have the same road type)
     const roadType = recipe.regions.length > 0 && 'roadType' in recipe.regions[0] 
-      ? (recipe.regions[0] as any).roadType 
+      ? (recipe.regions[0] as (typeof recipe.regions)[0] & { roadType?: string }).roadType 
       : undefined;
 
     return (
@@ -390,9 +376,9 @@ export function RecipeDetailsPage() {
           <Card p="xl" radius="md" withBorder style={{ height: '500px' }}>
             <Stack h="100%">
               <Group justify="space-between">
-                <Title order={4}>Region Configuration</Title>
+                <Title order={4}>{t("recipes:labels.regionConfiguration")}</Title>
                 <Badge variant="light" color="blue">
-                  {recipe.regions.length} Regions • {recipe.connections?.length || 0} Connections{roadType ? ` • ${getRoadTypeName(roadType)}` : ''}
+                  {recipe.regions.length} {t("recipes:details.regions")} • {recipe.connections?.length || 0} {t("recipes:details.connections")}{roadType ? ` • ${getRoadTypeName(roadType)}` : ''}
                 </Badge>
               </Group>
               
@@ -423,9 +409,9 @@ export function RecipeDetailsPage() {
             {/* Regions Section - Now takes 50% height */}
             <Card p="lg" radius="md" withBorder style={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
               <Group justify="space-between" mb="md">
-                <Title order={5}>Defined Regions</Title>
+                <Title order={5}>{t("recipes:details.definedRegions")}</Title>
                 <Badge size="sm" variant="light" color="blue">
-                  {recipe.regions.length} regions
+                  {recipe.regions.length} {t("recipes:details.regions")}
                 </Badge>
               </Group>
               
@@ -459,7 +445,7 @@ export function RecipeDetailsPage() {
                         </Badge>
                       </Group>
                       <Text size="xs" c="dimmed">
-                        {region.points.length} points defined
+                        {t("recipes:details.pointsDefined", { count: region.points.length })}
                       </Text>
                     </Card>
                   ))}
@@ -471,15 +457,15 @@ export function RecipeDetailsPage() {
             {recipe.connections && recipe.connections.length > 0 && (
               <Card p="lg" radius="md" withBorder style={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
                 <Group justify="space-between" mb="md">
-                  <Title order={5}>Connections</Title>
+                  <Title order={5}>{t("recipes:details.connections")}</Title>
                   <Badge size="sm" variant="light" color="blue">
-                    {recipe.connections.length} routes
+                    {recipe.connections.length} {t("recipes:details.routes")}
                   </Badge>
                 </Group>
                 
                 <ScrollArea h="100%" offsetScrollbars scrollbarSize={6} style={{ flex: 1 }}>
                   <Stack gap={6} pr="xs">
-                    {recipe.connections.map((conn, idx) => {
+                    {recipe.connections.map((conn) => {
                       const sourceRegion = recipe.regions.find(r => r.id === conn.sourceId);
                       const destRegion = recipe.regions.find(r => r.id === conn.destinationId);
                       return (
@@ -498,7 +484,7 @@ export function RecipeDetailsPage() {
                               <Box
                                 style={{
                                   alignItems: 'center',
-                                  backgroundColor: (sourceRegion as any)?.color || theme.colors.gray[6],
+                                  backgroundColor: (sourceRegion as typeof recipe.regions[0] & { color?: string })?.color || theme.colors.gray[6],
                                   borderRadius: '50%',
                                   color: 'white',
                                   display: 'flex',
@@ -537,7 +523,7 @@ export function RecipeDetailsPage() {
                               <Box
                                 style={{
                                   alignItems: 'center',
-                                  backgroundColor: (destRegion as any)?.color || theme.colors.gray[6],
+                                  backgroundColor: (destRegion as typeof recipe.regions[0] & { color?: string })?.color || theme.colors.gray[6],
                                   borderRadius: '50%',
                                   color: 'white',
                                   display: 'flex',
@@ -580,10 +566,10 @@ export function RecipeDetailsPage() {
                   <Icons.Brain size={24} />
                   <div style={{ flex: 1 }}>
                     <Text fw={500} size="lg">{recipe.model.name}</Text>
-                    <Text size="sm" c="dimmed">Version {recipe.model.version}</Text>
+                    <Text size="sm" c="dimmed">{t("recipes:modelConfig.version")} {recipe.model.version}</Text>
                   </div>
                   <Badge size="sm" color="green" variant="dot">
-                    Active
+                    {t("recipes:modelConfig.active")}
                   </Badge>
                 </Group>
                 
@@ -591,27 +577,27 @@ export function RecipeDetailsPage() {
                 
                 <Grid gutter="md">
                   <Grid.Col span={6}>
-                    <Text size="sm" c="dimmed">Type</Text>
-                    <Text fw={500}>{recipe.model.type}</Text>
+                    <Text size="sm" c="dimmed">{t("recipes:modelConfig.type")}</Text>
+                    <Text fw={500}>{t(`recipes:modelConfig.modelTypes.${recipe.model.type}`, { defaultValue: recipe.model.type })}</Text>
                   </Grid.Col>
                   <Grid.Col span={6}>
-                    <Text size="sm" c="dimmed">Size</Text>
+                    <Text size="sm" c="dimmed">{t("recipes:modelConfig.size")}</Text>
                     <Text fw={500}>{recipe.model.size}</Text>
                   </Grid.Col>
                   <Grid.Col span={6}>
-                    <Text size="sm" c="dimmed">Total Labels</Text>
-                    <Text fw={500}>{recipe.model.labels.length} configured</Text>
+                    <Text size="sm" c="dimmed">{t("recipes:modelConfig.totalLabels")}</Text>
+                    <Text fw={500}>{recipe.model.labels.length} {t("recipes:modelConfig.configured")}</Text>
                   </Grid.Col>
                   <Grid.Col span={6}>
-                    <Text size="sm" c="dimmed">Active Labels</Text>
-                    <Text fw={500}>{recipe.model.labels.filter(l => l.enabled).length} enabled</Text>
+                    <Text size="sm" c="dimmed">{t("recipes:modelConfig.activeLabels")}</Text>
+                    <Text fw={500}>{recipe.model.labels.filter(l => l.enabled).length} {t("recipes:modelConfig.enabled")}</Text>
                   </Grid.Col>
                 </Grid>
                 
                 <Divider />
                 
                 <div>
-                  <Text size="sm" c="dimmed" mb="xs">Model ID</Text>
+                  <Text size="sm" c="dimmed" mb="xs">{t("recipes:modelConfig.modelId")}</Text>
                   <Text size="xs" style={{ fontFamily: 'monospace' }}>{recipe.model.id}</Text>
                 </div>
               </Stack>
@@ -623,9 +609,9 @@ export function RecipeDetailsPage() {
             <Card withBorder p="lg" h="100%">
               <Stack gap="md" h="100%">
                 <div>
-                  <Text fw={600} size="lg">Detection Labels</Text>
+                  <Text fw={600} size="lg">{t("recipes:modelConfig.detectionLabels")}</Text>
                   <Text size="sm" c="dimmed">
-                    Objects the model will detect with their confidence thresholds
+                    {t("recipes:modelConfig.detectionLabelsDescription")}
                   </Text>
                 </div>
 
@@ -646,20 +632,20 @@ export function RecipeDetailsPage() {
                             />
                             <div style={{ flex: 1 }}>
                               <Group gap="xs" mb={4}>
-                                <Text fw={500}>{label.name}</Text>
+                                <Text fw={500}>{t(`recipes:modelConfig.objectTypes.${label.name.toLowerCase()}`, { defaultValue: label.name })}</Text>
                                 {label.enabled ? (
-                                  <Badge size="xs" color="green" variant="dot">Enabled</Badge>
+                                  <Badge size="xs" color="green" variant="dot">{t("recipes:modelConfig.enabled")}</Badge>
                                 ) : (
-                                  <Badge size="xs" color="gray" variant="dot">Disabled</Badge>
+                                  <Badge size="xs" color="gray" variant="dot">{t("recipes:modelConfig.disabled")}</Badge>
                                 )}
                               </Group>
                               <Group gap="lg">
                                 <Text size="xs" c="dimmed">
-                                  Confidence: {label.confidence ? (label.confidence * 100).toFixed(0) : 70}%
+                                  {t("recipes:modelConfig.confidenceThreshold", { value: label.confidence ? (label.confidence * 100).toFixed(0) : 70 })}
                                 </Text>
                                 {label.width_threshold && label.height_threshold && (
                                   <Text size="xs" c="dimmed">
-                                    Min size: {label.width_threshold}×{label.height_threshold}px
+                                    {t("recipes:modelConfig.minSizeThreshold", { height: label.height_threshold, width: label.width_threshold })}
                                   </Text>
                                 )}
                               </Group>
@@ -694,7 +680,7 @@ export function RecipeDetailsPage() {
                     <Stack align="center" gap="md">
                       <Icons.AlertCircle size={48} style={{ opacity: 0.3 }} />
                       <Text c="dimmed" ta="center">
-                        No detection labels configured for this model
+                        {t("recipes:modelConfig.noLabelsConfigured")}
                       </Text>
                     </Stack>
                   </Center>
@@ -821,7 +807,7 @@ export function RecipeDetailsPage() {
             <Group gap="xl">
               <Group gap="xs">
                 <Icons.Tag size={16} style={{ opacity: 0.6 }} />
-                <Text size="sm" c="dimmed">Task Type</Text>
+                <Text size="sm" c="dimmed">{t("recipes:labels.taskType")}</Text>
                 <Badge color={getTaskTypeColor(recipe.taskType)} variant="light" size="sm">
                   {t(`recipes:taskType.${recipe.taskType}`)}
                 </Badge>
@@ -831,7 +817,7 @@ export function RecipeDetailsPage() {
               
               <Group gap="xs">
                 <Icons.Check size={16} style={{ opacity: 0.6 }} />
-                <Text size="sm" c="dimmed">Status</Text>
+                <Text size="sm" c="dimmed">{t("recipes:labels.status")}</Text>
                 <Badge color={recipe.status === "active" ? "green" : "gray"} variant="light" size="sm">
                   {t(`recipes:status.${recipe.status}`)}
                 </Badge>
@@ -841,7 +827,7 @@ export function RecipeDetailsPage() {
               
               <Group gap="xs">
                 <Icons.Calendar size={16} style={{ opacity: 0.6 }} />
-                <Text size="sm" c="dimmed">Created</Text>
+                <Text size="sm" c="dimmed">{t("recipes:labels.created")}</Text>
                 <Text size="sm">{formatDateSimple(recipe.createdAt)}</Text>
               </Group>
               
@@ -849,7 +835,7 @@ export function RecipeDetailsPage() {
               
               <Group gap="xs">
                 <Icons.Brain size={16} style={{ opacity: 0.6 }} />
-                <Text size="sm" c="dimmed">Model</Text>
+                <Text size="sm" c="dimmed">{t("recipes:labels.model")}</Text>
                 <Text size="sm" fw={500}>{recipe.model.name}</Text>
               </Group>
             </Group>
@@ -873,10 +859,10 @@ export function RecipeDetailsPage() {
             <Tabs value={activeTab} onChange={setActiveTab}>
               <Tabs.List>
                 <Tabs.Tab value="regions" leftSection={<Icons.Map size={16} />}>
-                  Region Setup
+                  {t("recipes:tabs.regionSetup")}
                 </Tabs.Tab>
                 <Tabs.Tab value="model" leftSection={<Icons.Brain size={16} />}>
-                  Model Config
+                  {t("recipes:tabs.modelConfig")}
                 </Tabs.Tab>
               </Tabs.List>
 

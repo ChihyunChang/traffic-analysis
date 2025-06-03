@@ -22,35 +22,39 @@ interface UseTaskWebSocketReturn {
 
 // Mock WebSocket implementation for development
 class MockWebSocket {
-  private listeners: Map<string, Set<Function>> = new Map();
-  private intervalId?: NodeJS.Timeout;
+  private listeners: Map<string, Set<(event: MessageEvent) => void>> = new Map();
+  private intervalId?: number;
   private currentProgress = 0;
 
-  constructor(private taskId: string) {
+  private taskId: string;
+  
+  constructor(taskId: string) {
+    this.taskId = taskId;
     setTimeout(() => {
-      this.emit("open", {});
+      // Emit open event - mock implementation
       this.startMockDataStream();
     }, 1000);
   }
 
-  addEventListener(event: string, handler: Function) {
+  addEventListener(event: string, handler: (event: MessageEvent) => void) {
     if (!this.listeners.has(event)) {
       this.listeners.set(event, new Set());
     }
     this.listeners.get(event)!.add(handler);
   }
 
-  removeEventListener(event: string, handler: Function) {
+  removeEventListener(event: string, handler: (event: MessageEvent) => void) {
     this.listeners.get(event)?.delete(handler);
   }
 
-  private emit(event: string, data: any) {
-    this.listeners.get(event)?.forEach(handler => handler(data));
+  private emit(event: string, data?: unknown) {
+    const messageEvent = { data: JSON.stringify(data) } as MessageEvent;
+    this.listeners.get(event)?.forEach(handler => handler(messageEvent));
   }
 
   private startMockDataStream() {
     // Send progress updates every second
-    this.intervalId = setInterval(() => {
+    this.intervalId = window.setInterval(() => {
       this.currentProgress = Math.min(this.currentProgress + Math.random() * 2, 100);
       
       const progressEvent: TaskWebSocketEvent = {
@@ -76,7 +80,7 @@ class MockWebSocket {
         type: "progress",
       };
 
-      this.emit("message", { data: JSON.stringify(progressEvent) });
+      this.emit("message", progressEvent);
 
       // Send log updates occasionally
       if (Math.random() > 0.7) {
@@ -99,7 +103,7 @@ class MockWebSocket {
           type: "log",
         };
 
-        this.emit("message", { data: JSON.stringify(logEvent) });
+        this.emit("message", logEvent);
       }
 
       // Complete when progress reaches 100
@@ -111,7 +115,7 @@ class MockWebSocket {
 
   close() {
     if (this.intervalId) {
-      clearInterval(this.intervalId);
+      window.clearInterval(this.intervalId);
     }
     
     const completeEvent: TaskWebSocketEvent = {
@@ -133,8 +137,8 @@ class MockWebSocket {
       type: "complete",
     };
 
-    this.emit("message", { data: JSON.stringify(completeEvent) });
-    this.emit("close", {});
+    this.emit("message", completeEvent);
+    this.emit("close", undefined);
   }
 
   send(data: string) {
@@ -150,7 +154,7 @@ export function useTaskWebSocket(config: TaskWebSocketConfig): UseTaskWebSocketR
   
   const wsRef = useRef<WebSocket | MockWebSocket | null>(null);
   const reconnectAttemptsRef = useRef(0);
-  const reconnectTimeoutRef = useRef<NodeJS.Timeout>();
+  const reconnectTimeoutRef = useRef<number | undefined>(undefined);
 
   const handleMessage = useCallback((event: MessageEvent) => {
     try {
@@ -196,7 +200,7 @@ export function useTaskWebSocket(config: TaskWebSocketConfig): UseTaskWebSocketR
   }, []);
 
   const connect = useCallback(() => {
-    if (wsRef.current?.readyState === WebSocket.OPEN) {
+    if (wsRef.current && 'readyState' in wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
       return;
     }
 
@@ -207,7 +211,7 @@ export function useTaskWebSocket(config: TaskWebSocketConfig): UseTaskWebSocketR
     const WebSocketClass = useRealWebSocket ? WebSocket : MockWebSocket;
     const wsUrl = useRealWebSocket ? config.url : config.taskId;
     
-    const ws = new WebSocketClass(wsUrl) as any;
+    const ws = new WebSocketClass(wsUrl) as WebSocket | MockWebSocket;
     wsRef.current = ws;
 
     ws.addEventListener("open", () => {
@@ -220,7 +224,7 @@ export function useTaskWebSocket(config: TaskWebSocketConfig): UseTaskWebSocketR
       }
     });
 
-    ws.addEventListener("message", handleMessage);
+    ws.addEventListener("message", handleMessage as EventListener);
 
     ws.addEventListener("error", (error: Event) => {
       setState("error");
@@ -244,7 +248,7 @@ export function useTaskWebSocket(config: TaskWebSocketConfig): UseTaskWebSocketR
           title: "Connection Lost",
         });
 
-        reconnectTimeoutRef.current = setTimeout(() => {
+        reconnectTimeoutRef.current = window.setTimeout(() => {
           connect();
         }, delay);
       }
@@ -253,7 +257,7 @@ export function useTaskWebSocket(config: TaskWebSocketConfig): UseTaskWebSocketR
 
   const disconnect = useCallback(() => {
     if (reconnectTimeoutRef.current) {
-      clearTimeout(reconnectTimeoutRef.current);
+      window.clearTimeout(reconnectTimeoutRef.current);
     }
     
     if (wsRef.current) {
@@ -280,7 +284,7 @@ export function useTaskWebSocket(config: TaskWebSocketConfig): UseTaskWebSocketR
     return () => {
       disconnect();
     };
-  }, [config.taskId]); // Only reconnect if taskId changes
+  }, [config.taskId, connect, disconnect]); // Include connect and disconnect dependencies
 
   return {
     clearLogs,

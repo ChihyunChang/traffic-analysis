@@ -1,6 +1,8 @@
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient,useSuspenseQuery } from '@tanstack/react-query';
 
+import type { ApiError } from '@/lib/api';
+
 import { userService } from '../api';
 import { userService as userManagementService } from '../api/user-service';
 import { USE_MOCK_DATA } from '../config/mock-data';
@@ -125,10 +127,15 @@ export function useCreateUser() {
   
   return useMutation({
     mutationFn: (data: CreateUserRequest) => userManagementService.createUser(data),
-    onError: (error: any) => {
+    onError: (error: unknown) => {
+      const message = error instanceof ApiError 
+        ? error.message 
+        : error instanceof Error 
+        ? error.message 
+        : 'Failed to create user';
       notifications.show({
         color: 'red',
-        message: error.response?.data?.message || 'Failed to create user',
+        message,
         title: 'Error',
       });
     },
@@ -150,10 +157,15 @@ export function useUpdateUser() {
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: UpdateUserRequest }) => 
       userManagementService.updateUser(id, data),
-    onError: (error: any) => {
+    onError: (error: unknown) => {
+      const message = error instanceof ApiError 
+        ? error.message 
+        : error instanceof Error 
+        ? error.message 
+        : 'Failed to update user';
       notifications.show({
         color: 'red',
-        message: error.response?.data?.message || 'Failed to update user',
+        message,
         title: 'Error',
       });
     },
@@ -176,14 +188,19 @@ export function useToggleUserStatus() {
   return useMutation({
     mutationFn: ({ id, active }: { id: string; active: boolean }) => 
       userManagementService.toggleUserStatus(id, active),
-    onError: (error: any) => {
+    onError: (error: unknown) => {
+      const message = error instanceof ApiError 
+        ? error.message 
+        : error instanceof Error 
+        ? error.message 
+        : 'Failed to update user status';
       notifications.show({
         color: 'red',
-        message: error.response?.data?.message || 'Failed to update user status',
+        message,
         title: 'Error',
       });
     },
-    onSuccess: (data, variables) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: userKeys.lists() });
     },
   });
@@ -195,10 +212,15 @@ export function useDeleteUser() {
   
   return useMutation({
     mutationFn: (id: string) => userManagementService.deleteUser(id),
-    onError: (error: any) => {
+    onError: (error: unknown) => {
+      const message = error instanceof ApiError 
+        ? error.message 
+        : error instanceof Error 
+        ? error.message 
+        : 'Failed to delete user';
       notifications.show({
         color: 'red',
-        message: error.response?.data?.message || 'Failed to delete user',
+        message,
         title: 'Error',
       });
     },

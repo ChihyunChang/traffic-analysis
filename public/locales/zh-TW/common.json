@@ -1,116 +1,354 @@
 {
+  "// ========== ACTIONS ==========": "",
+  "action": {
+    "cancel": "取消",
+    "delete": "刪除",
+    "discard": "放棄",
+    "edit": "編輯",
+    "save": "儲存",
+    "search": "搜尋...",
+    "logout": "登出"
+  },
+  
+  "// ========== BUTTONS ==========": "",
+  "button": {
+    "back": "返回",
+    "cancel": "取消",
+    "continueEditing": "繼續編輯",
+    "delete": "刪除",
+    "edit": "編輯",
+    "exit": "離開",
+    "goBack": "返回",
+    "next": "下一步",
+    "stayHere": "留在此處",
+    "view": "檢視"
+  },
+  
+  "// ========== CONFIRMATIONS ==========": "",
+  "confirm": {
+    "cancelTask": "您確定要取消此任務嗎？",
+    "deleteTask": "您確定要刪除此任務嗎？"
+  },
+  
+  "// ========== CONFIRMATIONS ==========": "",
+  "confirmations": {
+    "deleteTitle": "刪除{{itemType}}？",
+    "deleteMessage": "確定要刪除{{itemType}}「{{itemName}}」嗎？",
+    "deleteButton": "刪除{{itemType}}",
+    "undoWarning": "此操作無法撤銷。"
+  },
+  
+  "// ========== ERRORS ==========": "",
+  "error": "錯誤",
+  "error.generic": "發生錯誤。請再試一次。",
+  "errorOccurred": "發生錯誤",
+  "errors": {
+    "errorTitle": "錯誤",
+    "UNKNOWN_ERROR": "發生未預期的錯誤。請再試一次。",
+    
+    "// ========== API ERRORS ==========": "",
+    "API_NETWORK_ERROR": "網路錯誤。請檢查您的連線並再試一次。",
+    "API_TIMEOUT": "請求逾時。請再試一次。",
+    "API_UNAUTHORIZED": "您未獲授權。請重新登入。",
+    "API_FORBIDDEN": "您沒有執行此操作的權限。",
+    "API_NOT_FOUND": "找不到請求的資源。",
+    "API_CONFLICT": "發生衝突。請重新整理並再試一次。",
+    "API_VALIDATION_ERROR": "驗證錯誤。請檢查您的輸入。",
+    "API_SERVER_ERROR": "伺服器錯誤。請稍後再試。",
+    "API_UNKNOWN_ERROR": "發生未知錯誤。請再試一次。",
+    "API_GENERIC": "API 請求失敗。請再試一次。",
+    
+    "// ========== VALIDATION ERRORS ==========": "",
+    "VALIDATION_REQUIRED_FIELD": "{{field}} 為必填欄位。",
+    "VALIDATION_INVALID_FORMAT": "{{field}} 格式無效。",
+    "VALIDATION_MIN_LENGTH": "{{field}} 必須至少 {{limit}} 個字元。",
+    "VALIDATION_MAX_LENGTH": "{{field}} 不能超過 {{limit}} 個字元。",
+    "VALIDATION_INVALID_TYPE": "{{field}} 必須是 {{expected}}。",
+    "VALIDATION_GENERIC": "請檢查您的輸入並再試一次。",
+    
+    "// ========== BUSINESS LOGIC ERRORS ==========": "",
+    "TASK_ALREADY_RUNNING": "此任務已在執行中。",
+    "RECIPE_IN_USE": "此流程正在使用中，無法修改。",
+    "MODEL_INCOMPATIBLE": "所選模型與此任務類型不相容。",
+    "LICENSE_EXPIRED": "您的授權已過期。請聯絡支援。",
+    "INSUFFICIENT_PERMISSIONS": "您沒有執行此操作的足夠權限。",
+    
+    "// ========== FILE ERRORS ==========": "",
+    "FILE_TOO_LARGE": "檔案太大。最大大小為 {{limit}}。",
+    "FILE_INVALID_TYPE": "無效的檔案類型。允許的類型：{{expected}}。",
+    "FILE_UPLOAD_FAILED": "檔案上傳失敗。請再試一次。",
+    "FILE_GENERIC": "檔案操作失敗。請再試一次。",
+    
+    "// ========== WEBSOCKET ERRORS ==========": "",
+    "WEBSOCKET_CONNECTION_FAILED": "無法建立連線。請重新整理頁面。",
+    "WEBSOCKET_CONNECTION_LOST": "連線中斷。正在嘗試重新連線...",
+    "WEBSOCKET_GENERIC": "連線錯誤。請檢查您的網路。"
+  },
+  
+  "// ========== LABELS ==========": "",
   "label": {
     "email": "電子郵件",
     "password": "密碼",
-    "user_profile": "個人資料",
-    "demo_accounts": "示範帳號"
+    "user_profile": "個人資料"
   },
-  "button": {
-    "save": "儲存",
-    "cancel": "取消",
-    "delete": "刪除",
-    "edit": "編輯",
-    "add": "新增",
-    "confirm": "確認",
-    "search": "搜尋",
-    "reset": "重設",
-    "apply": "套用",
-    "back": "返回",
-    "use": "使用",
-    "change": "變更",
-    "play": "播放",
-    "pause": "暫停",
-    "capture": "捕獲",
-    "next": "下一步",
-    "remove": "移除",
-    "view": "檢視",
-    "continueEditing": "繼續編輯",
-    "goBack": "返回",
-    "stayHere": "留在此處",
-    "exit": "離開",
-    "create": "建立",
-    "update": "更新",
-    "submit": "提交",
-    "close": "關閉",
-    "refresh": "重新整理",
-    "export": "匯出",
-    "import": "匯入"
+  
+  "// ========== MISC ==========": "",
+  "cancel": "取消",
+  "clearSearch": "清除搜尋",
+  "saving": "儲存中",
+  
+  "// ========== NOTIFICATIONS ==========": "",
+  "notifications": {
+    "success": "成功",
+    "info": "資訊",
+    "warning": "警告",
+    "error": "錯誤"
   },
-  "action": {
-    "search": "搜尋...",
-    "filter": "篩選",
-    "sort": "排序",
-    "download": "下載",
-    "upload": "上傳",
-    "delete": "刪除",
-    "cancel": "取消",
-    "view": "查看",
-    "edit": "編輯",
-    "save": "儲存",
-    "discard": "放棄",
-    "create": "建立",
-    "update": "更新",
-    "submit": "提交"
+  
+  "// ========== SUCCESS MESSAGES ==========": "",
+  "success": {
+    "login": "登入成功",
+    "logout": "登出成功",
+    "taskCreated": "任務建立成功",
+    "taskStarted": "任務啟動成功",
+    "taskUpdated": "任務更新成功",
+    "taskStopped": "任務停止成功",
+    "taskCancelled": "任務取消成功",
+    "taskDeleted": "任務刪除成功",
+    "recipeCreated": "流程建立成功",
+    "recipeUpdated": "流程更新成功",
+    "recipeDeleted": "流程刪除成功",
+    "modelUploaded": "模型上傳成功",
+    "modelCreated": "模型建立成功",
+    "modelDeleted": "模型刪除成功",
+    "videoUploaded": "影片上傳成功",
+    "userCreated": "使用者建立成功",
+    "userUpdated": "使用者更新成功",
+    "userDeleted": "使用者刪除成功",
+    "licenseUploaded": "授權上傳成功",
+    "licenseUpdated": "授權更新成功",
+    "licenseDeleted": "授權刪除成功",
+    "defaultLicenseSet": "預設授權更新成功"
   },
-  "of": "共",
-  "stepsCompleted": "步驟已完成",
+  
+  "// ========== PAGINATION ==========": "",
   "pagination": {
-    "showing": "顯示 {{from}}-{{to}} 筆，共 {{total}} 筆",
+    "itemsPerPage": "每頁顯示",
     "of": "共",
     "per_page": "每頁",
-    "itemsPerPage": "每頁顯示",
-    "next": "下一頁",
-    "previous": "上一頁",
-    "first": "第一頁",
-    "last": "最後一頁"
+    "showing": "顯示 {{from}}-{{to}} 筆，共 {{total}} 筆"
   },
-  "cancel": "取消",
-  "status": {
-    "loading": "載入中",
-    "success": "成功",
-    "error": "錯誤",
-    "warning": "警告",
-    "completed": "已完成",
-    "running": "執行中",
-    "queued": "等待中",
-    "failed": "失敗",
-    "cancelled": "已取消"
-  },
-  "saving": "儲存中",
-  "error": {
-    "generic": "發生錯誤，請稍後再試"
-  },
-  "taskStatus": "任務狀態",
-  "taskDashboard": "任務儀表板",
-  "taskDashboardDescription": "監控和管理您的任務",
-  "createTask": "創建任務",
-  "view": {
-    "list": "列表視圖",
-    "metrics": "指標視圖"
-  },
-  "confirm": {
-    "deleteTask": "您確定要刪除此任務嗎？",
-    "cancelTask": "您確定要取消此任務嗎？"
-  },
-  "tasks": "任務",
-  "noTasks": "沒有可用的任務",
-  "noTasksDescription": "創建您的第一個任務開始使用",
-  "table": {
-    "name": "名稱",
-    "status": "狀態",
-    "progress": "進度",
-    "type": "類型",
-    "recipe": "配方",
-    "created": "創建時間"
-  },
+  
+  "// ========== TASK TYPES ==========": "",
   "taskType": {
     "trafficStatistics": "交通量統計",
     "trainDetection": "列車偵測"
   },
-  "videos": "影片",
-  "enabled": "已啟用",
-  "disabled": "已禁用",
-  "errorOccurred": "發生錯誤",
-  "cancel": "取消",
-  "error": "錯誤"
+  
+  "// ========== VIDEO PLAYER ==========": "",
+  "videoPlayer": {
+    "title": "影片播放器",
+    "uploadPrompt": "上傳影片檔案以開始處理",
+    "processingVideo": "處理影片中",
+    "pleaseWait": "請稍候，我們正在準備您的影片",
+    "fastMode": "快速模式",
+    "ultraFastSettings": "使用超快速轉換設定",
+    "processing": "處理中...",
+    "initializing": "初始化中...",
+    "complete": "已完成 {{percent}}%",
+    "frameControls": "影格控制",
+    "previousFrame": "上一影格",
+    "nextFrame": "下一影格",
+    "captureFrame": "擷取影格",
+    "captureCurrentFrame": "擷取目前影格"
+  },
+  
+  "// ========== CONFIRMATIONS ==========": "",
+  "confirmations": {
+    "defaultCancel": "取消"
+  },
+  
+  "// ========== TASK CONTROL ==========": "",
+  "taskControl": {
+    "title": "任務控制",
+    "live": "即時",
+    "startTask": "開始任務",
+    "pause": "暫停",
+    "stop": "停止",
+    "restart": "重新開始",
+    "started": "{{time}} 前開始",
+    "eta": "預計時間：",
+    "processingProgress": "處理進度",
+    "overallProgress": "整體進度",
+    "frame": "影格 {{current}} / {{total}}",
+    "performance": "{{fps}} FPS • {{speed}}x 速度",
+    "cpuUsage": "CPU 使用率",
+    "memory": "記憶體",
+    "gpuUsage": "GPU 使用率",
+    "objectsDetected": "偵測到的物件",
+    "activityLog": "活動記錄",
+    "clearLogs": "清除記錄",
+    "taskFailed": "任務失敗",
+    "webSocketConnected": "WebSocket 已連線",
+    "realtimeUpdates": "即時更新已啟用"
+  },
+  
+  "// ========== LOGIN ==========": "",
+  "login": {
+    "mockCredentials": "模擬憑證",
+    "adminAccount": "管理員帳號",
+    "userAccount": "使用者帳號",
+    "demoAccount": "示範帳號",
+    "email": "電子郵件：",
+    "password": "密碼：",
+    "use": "使用"
+  },
+  
+  "// ========== DATA TABLE ==========": "",
+  "dataTable": {
+    "noData": "無可用資料",
+    "loading": "載入中...",
+    "error": "載入資料錯誤",
+    "retry": "重試",
+    "rowsPerPage": "每頁行數",
+    "showingEntries": "顯示第 {{from}} 至 {{to}} 項，共 {{total}} 項",
+    "first": "第一頁",
+    "last": "最後一頁",
+    "previous": "上一頁",
+    "next": "下一頁",
+    "selected": "已選擇"
+  },
+  
+  "// ========== FORM ==========": "",
+  "form": {
+    "required": "必填",
+    "optional": "選填",
+    "submit": "提交",
+    "submitting": "提交中...",
+    "reset": "重設",
+    "clear": "清除",
+    "selectPlaceholder": "請選擇",
+    "searchPlaceholder": "搜尋...",
+    "noOptions": "無可用選項",
+    "loading": "載入選項中..."
+  },
+  
+  "// ========== FILE UPLOAD ==========": "",
+  "fileUpload": {
+    "dropzone": "拖放檔案至此處或點擊瀏覽",
+    "dropzoneActive": "放開檔案",
+    "selectFile": "選擇檔案",
+    "changeFile": "更換檔案",
+    "removeFile": "移除檔案",
+    "uploadProgress": "上傳中... {{percent}}%",
+    "uploadComplete": "上傳完成",
+    "uploadFailed": "上傳失敗",
+    "fileSize": "大小：{{size}}",
+    "fileType": "類型：{{type}}",
+    "maxSize": "最大檔案大小：{{size}}",
+    "acceptedFormats": "接受的格式：{{formats}}"
+  },
+  
+  "// ========== STATUS ==========": "",
+  "status": {
+    "active": "啟用",
+    "inactive": "停用",
+    "pending": "等待中",
+    "running": "執行中",
+    "completed": "已完成",
+    "failed": "失敗",
+    "stopped": "已停止",
+    "paused": "已暫停",
+    "cancelled": "已取消",
+    "error": "錯誤",
+    "success": "成功",
+    "warning": "警告",
+    "info": "資訊"
+  },
+  
+  "// ========== TIME ==========": "",
+  "time": {
+    "justNow": "剛剛",
+    "secondsAgo": "{{count}} 秒前",
+    "minutesAgo": "{{count}} 分鐘前",
+    "hoursAgo": "{{count}} 小時前",
+    "daysAgo": "{{count}} 天前",
+    "weeksAgo": "{{count}} 週前",
+    "monthsAgo": "{{count}} 個月前",
+    "yearsAgo": "{{count}} 年前",
+    "yesterday": "昨天",
+    "today": "今天",
+    "tomorrow": "明天"
+  },
+
+  "// ========== HOME PAGE ==========": "",
+  "homePage": {
+    "title": "交通AI儀表板",
+    "welcome": "歡迎使用交通AI系統。請使用側邊欄瀏覽不同的功能區域。",
+    "cards": {
+      "tasks": {
+        "title": "任務",
+        "description": "管理和監控交通分析任務"
+      },
+      "recipes": {
+        "title": "流程",
+        "description": "配置和儲存分析流程"
+      },
+      "models": {
+        "title": "模型",
+        "description": "管理用於交通分析的AI模型"
+      },
+      "users": {
+        "title": "用戶",
+        "description": "管理用戶存取權限"
+      }
+    }
+  },
+
+  "// ========== PLACEHOLDERS ==========": "",
+  "placeholders": {
+    "email": "your.email@example.com",
+    "password": "••••••••",
+    "search": "搜尋...",
+    "selectOption": "請選擇"
+  },
+
+  "// ========== ACCESSIBILITY ==========": "",
+  "accessibility": {
+    "changeLanguage": "更換語言",
+    "toggleColorTheme": "切換色彩主題",
+    "userMenuButton": "用戶選單",
+    "toggleSidebar": "切換側邊欄"
+  },
+
+  "// ========== LAYOUT ==========": "",
+  "layout": {
+    "account": "帳戶",
+    "appVersion": "WinEdge v1.0",
+    "language": "語言"
+  },
+
+  "// ========== ENTITY NAMES ==========": "",
+  "entities": {
+    "task": "任務",
+    "recipe": "流程",
+    "model": "模型", 
+    "user": "使用者",
+    "license": "授權"
+  },
+
+  "// ========== TASKS ==========": "",
+  "taskType": {
+    "placeholder": "選擇任務類型",
+    "trafficStatistics": "交通量統計",
+    "trainDetection": "列車偵測"
+  },
+
+  "// ========== UNITS ==========": "",
+  "units": {
+    "mb": "MB",
+    "gb": "GB",
+    "kb": "KB",
+    "bytes": "位元組"
+  }
 }

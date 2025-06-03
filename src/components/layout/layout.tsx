@@ -296,7 +296,7 @@ export function Layout({ children }: LayoutProps) {
                   <>
                     <Menu.Label>
                       <Text size="xs" fw={500} tt="uppercase" c="dimmed">
-                        Account
+                        {t("common:layout.account")}
                       </Text>
                     </Menu.Label>
                     <Divider my="xs" />
@@ -436,7 +436,7 @@ export function Layout({ children }: LayoutProps) {
               }}
             >
               <Text size="xs" c="dimmed" ta="center">
-                WinEdge v1.0
+                {t("common:layout.appVersion")}
               </Text>
             </Box>
           )}

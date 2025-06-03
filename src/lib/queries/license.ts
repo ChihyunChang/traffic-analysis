@@ -1,6 +1,8 @@
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import type { ApiError } from '@/lib/api';
+
 import { licenseService } from '../api/license-service';
 import type { CreateLicenseRequest, License, LicensesList,UpdateLicenseRequest } from '../validator/license';
 
@@ -118,10 +120,15 @@ export function useUploadLicense() {
   return useMutation({
     mutationFn: (data: CreateLicenseRequest & { file: File }) => 
       licenseService.uploadLicense(data),
-    onError: (error: any) => {
+    onError: (error: unknown) => {
+      const message = error instanceof ApiError 
+        ? error.message 
+        : error instanceof Error 
+        ? error.message 
+        : 'Failed to upload license';
       notifications.show({
         color: 'red',
-        message: error.response?.data?.message || 'Failed to upload license',
+        message,
         title: 'Error',
       });
     },
@@ -143,10 +150,15 @@ export function useUpdateLicense() {
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: UpdateLicenseRequest }) => 
       licenseService.updateLicense(id, data),
-    onError: (error: any) => {
+    onError: (error: unknown) => {
+      const message = error instanceof ApiError 
+        ? error.message 
+        : error instanceof Error 
+        ? error.message 
+        : 'Failed to update license';
       notifications.show({
         color: 'red',
-        message: error.response?.data?.message || 'Failed to update license',
+        message,
         title: 'Error',
       });
     },
@@ -168,10 +180,15 @@ export function useDeleteLicense() {
   
   return useMutation({
     mutationFn: (id: number) => licenseService.deleteLicense(id),
-    onError: (error: any) => {
+    onError: (error: unknown) => {
+      const message = error instanceof ApiError 
+        ? error.message 
+        : error instanceof Error 
+        ? error.message 
+        : 'Failed to delete license';
       notifications.show({
         color: 'red',
-        message: error.response?.data?.message || 'Failed to delete license',
+        message,
         title: 'Error',
       });
     },
@@ -192,10 +209,15 @@ export function useSetDefaultLicense() {
   
   return useMutation({
     mutationFn: (id: number) => licenseService.setDefaultLicense(id),
-    onError: (error: any) => {
+    onError: (error: unknown) => {
+      const message = error instanceof ApiError 
+        ? error.message 
+        : error instanceof Error 
+        ? error.message 
+        : 'Failed to set default license';
       notifications.show({
         color: 'red',
-        message: error.response?.data?.message || 'Failed to set default license',
+        message,
         title: 'Error',
       });
     },

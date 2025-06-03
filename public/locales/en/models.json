@@ -1,172 +1,253 @@
 {
-  "page": {
-    "title": "Models",
-    "description": "Manage and upload AI models for analysis"
-  },
-  "uploader": {
-    "title": "Upload Model",
-    "dragFile": "Drag a model file here or click to browse",
-    "dropFileHere": "Supported formats: .onnx, .pb, and other machine learning model files",
-    "selectFile": "Select File",
-    "supportedFormats": "Supported formats: ONNX, Protocol Buffer",
-    "currentUploads": "Current Uploads"
-  },
-  "upload": {
-    "title": "Upload Model",
-    "description": "Upload your ONNX or other model files",
-    "dropzone_text": "Drag and drop model file here",
-    "dropzone_hint": "or click to select file",
-    "supported_formats": "Supported formats: {{formats}}",
-    "processing": "Processing model...",
-    "upload_button": "Upload Model"
-  },
-  "list": {
-    "title": "Available Models",
-    "empty": "No models available. Upload your first model above.",
-    "columns": {
-      "name": "Name",
-      "type": "Type",
-      "size": "Size",
-      "status": "Status",
-      "date": "Date",
-      "actions": "Actions"
-    },
-    "name": "Name",
-    "size": "Size",
-    "uploadedAt": "Uploaded At",
-    "status": "Status",
-    "actions": "Actions",
-    "refresh": "Refresh",
-    "download": "Download",
-    "delete": "Delete"
-  },
-  "tabs": {
-    "list": "Model List",
-    "upload": "Upload Model"
-  },
+  "// ========== ACTIONS ==========": "",
   "actions": {
-    "upload": "Upload Model",
     "create": "Create Model",
     "createTitle": "Create New Model",
     "delete": "Delete",
     "edit": "Edit Model",
-    "editTitle": "Edit Model Configuration",
-    "view_details": "View Details",
-    "download": "Download"
+    "editTitle": "Edit Model Configuration"
   },
-  "delete": {
-    "confirm": "Are you sure you want to delete this model?"
-  },
-  "status": {
-    "active": "Active",
-    "available": "Available",
-    "processing": "Processing",
-    "error": "Error",
-    "failed": "Failed",
-    "uploading": "Uploading",
-    "pending": "Pending",
-    "completed": "Completed",
-    "errorGeneric": "An error occurred"
-  },
-  "validation": {
-    "fileSize": "File size must be less than {{max}}",
-    "fileType": "Unsupported file type. Please upload an ONNX or Protocol Buffer model file.",
-    "genericError": "There was an error with the file."
-  },
-  "form": {
-    "modelDetails": "Model Details",
-    "modelName": "Model Name",
-    "modelNamePlaceholder": "Enter a name for your model",
-    "taskType": "Task Type",
-    "taskTypePlaceholder": "Select the task type for this model"
-  },
-  "create": {
-    "title": "Create New Model",
-    "upload_model": "Upload Model File",
-    "model_name": "Model Name",
-    "model_name_placeholder": "Enter model name",
-    "parameters": "Model Parameters",
-    "parameter_key": "Key",
-    "parameter_name": "Name",
-    "parameter_value": "Value",
-    "actions": "Actions",
-    "create_model": "Create Model",
-    "uploading": "Uploading...",
-    "extracting_parameters": "Extracting parameters from model file..."
-  },
-  "errors": {
-    "loadFailed": "Failed to load models",
-    "uploadFailed": "Upload failed",
-    "deleteFailed": "Delete failed"
-  },
-  "notification": {
-    "upload_error": "Upload failed",
-    "upload_success": "Upload successful",
-    "upload_success_message": "Model {{name}} has been uploaded successfully",
-    "delete_error": "Delete failed",
-    "delete_success": "Model deleted",
-    "delete_success_message": "The model has been successfully deleted",
-    "download_error": "Download failed",
-    "download_success": "Download started",
-    "download_started": "Download started",
-    "download_started_message": "Downloading model {{name}}",
-    "no_file_selected": "Please select a model file to upload",
-    "parameter_extracted": "Parameters extracted",
-    "parameter_extracted_message": "Model parameters were successfully extracted from the file",
-    "parameter_extraction_failed": "Parameter extraction failed",
-    "parameter_extraction_failed_message": "Failed to extract parameters from the model file"
-  },
+  
+  "// ========== DETAILS ==========": "",
   "details": {
-    "overview": "Overview",
-    "description": "Description",
-    "no_description": "No description available",
-    "file_size": "File Size",
-    "created_date": "Created Date",
-    "uploaded_date": "Uploaded Date",
-    "configuration": "Configuration",
-    "task_type": "Task Type",
-    "labels": "Labels",
-    "technical_info": "Technical Information",
-    "model_type": "Model Type",
-    "storage_size": "Storage Size",
-    "file_format": "File Format",
-    "version": "Version",
     "activity": "Activity Timeline",
-    "model_created": "Model Created",
-    "model_validated": "Model Validated",
-    "ready_for_use": "Ready for Use",
-    "error": {
-      "title": "Error Loading Model",
-      "not_found": "Model not found"
-    },
+    "configuration": "Configuration",
+    "created_date": "Created Date",
     "delete": {
-      "title": "Delete Model",
+      "error": "Delete Failed",
       "message": "Are you sure you want to delete {{name}}? This action cannot be undone.",
       "success": "Model Deleted",
       "success_message": "The model has been successfully deleted",
-      "error": "Delete Failed"
-    }
+      "title": "Delete Model",
+      "confirm": "Delete Model",
+      "cancel": "Cancel"
+    },
+    "description": "Description",
+    "error": {
+      "not_found": "Model not found",
+      "title": "Error Loading Model"
+    },
+    "file_format": "File Format",
+    "file_size": "File Size",
+    "labels": "Labels",
+    "model_created": "Model Created",
+    "model_type": "Model Type",
+    "model_validated": "Model Validated",
+    "no_description": "No description available",
+    "overview": "Overview",
+    "ready_for_use": "Ready for Use",
+    "storage_size": "Storage Size",
+    "task_type": "Task Type",
+    "technical_info": "Technical Information",
+    "uploaded_date": "Uploaded Date",
+    "version": "Version"
   },
+  
+  "// ========== EDIT ==========": "",
   "edit": {
-    "title": "Edit Model Configuration",
-    "unsaved_changes": {
-      "title": "Unsaved Changes",
-      "message": "You have unsaved changes. Do you want to discard them?",
-      "alert": "Unsaved Changes",
-      "alert_message": "Your changes will be lost if you leave this page without saving"
+    "error": {
+      "not_found": "Model not found",
+      "title": "Error Loading Model"
     },
     "save": {
       "success": "Configuration Saved",
-      "success_message": "Model configuration has been updated successfully",
-      "error": "Save Failed"
+      "success_message": "Model configuration has been updated successfully"
     },
-    "export": {
-      "success": "Configuration Exported",
-      "success_message": "Model configuration has been exported successfully"
+    "title": "Edit Model Configuration"
+  },
+  
+  "// ========== LIST ==========": "",
+  "list": {
+    "columns": {
+      "date": "Date",
+      "name": "Name",
+      "size": "Size",
+      "status": "Status",
+      "type": "Type"
     },
-    "error": {
-      "title": "Error Loading Model",
-      "not_found": "Model not found"
-    }
+    "empty": "No models available. Upload your first model above."
+  },
+  
+  "// ========== PAGE ==========": "",
+  "page": {
+    "description": "Manage and upload AI models for analysis",
+    "title": "Models"
+  },
+  
+  "// ========== UPLOAD ==========": "",
+  "upload": {
+    "dropzone_hint": "or click to select file",
+    "dropzone_text": "Drag and drop model file here",
+    "processing": "Processing model...",
+    "supported_formats": "Supported formats: {{formats}}",
+    "title": "Upload Model",
+    "description": "Upload a new AI model for object detection",
+    "modelFile": "Model File",
+    "modelName": "Model Name",
+    "modelNamePlaceholder": "Enter model name",
+    "modelDescription": "Description",
+    "modelDescriptionPlaceholder": "Describe what this model detects",
+    "taskType": "Task Type",
+    "selectTaskType": "Select task type",
+    "uploading": "Uploading...",
+    "uploadProgress": "{{progress}}% uploaded",
+    "uploadComplete": "Upload Complete",
+    "uploadFailed": "Upload Failed",
+    "uploadError": "Failed to upload model. Please try again.",
+    "validating": "Validating model...",
+    "validationComplete": "Validation Complete",
+    "validationFailed": "Validation Failed",
+    "cancel": "Cancel",
+    "upload": "Upload",
+    "uploadAndConfigure": "Upload & Configure",
+    "configureLabels": "Configure Detection Labels",
+    "skipConfiguration": "Skip Configuration",
+    "fileRequired": "Please select a model file",
+    "nameRequired": "Model name is required",
+    "taskTypeRequired": "Task type is required",
+    "invalidFileType": "Invalid file type. Please select a valid model file.",
+    "fileTooLarge": "File is too large. Maximum size is {{maxSize}}MB.",
+    "modelLoadedMessage": "Model configuration loaded with {{count}} labels. You can now customize the settings below."
+  },
+
+  "// ========== NOTIFICATIONS ==========": "",
+  "notification": {
+    "delete_success": "Model Deleted",
+    "delete_success_message": "The model has been successfully deleted",
+    "upload_error": "Upload Failed",
+    "upload_success": "Model Uploaded",
+    "upload_success_message": "Model '{{name}}' has been uploaded successfully"
+  },
+
+  "// ========== CONFIGURATION ==========": "",
+  "configuration": {
+    "configureLabels": "Configure Labels",
+    "selectModel": "Select Model",
+    "searchPlaceholder": "Search models...",
+    "noModelsFound": "No models found matching \"{{query}}\"",
+    "noModelsAvailable": "No models available. Create your first model to get started.",
+    "createModel": "Create Model",
+    "createModelButton": "Create & Configure Model",
+    "detectionLabels": "Detection Labels",
+    "detectionLabelsDescription": "Configure which objects the model should detect and their confidence thresholds",
+    "noLabelsConfigured": "No labels configured. Add labels to define what objects the model should detect.",
+    "selectModelFirst": "Please select a model first to configure its labels.",
+    "modelName": "Model Name",
+    "type": "Type",
+    "size": "Size",
+    "status": "Status",
+    "created": "Created",
+    "actions": "Actions",
+    "editModel": "Edit model",
+    "deleteModel": "Delete model",
+    "perPage": "per page",
+    "showing": "Showing {{from}}-{{to}} of {{total}}"
+  },
+
+  "// ========== FORM ==========": "",
+  "form": {
+    "modelConfiguration": "Model Configuration",
+    "modelName": "Model Name",
+    "taskType": "Task Type",
+    "description": "Description",
+    "descriptionPlaceholder": "Enter model description...",
+    "labelConfiguration": "Label Configuration",
+    "labels": "labels",
+    "enabled": "enabled",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saving": "Saving...",
+    "createTitle": "Create Model Configuration",
+    "editTitle": "Edit Model Configuration",
+    "toggleAllLabels": "Toggle all labels",
+    "labelsDisabledMessage": "{{count}} label{{count, plural, =1 {} other {s}}} disabled. These won't be used for detection.",
+    "noLabelsConfigured": "No labels configured"
+  },
+
+  "// ========== RECIPE CREATION ==========": "",
+  "recipeCreation": {
+    "createModel": "Create Model",
+    "selectModel": "Select Model",
+    "configureLabels": "Configure Labels",
+    "searchPlaceholder": "Search models...",
+    "noModelsFound": "No models found matching \"{{query}}\"",
+    "noModelsAvailable": "No models available. Create your first model to get started.",
+    "tableHeaders": {
+      "modelName": "Model Name",
+      "type": "Type", 
+      "size": "Size",
+      "status": "Status",
+      "created": "Created",
+      "actions": "Actions"
+    },
+    "pagination": {
+      "showing": "Showing {{from}} - {{to}} of {{total}}",
+      "perPage": "per page"
+    },
+    "detectionLabels": "Detection Labels",
+    "detectionLabelsDescription": "Configure which objects the model should detect and their confidence thresholds",
+    "noLabelsConfigured": "No labels configured. Add labels to define what objects the model should detect.",
+    "selectModelFirst": "Please select a model first to configure its labels.",
+    "createConfigureModel": "Create & Configure Model"
+  },
+
+  "// ========== TASK TYPES ==========": "",
+  "taskType": {
+    "trafficStatistics": "Traffic Statistics",
+    "trainDetection": "Train Detection"
+  },
+
+  "// ========== DELETE ==========": "",
+  "delete": {
+    "itemType": "model",
+    "title": "Delete Model",
+    "message": "Are you sure you want to delete '{{name}}'? This action cannot be undone.",
+    "warning": "This will permanently remove the model and all its configurations."
+  },
+
+  "// ========== COMMON ==========": "",
+  "common": {
+    "model": "model"
+  },
+
+  "// ========== LABELS ==========": "",
+  "labels": {
+    "person": "Person",
+    "vehicle": "Vehicle",
+    "truck": "Truck",
+    "motorcycle": "Motorcycle",
+    "bicycle": "Bicycle"
+  },
+
+  "// ========== STATUS ==========": "",
+  "status": {
+    "active": "Active",
+    "available": "Available",
+    "error": "Error",
+    "failed": "Failed",
+    "inactive": "Inactive",
+    "pending": "Pending",
+    "processing": "Processing"
+  },
+
+  "// ========== LABEL EDITOR ==========": "",
+  "labelEditor": {
+    "disableLabel": "Disable label",
+    "enableLabel": "Enable label",
+    "labelName": "Label Name",
+    "labelNamePlaceholder": "Enter label name",
+    "color": "Color",
+    "detectionSettings": "Detection Settings",
+    "detectionSettingsTooltip": "Configure detection parameters for this label",
+    "confidence": "Confidence",
+    "confidenceDescription": "Min detection score",
+    "confidenceTooltip": "Higher values = more accurate but may miss detections",
+    "minWidth": "Min Width",
+    "minHeight": "Min Height",
+    "minArea": "Min Area",
+    "pixels": "Pixels",
+    "squarePixels": "Square pixels",
+    "active": "Active",
+    "inactive": "Inactive"
   }
 }
