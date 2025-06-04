@@ -9,14 +9,13 @@
       "users": "Users"
     }
   },
-  
+
   "// ========== THEME ==========": "",
   "theme": {
     "switch_to_dark": "Switch to dark mode",
     "switch_to_light": "Switch to light mode"
   },
-  
-  
+
   "// ========== VIDEO MESSAGES ==========": "",
   "video": {
     "loadingFFmpeg": "Loading FFmpeg...",
@@ -34,10 +33,10 @@
     "uploaded": "Uploaded",
     "liveStream": "Live Stream"
   },
-  
+
   "// ========== NAVIGATION GUARD ==========": "",
   "navigationGuard": {
-    "leaveWithoutSaving": "Leave Without Saving"
+    "leaveWithoutSaving": "Exit"
   },
 
   "// ========== VIDEO STATUS ==========": "",

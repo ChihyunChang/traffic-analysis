@@ -2,7 +2,8 @@
   "// ========== ACTIONS ==========": "",
   "actions": {
     "createTask": "創建任務",
-    "viewDetails": "查看詳情"
+    "viewDetails": "查看詳情",
+    "export": "匯出流程"
   },
   
   "// ========== MODALS ==========": "",
@@ -16,6 +17,7 @@
   
   "// ========== CREATE ==========": "",
   "create": "創建流程",
+  "import": "匯入流程",
   
   "// ========== CREATION ==========": "",
   "creation": {

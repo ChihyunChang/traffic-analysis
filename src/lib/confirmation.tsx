@@ -50,28 +50,31 @@ export function showConfirmation(options: ConfirmOptions): void {
   };
 
   modals.openConfirmModal({
-    cancelProps: variant === 'warning' ? {
-      color: options.confirmColor || 'red',
-      fullWidth: true,
-      radius: 'md',
-      size: 'md',
-      style: {
-        fontWeight: 500,
-        height: 44,
-      },
-      variant: 'filled'
-    } : {
-      color: 'gray',
-      radius: 'md',
-      size: 'md',
-      style: {
-        borderWidth: 1.5,
-        fontWeight: 500,
-        height: 38,
-        minWidth: 90,
-      },
-      variant: 'outline'
-    },
+    cancelProps:
+      variant === 'warning'
+        ? {
+            color: options.confirmColor || 'red',
+            fullWidth: true,
+            radius: 'md',
+            size: 'md',
+            style: {
+              fontWeight: 500,
+              height: 44,
+            },
+            variant: 'filled',
+          }
+        : {
+            color: 'gray',
+            radius: 'md',
+            size: 'md',
+            style: {
+              borderWidth: 1.5,
+              fontWeight: 500,
+              height: 38,
+              minWidth: 90,
+            },
+            variant: 'outline',
+          },
     centered: true,
     children: hasIcon ? (
       <Group gap="lg" align="flex-start" wrap="nowrap" mb={variant === 'warning' ? 'xl' : 'md'}>
@@ -87,11 +90,7 @@ export function showConfirmation(options: ConfirmOptions): void {
             width: 40,
           }}
         >
-          <ThemeIcon
-            size={24}
-            variant="transparent"
-            color={getIconColor()}
-          >
+          <ThemeIcon size={24} variant="transparent" color={getIconColor()}>
             {getIcon()}
           </ThemeIcon>
         </Box>
@@ -122,38 +121,44 @@ export function showConfirmation(options: ConfirmOptions): void {
         {options.message}
       </Text>
     ),
-    confirmProps: variant === 'warning' ? {
-      color: 'dark',
-      fullWidth: true,
-      radius: 'md',
-      size: 'md',
-      style: {
-        '&:hover': {
-          backgroundColor: 'var(--mantine-color-gray-0)',
-        },
-        backgroundColor: 'transparent',
-        fontWeight: 500,
-        height: 44
-      },
-      variant: 'subtle'
-    } : { 
-      color: options.confirmColor || 'red',
-      radius: 'md',
-      size: 'md',
-      style: {
-        fontWeight: 500,
-        height: 38,
-        minWidth: 110,
-      },
-      variant: 'filled'
-    },
-    labels: variant === 'warning' ? {
-      cancel: options.confirmText || 'Confirm',
-      confirm: options.cancelText || 'Cancel'
-    } : { 
-      cancel: options.cancelText || 'Cancel', 
-      confirm: options.confirmText || 'Confirm' 
-    },
+    confirmProps:
+      variant === 'warning'
+        ? {
+            color: 'dark',
+            fullWidth: true,
+            radius: 'md',
+            size: 'md',
+            style: {
+              '&:hover': {
+                backgroundColor: 'var(--mantine-color-gray-0)',
+              },
+              backgroundColor: 'transparent',
+              fontWeight: 500,
+              height: 44,
+            },
+            variant: 'subtle',
+          }
+        : {
+            color: options.confirmColor || 'red',
+            radius: 'md',
+            size: 'md',
+            style: {
+              fontWeight: 500,
+              height: 38,
+              minWidth: 110,
+            },
+            variant: 'filled',
+          },
+    labels:
+      variant === 'warning'
+        ? {
+            cancel: options.confirmText || 'Confirm',
+            confirm: options.cancelText || 'Cancel',
+          }
+        : {
+            cancel: options.cancelText || 'Cancel',
+            confirm: options.confirmText || 'Confirm',
+          },
     onCancel: variant === 'warning' ? options.onConfirm : undefined,
     onConfirm: variant === 'warning' ? undefined : options.onConfirm,
     padding: 0,
@@ -161,9 +166,10 @@ export function showConfirmation(options: ConfirmOptions): void {
     size: 440,
     styles: {
       body: {
-        padding: variant === 'warning' 
-          ? 'var(--mantine-spacing-md) var(--mantine-spacing-xl) var(--mantine-spacing-xl)' 
-          : 'var(--mantine-spacing-lg) var(--mantine-spacing-xl) var(--mantine-spacing-xl)',
+        padding:
+          variant === 'warning'
+            ? 'var(--mantine-spacing-md) var(--mantine-spacing-xl) var(--mantine-spacing-xl)'
+            : 'var(--mantine-spacing-lg) var(--mantine-spacing-xl) var(--mantine-spacing-xl)',
       },
       close: {
         '&:hover': {
@@ -185,7 +191,7 @@ export function showConfirmation(options: ConfirmOptions): void {
           strokeWidth: 3,
           width: 16,
         },
-        width: 32
+        width: 32,
       },
       content: {
         border: 'none',
@@ -206,7 +212,7 @@ export function showConfirmation(options: ConfirmOptions): void {
         fontSize: 20,
         fontWeight: 600,
         lineHeight: 1.3,
-      }
+      },
     },
     title: options.title,
   });
@@ -214,21 +220,19 @@ export function showConfirmation(options: ConfirmOptions): void {
 
 // Helper function to create a translated delete confirmation
 export const openDeleteConfirmation = (
-  t: (key: string, options?: Record<string, unknown>) => string, 
-  itemName: string, 
-  itemType: string, 
+  t: (key: string, options?: Record<string, unknown>) => string,
+  itemName: string,
+  itemType: string,
   onConfirm?: () => void | Promise<void>
 ) => {
   modals.openConfirmModal({
     children: (
-      <Text size="sm">
-        {t('common:confirmations.deleteMessage', { itemName, itemType })}
-      </Text>
+      <Text size="sm">{t('common:confirmations.deleteMessage', { itemName, itemType })}</Text>
     ),
     confirmProps: { color: 'red' },
-    labels: { 
-      cancel: t('common:action.cancel'), 
-      confirm: t('common:confirmations.deleteButton', { itemType }) 
+    labels: {
+      cancel: t('common:action.cancel'),
+      confirm: t('common:confirmations.deleteButton', { itemType }),
     },
     onConfirm: () => {
       if (onConfirm) {
@@ -240,12 +244,16 @@ export const openDeleteConfirmation = (
 };
 
 // Simple delete confirmation function that accepts translated strings
-export const confirmDelete = (itemName: string, itemType: string = 'item', onConfirm?: () => void | Promise<void>) => {
+export const confirmDelete = (
+  itemName: string,
+  itemType: string = 'item',
+  onConfirm?: () => void | Promise<void>
+) => {
   // Detect if itemType is in Chinese based on common Chinese characters
   const isChinese = /[\u4e00-\u9fa5]/.test(itemType);
-  
+
   const title = isChinese ? `刪除${itemType}` : `Delete ${itemType}?`;
-  const message = isChinese 
+  const message = isChinese
     ? `您確定要刪除${itemType} '${itemName}' 嗎？此操作無法復原。`
     : `Are you sure you want to delete the ${itemType.toLowerCase()} '${itemName}'? This action cannot be undone.`;
   const confirmLabel = isChinese ? `刪除${itemType}` : `Delete ${itemType}`;
@@ -253,15 +261,11 @@ export const confirmDelete = (itemName: string, itemType: string = 'item', onCon
 
   modals.openConfirmModal({
     centered: true,
-    children: (
-      <Text size="sm">
-        {message}
-      </Text>
-    ),
+    children: <Text size="sm">{message}</Text>,
     confirmProps: { color: 'red' },
-    labels: { 
-      cancel: cancelLabel, 
-      confirm: confirmLabel 
+    labels: {
+      cancel: cancelLabel,
+      confirm: confirmLabel,
     },
     onConfirm: () => {
       if (onConfirm) {
@@ -288,7 +292,11 @@ export const confirmDelete = (itemName: string, itemType: string = 'item', onCon
   });
 };
 
-export const confirmRemove = (itemName: string, itemType: string = 'item', onConfirm?: () => void | Promise<void>) => 
+export const confirmRemove = (
+  itemName: string,
+  itemType: string = 'item',
+  onConfirm?: () => void | Promise<void>
+) =>
   showConfirmation({
     cancelText: 'Cancel',
     confirmColor: 'red',
@@ -300,12 +308,12 @@ export const confirmRemove = (itemName: string, itemType: string = 'item', onCon
   });
 
 export const confirmNavigation = (
-  title: string, 
-  message: string, 
-  confirmText: string = 'Leave', 
-  cancelText: string = 'Stay', 
+  title: string,
+  message: string,
+  confirmText: string = 'Leave',
+  cancelText: string = 'Stay',
   onConfirm?: () => void | Promise<void>
-) => 
+) =>
   showConfirmation({
     cancelText,
     confirmColor: 'red',
@@ -322,11 +330,11 @@ export const confirmDataLoss = (
   message: string = 'You have unsaved changes in your recipe. Are you sure you want to leave?',
   subMessage?: string,
   onConfirm?: () => void | Promise<void>
-) => 
+) =>
   showConfirmation({
     cancelText: 'Continue Editing',
     confirmColor: 'red',
-    confirmText: 'Leave Without Saving',
+    confirmText: 'Exit',
     icon: 'none',
     message,
     onConfirm,
@@ -335,7 +343,12 @@ export const confirmDataLoss = (
     variant: 'warning',
   });
 
-export const confirmAction = (title: string, message: string, confirmText: string = 'Confirm', onConfirm?: () => void | Promise<void>) => 
+export const confirmAction = (
+  title: string,
+  message: string,
+  confirmText: string = 'Confirm',
+  onConfirm?: () => void | Promise<void>
+) =>
   showConfirmation({
     cancelText: 'Cancel',
     confirmColor: 'blue',

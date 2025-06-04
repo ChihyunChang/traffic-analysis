@@ -63,4 +63,24 @@ async uploadVideo(file: File): Promise<{ id: string; url: string }> {
 
     return response.data;
   },
+
+  // Export recipe as JSON
+  async exportRecipe(id: string): Promise<Blob> {
+    const response = await api.post(`/api/v1/recipes/${id}/export`, null, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  // Import recipe from file
+  async importRecipe(id: string, file: File): Promise<void> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    await api.post(`/api/v1/recipes/${id}/import`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+  },
 };

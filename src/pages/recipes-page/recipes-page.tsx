@@ -1,5 +1,6 @@
-import { ActionIcon, Badge, Button, Menu, Stack, Text } from "@mantine/core";
+import { ActionIcon, Badge, Button, FileButton, Group, Menu, Modal, Select, Stack, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
@@ -7,7 +8,7 @@ import { Icons } from "@/components/icons";
 import { PageLayout } from "@/components/page-layout/page-layout";
 import { DataTable } from "@/components/ui";
 import { confirmDelete } from "@/lib/confirmation";
-import { useDeleteRecipe,useRecipes } from "@/lib/queries/recipe";
+import { useDeleteRecipe, useExportRecipe, useImportRecipe, useRecipes } from "@/lib/queries/recipe";
 import { useRecipeStore } from "@/lib/store/recipe-store";
 import { getTaskTypeColor, highlightSearchTerm } from "@/lib/utils";
 import type { Recipe } from "@/types/recipe";
@@ -18,9 +19,42 @@ export function RecipesPage() {
   const { isLoading } = useRecipes();
   const recipes = useRecipeStore((state) => state.recipes);
   const deleteRecipeMutation = useDeleteRecipe();
+  const importRecipeMutation = useImportRecipe();
+  const exportRecipeMutation = useExportRecipe();
+  const resetRef = useRef<() => void>(null);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
 
   const handleCreateRecipe = () => {
     navigate("/recipes/create");
+  };
+
+  const handleFileSelect = (file: File | null) => {
+    if (file) {
+      setSelectedFile(file);
+      setImportModalOpen(true);
+    }
+  };
+
+  const handleConfirmImport = () => {
+    if (selectedFile && selectedRecipeId) {
+      importRecipeMutation.mutate(
+        { recipeId: selectedRecipeId, file: selectedFile },
+        {
+          onSuccess: () => {
+            setImportModalOpen(false);
+            setSelectedFile(null);
+            setSelectedRecipeId(null);
+            resetRef.current?.();
+          },
+        }
+      );
+    }
+  };
+
+  const handleExportRecipe = (recipe: Recipe) => {
+    exportRecipeMutation.mutate(recipe.id);
   };
 
   const handleViewDetails = (recipe: Recipe) => {
@@ -146,6 +180,13 @@ export function RecipesPage() {
         </Menu.Item>
         <Menu.Divider />
         <Menu.Item
+          leftSection={<Icons.Download size={16} />}
+          onClick={() => handleExportRecipe(recipe)}
+        >
+          {t("recipes:actions.export")}
+        </Menu.Item>
+        <Menu.Divider />
+        <Menu.Item
           leftSection={<Icons.Trash size={16} />}
           color="red"
           onClick={() => handleDeleteRecipe(recipe)}
@@ -161,13 +202,30 @@ export function RecipesPage() {
       title={t("recipes:title")}
       description={t("recipes:description")}
       actions={
-        <Button
-          leftSection={<Icons.Plus size={16} />}
-          onClick={handleCreateRecipe}
-          color="blue"
-        >
-          {t("recipes:create")}
-        </Button>
+        <Group gap="sm">
+          <FileButton
+            resetRef={resetRef}
+            onChange={handleFileSelect}
+            accept="application/json,.json"
+          >
+            {(props) => (
+              <Button
+                {...props}
+                variant="light"
+                leftSection={<Icons.Upload size={16} />}
+              >
+                {t("recipes:import")}
+              </Button>
+            )}
+          </FileButton>
+          <Button
+            leftSection={<Icons.Plus size={16} />}
+            onClick={handleCreateRecipe}
+            color="blue"
+          >
+            {t("recipes:create")}
+          </Button>
+        </Group>
       }
     >
       <Stack gap="lg">
@@ -185,6 +243,63 @@ export function RecipesPage() {
           enableGlobalFilter={true}
         />
       </Stack>
+
+      {/* Import Recipe Modal */}
+      <Modal
+        opened={importModalOpen}
+        onClose={() => {
+          setImportModalOpen(false);
+          setSelectedFile(null);
+          setSelectedRecipeId(null);
+        }}
+        title={t("recipes:importModal.title")}
+        size="md"
+      >
+        <Stack gap="md">
+          <Text size="sm" c="dimmed">
+            {t("recipes:importModal.description")}
+          </Text>
+          
+          {selectedFile && (
+            <Text size="sm">
+              <Text span fw={500}>{t("recipes:importModal.selectedFile")}:</Text> {selectedFile.name}
+            </Text>
+          )}
+
+          <Select
+            label={t("recipes:importModal.selectRecipe")}
+            placeholder={t("recipes:importModal.selectRecipePlaceholder")}
+            data={recipes.map((recipe) => ({
+              value: recipe.id,
+              label: recipe.name,
+            }))}
+            value={selectedRecipeId}
+            onChange={setSelectedRecipeId}
+            searchable
+            required
+          />
+
+          <Group justify="flex-end" gap="sm">
+            <Button
+              variant="subtle"
+              onClick={() => {
+                setImportModalOpen(false);
+                setSelectedFile(null);
+                setSelectedRecipeId(null);
+              }}
+            >
+              {t("common:button.cancel")}
+            </Button>
+            <Button
+              onClick={handleConfirmImport}
+              loading={importRecipeMutation.isPending}
+              disabled={!selectedRecipeId}
+            >
+              {t("recipes:importModal.confirm")}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </PageLayout>
   );
 }

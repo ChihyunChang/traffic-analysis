@@ -28,6 +28,7 @@ import { useNavigate,useParams } from "react-router-dom";
 
 import { Icons } from "@/components/icons";
 import { confirmDelete } from "@/lib/confirmation";
+import { useExportRecipe } from "@/lib/queries/recipe";
 import { useRecipeStore } from "@/lib/store/recipe-store";
 import { getRegionColor } from "@/lib/theme-utils";
 import { formatDateSimple,getTaskTypeColor } from "@/lib/utils";
@@ -269,6 +270,9 @@ export function RecipeDetailsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<string | null>("regions");
   const [showOverflow] = useState(true); // Set to true to see comprehensive mock data
+  
+  // Export recipe hook
+  const exportRecipe = useExportRecipe();
 
   // Get recipe from store
   const { recipes, formValues } = useRecipeStore();
@@ -333,6 +337,12 @@ export function RecipeDetailsPage() {
 
   const handleCreateTask = () => {
     navigate("/tasks/create", { state: { recipeId: recipe.id } });
+  };
+
+  const handleExportRecipe = () => {
+    if (recipeId) {
+      exportRecipe.mutate(recipeId);
+    }
   };
 
 
@@ -758,11 +768,6 @@ export function RecipeDetailsPage() {
                 <div>
                   <Group gap="sm" align="center" mb="xs">
                     <Title order={2} fw={600}>{recipe.name}</Title>
-                    {showOverflow && (
-                      <Badge color="orange" variant="light" size="sm">
-                        Overflow Demo
-                      </Badge>
-                    )}
                   </Group>
                   {recipe.description && (
                     <Text size="sm" c="dimmed" style={{ maxWidth: '600px' }}>
@@ -790,6 +795,16 @@ export function RecipeDetailsPage() {
                   size="md"
                 >
                   {t("common:action.edit")}
+                </Button>
+                <Button
+                  variant="light"
+                  color="green"
+                  leftSection={<Icons.Download size={16} />}
+                  onClick={handleExportRecipe}
+                  loading={exportRecipe.isPending}
+                  size="md"
+                >
+                  {t("recipes:actions.export")}
                 </Button>
                 <Button
                   variant="outline"

@@ -868,3 +868,139 @@ export function useUpdateRecipe() {
     },
   });
 }
+
+// Export recipe as JSON
+export function useExportRecipe() {
+  return useMutation({
+    mutationFn: async (recipeId: string) => {
+      // In production, use the actual API service
+      // const blob = await recipeService.exportRecipe(recipeId);
+      // return blob;
+      
+      // Mock implementation for development
+      const recipe = MOCK_RECIPES.find((r) => r.id === recipeId);
+      if (!recipe) throw new Error("Recipe not found");
+
+      // Create clean export data (remove internal fields)
+      const exportData = {
+        metadata: {
+          name: recipe.name,
+          description: recipe.description,
+          taskType: recipe.taskType,
+          exportedAt: new Date().toISOString(),
+          version: "1.0.0",
+        },
+        configuration: {
+          regions: recipe.regions,
+          modelId: recipe.modelId,
+          classFilter: recipe.classFilter,
+          confidenceThreshold: recipe.confidenceThreshold,
+          inferenceStep: recipe.inferenceStep || 5,
+          enableTracking: recipe.enableTracking || false,
+        },
+      };
+
+      // Convert to blob to simulate API response
+      const jsonString = JSON.stringify(exportData, null, 2);
+      const blob = new Blob([jsonString], { type: 'application/json' });
+      return blob;
+    },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Export Recipe'
+      });
+    },
+    onSuccess: (blob, recipeId) => {
+      // Create download link from blob
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `recipe-${recipeId}-${Date.now()}.json`;
+      
+      // Trigger download
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Clean up
+      URL.revokeObjectURL(url);
+      
+      ErrorService.showSuccess({ 
+        message: 'Recipe exported successfully',
+        title: 'Export Complete'
+      });
+    },
+  });
+}
+
+// Import recipe from file (requires recipe ID)
+export function useImportRecipe() {
+  const queryClient = useQueryClient();
+  const updateRecipe = useRecipeStore((state) => state.updateRecipe);
+  
+  return useMutation({
+    mutationFn: async ({ recipeId, file }: { recipeId: string; file: File }) => {
+      // In production, use the actual API service
+      // await recipeService.importRecipe(recipeId, file);
+      // const updatedRecipe = await recipeService.getRecipe(recipeId);
+      // return updatedRecipe;
+      
+      // Mock implementation for development
+      // Since the actual API updates an existing recipe, we'll simulate this
+      const existingRecipe = MOCK_RECIPES.find(r => r.id === recipeId);
+      if (!existingRecipe) {
+        throw new Error('Recipe not found');
+      }
+      
+      // Read the file content
+      const text = await file.text();
+      const data = JSON.parse(text);
+      
+      // Validate the imported data structure
+      if (!data.metadata || !data.configuration) {
+        throw new Error('Invalid recipe file format');
+      }
+      
+      // Update the existing recipe with imported data
+      const updatedRecipe = {
+        ...existingRecipe,
+        name: data.metadata.name,
+        description: data.metadata.description,
+        regions: data.configuration.regions || existingRecipe.regions,
+        modelId: data.configuration.modelId || existingRecipe.modelId,
+        classFilter: data.configuration.classFilter || existingRecipe.classFilter,
+        confidenceThreshold: data.configuration.confidenceThreshold ?? existingRecipe.confidenceThreshold,
+        inferenceStep: data.configuration.inferenceStep || existingRecipe.inferenceStep,
+        enableTracking: data.configuration.enableTracking ?? existingRecipe.enableTracking,
+        updatedAt: new Date().toISOString(),
+      };
+      
+      // Validate with schema
+      const validatedRecipe = recipeSchema.parse(updatedRecipe);
+      
+      return validatedRecipe;
+    },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Import Recipe'
+      });
+    },
+    onSuccess: (data) => {
+      // Update the recipe in the store
+      updateRecipe(data.id, data);
+      
+      // Invalidate queries
+      queryClient.invalidateQueries({
+        queryKey: recipeKeys.lists(),
+      });
+      queryClient.invalidateQueries({
+        queryKey: recipeKeys.detail(data.id),
+      });
+      
+      ErrorService.showSuccess({ 
+        message: 'Recipe imported successfully',
+        title: 'Import Complete'
+      });
+    },
+  });
+}

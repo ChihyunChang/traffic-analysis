@@ -2,7 +2,8 @@
   "// ========== ACTIONS ==========": "",
   "actions": {
     "createTask": "Create Task",
-    "viewDetails": "View Details"
+    "viewDetails": "View Details",
+    "export": "Export Recipe"
   },
   
   "// ========== MODALS ==========": "",
@@ -16,6 +17,7 @@
   
   "// ========== CREATE ==========": "",
   "create": "Create Recipe",
+  "import": "Import Recipe",
   
   "// ========== CREATION ==========": "",
   "creation": {
