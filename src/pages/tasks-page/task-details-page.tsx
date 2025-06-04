@@ -2,7 +2,6 @@ import {
   ActionIcon,
   Badge,
   Button,
-  Card,
   Center,
   Group,
   Loader,
@@ -18,9 +17,8 @@ import { useTranslation } from "react-i18next";
 import { useNavigate,useParams } from "react-router-dom";
 
 import { Icons } from "@/components/icons";
-import { TaskProgress } from "@/components/task-dashboard/task-progress";
 import { TaskStatusBadge } from "@/components/task-dashboard/task-status-badge";
-import { TaskVideoStream } from "@/components/task-video-stream";
+import { TaskControlPanel } from "@/components/task-control";
 import { taskService } from "@/lib/api/task-service";
 import { modals } from "@/lib/modal";
 import {
@@ -303,45 +301,6 @@ export function TaskDetailsPage() {
                 </Button>
               )}
 
-              {(task.status === "pending" || task.status === "failed") && (
-                <Button
-                  color="green"
-                  leftSection={<Icons.PlayerPlay size={16} />}
-                  onClick={handleStartTask}
-                  loading={isStartingTask}
-                  size="md"
-                >
-                  {t("tasks:startTask")}
-                </Button>
-              )}
-
-              {task.status === "running" && (
-                <Button
-                  color="yellow"
-                  leftSection={<Icons.PlayerStop size={16} />}
-                  onClick={handleStopTask}
-                  loading={isStoppingTask}
-                  size="md"
-                >
-                  {t("tasks:stopTask")}
-                </Button>
-              )}
-
-              {(task.status === "completed" ||
-                task.status === "failed" ||
-                task.status === "stopped") && (
-                <Button
-                  color="blue"
-                  variant="outline"
-                  leftSection={<Icons.Refresh size={16} />}
-                  onClick={handleRestartTask}
-                  loading={isStartingTask}
-                  size="md"
-                >
-                  {t("tasks:details.restart")}
-                </Button>
-              )}
-
               <Button
                 color="red"
                 variant="outline"
@@ -356,50 +315,24 @@ export function TaskDetailsPage() {
             </Group>
           </Group>
 
-          {/* Progress Bar (for active tasks) */}
-          {(task.status === "running" || task.progress > 0) && (
-            <div>
-              <Group justify="space-between" mb="xs">
-                <Text size="sm" fw={500}>
-                  {t("tasks:details.progress")}
-                </Text>
-                <Text size="sm" c="dimmed" fw={500}>
-                  {t("tasks:details.percentComplete", { percent: Math.round(task.progress) })}
-                </Text>
-              </Group>
-              <TaskProgress
-                progress={task.progress}
-                status={task.status}
-                size="lg"
-                showLabel={false}
-              />
-            </div>
-          )}
         </Stack>
       </Paper>
 
-      {/* Main Content - Full Width */}
-      {task.status === "running" ? (
-        <TaskVideoStream task={task} />
-      ) : (
-        <Card p="xl" radius="md" withBorder style={{ height: "500px" }}>
-          <Center style={{ flexDirection: "column", height: "100%" }}>
-            <Icons.Video size={72} style={{ opacity: 0.3 }} />
-            <Text size="xl" fw={600} c="dimmed" mt="lg" ta="center">
-              {t(`tasks:details.videoStatus.${task.status}`)}
-            </Text>
-            <Text
-              size="md"
-              c="dimmed"
-              mt="sm"
-              ta="center"
-              style={{ maxWidth: "500px" }}
-            >
-              {t(`tasks:details.videoDescription.${task.status}`)}
-            </Text>
-          </Center>
-        </Card>
-      )}
+      {/* Task Control Panel */}
+      <TaskControlPanel
+        task={{
+          ...task,
+          resultType: task.resultType || 'trafficStatistics'
+        }}
+        onStart={handleStartTask}
+        onStop={() => handleStopTask()}
+        onRestart={handleRestartTask}
+        isStarting={isStartingTask}
+        isStopping={isStoppingTask}
+        isRestarting={isStartingTask}
+        websocketUrl={task.videoStreamUrl || undefined}
+        demoMode={!task.videoStreamUrl} // Enable demo mode when no websocket URL
+      />
     </div>
   );
 }

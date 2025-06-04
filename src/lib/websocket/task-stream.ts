@@ -1,119 +1,142 @@
-import { useCallback,useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { TaskWebSocketEvent } from '@/types/task-websocket';
 
 interface UseTaskStreamOptions {
   url?: string;
+  taskId?: string;
   autoConnect?: boolean;
-  onMessage?: (data: TaskWebSocketEvent | string) => void;
+  onMessage?: (data: TaskWebSocketEvent | Blob) => void;
   onError?: (error: Event) => void;
   onClose?: (event: CloseEvent) => void;
+  onOpen?: () => void;
 }
 
 export function useTaskStream({
   url,
+  taskId,
   autoConnect = true,
   onMessage,
   onError,
-  onClose
+  onClose,
+  onOpen
 }: UseTaskStreamOptions) {
-  const [socket, setSocket] = useState<WebSocket | null>(null);
-  const [isConnected, setIsConnected] = useState(false);
-  const [lastMessage, setLastMessage] = useState<TaskWebSocketEvent | string | null>(null);
-  const [error, setError] = useState<Event | null>(null);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+  const socketRef = useRef<WebSocket | null>(null);
 
-  // Connect to WebSocket
-  const connect = useCallback(() => {
-    if (!url) return;
-    
-    const ws = new WebSocket(url);
-    
-    ws.onopen = () => {
-      setIsConnected(true);
-      setError(null);
+  const closeSocket = () => {
+    if (socketRef.current) {
+      socketRef.current.close();
+      socketRef.current = null;
+    }
+  };
+
+  const startStreaming = useCallback(() => {
+    if (!url || socketRef.current) return;
+
+    const socket = new WebSocket(url);
+    socketRef.current = socket;
+
+    socket.onopen = () => {
+      setIsStreaming(true);
+      onOpen?.();
+      
+      // Send initial handshake/command
+      const data = {
+        command: 'start_stream',
+        task_id: taskId,
+        type: 'subscribe'
+      };
+      socket.send(JSON.stringify(data));
     };
-    
-    ws.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        setLastMessage(data);
-        onMessage?.(data);
-      } catch {
-        // If data is not JSON (e.g., binary stream), handle it directly
-        setLastMessage(event.data);
-        onMessage?.(event.data);
+
+    socket.onmessage = (event) => {
+      if (event.data instanceof Blob) {
+        // Handle binary frame data (video frames)
+        const blob = event.data;
+        const objectUrl = URL.createObjectURL(blob);
+        
+        // Clean up previous blob URL
+        if (blobUrl) {
+          URL.revokeObjectURL(blobUrl);
+        }
+        
+        setBlobUrl(objectUrl);
+        onMessage?.(blob);
+      } else {
+        // Handle JSON messages
+        try {
+          const response = JSON.parse(event.data);
+          onMessage?.(response);
+          
+          // Handle error responses
+          if (response.code === 500 || response.type === 'error') {
+            setIsStreaming(false);
+          }
+        } catch (e) {
+          console.error('Error parsing JSON:', e);
+        }
       }
     };
-    
-    ws.onerror = (e) => {
-      setError(e);
-      onError?.(e);
+
+    socket.onerror = (error) => {
+      onError?.(error);
+      closeSocket();
+      setIsStreaming(false);
     };
-    
-    ws.onclose = (event) => {
-      setIsConnected(false);
+
+    socket.onclose = (event) => {
       onClose?.(event);
+      closeSocket();
+      setIsStreaming(false);
     };
-    
-    setSocket(ws);
-    
-    // Cleanup function
-    return () => {
-      ws.close();
-      setSocket(null);
-      setIsConnected(false);
-    };
-  }, [url, onMessage, onError, onClose]);
+  }, [url, taskId, onMessage, onError, onClose, onOpen, blobUrl]);
 
-  // Disconnect from WebSocket
-  const disconnect = useCallback(() => {
-    if (socket) {
-      socket.close();
-      setSocket(null);
-      setIsConnected(false);
+  const stopStreaming = useCallback(() => {
+    if (blobUrl) {
+      URL.revokeObjectURL(blobUrl);
+      setBlobUrl(null);
     }
-  }, [socket]);
 
-  // Send message to WebSocket
-  const send = useCallback((data: string | ArrayBufferLike | Blob | ArrayBufferView) => {
-    if (socket && isConnected) {
-      socket.send(data);
+    if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
+      // Send stop command before closing
+      socketRef.current.send(JSON.stringify({
+        command: 'stop_stream',
+        task_id: taskId
+      }));
     }
-  }, [socket, isConnected]);
+
+    closeSocket();
+    setIsStreaming(false);
+  }, [blobUrl, taskId]);
 
   // Auto-connect on mount if enabled
   useEffect(() => {
-    if (autoConnect) {
-      const cleanup = connect();
-      return cleanup;
+    if (autoConnect && url) {
+      startStreaming();
     }
-  }, [autoConnect, connect]);
 
-  // Reconnect when URL changes
-  useEffect(() => {
-    if (socket && url && socket.url !== url) {
-      disconnect();
-      connect();
-    }
-  }, [url, socket, disconnect, connect]);
+    return () => {
+      stopStreaming();
+    };
+  }, [autoConnect, url]); // Don't include startStreaming/stopStreaming to avoid infinite loop
 
   return {
-    connect,
-    disconnect,
-    error,
-    isConnected,
-    lastMessage,
-    send
+    isStreaming,
+    blobUrl,
+    startStreaming,
+    stopStreaming
   };
 }
 
 // Mock WebSocket implementation for development
 export class MockWebSocket {
   private static FRAME_INTERVAL = 200; // milliseconds between frame updates
-  private interval: NodeJS.Timeout | null = null;
+  private interval: number | null = null;
   private frameCount = 0;
   private taskId: string;
-  private listeners: Record<string, Array<(event: Event | MessageEvent | CloseEvent) => void>> = {
+  private listeners: Record<string, Array<(event: any) => void>> = {
     close: [],
     error: [],
     message: [],
@@ -133,37 +156,37 @@ export class MockWebSocket {
     }, 500);
   }
 
-  addEventListener(type: string, callback: (event: Event | MessageEvent | CloseEvent) => void) {
+  addEventListener(type: string, callback: (event: any) => void) {
     if (this.listeners[type]) {
       this.listeners[type].push(callback);
     }
   }
 
-  removeEventListener(type: string, callback: (event: Event | MessageEvent | CloseEvent) => void) {
+  removeEventListener(type: string, callback: (event: any) => void) {
     if (this.listeners[type]) {
       this.listeners[type] = this.listeners[type].filter(cb => cb !== callback);
     }
   }
 
-  dispatchEvent(type: string, event: Event | MessageEvent | CloseEvent) {
+  dispatchEvent(type: string, event: any) {
     if (this.listeners[type]) {
       this.listeners[type].forEach(callback => callback(event));
     }
   }
 
-  set onopen(callback: (event: Event) => void) {
+  set onopen(callback: (event: any) => void) {
     this.listeners.open = [callback];
   }
 
-  set onmessage(callback: (event: MessageEvent) => void) {
+  set onmessage(callback: (event: any) => void) {
     this.listeners.message = [callback];
   }
 
-  set onerror(callback: (event: Event) => void) {
+  set onerror(callback: (event: any) => void) {
     this.listeners.error = [callback];
   }
 
-  set onclose(callback: (event: CloseEvent) => void) {
+  set onclose(callback: (event: any) => void) {
     this.listeners.close = [callback];
   }
 
@@ -174,7 +197,7 @@ export class MockWebSocket {
 
   close() {
     if (this.interval) {
-      clearInterval(this.interval);
+      window.clearInterval(this.interval);
       this.interval = null;
     }
     
@@ -183,7 +206,7 @@ export class MockWebSocket {
 
   private startStreaming() {
     // Simulate streaming updates
-    this.interval = setInterval(() => {
+    this.interval = window.setInterval(() => {
       this.frameCount++;
       
       // Status update (lower frequency)
@@ -224,7 +247,7 @@ export class MockWebSocket {
       
       // Auto-complete after 100 frames
       if (this.frameCount >= 300) {
-        clearInterval(this.interval);
+        window.clearInterval(this.interval as number);
         this.interval = null;
         
         // Send completion message

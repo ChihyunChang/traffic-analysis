@@ -89,7 +89,9 @@
   "label": {
     "email": "電子郵件",
     "password": "密碼",
-    "user_profile": "個人資料"
+    "user_profile": "個人資料",
+    "start": "開始",
+    "stop": "停止"
   },
   
   "// ========== MISC ==========": "",
@@ -190,7 +192,25 @@
     "clearLogs": "清除記錄",
     "taskFailed": "任務失敗",
     "webSocketConnected": "WebSocket 已連線",
-    "realtimeUpdates": "即時更新已啟用"
+    "realtimeUpdates": "即時更新已啟用",
+    "realtimeData": "即時資料",
+    "videoStream": "影像串流",
+    "videoStreamConnected": "影像串流已連線",
+    "streamingStarted": "串流已開始",
+    "streamConnectionError": "無法連接到影像串流",
+    "streamError": "串流錯誤",
+    "clickStartToStream": "點擊開始以開始串流",
+    "waitingForTask": "等待任務開始",
+    "demoModeActive": "示範模式已啟用 - 播放本地影片",
+    "demoStarted": "示範已開始",
+    "selectVideoFirst": "請先選擇影片檔案",
+    "noVideo": "未選擇影片",
+    "selectVideo": "選擇影片",
+    "changeVideo": "更換影片",
+    "demoPlaybackError": "無法播放示範影片",
+    "demoError": "示範錯誤",
+    "startStream": "開始串流",
+    "stopStream": "停止串流"
   },
   
   "// ========== LOGIN ==========": "",

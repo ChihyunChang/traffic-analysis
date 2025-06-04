@@ -89,7 +89,9 @@
   "label": {
     "email": "Email",
     "password": "Password",
-    "user_profile": "Profile"
+    "user_profile": "Profile",
+    "start": "Start",
+    "stop": "Stop"
   },
   
   "// ========== MISC ==========": "",
@@ -190,7 +192,25 @@
     "clearLogs": "Clear logs",
     "taskFailed": "Task Failed",
     "webSocketConnected": "WebSocket Connected",
-    "realtimeUpdates": "Real-time updates enabled"
+    "realtimeUpdates": "Real-time updates enabled",
+    "realtimeData": "Real-time Data",
+    "videoStream": "Video Stream",
+    "videoStreamConnected": "Video stream connected",
+    "streamingStarted": "Streaming Started",
+    "streamConnectionError": "Failed to connect to video stream",
+    "streamError": "Stream Error",
+    "clickStartToStream": "Click Start to begin streaming",
+    "waitingForTask": "Waiting for task to start",
+    "demoModeActive": "Demo mode is active - playing local video",
+    "demoStarted": "Demo Started",
+    "selectVideoFirst": "Please select a video file first",
+    "noVideo": "No Video Selected",
+    "selectVideo": "Select Video",
+    "changeVideo": "Change Video",
+    "demoPlaybackError": "Failed to play demo video",
+    "demoError": "Demo Error",
+    "startStream": "Start Stream",
+    "stopStream": "Stop Stream"
   },
   
   "// ========== LOGIN ==========": "",

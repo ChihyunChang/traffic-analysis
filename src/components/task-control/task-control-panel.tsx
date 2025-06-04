@@ -21,14 +21,15 @@ import {
   useComputedColorScheme,
   useMantineTheme,
 } from "@mantine/core";
-import { notifications } from "@mantine/notifications";
 import { useEffect,useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Icons } from "@/components/icons";
+import { TaskStreamViewer } from "@/components/task-control/task-stream-viewer";
+import { useTaskWebSocket } from "@/hooks/use-task-websocket";
 import { formatDistanceToNow } from "@/lib/utils";
 import type { Task } from "@/types/task";
-import type { TaskLog,TaskProgress } from "@/types/task-websocket";
+import type { TaskLog } from "@/types/task-websocket";
 
 interface TaskControlPanelProps {
   task: Task;
@@ -38,63 +39,10 @@ interface TaskControlPanelProps {
   isStarting?: boolean;
   isStopping?: boolean;
   isRestarting?: boolean;
+  websocketUrl?: string;
+  demoMode?: boolean;
 }
 
-// Mock WebSocket data generator
-const generateMockProgress = (currentProgress: number): TaskProgress => {
-  const newProgress = Math.min(currentProgress + (Math.random() * 2), 100);
-  return {
-    cpuUsage: 45 + Math.random() * 25,
-    currentFrame: Math.floor(newProgress * 100),
-    detections: {
-      bus: Math.floor(Math.random() * 100) + 20,
-      car: Math.floor(Math.random() * 500) + 100,
-      person: Math.floor(Math.random() * 300) + 50,
-      truck: Math.floor(Math.random() * 200) + 50,
-    },
-    eta: Math.floor((100 - newProgress) * 10),
-    fps: 24 + Math.random() * 6,
-    gpuUsage: 70 + Math.random() * 20, 
-    memoryUsage: 60 + Math.random() * 20,
-    
-// seconds
-processingSpeed: 1.2 + Math.random() * 0.3,
-    
-
-progress: newProgress,
-    
-
-taskId: "task-123",
-    
-timestamp: new Date().toISOString(),
-    totalFrames: 10000,
-  };
-};
-
-const generateMockLog = (): TaskLog => {
-  const logTypes = ["info", "warning", "error", "success"];
-  const messages = [
-    "Processing frame batch...",
-    "Object detection completed",
-    "Saving checkpoint...",
-    "Region analysis in progress",
-    "Traffic flow calculated",
-    "Model inference running",
-    "Buffer cleared",
-    "Connection stable",
-  ];
-  
-  return {
-    details: Math.random() > 0.7 ? {
-      frame: Math.floor(Math.random() * 10000),
-      objects: Math.floor(Math.random() * 20),
-    } : undefined,
-    id: Math.random().toString(36).substr(2, 9),
-    message: messages[Math.floor(Math.random() * messages.length)],
-    timestamp: new Date().toISOString(),
-    type: logTypes[Math.floor(Math.random() * logTypes.length)] as TaskLog["type"],
-  };
-};
 
 export function TaskControlPanel({
   task,
@@ -104,58 +52,42 @@ export function TaskControlPanel({
   isStarting = false,
   isStopping = false,
   isRestarting = false,
+  websocketUrl,
+  demoMode = false,
 }: TaskControlPanelProps) {
   const { t } = useTranslation('common');
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
-  const [wsConnected, setWsConnected] = useState(false);
-  const [progress, setProgress] = useState<TaskProgress | null>(null);
-  const [logs, setLogs] = useState<TaskLog[]>([]);
   const [isExpanded, setIsExpanded] = useState(true);
 
-  // Simulate WebSocket connection and data stream
+  // Use WebSocket hook for real-time updates (logs and progress)
+  const {
+    state: wsState,
+    progress,
+    logs,
+    connect,
+    disconnect,
+    clearLogs,
+  } = useTaskWebSocket({
+    url: websocketUrl || '',
+    taskId: task.id,
+  });
+
+  const wsConnected = wsState === 'connected';
+
+  // Handle task status changes for data websocket
   useEffect(() => {
-    if (task.status === "running") {
-      // Simulate connection
-      const connectTimeout = setTimeout(() => {
-        setWsConnected(true);
-        notifications.show({
-          color: "green",
-          icon: <Icons.Wifi size={16} />,
-          message: t('taskControl.realtimeUpdates'),
-          title: t('taskControl.webSocketConnected'),
-        });
-      }, 1000);
-
-      // Initialize progress
-      let currentProgress = task.progress * 100;
-      
-      // Simulate progress updates
-      const progressInterval = setInterval(() => {
-        if (currentProgress < 100) {
-          const newProgress = generateMockProgress(currentProgress);
-          setProgress(newProgress);
-          currentProgress = newProgress.progress;
-        }
-      }, 1000);
-
-      // Simulate log updates
-      const logInterval = setInterval(() => {
-        const newLog = generateMockLog();
-        setLogs(prev => [newLog, ...prev].slice(0, 50)); // Keep last 50 logs
-      }, 2000 + Math.random() * 3000);
-
-      return () => {
-        clearTimeout(connectTimeout);
-        clearInterval(progressInterval);
-        clearInterval(logInterval);
-        setWsConnected(false);
-        setProgress(null);
-        setLogs([]);
-      };
+    if (task.status === "running" && websocketUrl) {
+      connect();
+    } else if (task.status !== "running") {
+      disconnect();
     }
-  }, [task.status, task.progress, t]);
+
+    return () => {
+      disconnect();
+    };
+  }, [task.status, websocketUrl]);
 
   const formatETA = (seconds: number) => {
     const hours = Math.floor(seconds / 3600);
@@ -200,110 +132,6 @@ export function TaskControlPanel({
 
   return (
     <Stack gap="lg">
-      {/* Control Actions */}
-      <Card p="lg" radius="md" withBorder>
-        <Group justify="space-between" mb="md">
-          <Group>
-            <Title order={4}>{t('taskControl.title')}</Title>
-            {wsConnected && task.status === "running" && (
-              <Badge
-                color="green"
-                variant="dot"
-                size="sm"
-                leftSection={<Icons.Wifi size={12} />}
-              >
-                {t('taskControl.live')}
-              </Badge>
-            )}
-          </Group>
-          
-          <Group>
-            {task.status === "pending" && (
-              <Button
-                color="green"
-                leftSection={<Icons.PlayerPlay size={16} />}
-                onClick={onStart}
-                loading={isStarting}
-                disabled={isStarting}
-              >
-                {t('taskControl.startTask')}
-              </Button>
-            )}
-            
-            {task.status === "running" && (
-              <>
-                <Button
-                  color="yellow"
-                  variant="outline"
-                  leftSection={<Icons.Pause size={16} />}
-                  onClick={onStop}
-                  loading={isStopping}
-                  disabled={isStopping}
-                >
-                  {t('taskControl.pause')}
-                </Button>
-                <Button
-                  color="red"
-                  leftSection={<Icons.PlayerStop size={16} />}
-                  onClick={onStop}
-                  loading={isStopping}
-                  disabled={isStopping}
-                >
-                  {t('taskControl.stop')}
-                </Button>
-              </>
-            )}
-            
-            {(task.status === "completed" || task.status === "failed" || task.status === "stopped") && (
-              <Button
-                color="blue"
-                leftSection={<Icons.Refresh size={16} />}
-                onClick={onRestart}
-                loading={isRestarting}
-                disabled={isRestarting}
-              >
-                {t('taskControl.restart')}
-              </Button>
-            )}
-          </Group>
-        </Group>
-
-        {/* Task Status Overview */}
-        <Paper
-          p="md"
-          radius="md"
-          style={{
-            backgroundColor: isDark ? theme.colors.dark?.[6] || theme.colors.gray[7] : theme.colors.gray[0],
-          }}
-        >
-          <Group justify="space-between" align="center">
-            <Group>
-              <Badge
-                size="lg"
-                color={getStatusColor()}
-                variant="light"
-                leftSection={
-                  task.status === "running" ? (
-                    <Loader size={12} color={getStatusColor()} />
-                  ) : null
-                }
-              >
-                {task.status.toUpperCase()}
-              </Badge>
-              <Text size="sm" c="dimmed">
-                {t('taskControl.started', { time: formatDistanceToNow(new Date(task.startedAt || task.createdAt)) })}
-              </Text>
-            </Group>
-            
-            {progress && task.status === "running" && (
-              <Group gap="xs">
-                <Text size="sm" fw={500}>{t('taskControl.eta')}</Text>
-                <Text size="sm">{formatETA(progress.eta)}</Text>
-              </Group>
-            )}
-          </Group>
-        </Paper>
-      </Card>
 
       {/* Progress & Metrics */}
       {task.status === "running" && progress && (
@@ -421,6 +249,29 @@ export function TaskControlPanel({
         </Card>
       )}
 
+      {/* Video Stream */}
+      {(websocketUrl || demoMode) && (
+        <TaskStreamViewer
+          taskId={task.id}
+          websocketUrl={websocketUrl}
+          isTaskRunning={task.status === "running"}
+          maxHeight="500px"
+          demoMode={demoMode}
+          onStart={onStart}
+          onStop={onStop}
+          onRestart={onRestart}
+          taskStatus={task.status}
+          isStarting={isStarting}
+          isStopping={isStopping}
+          isRestarting={isRestarting}
+          taskStartedAt={task.startedAt || task.createdAt}
+          wsConnected={wsConnected}
+          progress={progress}
+          formatETA={formatETA}
+          getStatusColor={getStatusColor}
+        />
+      )}
+
       {/* Activity Logs */}
       {task.status === "running" && logs.length > 0 && (
         <Card p="lg" radius="md" withBorder>
@@ -429,7 +280,7 @@ export function TaskControlPanel({
             <Tooltip label={t('taskControl.clearLogs')}>
               <ActionIcon
                 variant="subtle"
-                onClick={() => setLogs([])}
+                onClick={clearLogs}
               >
                 <Icons.Trash size={16} />
               </ActionIcon>

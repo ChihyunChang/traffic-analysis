@@ -59,8 +59,10 @@ export type TaskWebSocketEvent =
   | { type: "progress"; data: TaskProgress }
   | { type: "log"; data: TaskLog }
   | { type: "frame"; data: TaskStreamFrame }
-  | { type: "error"; error: string; code?: string }
-  | { type: "complete"; taskId: string; summary?: TaskSummary };
+  | { type: "error"; error?: string; message?: string; code?: number }
+  | { type: "complete"; taskId: string; summary?: TaskSummary }
+  | { type: "successfully"; code: number; message: string }
+  | { type: "status"; message: string };
 
 export interface TaskSummary {
   totalFramesProcessed: number;
