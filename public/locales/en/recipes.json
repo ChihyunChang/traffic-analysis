@@ -299,6 +299,8 @@
     "enabled": "enabled",
     "detectionLabels": "Detection Labels",
     "detectionLabelsDescription": "Objects the model will detect with their confidence thresholds",
+    "detectionConfiguration": "Detection Configuration",
+    "processingSettings": "Processing Settings",
     "labelName": "Label",
     "confidence": "Confidence",
     "minSize": "Min Size",

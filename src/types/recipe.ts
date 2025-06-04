@@ -86,6 +86,9 @@ export interface Recipe {
   
   // Sample frame for visualization
   sampleFrame?: string;
+  frameImageUrl?: string;
+  frameWidth?: number;
+  frameHeight?: number;
 }
 
 export interface RecipeFormValues {

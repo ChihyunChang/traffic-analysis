@@ -299,6 +299,8 @@
     "enabled": "已啟用",
     "detectionLabels": "偵測標籤",
     "detectionLabelsDescription": "模型將偵測的物件及其信心閾值",
+    "detectionConfiguration": "偵測配置",
+    "processingSettings": "處理設定",
     "labelName": "標籤",
     "confidence": "信心度",
     "minSize": "最小尺寸",

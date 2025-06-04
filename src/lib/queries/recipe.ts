@@ -262,6 +262,78 @@ function generateAdditionalRecipes(): Recipe[] {
 
 // Mock data for development - comprehensive list for testing
 export const MOCK_RECIPES: Recipe[] = [
+  // Demo Cross Intersection Recipe (based on provided JSON)
+  {
+    confidenceThreshold: 0.75,
+    createdAt: "2025-01-04T14:08:00Z",
+    description: "Cross intersection traffic flow analysis with vehicle detection",
+    id: "recipe-demo-cross",
+    modelId: "model_traffic_1",
+    name: "Cross Intersection Traffic Analysis",
+    regions: [
+      {
+        id: "4b8004be-fb1d-41a4-b413-c96ce4c7af04",
+        name: "Entry Zone",
+        points: [
+          { x: 232, y: 208.40625 },
+          { x: 193, y: 171.40625 },
+          { x: 290, y: 183.40625 },
+          { x: 276, y: 267.40625 },
+          { x: 136, y: 252.40625 }
+        ],
+        type: "areaOfInterest" as const,
+        color: "#FF6B6B"
+      },
+      {
+        id: "79083ae2-e127-4f3c-b7da-ea4186e0fae0",
+        name: "Exit Zone",
+        points: [
+          { x: -19, y: 336.40625 },
+          { x: 171, y: 256.40625 },
+          { x: 340, y: 279.40625 },
+          { x: 355, y: 285.40625 },
+          { x: 324, y: 372.40625 },
+          { x: 288, y: 396.40625 },
+          { x: 3, y: 395.40625 }
+        ],
+        type: "areaOfInterest" as const,
+        color: "#4ECDC4"
+      }
+    ],
+    connections: [
+      {
+        id: "conn-demo-1",
+        sourceId: "4b8004be-fb1d-41a4-b413-c96ce4c7af04",
+        destinationId: "79083ae2-e127-4f3c-b7da-ea4186e0fae0"
+      }
+    ],
+    status: "active",
+    taskType: "trafficStatistics",
+    frameImageUrl: "/demo/intersection-cross.png",
+    frameWidth: 600,  // Original canvas width when regions were drawn
+    frameHeight: 400, // Original canvas height when regions were drawn
+    roadType: "crossroads",
+    modelConfig: {
+      id: "model_traffic_1",
+      name: "Traffic Vehicle Detector v1.0",
+      type: "object_detection",
+      version: "v1.0.0",
+      size: "45.2 MB",
+      labels: [
+        {
+          id: "1",
+          name: "vehicle",
+          color: "#FF6B6B",
+          confidence: 0.75,
+          width_threshold: 32,
+          height_threshold: 32,
+          widthThreshold: 32,
+          heightThreshold: 32,
+          enabled: true
+        }
+      ]
+    }
+  },
   // Traffic Statistics Recipes
   {
     confidenceThreshold: 0.7,

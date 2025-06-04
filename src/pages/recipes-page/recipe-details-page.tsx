@@ -22,9 +22,11 @@ import {
   useMantineTheme,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { useEffect,useState } from "react";
+import React, { useEffect,useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate,useParams } from "react-router-dom";
+import { Stage, Layer, Line, Image as KonvaImage, Arrow, Circle, Text as KonvaText } from "react-konva";
+import useImage from "use-image";
 
 import { Icons } from "@/components/icons";
 import { confirmDelete } from "@/lib/confirmation";
@@ -32,6 +34,135 @@ import { useExportRecipe, MOCK_RECIPES } from "@/lib/queries/recipe";
 import { useRecipeStore } from "@/lib/store/recipe-store";
 import { getRegionColor } from "@/lib/theme-utils";
 import { formatDateSimple,getTaskTypeColor } from "@/lib/utils";
+
+// Canvas visualization component
+function RegionVisualization({ recipe, theme }: { recipe: any; theme: any }) {
+  const [image] = useImage(recipe.frameImageUrl || '');
+  const [hoveredRegion, setHoveredRegion] = useState<string | null>(null);
+  
+  // Canvas dimensions - exact frame size
+  const CANVAS_WIDTH = 600;
+  const CANVAS_HEIGHT = 400;
+  
+  // Original dimensions when regions were drawn
+  // Use frameWidth/frameHeight if available, otherwise assume 600x400
+  const ORIGINAL_WIDTH = recipe.frameWidth || 600;
+  const ORIGINAL_HEIGHT = recipe.frameHeight || 400;
+  
+  // Calculate scale factors for coordinates
+  const coordScaleX = CANVAS_WIDTH / ORIGINAL_WIDTH;
+  const coordScaleY = CANVAS_HEIGHT / ORIGINAL_HEIGHT;
+  
+  // Get center point of a region
+  const getRegionCenter = (region: any) => {
+    if (!region.points || region.points.length === 0) return null;
+    const sumX = region.points.reduce((sum: number, p: any) => sum + p.x, 0);
+    const sumY = region.points.reduce((sum: number, p: any) => sum + p.y, 0);
+    return {
+      x: sumX / region.points.length,
+      y: sumY / region.points.length
+    };
+  };
+  
+  return (
+    <Box>
+      <Stage width={CANVAS_WIDTH} height={CANVAS_HEIGHT} style={{ 
+        borderRadius: '8px',
+        overflow: 'hidden',
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)'
+      }}>
+      <Layer>
+        {/* Background image - stretch to fill canvas */}
+        {image && (
+          <KonvaImage
+            image={image}
+            x={0}
+            y={0}
+            width={CANVAS_WIDTH}
+            height={CANVAS_HEIGHT}
+          />
+        )}
+        
+        {/* Draw regions using coordinate scaling */}
+        {recipe.regions.map((region: any) => {
+          const points = region.points.flatMap((p: any) => [
+            p.x * coordScaleX,
+            p.y * coordScaleY
+          ]);
+          
+          return (
+            <Line
+              key={region.id}
+              points={points}
+              closed
+              fill={region.color ? region.color + '20' : theme.colors.blue[5] + '20'}
+              stroke={region.color || theme.colors.blue[5]}
+              strokeWidth={hoveredRegion === region.id ? 4 : 2.5}
+              opacity={hoveredRegion && hoveredRegion !== region.id ? 0.5 : 1}
+              onMouseEnter={() => setHoveredRegion(region.id)}
+              onMouseLeave={() => setHoveredRegion(null)}
+              shadowBlur={hoveredRegion === region.id ? 8 : 0}
+              shadowColor={region.color || theme.colors.blue[5]}
+              shadowOpacity={0.3}
+            />
+          );
+        })}
+        
+        {/* Draw connections */}
+        {recipe.connections?.map((conn: any) => {
+          const sourceRegion = recipe.regions.find((r: any) => r.id === conn.sourceId);
+          const destRegion = recipe.regions.find((r: any) => r.id === conn.destinationId);
+          
+          const sourceCenter = getRegionCenter(sourceRegion);
+          const destCenter = getRegionCenter(destRegion);
+          
+          if (!sourceCenter || !destCenter) return null;
+          
+          return (
+            <Arrow
+              key={conn.id}
+              points={[
+                sourceCenter.x * coordScaleX,
+                sourceCenter.y * coordScaleY,
+                destCenter.x * coordScaleX,
+                destCenter.y * coordScaleY
+              ]}
+              pointerLength={12}
+              pointerWidth={12}
+              fill={theme.colors.green[6]}
+              stroke={theme.colors.green[6]}
+              strokeWidth={2.5}
+              dash={[8, 4]}
+              opacity={0.8}
+            />
+          );
+        })}
+        
+        {/* Draw region centers */}
+        {recipe.regions.map((region: any) => {
+          const center = getRegionCenter(region);
+          if (!center) return null;
+          
+          return (
+            <Circle
+              key={`center-${region.id}`}
+              x={center.x * coordScaleX}
+              y={center.y * coordScaleY}
+              radius={4}
+              fill="white"
+              stroke={region.color || theme.colors.blue[5]}
+              strokeWidth={2}
+              shadowBlur={4}
+              shadowColor={region.color || theme.colors.blue[5]}
+              shadowOpacity={0.5}
+            />
+          );
+        })}
+      </Layer>
+    </Stage>
+    </Box>
+  );
+}
 
 export function RecipeDetailsPage() {
   const { t } = useTranslation(["recipes", "common"]);
@@ -130,41 +261,56 @@ export function RecipeDetailsPage() {
       <Grid gutter="lg">
         {/* Region Visualization */}
         <Grid.Col span={{ base: 12, lg: 8 }}>
-          <Card p="xl" radius="md" withBorder style={{ height: '500px' }}>
-            <Stack h="100%">
+          <Card p={0} radius="lg" withBorder style={{ overflow: 'hidden', height: '552px', display: 'flex', flexDirection: 'column' }}>
+            <Box p="lg" style={{ 
+              backgroundColor: isDark ? theme.colors.dark?.[8] || theme.colors.gray[9] : theme.colors.gray[0],
+              borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] || theme.colors.gray[7] : theme.colors.gray[2]}`
+            }}>
               <Group justify="space-between">
-                <Title order={4}>{t("recipes:labels.regionConfiguration")}</Title>
-                <Badge variant="light" color="blue">
-                  {recipe.regions.length} {t("recipes:details.regions")} • {recipe.connections?.length || 0} {t("recipes:details.connections")}{roadType ? ` • ${getRoadTypeName(roadType)}` : ''}
-                </Badge>
+                <div>
+                  <Title order={4}>{t("recipes:labels.regionConfiguration")}</Title>
+                  {roadType && (
+                    <Text size="sm" c="dimmed" mt={4}>
+                      {getRoadTypeName(roadType)}
+                    </Text>
+                  )}
+                </div>
+                <Group gap="xs">
+                  <Badge size="lg" variant="light" color="blue" leftSection={<Icons.Map size={14} />}>
+                    {recipe.regions.length} {t("recipes:details.regions")}
+                  </Badge>
+                  {recipe.connections?.length > 0 && (
+                    <Badge size="lg" variant="light" color="green" leftSection={<Icons.Route size={14} />}>
+                      {recipe.connections.length} {t("recipes:details.connections")}
+                    </Badge>
+                  )}
+                </Group>
               </Group>
-              
-              <Center style={{ flex: 1, flexDirection: "column" }}>
-                <Icons.Map size={72} style={{ opacity: 0.3 }} />
-                <Text size="xl" fw={600} c="dimmed" mt="lg" ta="center">
-                  Region Visualization
-                </Text>
-                <Text size="md" c="dimmed" mt="sm" ta="center" style={{ maxWidth: '500px' }}>
-                  Interactive region visualization with road type configuration will display here.
-                </Text>
-                <Badge
-                  variant="light"
-                  color="blue"
-                  size="sm"
-                  mt="md"
-                >
-                  Coming Soon
-                </Badge>
-              </Center>
-            </Stack>
+            </Box>
+            
+            <Box p="xl" style={{ backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[8] : 'white', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {'frameImageUrl' in recipe && recipe.frameImageUrl ? (
+                <RegionVisualization recipe={recipe} theme={theme} />
+              ) : (
+                <Stack align="center" gap="md">
+                  <Icons.Map size={72} style={{ opacity: 0.2, color: theme.colors.gray[5] }} />
+                  <Text size="lg" fw={500} c="dimmed" ta="center">
+                    No Visualization Available
+                  </Text>
+                  <Text size="sm" c="dimmed" ta="center" style={{ maxWidth: '400px' }}>
+                    Upload a frame image to see the region visualization
+                  </Text>
+                </Stack>
+              )}
+            </Box>
           </Card>
         </Grid.Col>
         
         {/* Region Details */}
         <Grid.Col span={{ base: 12, lg: 4 }}>
-          <Stack gap="md" h={500} style={{ minHeight: 0 }}>
-            {/* Regions Section - Now takes 50% height */}
-            <Card p="lg" radius="md" withBorder style={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
+          <Stack gap="md" h="552px">
+            {/* Regions Section */}
+            <Card p="lg" radius="md" withBorder style={{ height: recipe.connections && recipe.connections.length > 0 ? '50%' : '100%', display: 'flex', flexDirection: 'column' }}>
               <Group justify="space-between" mb="md">
                 <Title order={5}>{t("recipes:details.definedRegions")}</Title>
                 <Badge size="sm" variant="light" color="blue">
@@ -175,55 +321,54 @@ export function RecipeDetailsPage() {
               <ScrollArea h="100%" offsetScrollbars scrollbarSize={6} style={{ flex: 1 }}>
                 <Stack gap="xs" pr="xs">
                   {recipe.regions.map((region, index) => (
-                    <Card key={region.id} p="xs" radius="md" withBorder>
-                      <Group gap="sm" mb="xs">
+                    <Paper key={region.id} p="sm" radius="md" withBorder>
+                      <Group gap="xs" wrap="nowrap">
                         <Box
                           style={{
-                            alignItems: "center",
                             backgroundColor: region.color || getRegionColor(theme, index),
-                            borderRadius: "50%",
-                            color: "white",
-                            display: "flex",
+                            borderRadius: '4px',
                             flexShrink: 0,
-                            fontSize: rem(11),
-                            fontWeight: 600,
-                            height: 20,
-                            justifyContent: "center",
-                            width: 20,
+                            height: 28,
+                            width: 4,
                           }}
-                        >
-                          {region.name}
-                        </Box>
-                        <Tooltip label={`Region ${region.name}`} disabled={region.name.length <= 10}>
-                          <Text 
-                            fw={500} 
-                            size="sm" 
-                            style={{ 
-                              flex: 1,
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap'
-                            }}
-                          >
-                            Region {region.name}
-                          </Text>
-                        </Tooltip>
-                        <Badge variant="light" size="xs">
-                          {region.type === "areaOfInterest" ? "Area" : region.type}
-                        </Badge>
+                        />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <Group gap="xs" wrap="nowrap">
+                            <Tooltip label={region.name} disabled={region.name.length <= 20}>
+                              <Text 
+                                fw={500} 
+                                size="sm"
+                                style={{ 
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                  maxWidth: '100%'
+                                }}
+                              >
+                                {region.name}
+                              </Text>
+                            </Tooltip>
+                          </Group>
+                          <Group gap="xs" mt={4}>
+                            <Text size="xs" c="dimmed">
+                              {region.points.length} points
+                            </Text>
+                            <Text size="xs" c="dimmed">•</Text>
+                            <Text size="xs" c="dimmed">
+                              {region.type === "areaOfInterest" ? "Detection area" : region.type}
+                            </Text>
+                          </Group>
+                        </div>
                       </Group>
-                      <Text size="xs" c="dimmed">
-                        {t("recipes:details.pointsDefined", { count: region.points.length })}
-                      </Text>
-                    </Card>
+                    </Paper>
                   ))}
                 </Stack>
               </ScrollArea>
             </Card>
             
-            {/* Connections Section - Now takes 50% height */}
+            {/* Connections Section */}
             {recipe.connections && recipe.connections.length > 0 && (
-              <Card p="lg" radius="md" withBorder style={{ display: 'flex', flex: 1, flexDirection: 'column', minHeight: 0 }}>
+              <Card p="lg" radius="md" withBorder style={{ height: 'calc(50% - 8px)', display: 'flex', flexDirection: 'column' }}>
                 <Group justify="space-between" mb="md">
                   <Title order={5}>{t("recipes:details.connections")}</Title>
                   <Badge size="sm" variant="light" color="blue">
@@ -247,92 +392,60 @@ export function RecipeDetailsPage() {
                             borderColor: isDark ? theme.colors.dark?.[4] || theme.colors.gray[6] : theme.colors.gray[2],
                           }}
                         >
-                          <Group gap="xs" wrap="nowrap" justify="center">
-                            <Group gap={6} wrap="nowrap">
-                              <Box
+                          <Group gap="xs" wrap="nowrap" style={{ width: '100%' }}>
+                            <Box
+                              style={{
+                                backgroundColor: (sourceRegion as typeof recipe.regions[0] & { color?: string })?.color || theme.colors.gray[6],
+                                borderRadius: '3px',
+                                height: 20,
+                                width: 3,
+                                flexShrink: 0
+                              }}
+                            />
+                            <Tooltip label={sourceRegion?.name} disabled={!sourceRegion?.name || sourceRegion.name.length <= 15}>
+                              <Text 
+                                size="xs" 
+                                fw={500}
                                 style={{
-                                  alignItems: 'center',
-                                  backgroundColor: (sourceRegion as typeof recipe.regions[0] & { color?: string })?.color || theme.colors.gray[6],
-                                  borderRadius: '50%',
-                                  color: 'white',
-                                  display: 'flex',
-                                  flexShrink: 0,
-                                  fontSize: rem(10),
-                                  fontWeight: 700,
-                                  height: 18,
-                                  justifyContent: 'center',
-                                  width: 18,
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                  flex: 1,
+                                  minWidth: 0
                                 }}
                               >
                                 {sourceRegion?.name}
-                              </Box>
-                              <Tooltip label={`Region ${sourceRegion?.name}`} disabled={!sourceRegion?.name || sourceRegion.name.length <= 5}>
-                                <Text 
-                                  size="xs" 
-                                  c="dimmed"
-                                  style={{
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap',
-                                    maxWidth: '80px'
-                                  }}
-                                >
-                                  Region {sourceRegion?.name}
-                                </Text>
-                              </Tooltip>
-                            </Group>
-                            
+                              </Text>
+                            </Tooltip>
+                            <Icons.ArrowRight
+                              size={14}
+                              color={theme.colors.gray[5]}
+                              style={{ flexShrink: 0 }}
+                            />
                             <Box
                               style={{
-                                alignItems: 'center',
-                                color: theme.colors.blue[5],
-                                display: 'flex',
-                                gap: rem(4),
+                                backgroundColor: (destRegion as typeof recipe.regions[0] & { color?: string })?.color || theme.colors.gray[6],
+                                borderRadius: '3px',
+                                height: 20,
+                                width: 3,
+                                flexShrink: 0
                               }}
-                            >
-                              <Box
+                            />
+                            <Tooltip label={destRegion?.name} disabled={!destRegion?.name || destRegion.name.length <= 15}>
+                              <Text 
+                                size="xs" 
+                                fw={500}
                                 style={{
-                                  backgroundColor: theme.colors.blue[3],
-                                  height: 1,
-                                  width: 16,
-                                }}
-                              />
-                              <Icons.ChevronRight size={14} />
-                            </Box>
-                            
-                            <Group gap={6} wrap="nowrap">
-                              <Box
-                                style={{
-                                  alignItems: 'center',
-                                  backgroundColor: (destRegion as typeof recipe.regions[0] & { color?: string })?.color || theme.colors.gray[6],
-                                  borderRadius: '50%',
-                                  color: 'white',
-                                  display: 'flex',
-                                  flexShrink: 0,
-                                  fontSize: rem(10),
-                                  fontWeight: 700,
-                                  height: 18,
-                                  justifyContent: 'center',
-                                  width: 18,
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                  flex: 1,
+                                  minWidth: 0
                                 }}
                               >
                                 {destRegion?.name}
-                              </Box>
-                              <Tooltip label={`Region ${destRegion?.name}`} disabled={!destRegion?.name || destRegion.name.length <= 5}>
-                                <Text 
-                                  size="xs" 
-                                  c="dimmed"
-                                  style={{
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap',
-                                    maxWidth: '80px'
-                                  }}
-                                >
-                                  Region {destRegion?.name}
-                                </Text>
-                              </Tooltip>
-                            </Group>
+                              </Text>
+                            </Tooltip>
                           </Group>
                         </Paper>
                       );
@@ -359,8 +472,8 @@ export function RecipeDetailsPage() {
                 <Group gap="sm">
                   <Icons.Brain size={24} />
                   <div style={{ flex: 1 }}>
-                    <Text fw={500} size="lg">{recipe.modelConfig?.name || recipe.modelName}</Text>
-                    <Text size="sm" c="dimmed">{t("recipes:modelConfig.version")} {recipe.modelConfig?.version || "v1.0.0"}</Text>
+                    <Text fw={500} size="lg">{recipe.modelConfig?.name || recipe.modelName || "Traffic Vehicle Detector"}</Text>
+                    <Text size="sm" c="dimmed">{recipe.taskType === "trafficStatistics" ? "Traffic Analysis Model" : "Detection Model"}</Text>
                   </div>
                   <Badge size="sm" color="green" variant="dot">
                     {t("recipes:modelConfig.active")}
@@ -369,116 +482,152 @@ export function RecipeDetailsPage() {
                 
                 <Divider />
                 
-                <Grid gutter="md">
-                  <Grid.Col span={6}>
-                    <Text size="sm" c="dimmed">{t("recipes:modelConfig.type")}</Text>
-                    <Text fw={500}>{t(`recipes:modelConfig.modelTypes.${recipe.modelConfig?.type || "object_detection"}`, { defaultValue: recipe.modelConfig?.type || "object_detection" })}</Text>
-                  </Grid.Col>
-                  <Grid.Col span={6}>
-                    <Text size="sm" c="dimmed">{t("recipes:modelConfig.size")}</Text>
-                    <Text fw={500}>{recipe.modelConfig?.size || "N/A"}</Text>
-                  </Grid.Col>
-                  <Grid.Col span={6}>
-                    <Text size="sm" c="dimmed">{t("recipes:modelConfig.totalLabels")}</Text>
-                    <Text fw={500}>{recipe.modelConfig?.labels?.length || 0} {t("recipes:modelConfig.configured")}</Text>
-                  </Grid.Col>
-                  <Grid.Col span={6}>
-                    <Text size="sm" c="dimmed">{t("recipes:modelConfig.activeLabels")}</Text>
-                    <Text fw={500}>{recipe.modelConfig?.labels?.filter((l: any) => l.enabled).length || 0} {t("recipes:modelConfig.enabled")}</Text>
-                  </Grid.Col>
-                </Grid>
-                
-                <Divider />
-                
-                <div>
-                  <Text size="sm" c="dimmed" mb="xs">{t("recipes:modelConfig.modelId")}</Text>
-                  <Text size="xs" style={{ fontFamily: 'monospace' }}>{recipe.modelConfig?.id || recipe.modelId}</Text>
-                </div>
+                <Stack gap="xs">
+                  <div>
+                    <Text size="sm" c="dimmed">{t("recipes:labels.taskType")}</Text>
+                    <Badge color={getTaskTypeColor(recipe.taskType)} variant="light" size="lg" mt={4}>
+                      {t(`recipes:taskTypes.${recipe.taskType}`)}
+                    </Badge>
+                  </div>
+                  
+                  {recipe.modelConfig?.labels && recipe.modelConfig.labels.length > 0 && (
+                    <div>
+                      <Text size="sm" c="dimmed">{t("recipes:modelConfig.detectionLabels")}</Text>
+                      <Group gap="xs" mt={4}>
+                        {recipe.modelConfig.labels.map((label: any) => (
+                          <Badge 
+                            key={label.name || label.label} 
+                            leftSection={
+                              <Box 
+                                style={{ 
+                                  width: 8, 
+                                  height: 8, 
+                                  borderRadius: '50%', 
+                                  backgroundColor: label.color 
+                                }} 
+                              />
+                            }
+                          >
+                            {label.name || label.label}
+                          </Badge>
+                        ))}
+                      </Group>
+                    </div>
+                  )}
+                </Stack>
               </Stack>
             </Card>
           </Grid.Col>
 
-          {/* Detection Labels */}
+          {/* Detection Configuration */}
           <Grid.Col span={{ base: 12, lg: 7 }}>
             <Card withBorder p="lg" h="100%">
-              <Stack gap="md" h="100%">
+              <Stack gap="md">
                 <div>
-                  <Text fw={600} size="lg">{t("recipes:modelConfig.detectionLabels")}</Text>
+                  <Text fw={600} size="lg">{t("recipes:modelConfig.detectionConfiguration")}</Text>
                   <Text size="sm" c="dimmed">
-                    {t("recipes:modelConfig.detectionLabelsDescription")}
+                    {recipe.taskType === "trafficStatistics" ? "Vehicle detection parameters" : "Object detection settings"}
                   </Text>
                 </div>
 
-                <Box style={{ position: 'relative' }}>
-                  <ScrollArea h={400} offsetScrollbars scrollbarSize={6}>
-                    <Stack gap="sm" pr="xs">
-                      {(recipe.modelConfig?.labels || []).map((label: any) => (
-                        <Paper key={label.id} p="md" radius="md" withBorder>
-                          <Group gap="md">
-                            <Box
-                              style={{
-                                backgroundColor: label.color,
-                                borderRadius: theme.radius.md,
-                                flexShrink: 0,
-                                height: 32,
-                                width: 32,
-                              }}
-                            />
-                            
-                            <div style={{ flex: 1 }}>
-                              <Group gap="xs" mb={4}>
-                                <Text fw={500}>{label.name}</Text>
-                                <Badge size="xs" variant="light" color={label.enabled ? "green" : "gray"}>
-                                  {label.enabled ? t("recipes:modelConfig.enabled") : t("recipes:modelConfig.disabled")}
-                                </Badge>
-                              </Group>
-                              
-                              <Group gap="xl">
-                                <Text size="xs" c="dimmed">
-                                  {t("recipes:modelConfig.confidence")}: {(label.confidence * 100).toFixed(0)}%
+                <Divider />
+
+                {recipe.modelConfig?.labels && recipe.modelConfig.labels.length > 0 ? (
+                  <Stack gap="md">
+                    {recipe.modelConfig.labels.map((label: any, index: number) => (
+                      <Paper key={label.id || `label-${index}`} p="md" radius="md" withBorder>
+                        <Group gap="md" wrap="nowrap">
+                          <Box
+                            style={{
+                              backgroundColor: label.color,
+                              borderRadius: theme.radius.sm,
+                              flexShrink: 0,
+                              height: 40,
+                              width: 40,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center'
+                            }}
+                          >
+                            <Icons.Car size={20} color="white" />
+                          </Box>
+                          
+                          <div style={{ flex: 1 }}>
+                            <Text fw={500} size="md">{label.name || label.label}</Text>
+                            <Group gap="lg" mt="xs">
+                              <Group gap="xs">
+                                <Icons.Target size={14} style={{ opacity: 0.6 }} />
+                                <Text size="sm" c="dimmed">
+                                  Confidence: {((label.confidence || 0.75) * 100).toFixed(0)}%
                                 </Text>
-                                <Text size="xs" c="dimmed">
-                                  {t("recipes:modelConfig.minSize")}: {label.width_threshold}x{label.height_threshold}px
+                              </Group>
+                              <Group gap="xs">
+                                <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
+                                <Text size="sm" c="dimmed">
+                                  Min size: {label.width_threshold || label.widthThreshold || 32}×{label.height_threshold || label.heightThreshold || 32}px
                                 </Text>
                               </Group>
-                            </div>
-                          </Group>
-                        </Paper>
-                      ))}
+                            </Group>
+                          </div>
+                        </Group>
+                      </Paper>
+                    ))}
+                  </Stack>
+                ) : (
+                  <Center style={{ height: 200 }}>
+                    <Stack align="center" gap="md">
+                      <Icons.InfoCircle size={48} style={{ opacity: 0.3 }} />
+                      <Text c="dimmed">No detection labels configured</Text>
                     </Stack>
-                  </ScrollArea>
-                </Box>
+                  </Center>
+                )}
               </Stack>
             </Card>
           </Grid.Col>
         </Grid>
 
-        {/* Inference Settings */}
+        {/* Processing Settings */}
         <Card withBorder p="lg">
-          <Title order={4} mb="md">{t("recipes:modelConfig.inferenceSettings")}</Title>
+          <Group justify="space-between" mb="md">
+            <Text fw={600} size="lg">{t("recipes:modelConfig.processingSettings")}</Text>
+            <Badge color="blue" variant="light" leftSection={<Icons.Settings size={14} />}>
+              {recipe.taskType === "trafficStatistics" ? "Traffic Analysis" : "Object Detection"}
+            </Badge>
+          </Group>
           
-          <Grid gutter="md">
-            <Grid.Col span={{ base: 12, sm: 6, lg: 3 }}>
-              <Text size="sm" c="dimmed">{t("recipes:modelConfig.inferenceStep")}</Text>
-              <Text fw={500} size="lg">{recipe.inferenceStep || 5} {t("recipes:modelConfig.frames")}</Text>
+          <Grid gutter="xl">
+            <Grid.Col span={{ base: 12, sm: 6, lg: 4 }}>
+              <Group gap="xs">
+                <Icons.Percentage size={16} style={{ opacity: 0.6 }} />
+                <Text size="sm" c="dimmed">{t("recipes:modelConfig.confidenceThreshold")}</Text>
+              </Group>
+              <Text fw={500} size="xl" mt={4}>{((recipe.confidenceThreshold || 0.75) * 100).toFixed(0)}%</Text>
             </Grid.Col>
             
-            <Grid.Col span={{ base: 12, sm: 6, lg: 3 }}>
-              <Text size="sm" c="dimmed">{t("recipes:modelConfig.confidenceThreshold")}</Text>
-              <Text fw={500} size="lg">{((recipe.confidenceThreshold || 0.7) * 100).toFixed(0)}%</Text>
+            <Grid.Col span={{ base: 12, sm: 6, lg: 4 }}>
+              <Group gap="xs">
+                <Icons.Video size={16} style={{ opacity: 0.6 }} />
+                <Text size="sm" c="dimmed">{t("recipes:modelConfig.inferenceStep")}</Text>
+              </Group>
+              <Text fw={500} size="xl" mt={4}>Every {recipe.inferenceStep || 5} frames</Text>
             </Grid.Col>
             
-            <Grid.Col span={{ base: 12, sm: 6, lg: 3 }}>
-              <Text size="sm" c="dimmed">{t("recipes:modelConfig.tracking")}</Text>
-              <Badge color={recipe.enableTracking ? "green" : "gray"} variant="filled">
-                {recipe.enableTracking ? t("recipes:modelConfig.enabled") : t("recipes:modelConfig.disabled")}
-              </Badge>
-            </Grid.Col>
-            
-            <Grid.Col span={{ base: 12, sm: 6, lg: 3 }}>
-              <Text size="sm" c="dimmed">{t("recipes:modelConfig.classFilter")}</Text>
-              <Text fw={500} size="lg">{recipe.classFilter?.length || 0} {t("recipes:modelConfig.classes")}</Text>
-            </Grid.Col>
+            {recipe.taskType === "trafficStatistics" && (
+              <Grid.Col span={{ base: 12, sm: 6, lg: 4 }}>
+                <Group gap="xs">
+                  <Icons.Route size={16} style={{ opacity: 0.6 }} />
+                  <Text size="sm" c="dimmed">{t("recipes:modelConfig.tracking")}</Text>
+                </Group>
+                <Badge 
+                  color={recipe.enableTracking !== false ? "green" : "gray"} 
+                  variant="filled" 
+                  size="lg"
+                  mt={4}
+                >
+                  {recipe.enableTracking !== false ? "Enabled" : "Disabled"}
+                </Badge>
+              </Grid.Col>
+            )}
           </Grid>
         </Card>
       </Stack>
@@ -505,7 +654,7 @@ export function RecipeDetailsPage() {
               </ActionIcon>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Title order={2}>{recipe.name}</Title>
-                <Tooltip label={recipe.description} disabled={recipe.description.length <= 100}>
+                <Tooltip label={recipe.description} disabled={!recipe.description || recipe.description.length <= 100}>
                   <Text 
                     size="sm" 
                     c="dimmed" 
@@ -517,7 +666,7 @@ export function RecipeDetailsPage() {
                       maxWidth: '600px'
                     }}
                   >
-                    {recipe.description}
+                    {recipe.description || ''}
                   </Text>
                 </Tooltip>
               </div>
