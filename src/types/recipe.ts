@@ -27,7 +27,7 @@ export type RecipeStatus = "active" | "inactive" | "error";
 // Task types
 export type TaskType = "trafficStatistics" | "trainDetection";
 
-// Recipe form values interface
+// Recipe interface
 export interface Recipe {
   id: string;
   name: string;
@@ -36,11 +36,56 @@ export interface Recipe {
   status: RecipeStatus;
   createdAt: string;
   updatedAt?: string;
-  modelId: string;
+  
+  // Video info
+  videoId?: string;
+  videoName?: string;
+  extractedFrame?: string;
+  extractedFrameTime?: number;
+  
+  // Regions and connections
   regions: Region[];
+  connections?: RegionConnection[];
+  
+  // ROI for train detection
+  roi?: {
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+  };
+  
+  // Model configuration
+  modelId: string;
+  modelName?: string;
+  modelConfig?: {
+    id: string;
+    name: string;
+    type: string;
+    version: string;
+    size: string;
+    labels: Array<{
+      id: string;
+      name: string;
+      color: string;
+      confidence?: number;
+      width_threshold?: number;
+      height_threshold?: number;
+      enabled?: boolean;
+    }>;
+  };
+  
+  // Detection settings
   confidenceThreshold: number;
   classFilter?: string[];
   inferenceStep?: number;
+  enableTracking?: boolean;
+  
+  // Road type for intersection
+  roadType?: RoadType;
+  
+  // Sample frame for visualization
+  sampleFrame?: string;
 }
 
 export interface RecipeFormValues {

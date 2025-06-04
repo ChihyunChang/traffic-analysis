@@ -1,0 +1,1103 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { z } from "zod";
+
+import { ErrorService } from '@/lib/errors';
+
+// import { recipeService } from "../api/recipe-service";
+import { mockRecipes } from "../config/mock-recipes";
+import { useRecipeStore } from "../store/recipe-store";
+import type { RecipeFormValues } from "../validator/recipe";
+import { recipeSchema, recipesListSchema } from "../validator/recipe";
+
+// Helper function to generate regions for different road types
+function generateRegionsForRoadType(roadType: string, baseX = 100, baseY = 100) {
+  switch (roadType) {
+    case "straight":
+      return [
+        {
+          id: "region-1",
+          name: "A",
+          type: "areaOfInterest" as const,
+          points: [
+            { x: baseX, y: baseY },
+            { x: baseX + 200, y: baseY },
+            { x: baseX + 200, y: baseY + 200 },
+            { x: baseX, y: baseY + 200 },
+          ],
+          color: "#FF6B6B",
+        },
+        {
+          id: "region-2",
+          name: "B",
+          type: "areaOfInterest" as const,
+          points: [
+            { x: baseX + 300, y: baseY },
+            { x: baseX + 500, y: baseY },
+            { x: baseX + 500, y: baseY + 200 },
+            { x: baseX + 300, y: baseY + 200 },
+          ],
+          color: "#4ECDC4",
+        },
+      ];
+    case "tJunction":
+      return [
+        {
+          id: "region-1",
+          name: "A",
+          type: "areaOfInterest" as const,
+          points: [
+            { x: baseX, y: baseY },
+            { x: baseX + 150, y: baseY },
+            { x: baseX + 150, y: baseY + 150 },
+            { x: baseX, y: baseY + 150 },
+          ],
+          color: "#FF6B6B",
+        },
+        {
+          id: "region-2",
+          name: "B",
+          type: "areaOfInterest" as const,
+          points: [
+            { x: baseX + 200, y: baseY },
+            { x: baseX + 350, y: baseY },
+            { x: baseX + 350, y: baseY + 150 },
+            { x: baseX + 200, y: baseY + 150 },
+          ],
+          color: "#4ECDC4",
+        },
+        {
+          id: "region-3",
+          name: "C",
+          type: "areaOfInterest" as const,
+          points: [
+            { x: baseX + 100, y: baseY + 200 },
+            { x: baseX + 250, y: baseY + 200 },
+            { x: baseX + 250, y: baseY + 350 },
+            { x: baseX + 100, y: baseY + 350 },
+          ],
+          color: "#95E1D3",
+        },
+      ];
+    case "crossroads":
+      return [
+        {
+          id: "region-1",
+          name: "A",
+          type: "areaOfInterest" as const,
+          points: [
+            { x: baseX, y: baseY + 100 },
+            { x: baseX + 100, y: baseY + 100 },
+            { x: baseX + 100, y: baseY + 200 },
+            { x: baseX, y: baseY + 200 },
+          ],
+          color: "#FF6B6B",
+        },
+        {
+          id: "region-2",
+          name: "B",
+          type: "areaOfInterest" as const,
+          points: [
+            { x: baseX + 200, y: baseY + 100 },
+            { x: baseX + 300, y: baseY + 100 },
+            { x: baseX + 300, y: baseY + 200 },
+            { x: baseX + 200, y: baseY + 200 },
+          ],
+          color: "#4ECDC4",
+        },
+        {
+          id: "region-3",
+          name: "C",
+          type: "areaOfInterest" as const,
+          points: [
+            { x: baseX + 100, y: baseY },
+            { x: baseX + 200, y: baseY },
+            { x: baseX + 200, y: baseY + 100 },
+            { x: baseX + 100, y: baseY + 100 },
+          ],
+          color: "#95E1D3",
+        },
+        {
+          id: "region-4",
+          name: "D",
+          type: "areaOfInterest" as const,
+          points: [
+            { x: baseX + 100, y: baseY + 200 },
+            { x: baseX + 200, y: baseY + 200 },
+            { x: baseX + 200, y: baseY + 300 },
+            { x: baseX + 100, y: baseY + 300 },
+          ],
+          color: "#FFE66D",
+        },
+      ];
+    default:
+      return [];
+  }
+}
+
+// Helper function to generate connections based on road type
+function generateConnectionsForRoadType(roadType: string) {
+  switch (roadType) {
+    case "straight":
+      return [
+        { id: "conn-1", sourceId: "region-1", destinationId: "region-2" },
+      ];
+    case "tJunction":
+      return [
+        { id: "conn-1", sourceId: "region-1", destinationId: "region-2" },
+        { id: "conn-2", sourceId: "region-3", destinationId: "region-1" },
+        { id: "conn-3", sourceId: "region-3", destinationId: "region-2" },
+      ];
+    case "crossroads":
+      return [
+        { id: "conn-1", sourceId: "region-1", destinationId: "region-2" },
+        { id: "conn-2", sourceId: "region-3", destinationId: "region-4" },
+        { id: "conn-3", sourceId: "region-1", destinationId: "region-4" },
+        { id: "conn-4", sourceId: "region-3", destinationId: "region-2" },
+        { id: "conn-5", sourceId: "region-1", destinationId: "region-3" },
+        { id: "conn-6", sourceId: "region-2", destinationId: "region-4" },
+      ];
+    default:
+      return [];
+  }
+}
+
+// Helper function to generate model config
+function generateModelConfig(taskType: string, index: number) {
+  // Simple vehicle label for traffic statistics
+  const vehicleLabels = [
+    { id: "1", name: "vehicle", color: "#FF6B6B", confidence: 0.75, width_threshold: 32, height_threshold: 32, widthThreshold: 32, heightThreshold: 32, enabled: true },
+  ];
+
+  // Rail transit labels for train detection
+  const railTransitLabels = [
+    { id: "1", name: "train", color: "#FF6B6B", confidence: 0.85, width_threshold: 100, height_threshold: 80, widthThreshold: 100, heightThreshold: 80, enabled: true },
+    { id: "2", name: "subway", color: "#4ECDC4", confidence: 0.8, width_threshold: 90, height_threshold: 70, widthThreshold: 90, heightThreshold: 70, enabled: true },
+    { id: "3", name: "high_speed_rail", color: "#45B7D1", confidence: 0.9, width_threshold: 120, height_threshold: 90, widthThreshold: 120, heightThreshold: 90, enabled: true },
+  ];
+
+  // Determine model ID based on index
+  const modelId = taskType === "trafficStatistics" 
+    ? `model_traffic_${Math.min(index, 4)}` 
+    : `model_train_${Math.min(index - 3, 4)}`;
+
+  return {
+    id: modelId,
+    name: taskType === "trafficStatistics" 
+      ? ["Traffic Vehicle Detector v1.0", "Traffic Vehicle Detector v2.0", "Highway Vehicle Detector v1.5", "All-Weather Vehicle Detector v3.0"][Math.min(index - 1, 3)]
+      : ["Urban Rail Detector v1.0", "Multi-Rail Detector v2.0", "Rail Safety Monitor v1.5", "Rail Transit Tracker v3.0"][Math.min(index - 4, 3)],
+    type: "object_detection",
+    version: `v${Math.min(index, 3)}.0.0`,
+    size: `${45 + index * 2}.${index % 10} MB`,
+    labels: taskType === "trafficStatistics" ? vehicleLabels : railTransitLabels,
+  };
+}
+
+// Mock data for development - comprehensive list for testing
+export const MOCK_RECIPES = mockRecipes;
+    id: "recipe-1",
+    name: "市區主幹道交通流量監測",
+    description: "監測市區主要道路的車流量統計，包含車輛計數、速度估算和流量分析",
+    taskType: "trafficStatistics" as const,
+    status: "active" as const,
+    createdAt: "2024-01-15T08:00:00Z",
+    updatedAt: "2024-12-20T14:30:00Z",
+    videoId: "video-1",
+    videoName: "main_street_traffic.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 45.5,
+    regions: generateRegionsForRoadType("crossroads"),
+    connections: generateConnectionsForRoadType("crossroads"),
+    roadType: "crossroads" as const,
+    modelId: "model_traffic_1",
+    modelName: "Traffic Vehicle Detector v1.0",
+    modelConfig: generateModelConfig("trafficStatistics", 1),
+    confidenceThreshold: 0.7,
+    classFilter: ["car", "truck", "bus", "motorcycle"],
+    inferenceStep: 5,
+    enableTracking: true,
+    sampleFrame: "/api/placeholder/800/600",
+  },
+  {
+    id: "recipe-2",
+    name: "Downtown Traffic Congestion Analysis",
+    description: "Monitor and analyze traffic congestion patterns in downtown business district",
+    taskType: "trafficStatistics" as const,
+    status: "active" as const,
+    createdAt: "2024-01-20T14:30:00Z",
+    updatedAt: "2024-12-22T09:15:00Z",
+    videoId: "video-2",
+    videoName: "downtown_intersection.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 120.0,
+    regions: generateRegionsForRoadType("tJunction", 150, 150),
+    connections: generateConnectionsForRoadType("tJunction"),
+    roadType: "tJunction" as const,
+    modelId: "model_traffic_2",
+    modelName: "Traffic Vehicle Detector v2.0",
+    modelConfig: generateModelConfig("trafficStatistics", 2),
+    confidenceThreshold: 0.65,
+    classFilter: ["car", "truck", "bus", "motorcycle", "bicycle"],
+    inferenceStep: 3,
+    enableTracking: true,
+  },
+  {
+    id: "recipe-3",
+    name: "Highway Traffic Speed Monitoring",
+    description: "Monitor vehicle speeds and traffic flow on major highway segments",
+    taskType: "trafficStatistics" as const,
+    status: "active" as const,
+    createdAt: "2024-02-01T09:15:00Z",
+    updatedAt: "2024-12-15T11:30:00Z",
+    videoId: "video-3",
+    videoName: "highway_segment_01.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 60.0,
+    regions: generateRegionsForRoadType("straight", 200, 200),
+    connections: generateConnectionsForRoadType("straight"),
+    roadType: "straight" as const,
+    modelId: "model_traffic_3",
+    modelName: "Highway Vehicle Detector v1.5",
+    modelConfig: generateModelConfig("trafficStatistics", 3),
+    confidenceThreshold: 0.75,
+    classFilter: ["car", "truck", "bus"],
+    inferenceStep: 5,
+    enableTracking: true,
+  },
+  
+  // Train Detection Recipes
+  {
+    id: "recipe-4",
+    name: "高鐵月台監控系統",
+    description: "監測高鐵列車進出站時間，確保營運安全與準點率",
+    taskType: "trainDetection" as const,
+    status: "active" as const,
+    createdAt: "2024-02-10T10:00:00Z",
+    updatedAt: "2024-12-23T14:20:00Z",
+    videoId: "video-4",
+    videoName: "high_speed_rail_platform.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 30.0,
+    regions: [],
+    connections: [],
+    roi: { x1: 50, y1: 100, x2: 750, y2: 500 },
+    modelId: "model_train_1",
+    modelName: "Urban Rail Detector v1.0",
+    modelConfig: generateModelConfig("trainDetection", 4),
+    confidenceThreshold: 0.85,
+    classFilter: ["train", "locomotive"],
+    inferenceStep: 3,
+    enableTracking: true,
+  },
+  {
+    id: "recipe-5",
+    name: "Freight Train Monitoring System",
+    description: "Track freight trains and monitor cargo movement across railway network",
+    taskType: "trainDetection" as const,
+    status: "active" as const,
+    createdAt: "2024-02-15T08:30:00Z",
+    updatedAt: "2024-12-20T10:15:00Z",
+    videoId: "video-5",
+    videoName: "freight_railway.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 75.5,
+    regions: [],
+    connections: [],
+    roi: { x1: 100, y1: 150, x2: 700, y2: 450 },
+    modelId: "model_train_2",
+    modelName: "Multi-Rail Detector v2.0",
+    modelConfig: generateModelConfig("trainDetection", 5),
+    confidenceThreshold: 0.8,
+    classFilter: ["train", "locomotive", "freight_car"],
+    inferenceStep: 5,
+    enableTracking: false,
+  },
+  
+  // More Traffic Statistics for overflow testing
+  {
+    id: "recipe-6",
+    name: "School Zone Safety Monitor",
+    description: "Monitor traffic compliance and pedestrian safety in school zones",
+    taskType: "trafficStatistics" as const,
+    status: "active" as const,
+    createdAt: "2024-03-01T07:00:00Z",
+    updatedAt: "2024-12-18T15:30:00Z",
+    videoId: "video-6",
+    videoName: "school_zone_cam.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 90.0,
+    regions: generateRegionsForRoadType("straight", 100, 100),
+    connections: generateConnectionsForRoadType("straight"),
+    roadType: "straight" as const,
+    modelId: "model-6",
+    modelName: "YOLOv8 Traffic Model v6",
+    modelConfig: generateModelConfig("trafficStatistics", 6),
+    confidenceThreshold: 0.9,
+    classFilter: ["person", "car", "bus", "bicycle"],
+    inferenceStep: 2,
+    enableTracking: true,
+  },
+  {
+    id: "recipe-7",
+    name: "夜間交通流量分析",
+    description: "專門針對夜間低光環境的交通流量監測與分析",
+    taskType: "trafficStatistics" as const,
+    status: "inactive" as const,
+    createdAt: "2024-03-10T18:00:00Z",
+    updatedAt: "2024-11-30T22:00:00Z",
+    videoId: "video-7",
+    videoName: "night_traffic.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 150.0,
+    regions: generateRegionsForRoadType("crossroads", 120, 120),
+    connections: generateConnectionsForRoadType("crossroads"),
+    roadType: "crossroads" as const,
+    modelId: "model-7",
+    modelName: "YOLOv8 Night Vision v1",
+    modelConfig: generateModelConfig("trafficStatistics", 7),
+    confidenceThreshold: 0.6,
+    classFilter: ["car", "truck", "bus", "motorcycle"],
+    inferenceStep: 4,
+    enableTracking: true,
+  },
+  {
+    id: "recipe-8",
+    name: "Bus Stop Passenger Analysis",
+    description: "Analyze passenger flow and bus capacity at major bus stops",
+    taskType: "trafficStatistics" as const,
+    status: "active" as const,
+    createdAt: "2024-03-15T06:30:00Z",
+    updatedAt: "2024-12-24T08:45:00Z",
+    videoId: "video-8",
+    videoName: "bus_stop_monitor.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 30.0,
+    regions: generateRegionsForRoadType("straight", 50, 150),
+    connections: generateConnectionsForRoadType("straight"),
+    roadType: "straight" as const,
+    modelId: "model-8",
+    modelName: "YOLOv8 Traffic Model v8",
+    modelConfig: generateModelConfig("trafficStatistics", 8),
+    confidenceThreshold: 0.7,
+    classFilter: ["person", "bus"],
+    inferenceStep: 3,
+    enableTracking: true,
+  },
+  {
+    id: "recipe-9",
+    name: "Parking Lot Occupancy Tracker",
+    description: "Monitor parking space availability and vehicle turnover rates",
+    taskType: "trafficStatistics" as const,
+    status: "error" as const,
+    createdAt: "2024-03-20T09:00:00Z",
+    updatedAt: "2024-12-10T10:00:00Z",
+    videoId: "video-9",
+    videoName: "parking_lot.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 60.0,
+    regions: generateRegionsForRoadType("straight", 100, 50),
+    connections: [],
+    roadType: "straight" as const,
+    modelId: "model-9",
+    modelName: "YOLOv8 Parking v1",
+    modelConfig: generateModelConfig("trafficStatistics", 9),
+    confidenceThreshold: 0.8,
+    classFilter: ["car", "truck", "motorcycle"],
+    inferenceStep: 10,
+    enableTracking: false,
+  },
+  
+  // More Train Detection recipes
+  {
+    id: "recipe-10",
+    name: "地鐵隧道安全監控",
+    description: "監測地鐵隧道內列車運行狀況，確保運行安全",
+    taskType: "trainDetection" as const,
+    status: "active" as const,
+    createdAt: "2024-04-01T05:00:00Z",
+    updatedAt: "2024-12-24T23:00:00Z",
+    videoId: "video-10",
+    videoName: "subway_tunnel.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 45.0,
+    regions: [],
+    connections: [],
+    roi: { x1: 80, y1: 120, x2: 720, y2: 480 },
+    modelId: "model-10",
+    modelName: "Subway Detection v1",
+    modelConfig: generateModelConfig("trainDetection", 10),
+    confidenceThreshold: 0.75,
+    classFilter: ["train"],
+    inferenceStep: 2,
+    enableTracking: true,
+  },
+  {
+    id: "recipe-11",
+    name: "Railway Crossing Safety System",
+    description: "Monitor railway crossings for safety compliance and incident prevention",
+    taskType: "trainDetection" as const,
+    status: "active" as const,
+    createdAt: "2024-04-10T12:00:00Z",
+    updatedAt: "2024-12-22T16:30:00Z",
+    videoId: "video-11",
+    videoName: "railway_crossing.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 55.0,
+    regions: [],
+    connections: [],
+    roi: { x1: 60, y1: 100, x2: 740, y2: 500 },
+    modelId: "model-11",
+    modelName: "Train Detection Model v11",
+    modelConfig: generateModelConfig("trainDetection", 11),
+    confidenceThreshold: 0.9,
+    classFilter: ["train", "locomotive"],
+    inferenceStep: 1,
+    enableTracking: true,
+  },
+  
+  // Additional recipes for overflow testing
+  {
+    id: "recipe-12",
+    name: "Emergency Vehicle Priority System",
+    description: "Detect and prioritize emergency vehicles at intersections",
+    taskType: "trafficStatistics" as const,
+    status: "active" as const,
+    createdAt: "2024-04-15T14:00:00Z",
+    updatedAt: "2024-12-23T12:00:00Z",
+    videoId: "video-12",
+    videoName: "emergency_priority.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 40.0,
+    regions: generateRegionsForRoadType("crossroads", 180, 180),
+    connections: generateConnectionsForRoadType("crossroads"),
+    roadType: "crossroads" as const,
+    modelId: "model-12",
+    modelName: "Emergency Detection v1",
+    modelConfig: generateModelConfig("trafficStatistics", 12),
+    confidenceThreshold: 0.95,
+    classFilter: ["car", "truck", "bus"],
+    inferenceStep: 1,
+    enableTracking: true,
+  },
+  {
+    id: "recipe-13",
+    name: "貨運碼頭車流管理",
+    description: "監控貨運碼頭進出車輛，優化物流效率",
+    taskType: "trafficStatistics" as const,
+    status: "active" as const,
+    createdAt: "2024-04-20T08:00:00Z",
+    updatedAt: "2024-12-21T09:30:00Z",
+    videoId: "video-13",
+    videoName: "cargo_terminal.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 80.0,
+    regions: generateRegionsForRoadType("tJunction", 100, 200),
+    connections: generateConnectionsForRoadType("tJunction"),
+    roadType: "tJunction" as const,
+    modelId: "model-13",
+    modelName: "Cargo Traffic v1",
+    modelConfig: generateModelConfig("trafficStatistics", 13),
+    confidenceThreshold: 0.7,
+    classFilter: ["truck", "car"],
+    inferenceStep: 5,
+    enableTracking: true,
+  },
+  {
+    id: "recipe-14",
+    name: "Bicycle Lane Usage Analysis",
+    description: "Monitor bicycle lane usage patterns and safety compliance",
+    taskType: "trafficStatistics" as const,
+    status: "inactive" as const,
+    createdAt: "2024-05-01T07:30:00Z",
+    updatedAt: "2024-10-15T08:00:00Z",
+    videoId: "video-14",
+    videoName: "bike_lane.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 25.0,
+    regions: generateRegionsForRoadType("straight", 150, 100),
+    connections: generateConnectionsForRoadType("straight"),
+    roadType: "straight" as const,
+    modelId: "model-14",
+    modelName: "Bicycle Detection v1",
+    modelConfig: generateModelConfig("trafficStatistics", 14),
+    confidenceThreshold: 0.65,
+    classFilter: ["bicycle", "person", "car"],
+    inferenceStep: 3,
+    enableTracking: true,
+  },
+  {
+    id: "recipe-15",
+    name: "Tourist Area Traffic Management",
+    description: "Manage traffic flow in high-tourist areas during peak seasons",
+    taskType: "trafficStatistics" as const,
+    status: "active" as const,
+    createdAt: "2024-05-10T10:00:00Z",
+    updatedAt: "2024-12-24T11:30:00Z",
+    videoId: "video-15",
+    videoName: "tourist_area.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 95.0,
+    regions: generateRegionsForRoadType("crossroads", 200, 150),
+    connections: generateConnectionsForRoadType("crossroads"),
+    roadType: "crossroads" as const,
+    modelId: "model-15",
+    modelName: "Tourist Traffic v1",
+    modelConfig: generateModelConfig("trafficStatistics", 15),
+    confidenceThreshold: 0.7,
+    classFilter: ["car", "bus", "person", "bicycle"],
+    inferenceStep: 3,
+    enableTracking: true,
+  },
+  {
+    id: "recipe-16",
+    name: "機場接駁列車監控",
+    description: "監控機場接駁列車運行，確保準時接駁服務",
+    taskType: "trainDetection" as const,
+    status: "active" as const,
+    createdAt: "2024-05-15T06:00:00Z",
+    updatedAt: "2024-12-25T03:00:00Z",
+    videoId: "video-16",
+    videoName: "airport_shuttle.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 20.0,
+    regions: [],
+    connections: [],
+    roi: { x1: 90, y1: 130, x2: 710, y2: 470 },
+    modelId: "model-16",
+    modelName: "Shuttle Train v1",
+    modelConfig: generateModelConfig("trainDetection", 16),
+    confidenceThreshold: 0.8,
+    classFilter: ["train"],
+    inferenceStep: 2,
+    enableTracking: true,
+  },
+  {
+    id: "recipe-17",
+    name: "Construction Zone Traffic Flow",
+    description: "Monitor and manage traffic flow through construction zones",
+    taskType: "trafficStatistics" as const,
+    status: "error" as const,
+    createdAt: "2024-05-20T11:00:00Z",
+    updatedAt: "2024-11-01T14:00:00Z",
+    videoId: "video-17",
+    videoName: "construction_zone.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 70.0,
+    regions: generateRegionsForRoadType("straight", 80, 120),
+    connections: generateConnectionsForRoadType("straight"),
+    roadType: "straight" as const,
+    modelId: "model-17",
+    modelName: "Construction Traffic v1",
+    modelConfig: generateModelConfig("trafficStatistics", 17),
+    confidenceThreshold: 0.6,
+    classFilter: ["car", "truck", "person"],
+    inferenceStep: 5,
+    enableTracking: false,
+  },
+  {
+    id: "recipe-18",
+    name: "港口聯外道路監測",
+    description: "監測港口聯外道路車流，優化貨運路線",
+    taskType: "trafficStatistics" as const,
+    status: "active" as const,
+    createdAt: "2024-06-01T09:00:00Z",
+    updatedAt: "2024-12-24T14:00:00Z",
+    videoId: "video-18",
+    videoName: "port_access_road.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 110.0,
+    regions: generateRegionsForRoadType("tJunction", 170, 170),
+    connections: generateConnectionsForRoadType("tJunction"),
+    roadType: "tJunction" as const,
+    modelId: "model-18",
+    modelName: "Port Traffic v1",
+    modelConfig: generateModelConfig("trafficStatistics", 18),
+    confidenceThreshold: 0.75,
+    classFilter: ["truck", "car"],
+    inferenceStep: 4,
+    enableTracking: true,
+  },
+  {
+    id: "recipe-19",
+    name: "Rural Train Station Monitor",
+    description: "Monitor train arrivals at rural stations for schedule optimization",
+    taskType: "trainDetection" as const,
+    status: "inactive" as const,
+    createdAt: "2024-06-10T07:00:00Z",
+    updatedAt: "2024-09-30T10:00:00Z",
+    videoId: "video-19",
+    videoName: "rural_station.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 35.0,
+    regions: [],
+    connections: [],
+    roi: { x1: 70, y1: 110, x2: 730, y2: 490 },
+    modelId: "model-19",
+    modelName: "Rural Train v1",
+    modelConfig: generateModelConfig("trainDetection", 19),
+    confidenceThreshold: 0.7,
+    classFilter: ["train", "locomotive"],
+    inferenceStep: 5,
+    enableTracking: false,
+  },
+  {
+    id: "recipe-20",
+    name: "Smart City Traffic Integration",
+    description: "Integrated traffic monitoring for smart city infrastructure",
+    taskType: "trafficStatistics" as const,
+    status: "active" as const,
+    createdAt: "2024-06-15T13:00:00Z",
+    updatedAt: "2024-12-25T11:00:00Z",
+    videoId: "video-20",
+    videoName: "smart_city.mp4",
+    extractedFrame: "/api/placeholder/800/600",
+    extractedFrameTime: 130.0,
+    regions: generateRegionsForRoadType("crossroads", 250, 250),
+    connections: generateConnectionsForRoadType("crossroads"),
+    roadType: "crossroads" as const,
+    modelId: "model-20",
+    modelName: "Smart City v2",
+    modelConfig: generateModelConfig("trafficStatistics", 20),
+    confidenceThreshold: 0.8,
+    classFilter: ["car", "truck", "bus", "motorcycle", "bicycle", "person"],
+    inferenceStep: 2,
+    enableTracking: true,
+  },
+];
+
+// Mock class categories
+export const MOCK_CLASS_CATEGORIES = [
+  { id: "car", label: "Car" },
+  { id: "truck", label: "Truck" },
+  { id: "bus", label: "Bus" },
+  { id: "motorcycle", label: "Motorcycle" },
+  { id: "bicycle", label: "Bicycle" },
+  { id: "person", label: "Person" },
+  { id: "red_light", label: "Red Light" },
+  { id: "green_light", label: "Green Light" },
+  { id: "yellow_light", label: "Yellow Light" },
+  { id: "vehicle", label: "Generic Vehicle" },
+];
+
+// Define query keys for recipes
+export const recipeKeys = {
+  all: ['recipes'] as const,
+  detail: (id: string) => [...recipeKeys.details(), id] as const,
+  details: () => [...recipeKeys.all, 'detail'] as const,
+  list: (filters: string) => [...recipeKeys.lists(), { filters }] as const,
+  lists: () => [...recipeKeys.all, 'list'] as const,
+};
+
+// Get all recipes
+export function useRecipes() {
+  const setRecipes = useRecipeStore((state) => state.setRecipes);
+  const setLoading = useRecipeStore((state) => state.setLoading);
+  const setError = useRecipeStore((state) => state.setError);
+
+  return useQuery({
+    queryFn: async () => {
+      setLoading(true);
+      try {
+        // In production, replace with actual API call
+        // const { data } = await clients.v1.private.get('/recipes');
+        // const result = recipesListSchema.parse(data);
+        
+        // Using mock data for development - temporarily skip validation
+        const result = MOCK_RECIPES as any[]; // Temporarily bypass type checking
+        
+        // Sort recipes by createdAt date in descending order (newest first)
+        const sortedRecipes = [...result].sort((a, b) => {
+          const dateA = new Date(a.createdAt).getTime();
+          const dateB = new Date(b.createdAt).getTime();
+          return dateB - dateA; // Descending order (newest first)
+        });
+        
+        setRecipes(sortedRecipes);
+        setError(null);
+        return sortedRecipes;
+      } catch (error) {
+        console.error("Error in useRecipes:", error);
+        setError(error instanceof Error ? error.message : 'Failed to fetch recipes');
+        throw error;
+      } finally {
+        setLoading(false);
+      }
+    },
+    queryKey: recipeKeys.lists(),
+    staleTime: 0, // Force refetch
+    refetchOnMount: true,
+  });
+}
+
+// Get a single recipe by ID
+export function useRecipe(id: string) {
+  const updateRecipe = useRecipeStore((state) => state.updateRecipe);
+
+  return useQuery({
+    enabled: !!id,
+    queryFn: async () => {
+      if (!id) return null;
+
+      // In production, replace with actual API call
+      // const { data } = await clients.v1.private.get(`/recipes/${id}`);
+      // const result = recipeSchema.parse(data);
+
+      // Using mock data for development
+      const recipe = MOCK_RECIPES.find((r) => r.id === id);
+      if (!recipe) throw new Error("Recipe not found");
+      const result = recipeSchema.parse(recipe);
+      
+      updateRecipe(id, result);
+      return result;
+    },
+    queryKey: recipeKeys.detail(id),
+  });
+}
+
+// Create a new recipe
+export function useCreateRecipe() {
+  const queryClient = useQueryClient();
+  const addRecipe = useRecipeStore((state) => state.addRecipe);
+  const generateAPIPayload = useRecipeStore((state) => state.generateAPIPayload);
+  const formValues = useRecipeStore((state) => state.formValues);
+
+  return useMutation({
+    mutationFn: async () => {
+      // Generate the API payload from the store
+      const payload = generateAPIPayload();
+      
+      if (!payload) {
+        throw new Error("Failed to generate API payload. Please ensure all required fields are filled.");
+      }
+
+      // In production, use the actual API service
+      // return await recipeService.createRecipe(payload);
+
+      // Using mock implementation for development
+      // Simulate API call
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          // Create a proper recipe response based on the payload
+          const mockResponse = {
+            classFilter: payload.models.map(m => m.label),
+            confidenceThreshold: payload.models[0]?.confidence || 0.7,
+            createdAt: new Date().toISOString(),
+            description: formValues.description || `Auto-generated ${payload.kind} recipe`,
+            id: `recipe-${Date.now()}`,
+            inferenceStep: 3,
+            modelId: payload.model_id.toString(),
+            name: formValues.name || `${payload.kind === "train" ? "Train Detection" : "Traffic Statistics"} Recipe`,
+            regions: payload.kind === "intersection" 
+              ? payload.polygons.map(p => ({
+                  id: p.id,
+                  name: `Region ${p.id}`,
+                  points: p.points,
+                  type: "areaOfInterest" as const
+                }))
+              : [],
+            status: "active" as const,
+            taskType: payload.kind === "train" ? "trainDetection" as const : "trafficStatistics" as const,
+            videoId: formValues.videoId || "video-1",
+          };
+          resolve(mockResponse);
+        }, 1000);
+      });
+    },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Create Recipe'
+      });
+    },
+    onSuccess: (data) => {
+      // Add the new recipe to the store
+      if (data && data.id) {
+        addRecipe(data);
+      }
+      
+      queryClient.invalidateQueries({
+        queryKey: recipeKeys.lists(),
+      });
+
+      ErrorService.showSuccess({ key: 'success.recipeCreated' });
+    },
+  });
+}
+
+// Delete a recipe
+export function useDeleteRecipe() {
+  const queryClient = useQueryClient();
+  const removeRecipe = useRecipeStore((state) => state.removeRecipe);
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      // In production, replace with actual API call
+      // await clients.v1.private.delete(`/recipes/${id}`);
+      
+      // Using mock implementation for development
+      // Simulate API call
+      return new Promise<string>((resolve) => {
+        setTimeout(() => {
+          removeRecipe(id);
+          resolve(id);
+        }, 500);
+      });
+    },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Delete Recipe'
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: recipeKeys.lists(),
+      });
+      
+      ErrorService.showSuccess({ key: 'success.recipeDeleted' });
+    },
+  });
+}
+
+// Upload a video file
+export function useUploadVideo() {
+  return useMutation({
+    mutationFn: async (file: File) => {
+      // In production, replace with actual API call using FormData
+      // const formData = new FormData();
+      // formData.append('file', file);
+      // const { data } = await clients.v1.private.post('/videos', formData);
+      // return data.videoId;
+
+      // Using mock implementation for development
+      // Simulate API call
+      return new Promise<string>((resolve) => {
+        setTimeout(() => {
+          resolve(`video-${Date.now()}`);
+        }, 1500);
+      });
+    },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Upload Video'
+      });
+    },
+    onSuccess: () => {
+      ErrorService.showSuccess({ key: 'success.videoUploaded' });
+    },
+  });
+}
+
+// Get recommended models for a specific task type
+export function useRecommendedModels(taskType?: string) {
+  return useQuery({
+    enabled: !!taskType,
+    queryFn: async () => {
+      if (!taskType) return [];
+
+      // In production, replace with actual API call
+      // const { data } = await clients.v1.private.get(`/models/recommended?taskType=${taskType}`);
+      // return data.models;
+
+      // Using mock data for development
+      return [
+        { id: "model-1", name: "YOLOv8", recommended: true, type: "detection" },
+        { id: "model-2", name: "EfficientDet", type: "detection" },
+        { id: "model-3", name: "Traffic Counter v2", recommended: true, type: "counting" },
+        { id: "model-4", name: "PedestrianTrack", recommended: true, type: "detection" },
+        { id: "model-5", name: "TrafficLight Classifier", recommended: true, type: "classification" },
+        { id: "model-6", name: "BicycleDetector Pro", type: "counting" },
+        { id: "model-7", name: "PeopleCounter v3", recommended: true, type: "counting" },
+        { id: "model-8", name: "WorkZoneDetector", type: "detection" },
+      ];
+    },
+    queryKey: ["recommendedModels", taskType],
+  });
+}
+
+// Hook for updating a recipe
+export function useUpdateRecipe() {
+  const queryClient = useQueryClient();
+  const updateRecipe = useRecipeStore((state) => state.updateRecipe);
+
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: RecipeFormValues }) => {
+      // In production, use the actual API service
+      // return await recipeService.updateRecipe(id, data);
+
+      // Using mock implementation for development
+      // Simulate API call
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          const mockResponse = {
+            created_at: new Date().toISOString(),
+            description: data.description,
+            id,
+            name: data.name,
+            status: "active" as const,
+            task_type: data.taskType,
+          };
+          resolve(mockResponse);
+        }, 500);
+      });
+    },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Update Recipe'
+      });
+    },
+    onSuccess: (data, variables) => {
+      // Update the recipe in the store
+      updateRecipe(variables.id, data);
+      
+      // Invalidate queries
+      queryClient.invalidateQueries({ queryKey: ["recipes"] });
+      queryClient.invalidateQueries({ queryKey: ["recipe", variables.id] });
+
+      ErrorService.showSuccess({ key: 'success.recipeUpdated' });
+    },
+  });
+}
+
+// Export recipe as JSON
+export function useExportRecipe() {
+  return useMutation({
+    mutationFn: async (recipeId: string) => {
+      // In production, use the actual API service
+      // const blob = await recipeService.exportRecipe(recipeId);
+      // return blob;
+      
+      // Mock implementation for development
+      const recipe = MOCK_RECIPES.find((r) => r.id === recipeId);
+      if (!recipe) throw new Error("Recipe not found");
+
+      // Create clean export data (remove internal fields)
+      const exportData = {
+        metadata: {
+          name: recipe.name,
+          description: recipe.description,
+          taskType: recipe.taskType,
+          exportedAt: new Date().toISOString(),
+          version: "1.0.0",
+        },
+        configuration: {
+          regions: recipe.regions,
+          connections: recipe.connections,
+          roi: recipe.roi,
+          modelId: recipe.modelId,
+          modelName: recipe.modelName,
+          modelConfig: recipe.modelConfig,
+          classFilter: recipe.classFilter,
+          confidenceThreshold: recipe.confidenceThreshold,
+          inferenceStep: recipe.inferenceStep || 5,
+          enableTracking: recipe.enableTracking || false,
+          roadType: recipe.roadType,
+        },
+      };
+
+      // Convert to blob to simulate API response
+      const jsonString = JSON.stringify(exportData, null, 2);
+      const blob = new Blob([jsonString], { type: 'application/json' });
+      return blob;
+    },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Export Recipe'
+      });
+    },
+    onSuccess: (blob, recipeId) => {
+      // Create download link from blob
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `recipe-${recipeId}-${Date.now()}.json`;
+      
+      // Trigger download
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Clean up
+      URL.revokeObjectURL(url);
+      
+      ErrorService.showSuccess({ 
+        message: 'Recipe exported successfully',
+        title: 'Export Complete'
+      });
+    },
+  });
+}
+
+// Import recipe from file (requires recipe ID)
+export function useImportRecipe() {
+  const queryClient = useQueryClient();
+  const updateRecipe = useRecipeStore((state) => state.updateRecipe);
+  
+  return useMutation({
+    mutationFn: async ({ recipeId, file }: { recipeId: string; file: File }) => {
+      // In production, use the actual API service
+      // await recipeService.importRecipe(recipeId, file);
+      // const updatedRecipe = await recipeService.getRecipe(recipeId);
+      // return updatedRecipe;
+      
+      // Mock implementation for development
+      // Since the actual API updates an existing recipe, we'll simulate this
+      const existingRecipe = MOCK_RECIPES.find(r => r.id === recipeId);
+      if (!existingRecipe) {
+        throw new Error('Recipe not found');
+      }
+      
+      // Read the file content
+      const text = await file.text();
+      const data = JSON.parse(text);
+      
+      // Validate the imported data structure
+      if (!data.metadata || !data.configuration) {
+        throw new Error('Invalid recipe file format');
+      }
+      
+      // Update the existing recipe with imported data
+      const updatedRecipe = {
+        ...existingRecipe,
+        name: data.metadata.name,
+        description: data.metadata.description,
+        regions: data.configuration.regions || existingRecipe.regions,
+        connections: data.configuration.connections || existingRecipe.connections,
+        roi: data.configuration.roi || existingRecipe.roi,
+        modelId: data.configuration.modelId || existingRecipe.modelId,
+        modelName: data.configuration.modelName || existingRecipe.modelName,
+        modelConfig: data.configuration.modelConfig || existingRecipe.modelConfig,
+        classFilter: data.configuration.classFilter || existingRecipe.classFilter,
+        confidenceThreshold: data.configuration.confidenceThreshold ?? existingRecipe.confidenceThreshold,
+        inferenceStep: data.configuration.inferenceStep || existingRecipe.inferenceStep,
+        enableTracking: data.configuration.enableTracking ?? existingRecipe.enableTracking,
+        roadType: data.configuration.roadType || existingRecipe.roadType,
+        updatedAt: new Date().toISOString(),
+      };
+      
+      // Validate with schema
+      const validatedRecipe = recipeSchema.parse(updatedRecipe);
+      
+      return validatedRecipe;
+    },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to Import Recipe'
+      });
+    },
+    onSuccess: (data) => {
+      // Update the recipe in the store
+      updateRecipe(data.id, data);
+      
+      // Invalidate queries
+      queryClient.invalidateQueries({
+        queryKey: recipeKeys.lists(),
+      });
+      queryClient.invalidateQueries({
+        queryKey: recipeKeys.detail(data.id),
+      });
+      
+      ErrorService.showSuccess({ 
+        message: 'Recipe imported successfully',
+        title: 'Import Complete'
+      });
+    },
+  });
+}

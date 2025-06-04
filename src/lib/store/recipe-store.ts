@@ -1,7 +1,5 @@
 import { create } from "zustand";
 
-import { getMockModelConfig } from "@/lib/config/mock-model-config";
-
 import type { ModelLabel } from "../../types/model";
 import type { Region, RegionConnection,TaskType } from "../../types/recipe";
 import type { RecipeResponse } from "../validator/recipe";
@@ -16,6 +14,7 @@ export interface TrainTypePayload {
     label: string;
   }>;
   kind: "train";
+  type: "trainDetection";
   frame: string;
   roi: [number, number, number, number]; // [x1, y1, x2, y2]
   model_id: number;
@@ -30,6 +29,7 @@ export interface IntersectionTypePayload {
     label: string;
   }>;
   kind: "intersection";
+  type: "trafficStatistics";
   subtype: string; // e.g., "Cross"
   frame: string;
   polygons: Array<{
@@ -412,9 +412,9 @@ generateAPIPayload: () => {
     const models = formValues.modelConfig.labels.map((label) => ({
       color: label.color || "#FF0000",
       confidence: label.confidence || formValues.modelConfig!.confidence,
-      height_threshold: label.heightThreshold || 200,
+      height_threshold: label.height_threshold || label.heightThreshold || 200,
       label: label.name,
-      width_threshold: label.widthThreshold || 100,
+      width_threshold: label.width_threshold || label.widthThreshold || 100,
     }));
 
     if (formValues.taskType === "trainDetection") {
@@ -426,6 +426,7 @@ generateAPIPayload: () => {
       const payload: TrainTypePayload = {
         frame: formValues.extractedFrameFilename,
         kind: "train",
+        type: "trainDetection",
         model_id: parseInt(formValues.modelId, 10),
         models,
         roi: [
@@ -446,6 +447,7 @@ generateAPIPayload: () => {
       const payload: IntersectionTypePayload = {
         frame: formValues.extractedFrameFilename,
         kind: "intersection",
+        type: "trafficStatistics",
         model_id: parseInt(formValues.modelId, 10),
         models,
         polygons: formValues.regions.map((region) => ({
@@ -501,78 +503,57 @@ loadRecipeForEdit: (recipeId: string) => {
     // In production, this would fetch from API
     // For now, we'll use mock data or find from existing recipes
     const state = useRecipeStore.getState();
-    const existingRecipe = state.recipes.find((r) => r.id === recipeId);
+    let existingRecipe = state.recipes.find((r) => r.id === recipeId);
+    
+    // If not found in store, try to find in MOCK_RECIPES
+    if (!existingRecipe) {
+      // We'll handle this case by returning early
+      console.warn(`Recipe with id ${recipeId} not found`);
+      return;
+    }
 
     if (existingRecipe) {
-      // Convert API response back to form values
+      // Convert API response back to form values, using actual recipe data
       set({
         activeStep: 0,
         formValues: {
-          classFilter: ["car", "truck", "bus", "person"],
-          confidenceThreshold: 0.7,
-          connections: [],
-          description: existingRecipe.description || "",
-          extractedFrame: JSON.stringify({
-            filename: "frame_capture.jpg",
-            imageDataUrl: "/api/placeholder/800/600",
-            timestamp: 45.5,
-          }),
-          extractedFrameFilename: "frame_capture.jpg",
-          extractedFrameTime: 45.5,
-          inferenceStep: 3,
-          modelConfig: {
-            confidence: 0.7,
-            labels: getMockModelConfig(
-              { name: "YOLOv8 Traffic Model", type: "object_detection" },
-              existingRecipe.taskType
-            ).labels,
-            modelId: "1",
-          },
-          modelId: "1",
-          modelName: "YOLOv8 Traffic Model",
+          // Basic info
           name: existingRecipe.name,
-          regions:
-            existingRecipe.taskType === "trafficStatistics"
-              ? [
-                  {
-                    color: "#FF6B6B",
-                    id: "region-1",
-                    name: "北向車道",
-                    points: [
-                      { x: 100, y: 300 },
-                      { x: 700, y: 300 },
-                    ],
-                    type: "counting_line",
-                  },
-                  {
-                    color: "#4ECDC4",
-                    id: "region-2",
-                    name: "南向車道",
-                    points: [
-                      { x: 100, y: 400 },
-                      { x: 700, y: 400 },
-                    ],
-                    type: "counting_line",
-                  },
-                ]
-              : [],
-          roadType:
-            existingRecipe.taskType === "trafficStatistics" ? "Cross" : "",
-          roi:
-            existingRecipe.taskType === "trainDetection"
-              ? {
-                  x1: 50,
-                  x2: 750,
-                  y1: 50,
-                  y2: 550,
-                }
-              : undefined,
-          sceneType: "",
+          description: existingRecipe.description || "",
           taskType: existingRecipe.taskType as TaskType,
-          videoId: "video_123",
-          videoName: "traffic_sample.mp4",
+          
+          // Video data
+          videoId: existingRecipe.videoId || "",
+          videoName: existingRecipe.videoName || "",
+          extractedFrame: existingRecipe.extractedFrame ? JSON.stringify({
+            filename: "frame_capture.jpg",
+            imageDataUrl: existingRecipe.extractedFrame,
+            timestamp: existingRecipe.extractedFrameTime || 0,
+          }) : null,
+          extractedFrameFilename: existingRecipe.extractedFrame ? "frame_capture.jpg" : "",
+          extractedFrameTime: existingRecipe.extractedFrameTime || null,
+          
+          // Regions and connections
+          regions: existingRecipe.regions || [],
+          connections: existingRecipe.connections || [],
+          roadType: existingRecipe.roadType || "",
+          roi: existingRecipe.roi,
+          
+          // Model configuration - Don't load labels from stored recipe, let model config step load them
+          modelId: existingRecipe.modelId,
+          modelName: existingRecipe.modelName || "",
+          modelConfig: undefined, // Always let the model config step load proper labels
+          
+          // Detection settings
+          confidenceThreshold: existingRecipe.confidenceThreshold || 0.7,
+          classFilter: existingRecipe.classFilter || [],
+          inferenceStep: existingRecipe.inferenceStep || 5,
+          
+          // Other fields
+          sceneType: "",
+          videoFile: null,
         },
-        isDirty: false, // Start at regions step for editing
+        isDirty: false,
         stepCompleted: {
           step0: true, // Task type already selected
           step1: true, // Regions configured

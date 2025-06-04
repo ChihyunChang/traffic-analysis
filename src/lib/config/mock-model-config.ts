@@ -137,16 +137,133 @@ const trainLabels: ModelLabel[] = [
   },
 ];
 
+const vehicleLabels: ModelLabel[] = [
+  {
+    area_threshold: 1024,
+    color: "#FF6B6B",
+    confidence: 0.75,
+    enabled: true,
+    height_threshold: 32,
+    id: "1",
+    name: "vehicle",
+    width_threshold: 32,
+  },
+];
+
+const railTransitLabels: ModelLabel[] = [
+  {
+    area_threshold: 8000,
+    color: "#FF6B6B",
+    confidence: 0.85,
+    enabled: true,
+    height_threshold: 80,
+    id: "1",
+    name: "train",
+    width_threshold: 100,
+  },
+  {
+    area_threshold: 6000,
+    color: "#4ECDC4",
+    confidence: 0.8,
+    enabled: true,
+    height_threshold: 70,
+    id: "2",
+    name: "subway",
+    width_threshold: 90,
+  },
+  {
+    area_threshold: 10000,
+    color: "#45B7D1",
+    confidence: 0.9,
+    enabled: true,
+    height_threshold: 90,
+    id: "3",
+    name: "high_speed_rail",
+    width_threshold: 120,
+  },
+];
+
 // Mock model configurations for different scenarios
 export const mockModelConfigs = {
+  // Traffic Statistics Models (4 types with vehicle label)
+  trafficVehicle1: {
+    id: 1,
+    description: "Basic vehicle detection model for traffic monitoring",
+    labels: vehicleLabels,
+    name: "Traffic Vehicle Detector v1.0",
+    task: "trafficStatistics",
+    version: "1.0.0",
+  },
+  trafficVehicle2: {
+    id: 2,
+    description: "Enhanced vehicle detection with improved accuracy",
+    labels: vehicleLabels,
+    name: "Traffic Vehicle Detector v2.0",
+    task: "trafficStatistics",
+    version: "2.0.0",
+  },
+  trafficVehicle3: {
+    id: 3,
+    description: "High-speed vehicle detection for highway monitoring",
+    labels: vehicleLabels,
+    name: "Highway Vehicle Detector v1.5",
+    task: "trafficStatistics",
+    version: "1.5.0",
+  },
+  trafficVehicle4: {
+    id: 4,
+    description: "All-weather vehicle detection with night vision",
+    labels: vehicleLabels,
+    name: "All-Weather Vehicle Detector v3.0",
+    task: "trafficStatistics",
+    version: "3.0.0",
+  },
+  
+  // Train Detection Models (4 types with train, subway, high-speed rail labels)
+  railTransit1: {
+    id: 5,
+    description: "Basic rail transit detection for urban transport",
+    labels: railTransitLabels,
+    name: "Urban Rail Detector v1.0",
+    task: "trainDetection",
+    version: "1.0.0",
+  },
+  railTransit2: {
+    id: 6,
+    description: "Advanced rail transit with multi-class support",
+    labels: railTransitLabels,
+    name: "Multi-Rail Detector v2.0",
+    task: "trainDetection",
+    version: "2.0.0",
+  },
+  railTransit3: {
+    id: 7,
+    description: "High-precision rail detection for safety monitoring",
+    labels: railTransitLabels,
+    name: "Rail Safety Monitor v1.5",
+    task: "trainDetection",
+    version: "1.5.0",
+  },
+  railTransit4: {
+    id: 8,
+    description: "Real-time rail transit tracking system",
+    labels: railTransitLabels,
+    name: "Rail Transit Tracker v3.0",
+    task: "trainDetection",
+    version: "3.0.0",
+  },
+  
+  // Legacy configurations (for backward compatibility)
   default: {
+    id: 9,
     description: "General purpose object detection model",
     labels: trafficLabels.slice(0, 5),
     name: "Object Detection Model",
     task: "object_detection",
-    version: "1.0.0", // First 5 labels only
+    version: "1.0.0",
   },
   trafficDetection: {
+    id: 10,
     description: "Advanced traffic object detection model with support for multiple vehicle types and pedestrians",
     labels: trafficLabels,
     name: "Traffic Detection Model v2.1",
@@ -154,11 +271,28 @@ export const mockModelConfigs = {
     version: "2.1.0",
   },
   trainDetection: {
+    id: 11,
     description: "Specialized model for detecting trains and railway infrastructure",
     labels: trainLabels,
     name: "Railway Detection Model v1.0",
     task: "trainDetection",
     version: "1.0.0",
+  },
+  vehicleDetection: {
+    id: 12,
+    description: "Simple vehicle detection model for general traffic monitoring",
+    labels: vehicleLabels,
+    name: "Vehicle Detection Model v1.5",
+    task: "trafficStatistics",
+    version: "1.5.0",
+  },
+  railTransitDetection: {
+    id: 13,
+    description: "Advanced rail transit detection model for train, subway, and high-speed rail monitoring",
+    labels: railTransitLabels,
+    name: "Rail Transit Detection Model v3.0",
+    task: "trainDetection",
+    version: "3.0.0",
   },
 };
 
@@ -166,47 +300,177 @@ export const mockModelConfigs = {
  * Get mock model configuration based on model name or task type
  */
 export function getMockModelConfig(
-  model?: { name?: string; description?: string; type?: string },
+  model?: { name?: string; description?: string; type?: string; id?: string },
   taskType?: string
 ): ModelConfig {
-  // Try to determine the type of model from its name or type
+  // Try to determine the type of model from its name, id or type
   const modelName = model?.name?.toLowerCase() || "";
+  const modelId = model?.id || "";
   const modelType = model?.type?.toLowerCase() || "";
   const task = taskType?.toLowerCase() || "";
 
-  // Check for train/railway related models
+  // PRIORITY 1: Check task type first (most reliable)
+  if (task === "traindetection" || task === "trainDetection") {
+    // Check for specific train model IDs
+    if (modelId === "model_train_1") {
+      const config = { ...mockModelConfigs.railTransit1, ...model };
+      return { ...config, id: modelId }; // Preserve original model ID
+    }
+    if (modelId === "model_train_2") {
+      const config = { ...mockModelConfigs.railTransit2, ...model };
+      return { ...config, id: modelId };
+    }
+    if (modelId === "model_train_3") {
+      const config = { ...mockModelConfigs.railTransit3, ...model };
+      return { ...config, id: modelId };
+    }
+    if (modelId === "model_train_4") {
+      const config = { ...mockModelConfigs.railTransit4, ...model };
+      return { ...config, id: modelId };
+    }
+    
+    // Check for legacy train model IDs
+    if (modelId === "model_2" || modelId === "model_7" || modelId === "model_10" || modelId === "model_13") {
+      const config = { ...mockModelConfigs.trainDetection, ...model };
+      return { ...config, id: modelId }; // Preserve original model ID
+    }
+    
+    // Default for any trainDetection task
+    return {
+      ...mockModelConfigs.railTransit1,
+      description: model?.description || mockModelConfigs.railTransit1.description,
+      name: model?.name || mockModelConfigs.railTransit1.name,
+      id: model?.id || "model_train_default", // Use model's ID or a default
+    };
+  }
+  
+  if (task === "trafficstatistics" || task === "trafficStatistics") {
+    // Check for specific traffic model IDs
+    if (modelId === "model_traffic_1") {
+      const config = { ...mockModelConfigs.trafficVehicle1, ...model };
+      return { ...config, id: modelId }; // Preserve original model ID
+    }
+    if (modelId === "model_traffic_2") {
+      const config = { ...mockModelConfigs.trafficVehicle2, ...model };
+      return { ...config, id: modelId };
+    }
+    if (modelId === "model_traffic_3") {
+      const config = { ...mockModelConfigs.trafficVehicle3, ...model };
+      return { ...config, id: modelId };
+    }
+    if (modelId === "model_traffic_4") {
+      const config = { ...mockModelConfigs.trafficVehicle4, ...model };
+      return { ...config, id: modelId };
+    }
+    
+    // Check for legacy traffic model IDs
+    if (modelId === "model_1" || modelId === "model_3" || modelId === "model_4" || modelId === "model_5" || 
+        modelId === "model_6" || modelId === "model_8" || modelId === "model_9" || modelId === "model_11" || 
+        modelId === "model_12" || modelId === "model_14" || modelId === "model_15") {
+      const config = { ...mockModelConfigs.trafficDetection, ...model };
+      return { ...config, id: modelId }; // Preserve original model ID
+    }
+    
+    // Default for any trafficStatistics task
+    return {
+      ...mockModelConfigs.trafficVehicle1,
+      description: model?.description || mockModelConfigs.trafficVehicle1.description,
+      name: model?.name || mockModelConfigs.trafficVehicle1.name,
+      id: model?.id || "model_traffic_default", // Use model's ID or a default
+    };
+  }
+
+  // PRIORITY 2: Check for specific model IDs (in case task type is missing)
+  if (modelId) {
+    // Traffic Vehicle Models
+    if (modelId === "model_traffic_1") {
+      const config = { ...mockModelConfigs.trafficVehicle1, ...model };
+      return { ...config, id: modelId }; // Preserve original model ID
+    }
+    if (modelId === "model_traffic_2") {
+      const config = { ...mockModelConfigs.trafficVehicle2, ...model };
+      return { ...config, id: modelId };
+    }
+    if (modelId === "model_traffic_3") {
+      const config = { ...mockModelConfigs.trafficVehicle3, ...model };
+      return { ...config, id: modelId };
+    }
+    if (modelId === "model_traffic_4") {
+      const config = { ...mockModelConfigs.trafficVehicle4, ...model };
+      return { ...config, id: modelId };
+    }
+    
+    // Rail Transit Models
+    if (modelId === "model_train_1") {
+      const config = { ...mockModelConfigs.railTransit1, ...model };
+      return { ...config, id: modelId }; // Preserve original model ID
+    }
+    if (modelId === "model_train_2") {
+      const config = { ...mockModelConfigs.railTransit2, ...model };
+      return { ...config, id: modelId };
+    }
+    if (modelId === "model_train_3") {
+      const config = { ...mockModelConfigs.railTransit3, ...model };
+      return { ...config, id: modelId };
+    }
+    if (modelId === "model_train_4") {
+      const config = { ...mockModelConfigs.railTransit4, ...model };
+      return { ...config, id: modelId };
+    }
+    
+    // Legacy train models (model_2, model_7, model_10, model_13)
+    if (modelId === "model_2" || modelId === "model_7" || modelId === "model_10" || modelId === "model_13") {
+      const config = { ...mockModelConfigs.trainDetection, ...model };
+      return { ...config, id: modelId }; // Preserve original model ID
+    }
+  }
+
+  // PRIORITY 3: Check for name patterns (fallback)
   if (
+    modelName.includes("rail") ||
     modelName.includes("train") ||
-    modelName.includes("railway") ||
-    modelType.includes("train") ||
-    task.includes("train")
+    modelName.includes("subway") ||
+    modelName.includes("urban rail") ||
+    modelName.includes("multi-rail")
   ) {
+    return {
+      ...mockModelConfigs.railTransit1,
+      description: model?.description || mockModelConfigs.railTransit1.description,
+      name: model?.name || mockModelConfigs.railTransit1.name,
+      id: model?.id || "model_train_default", // Use model's ID or a default
+    };
+  }
+
+  if (
+    modelName.includes("traffic") ||
+    modelName.includes("vehicle") ||
+    modelName.includes("highway") ||
+    modelName.includes("weather")
+  ) {
+    return {
+      ...mockModelConfigs.trafficVehicle1,
+      description: model?.description || mockModelConfigs.trafficVehicle1.description,
+      name: model?.name || mockModelConfigs.trafficVehicle1.name,
+      id: model?.id || "model_traffic_default", // Use model's ID or a default
+    };
+  }
+
+  // Legacy fallback for older model names
+  if (modelName.includes("railway")) {
     return {
       ...mockModelConfigs.trainDetection,
       description: model?.description || mockModelConfigs.trainDetection.description,
       name: model?.name || mockModelConfigs.trainDetection.name,
+      id: model?.id || "model_train_legacy", // Use model's ID or a default
     };
   }
 
-  // Check for traffic related models
-  if (
-    modelName.includes("traffic") ||
-    modelName.includes("vehicle") ||
-    modelType.includes("traffic") ||
-    task.includes("traffic")
-  ) {
-    return {
-      ...mockModelConfigs.trafficDetection,
-      description: model?.description || mockModelConfigs.trafficDetection.description,
-      name: model?.name || mockModelConfigs.trafficDetection.name,
-    };
-  }
-
-  // Default configuration
+  // Default configuration - should rarely be reached
   return {
     ...mockModelConfigs.default,
     description: model?.description || mockModelConfigs.default.description,
     name: model?.name || mockModelConfigs.default.name,
+    id: model?.id || "model_default", // Use model's ID or a default
   };
 }
 

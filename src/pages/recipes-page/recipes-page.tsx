@@ -16,7 +16,7 @@ import type { Recipe } from "@/types/recipe";
 export function RecipesPage() {
   const { t } = useTranslation(["recipes", "common"]);
   const navigate = useNavigate();
-  const { isLoading } = useRecipes();
+  const { data: recipesData, isLoading } = useRecipes();
   const recipes = useRecipeStore((state) => state.recipes);
   const deleteRecipeMutation = useDeleteRecipe();
   const importRecipeMutation = useImportRecipe();
@@ -25,6 +25,9 @@ export function RecipesPage() {
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
+  
+  // Use the query data if store is empty
+  const displayRecipes = recipes.length > 0 ? recipes : (recipesData || []);
 
   const handleCreateRecipe = () => {
     navigate("/recipes/create");
@@ -112,7 +115,7 @@ export function RecipesPage() {
           variant="light"
           size="md"
         >
-          {t(`recipes:taskType.${recipe.taskType}`)}
+          {t(`recipes:taskTypes.${recipe.taskType}`)}
         </Badge>
       ),
       width: 140,
@@ -135,7 +138,7 @@ export function RecipesPage() {
       key: "regions",
       label: t("recipes:table.regions"),
       render: (recipe: Recipe) => (
-        <Text size="sm">{recipe.regions?.length || 0} regions</Text>
+        <Text size="sm">{recipe.regions?.length || 0} {t("recipes:labels.regions")}</Text>
       ),
       width: 100,
     },
@@ -143,7 +146,7 @@ export function RecipesPage() {
       key: "modelId",
       label: t("recipes:table.model"),
       render: (recipe: Recipe) => (
-        <Text size="sm">{recipe.modelId || "—"}</Text>
+        <Text size="sm">{recipe.modelName || recipe.modelId || "—"}</Text>
       ),
     },
     {
@@ -230,7 +233,7 @@ export function RecipesPage() {
     >
       <Stack gap="lg">
         <DataTable
-          data={recipes}
+          data={displayRecipes}
           columns={columns}
           loading={isLoading}
           actions={actions}
@@ -269,7 +272,7 @@ export function RecipesPage() {
           <Select
             label={t("recipes:importModal.selectRecipe")}
             placeholder={t("recipes:importModal.selectRecipePlaceholder")}
-            data={recipes.map((recipe) => ({
+            data={displayRecipes.map((recipe) => ({
               value: recipe.id,
               label: recipe.name,
             }))}

@@ -3,7 +3,7 @@ import type { License } from '@/lib/validator/license';
 // Mock keys/licenses data
 export const mockKeys: License[] = [
   {
-    expires_at: "2025-01-15T10:30:00Z",
+    expires_at: "2024-01-15T10:30:00Z",
     file_name: "winedge_prod_2024.lic",
     file_size: 2048,
     id: 1,
@@ -14,7 +14,7 @@ export const mockKeys: License[] = [
     uploaded_by: "admin@winedge.com",
   },
   {
-    expires_at: "2025-02-01T14:20:00Z",
+    expires_at: "2024-02-01T14:20:00Z",
     file_name: "winedge_dev_2024.key",
     file_size: 1536,
     id: 2,

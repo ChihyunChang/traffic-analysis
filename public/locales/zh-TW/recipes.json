@@ -188,7 +188,8 @@
   "// ========== ERRORS ==========": "",
   "errors": {
     "loadFailed": "無法載入流程",
-    "updateFailed": "無法更新流程"
+    "updateFailed": "無法更新流程",
+    "recipeNotFound": "找不到流程"
   },
 
   "// ========== VALIDATION ==========": "",
@@ -271,8 +272,10 @@
 
   "// ========== TABS ==========": "",
   "tabs": {
+    "regions": "區域",
     "regionSetup": "區域設置",
-    "modelConfig": "模型配置"
+    "modelConfig": "模型配置",
+    "model": "模型配置"
   },
 
   "// ========== MODEL CONFIG ==========": "",
@@ -300,8 +303,14 @@
     "confidence": "信心度",
     "minSize": "最小尺寸",
     "disabled": "已停用",
+    "inferenceSettings": "推論設定",
+    "inferenceStep": "推論步驟",
+    "frames": "幀",
+    "confidenceThreshold": "信心度閾值",
+    "tracking": "追蹤",
+    "classFilter": "類別篩選",
+    "classes": "類別",
     "noLabelsConfigured": "未配置偵測標籤",
-    "confidenceThreshold": "信心度：{{value}}%",
     "minSizeThreshold": "最小尺寸：{{width}}×{{height}}像素",
     "labelEnabled": "標籤已啟用",
     "labelDisabled": "標籤已停用",
@@ -329,13 +338,15 @@
     "taskType": "任務類型",
     "status": "狀態", 
     "created": "創建時間",
+    "lastModified": "最後修改",
     "model": "模型",
     "straight": "直路",
     "tJunction": "T字路口",
     "crossroads": "十字路口",
     "unknown": "未知",
     "regionConfiguration": "區域配置",
-    "defined": "已定義"
+    "defined": "已定義",
+    "regions": "區域"
   },
 
   "// ========== DATE FORMATTING ==========": "",
@@ -346,8 +357,8 @@
     "weeksAgo": "{{count}} 週前"
   },
 
-  "// ========== TASK TYPE ==========": "",
-  "taskType": {
+  "// ========== TASK TYPES ==========": "",
+  "taskTypes": {
     "trafficStatistics": "交通統計",
     "trainDetection": "列車偵測"
   },

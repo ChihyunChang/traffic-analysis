@@ -1469,9 +1469,20 @@ export function RegionSetupStep() {
                                       width: 12,
                                     }}
                                   />
-                                  <Text size="sm" fw={500}>
-                                    {region.name}
-                                  </Text>
+                                  <Tooltip label={region.name} disabled={region.name.length <= 15}>
+                                    <Text 
+                                      size="sm" 
+                                      fw={500}
+                                      style={{
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        whiteSpace: 'nowrap',
+                                        maxWidth: '150px'
+                                      }}
+                                    >
+                                      {region.name}
+                                    </Text>
+                                  </Tooltip>
                                   {hasConnections && (
                                     <Badge
                                       size="xs"
@@ -1666,9 +1677,20 @@ export function RegionSetupStep() {
                                         width: 10,
                                       }}
                                     />
-                                    <Text size="xs" fw={500}>
-                                      {source?.name}
-                                    </Text>
+                                    <Tooltip label={source?.name} disabled={!source?.name || source.name.length <= 10}>
+                                      <Text 
+                                        size="xs" 
+                                        fw={500}
+                                        style={{
+                                          overflow: 'hidden',
+                                          textOverflow: 'ellipsis',
+                                          whiteSpace: 'nowrap',
+                                          maxWidth: '80px'
+                                        }}
+                                      >
+                                        {source?.name}
+                                      </Text>
+                                    </Tooltip>
                                     <Icons.ArrowRight
                                       size={12}
                                       color={theme.colors.green[5]}
@@ -1683,9 +1705,20 @@ export function RegionSetupStep() {
                                         width: 10,
                                       }}
                                     />
-                                    <Text size="xs" fw={500}>
-                                      {dest?.name}
-                                    </Text>
+                                    <Tooltip label={dest?.name} disabled={!dest?.name || dest.name.length <= 10}>
+                                      <Text 
+                                        size="xs" 
+                                        fw={500}
+                                        style={{
+                                          overflow: 'hidden',
+                                          textOverflow: 'ellipsis',
+                                          whiteSpace: 'nowrap',
+                                          maxWidth: '80px'
+                                        }}
+                                      >
+                                        {dest?.name}
+                                      </Text>
+                                    </Tooltip>
                                   </Group>
                                   <Tooltip label="Delete">
                                     <ActionIcon

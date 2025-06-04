@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 
 import { ModelUploadDialog } from "@/components/model-config-editor";
 import { PageLayout } from "@/components/page-layout/page-layout";
+import { getMockModelConfig } from "@/lib/config/mock-model-config";
 import { getOverlayColor } from "@/lib/theme-utils";
 
 import { useModelUpload } from "../../hooks/use-model-upload";
@@ -309,21 +310,7 @@ export function ModelsPage() {
         }}
         title={editingModel ? t("models:actions.editTitle") : t("models:actions.createTitle")}
         isEditMode={!!editingModel}
-        initialConfig={editingModel ? {
-          description: editingModel.description || "",
-          id: 1,
-          labels: [
-            {
-              color: "#FF6B6B",
-              confidence: 0.7,
-              enabled: true,
-              id: "1",
-              name: "Vehicle"
-            }
-          ],
-          name: editingModel.name,
-          task: editingModel.type
-        } : undefined}
+        initialConfig={editingModel ? getMockModelConfig(editingModel, editingModel.type) : undefined}
         onModelConfigured={(config) => {
           console.log(editingModel ? 'Model updated:' : 'Model created:', config);
           // Show success notification

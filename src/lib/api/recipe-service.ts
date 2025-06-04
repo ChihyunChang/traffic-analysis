@@ -9,7 +9,13 @@ export const recipeService = {
 async createRecipe(
     payload: TrainTypePayload | IntersectionTypePayload
   ): Promise<RecipeResponse> {
+    console.log("Recipe creation API request body:", JSON.stringify(payload, null, 2));
     const response = await api.post("/api/recipes", payload);
+    // Handle type -> taskType transition in response
+    if (response.data && response.data.type && !response.data.taskType) {
+      response.data.taskType = response.data.type;
+      delete response.data.type;
+    }
     return response.data;
   },
 
@@ -28,6 +34,11 @@ async deleteRecipe(id: string): Promise<void> {
 // Get single recipe
 async getRecipe(id: string): Promise<RecipeResponse> {
     const response = await api.get(`/api/recipes/${id}`);
+    // Handle type -> taskType transition in response
+    if (response.data && response.data.type && !response.data.taskType) {
+      response.data.taskType = response.data.type;
+      delete response.data.type;
+    }
     return response.data;
   },
 
@@ -35,6 +46,16 @@ async getRecipe(id: string): Promise<RecipeResponse> {
   // Get all recipes
 async getRecipes(): Promise<RecipeResponse[]> {
     const response = await api.get("/api/recipes");
+    // Handle type -> taskType transition in response
+    if (Array.isArray(response.data)) {
+      response.data = response.data.map(recipe => {
+        if (recipe.type && !recipe.taskType) {
+          recipe.taskType = recipe.type;
+          delete recipe.type;
+        }
+        return recipe;
+      });
+    }
     return response.data;
   },
 

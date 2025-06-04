@@ -40,7 +40,7 @@ import { z } from "zod";
 import { Icons } from "@/components/icons";
 import { ApiError } from "@/lib/api/index";
 import { taskService } from "@/lib/api/task-service";
-import { mockRecipes } from "@/lib/config/mock-recipes";
+import { MOCK_RECIPES } from "@/lib/queries/recipe";
 import { highlightSearchTerm } from "@/lib/utils";
 import { taskTypeSchema } from "@/lib/validator/recipe";
 import type { Task } from "@/lib/validator/task";
@@ -105,7 +105,7 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
       });
 
       // Set the selected recipe
-      const recipe = mockRecipes.find(r => r.id === task.recipeId);
+      const recipe = MOCK_RECIPES.find(r => r.id === task.recipeId);
       if (recipe) {
         setSelectedRecipe(recipe);
       }
@@ -116,7 +116,7 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
   const filteredRecipes = useMemo(
     () =>
       form.values.taskType
-        ? mockRecipes.filter(
+        ? MOCK_RECIPES.filter(
             (recipe) => recipe.taskType === form.values.taskType
           )
         : [],

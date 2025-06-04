@@ -13,7 +13,7 @@ export interface ModelLabel {
 }
 
 export interface ModelConfig {
-  id?: number;
+  id?: number | string; // Support both numeric and string IDs
   name: string;
   description?: string;
   created_time?: string;

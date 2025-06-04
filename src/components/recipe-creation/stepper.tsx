@@ -234,13 +234,6 @@ export function RecipeStepper() {
         });
       },
       onSuccess: () => {
-        notifications.show({
-          autoClose: 5000,
-          color: "green",
-          icon: <Icons.Check size={20} />,
-          message: `Your ${formValues.taskType === "trainDetection" ? "train detection" : "traffic monitoring"} recipe has been created and is ready to process video streams.`,
-          title: "Recipe Created Successfully",
-        });
         // Set flag to prevent navigation guard from showing confirmation
         sessionStorage.setItem("recipe-navigation-confirmed", "true");
         resetForm();

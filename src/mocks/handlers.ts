@@ -17,7 +17,7 @@ import {
 // Mock user data for authentication
 const mockUsers = [
   {
-    date_joined: "2025-01-01T00:00:00Z",
+    date_joined: "2024-01-01T00:00:00Z",
     email: "admin@example.com",
     expiry_time: null,
     id: "1",
@@ -27,7 +27,7 @@ const mockUsers = [
     username: "admin",
   },
   {
-    date_joined: "2025-01-02T00:00:00Z",
+    date_joined: "2024-01-02T00:00:00Z",
     email: "user@example.com",
     expiry_time: null,
     id: "2",

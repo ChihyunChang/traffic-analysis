@@ -8,6 +8,7 @@ import {
   Group,
   Paper,
   ScrollArea,
+  Select,
   Stack,
   Text,
   Textarea,
@@ -38,7 +39,7 @@ export function ModelConfigEditor({
   onConfigChange,
   onSave,
 }: ModelConfigEditorProps) {
-  const { t } = useTranslation("models");
+  const { t } = useTranslation(["models", "common"]);
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
@@ -103,8 +104,18 @@ export function ModelConfigEditor({
                 {t("form.modelConfiguration")}
               </Title>
               <Group gap="xs">
-                <Badge variant="light" color="blue" size="lg">
-                  {config.task || "object_detection"}
+                <Badge 
+                  variant="light" 
+                  color={
+                    config.task === 'trafficStatistics' ? 'blue' : 
+                    config.task === 'trainDetection' ? 'green' : 
+                    'gray'
+                  } 
+                  size="lg"
+                >
+                  {config.task === 'trafficStatistics' ? t('common:taskType.trafficStatistics') : 
+                   config.task === 'trainDetection' ? t('common:taskType.trainDetection') : 
+                   config.task || "object_detection"}
                 </Badge>
                 <Badge variant="outline" color="gray">
                   {config.labels.length} {t("form.labels")}
@@ -143,12 +154,18 @@ export function ModelConfigEditor({
               }
             />
 
-            <TextInput
+            <Select
               label={t("form.taskType")}
               value={config.task}
-              onChange={(e) =>
-                onConfigChange({ ...config, task: e.target.value })
+              onChange={(value) =>
+                onConfigChange({ ...config, task: value || '' })
               }
+              data={[
+                { value: 'trafficStatistics', label: t('common:taskType.trafficStatistics') },
+                { value: 'trainDetection', label: t('common:taskType.trainDetection') },
+              ]}
+              placeholder={t("form.selectTaskType")}
+              allowDeselect={false}
             />
           </Group>
 

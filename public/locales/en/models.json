@@ -149,6 +149,7 @@
     "modelConfiguration": "Model Configuration",
     "modelName": "Model Name",
     "taskType": "Task Type",
+    "selectTaskType": "Select task type",
     "description": "Description",
     "descriptionPlaceholder": "Enter model description...",
     "labelConfiguration": "Label Configuration",
@@ -160,7 +161,7 @@
     "createTitle": "Create Model Configuration",
     "editTitle": "Edit Model Configuration",
     "toggleAllLabels": "Toggle all labels",
-    "labelsDisabledMessage": "{{count}} label{{count, plural, =1 {} other {s}}} disabled. These won't be used for detection.",
+    "labelsDisabledMessage": "{{count}} label{{count, plural, =1 {} other {s}}} disabled. These won't be included in the detection process.",
     "noLabelsConfigured": "No labels configured"
   },
 

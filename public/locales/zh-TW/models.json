@@ -149,6 +149,7 @@
     "modelConfiguration": "模型配置",
     "modelName": "模型名稱",
     "taskType": "任務類型",
+    "selectTaskType": "選擇任務類型",
     "description": "描述",
     "descriptionPlaceholder": "輸入模型描述...",
     "labelConfiguration": "標籤配置",
@@ -160,7 +161,7 @@
     "createTitle": "創建模型配置",
     "editTitle": "編輯模型配置",
     "toggleAllLabels": "切換所有標籤",
-    "labelsDisabledMessage": "{{count}} 個標籤已停用。這些標籤不會用於偵測。",
+    "labelsDisabledMessage": "{{count}} 個標籤已停用。這些標籤不會包含在偵測過程中。",
     "noLabelsConfigured": "尚未配置標籤"
   },
 

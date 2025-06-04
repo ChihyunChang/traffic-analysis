@@ -26,7 +26,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { confirmDelete } from '@/lib/confirmation';
-import { getRegionColor } from '@/lib/theme-utils';
 import { highlightSearchTerm } from '@/lib/utils';
 
 import { useDeleteModel, useModels } from '../../../lib/queries/model';
@@ -150,7 +149,19 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
             verticalAlign: 'middle',
           }}
         >
-          {model.type}
+          <Badge 
+            color={
+              model.type === 'trafficStatistics' || (model as any).task === 'trafficStatistics' ? 'blue' : 
+              model.type === 'trainDetection' || (model as any).task === 'trainDetection' ? 'green' : 
+              'gray'
+            } 
+            variant="light" 
+            size="md"
+          >
+            {model.type === 'trafficStatistics' || (model as any).task === 'trafficStatistics' ? t('common:taskType.trafficStatistics') : 
+             model.type === 'trainDetection' || (model as any).task === 'trainDetection' ? t('common:taskType.trainDetection') : 
+             model.type}
+          </Badge>
         </Table.Td>
         <Table.Td
           style={{
@@ -289,55 +300,6 @@ const PaginationControls: React.FC<PaginationControlsProps> = ({
   );
 };
 
-// Utility functions  
-const generateMockLabels = (theme: MantineTheme, t: (key: string) => string): ModelLabel[] => [
-  {
-    color: getRegionColor(theme, 0),
-    confidence: 0.7,
-    enabled: true,
-    height_threshold: 32,
-    id: '1',
-    name: t('models:labels.person'),
-    width_threshold: 32,
-  },
-  {
-    color: getRegionColor(theme, 1),
-    confidence: 0.75,
-    enabled: true,
-    height_threshold: 32,
-    id: '2',
-    name: t('models:labels.vehicle'),
-    width_threshold: 32,
-  },
-  {
-    color: getRegionColor(theme, 2),
-    confidence: 0.8,
-    enabled: true,
-    height_threshold: 32,
-    id: '3',
-    name: t('models:labels.truck'),
-    width_threshold: 32,
-  },
-  {
-    color: getRegionColor(theme, 3),
-    confidence: 0.65,
-    enabled: false,
-    height_threshold: 32,
-    id: '4',
-    name: t('models:labels.motorcycle'),
-    width_threshold: 32,
-  },
-  {
-    color: getRegionColor(theme, 4),
-    confidence: 0.6,
-    enabled: true,
-    height_threshold: 32,
-    id: '5',
-    name: t('models:labels.bicycle'),
-    width_threshold: 32,
-  },
-];
-
 // Main component
 export function ModelConfigStep() {
   const { t } = useTranslation(['models', 'common']);
@@ -351,11 +313,12 @@ export function ModelConfigStep() {
   // State
   const [searchQuery, setSearchQuery] = useState('');
   const [searchInput, setSearchInput] = useState('');
-  const [labels, setLabels] = useState<ModelLabel[]>(
-    () => formValues.modelConfig?.labels || generateMockLabels(theme, t)
-  );
+  const [labels, setLabels] = useState<ModelLabel[]>(() => {
+    // Always start with empty array and load correct labels based on model and task type
+    return [];
+  });
   const [opened, { open, close }] = useDisclosure(false);
-  const [activeTab, setActiveTab] = useState<string | null>('models');
+  const [activeTab, setActiveTab] = useState<string | null>(formValues.modelId ? 'labels' : 'models');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [editModelOpened, { open: openEditModel, close: closeEditModel }] = useDisclosure(false);
@@ -369,10 +332,24 @@ export function ModelConfigStep() {
 
   // Memoized values
   const filteredModels = useMemo(() => {
-    if (!searchQuery) return models;
-    const query = searchQuery.toLowerCase();
-    return models.filter((model) => model.name.toLowerCase().includes(query));
-  }, [models, searchQuery]);
+    let filtered = models;
+    
+    // Filter by task type first
+    if (formValues.taskType) {
+      filtered = filtered.filter((model) => {
+        // Match model task/type with recipe task type
+        return model.task === formValues.taskType || model.type === formValues.taskType;
+      });
+    }
+    
+    // Then filter by search query
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter((model) => model.name.toLowerCase().includes(query));
+    }
+    
+    return filtered;
+  }, [models, searchQuery, formValues.taskType]);
 
   const totalPages = Math.ceil(filteredModels.length / pageSize);
 
@@ -382,16 +359,62 @@ export function ModelConfigStep() {
     return filteredModels.slice(start, end);
   }, [filteredModels, currentPage, pageSize]);
 
-  // Effects
-  useEffect(() => {
-    if (formValues.modelId) {
-      setModelConfig({
-        confidence: 0.7,
-        labels: labels,
-        modelId: formValues.modelId,
-      });
+  // Load labels when model or task type changes
+  const loadModelLabels = useCallback(async (modelId: string, taskType: string) => {
+    if (!modelId || !taskType) return;
+    
+    try {
+      // Find the model in our models list
+      let selectedModel = models.find(m => m.id === modelId);
+      
+      // If not found in current models, check if it's one of our new models
+      if (!selectedModel) {
+        // Create a temporary model object for mock config lookup
+        selectedModel = {
+          id: modelId,
+          name: formValues.modelName || modelId,
+          type: taskType,
+          description: '',
+        } as any;
+      }
+      
+      const { getMockModelConfig } = await import('@/lib/config/mock-model-config');
+      const modelConfig = getMockModelConfig(
+        { 
+          id: selectedModel?.id || modelId, 
+          name: selectedModel?.name || formValues.modelName || modelId, 
+          description: selectedModel?.description || '', 
+          type: taskType // Use the task type from form values, not the model's type
+        },
+        taskType
+      );
+      
+      if (modelConfig && modelConfig.labels) {
+        setLabels(modelConfig.labels);
+        setModelConfig({
+          confidence: formValues.confidenceThreshold || 0.7,
+          labels: modelConfig.labels,
+          modelId: modelId,
+        });
+      }
+    } catch (error) {
+      console.error('Error loading model config:', error);
     }
-  }, [formValues.modelId, labels, setModelConfig]);
+  }, [models, formValues.modelName, formValues.confidenceThreshold, setModelConfig]);
+
+  // Effects - Load labels when component mounts or when model/task changes
+  useEffect(() => {
+    if (formValues.modelId && formValues.taskType) {
+      loadModelLabels(formValues.modelId, formValues.taskType);
+    }
+  }, [formValues.modelId, formValues.taskType, loadModelLabels]);
+  
+  // Force reload labels when switching to labels tab in edit mode
+  useEffect(() => {
+    if (activeTab === 'labels' && formValues.modelId && formValues.taskType && labels.length === 0) {
+      loadModelLabels(formValues.modelId, formValues.taskType);
+    }
+  }, [activeTab, formValues.modelId, formValues.taskType, labels.length, loadModelLabels]);
 
   // Reset page when search changes
   useEffect(() => {
@@ -443,9 +466,15 @@ export function ModelConfigStep() {
   const handleModelSelect = useCallback(
     (model: Model) => {
       setModel(model.id, model.name);
+      
+      // Load model labels using the same logic as the effect
+      if (formValues.taskType) {
+        loadModelLabels(model.id, formValues.taskType);
+      }
+      
       setActiveTab('labels');
     },
-    [setModel]
+    [setModel, formValues.taskType, loadModelLabels]
   );
 
   const handlePageSizeChange = useCallback((newPageSize: number) => {
@@ -454,11 +483,38 @@ export function ModelConfigStep() {
   }, []);
 
   const handleEditModel = useCallback(
-    (model: Model) => {
+    async (model: Model) => {
       setEditingModel(model);
+      
+      // Load the model configuration
+      try {
+        const { getMockModelConfig } = await import('@/lib/config/mock-model-config');
+        
+        // Use the recipe's task type if available, otherwise use model's task/type
+        const taskType = formValues.taskType || (model as any).task || model.type;
+        
+        const modelConfig = getMockModelConfig(
+          { 
+            id: model.id, 
+            name: model.name, 
+            description: model.description, 
+            type: model.type
+          },
+          taskType
+        );
+        
+        // Store the config for the dialog
+        setEditingModel({ 
+          ...model, 
+          ...(modelConfig ? { modelConfig } : {})
+        } as any);
+      } catch (error) {
+        console.error('Error loading model config for edit:', error);
+      }
+      
       openEditModel();
     },
-    [openEditModel]
+    [openEditModel, formValues.taskType]
   );
 
   const handleDeleteModel = useCallback(
@@ -483,7 +539,6 @@ export function ModelConfigStep() {
 
   const handleModelEdited = useCallback(
     (config: ModelConfig) => {
-      console.log('Model updated:', config);
       closeEditModel();
       setEditingModel(null);
       refetch();
@@ -1027,8 +1082,8 @@ export function ModelConfigStep() {
           isEditMode={true}
           initialConfig={{
             description: editingModel.description || '',
-            id: 1,
-            labels: [
+            id: (editingModel as any).modelConfig?.id || 1,
+            labels: (editingModel as any).modelConfig?.labels || [
               {
                 color: '#FF6B6B',
                 confidence: 0.7,
@@ -1040,7 +1095,7 @@ export function ModelConfigStep() {
               },
             ],
             name: editingModel.name,
-            task: editingModel.type,
+            task: (editingModel as any).modelConfig?.task || (editingModel as any).task || editingModel.type,
           }}
           onModelConfigured={handleModelEdited}
         />

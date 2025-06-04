@@ -10,6 +10,7 @@ const ACCEPTED_VIDEO_TYPES = [
   "video/quicktime",
 ];
 
+// Base schemas
 export const taskTypeSchema = z.enum([
   "trafficStatistics",
   "trainDetection",
@@ -37,6 +38,56 @@ export const directionSchema = z.enum([
   "northWestToSouthEast",
   "southEastToNorthWest",
 ]);
+
+export const recipeStatusSchema = z.enum(["active", "inactive", "error"]);
+
+// Point schema
+export const pointSchema = z.object({
+  x: z.number(),
+  y: z.number(),
+});
+
+// Region schema
+export const regionSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  type: regionTypeSchema,
+  points: z.array(pointSchema),
+  roadType: roadTypeSchema.optional(),
+  color: z.string().optional(),
+});
+
+// Connection schema
+export const connectionSchema = z.object({
+  id: z.string(),
+  sourceId: z.string(),
+  destinationId: z.string(),
+});
+
+// Model label schema
+export const modelLabelSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  color: z.string(),
+  confidence: z.number().optional(),
+  widthThreshold: z.number().optional(),
+  heightThreshold: z.number().optional(),
+  areaThreshold: z.number().optional(),
+  width_threshold: z.number().optional(),
+  height_threshold: z.number().optional(),
+  area_threshold: z.number().optional(),
+  enabled: z.boolean().optional(),
+});
+
+// Model config schema
+export const modelConfigSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  type: z.string(),
+  version: z.string(),
+  size: z.string(),
+  labels: z.array(modelLabelSchema),
+});
 
 export function createVideoValidationSchema(t: TFunction) {
   return z.object({
@@ -149,29 +200,64 @@ export type RecipeFormValues = z.infer<
   ReturnType<typeof createRecipeValidationSchema>
 >;
 
-// Recipe Response Type
+// Recipe Response Type - based on API structure
 export const recipeSchema = z.object({
-  classFilter: z.array(z.string()).optional(),
-  confidenceThreshold: z.number(),
-  createdAt: z.string(),
-  description: z.string().optional(),
   id: z.string(),
-  modelId: z.string(),
   name: z.string(),
-  regions: z.array(
-    z.object({
-      id: z.string(),
-      name: z.string(),
-      points: z.array(z.object({ x: z.number(), y: z.number() })),
-      type: regionTypeSchema,
-    })
-  ),
-  status: z.enum(["active", "inactive", "error"]),
+  description: z.string().optional(),
   taskType: taskTypeSchema,
+  status: recipeStatusSchema,
+  createdAt: z.string(),
+  updatedAt: z.string().optional(),
+  
+  // Video info
   videoId: z.string().optional(),
+  videoName: z.string().optional(),
+  extractedFrame: z.string().optional(),
+  extractedFrameTime: z.number().optional(),
+  
+  // Regions and connections
+  regions: z.array(regionSchema),
+  connections: z.array(connectionSchema).optional(),
+  
+  // ROI for train detection
+  roi: z.object({
+    x1: z.number(),
+    y1: z.number(),
+    x2: z.number(),
+    y2: z.number(),
+  }).optional(),
+  
+  // Model configuration
+  modelId: z.string(),
+  modelName: z.string().optional(),
+  modelConfig: modelConfigSchema.optional(),
+  
+  // Detection settings
+  confidenceThreshold: z.number(),
+  classFilter: z.array(z.string()).optional(),
+  inferenceStep: z.number().optional(),
+  enableTracking: z.boolean().optional(),
+  
+  // Road type for intersection
+  roadType: roadTypeSchema.optional(),
+  
+  // Sample frame for visualization
+  sampleFrame: z.string().optional(),
 });
 
 export type RecipeResponse = z.infer<typeof recipeSchema>;
 
 export const recipesListSchema = z.array(recipeSchema);
 export type RecipesListResponse = z.infer<typeof recipesListSchema>;
+
+// Export all type aliases for convenience
+export type TaskType = z.infer<typeof taskTypeSchema>;
+export type RegionType = z.infer<typeof regionTypeSchema>;
+export type RoadType = z.infer<typeof roadTypeSchema>;
+export type RecipeStatus = z.infer<typeof recipeStatusSchema>;
+export type Point = z.infer<typeof pointSchema>;
+export type Region = z.infer<typeof regionSchema>;
+export type Connection = z.infer<typeof connectionSchema>;
+export type ModelLabel = z.infer<typeof modelLabelSchema>;
+export type ModelConfig = z.infer<typeof modelConfigSchema>;

@@ -188,7 +188,8 @@
   "// ========== ERRORS ==========": "",
   "errors": {
     "loadFailed": "Failed to load recipe",
-    "updateFailed": "Failed to update recipe"
+    "updateFailed": "Failed to update recipe",
+    "recipeNotFound": "Recipe Not Found"
   },
 
   "// ========== VALIDATION ==========": "",
@@ -271,8 +272,10 @@
 
   "// ========== TABS ==========": "",
   "tabs": {
+    "regions": "Regions",
     "regionSetup": "Region Setup",
-    "modelConfig": "Model Config"
+    "modelConfig": "Model Config",
+    "model": "Model Configuration"
   },
 
   "// ========== MODEL CONFIG ==========": "",
@@ -300,8 +303,14 @@
     "confidence": "Confidence",
     "minSize": "Min Size",
     "disabled": "Disabled",
+    "inferenceSettings": "Inference Settings",
+    "inferenceStep": "Inference Step",
+    "frames": "frames",
+    "confidenceThreshold": "Confidence Threshold",
+    "tracking": "Tracking",
+    "classFilter": "Class Filter",
+    "classes": "classes",
     "noLabelsConfigured": "No detection labels configured",
-    "confidenceThreshold": "Confidence: {{value}}%",
     "minSizeThreshold": "Min size: {{width}}×{{height}}px",
     "labelEnabled": "Label enabled",
     "labelDisabled": "Label disabled",
@@ -329,13 +338,15 @@
     "taskType": "Task Type",
     "status": "Status", 
     "created": "Created",
+    "lastModified": "Last Modified",
     "model": "Model",
     "straight": "Straight Road",
     "tJunction": "T-Junction",
     "crossroads": "Crossroads",
     "unknown": "Unknown",
     "regionConfiguration": "Region Configuration",
-    "defined": "defined"
+    "defined": "defined",
+    "regions": "regions"
   },
 
   "// ========== DATE FORMATTING ==========": "",
@@ -346,8 +357,8 @@
     "weeksAgo": "{{count}} weeks ago"
   },
 
-  "// ========== TASK TYPE ==========": "",
-  "taskType": {
+  "// ========== TASK TYPES ==========": "",
+  "taskTypes": {
     "trafficStatistics": "Traffic Statistics",
     "trainDetection": "Train Detection"
   },

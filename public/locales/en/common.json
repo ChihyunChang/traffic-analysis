@@ -341,6 +341,11 @@
     "toggleSidebar": "Toggle sidebar"
   },
 
+  "// ========== LABELS ==========": "",
+  "labels": {
+    "na": "N/A"
+  },
+  
   "// ========== LAYOUT ==========": "",
   "layout": {
     "account": "Account",
