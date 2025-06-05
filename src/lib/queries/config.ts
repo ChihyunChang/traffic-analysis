@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery } from '@tanstack/react-query';
 
 export type SiteConfig = {
   name: string;
@@ -11,18 +11,18 @@ export type SiteConfig = {
 
 // Using a simple mock since we don't have a real API yet
 const siteConfig: SiteConfig = {
-  copyright: "© 2025 AIWin. All rights reserved.",
-  name: "WinEdge",
+  copyright: '© 2025 AIWin. All rights reserved.',
+  name: 'Traffic Train Analytics',
   theme: {
-    primaryColor: "blue",
-    secondaryColor: "indigo",
+    primaryColor: 'blue',
+    secondaryColor: 'indigo',
   },
 };
 
 export function useSiteConfig() {
   return useQuery({
     queryFn: () => Promise.resolve(siteConfig),
-    queryKey: ["siteConfig"],
+    queryKey: ['siteConfig'],
     staleTime: Infinity,
   });
 }

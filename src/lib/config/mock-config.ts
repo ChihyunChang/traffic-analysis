@@ -9,8 +9,11 @@ export const MOCK_USER = {
   email: "admin@winedge.com",
   expiry_time: null,
   id: "1",
+  is_active: true,
   is_owner: true,
   is_superuser: true,
+  license_expiry: "2025-12-31T23:59:59Z",
+  role: "admin",
   username: "admin",
 };
 

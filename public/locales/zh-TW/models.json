@@ -100,6 +100,9 @@
     "cancel": "取消",
     "upload": "上傳",
     "uploadAndConfigure": "上傳並配置",
+    "editModelDescription": "修改模型配置和檢測標籤",
+    "uploadModelDescription": "上傳並配置新的物件檢測模型",
+    "selectFile": "選擇檔案",
     "configureLabels": "配置偵測標籤",
     "skipConfiguration": "跳過配置",
     "fileRequired": "請選擇模型檔案",
@@ -162,7 +165,11 @@
     "editTitle": "編輯模型配置",
     "toggleAllLabels": "切換所有標籤",
     "labelsDisabledMessage": "{{count}} 個標籤已停用。這些標籤不會包含在偵測過程中。",
-    "noLabelsConfigured": "尚未配置標籤"
+    "labelsDisabledMessage_other": "{{count}} 個標籤已停用。這些標籤不會包含在偵測過程中。",
+    "noLabelsConfigured": "尚未配置標籤",
+    "modelConfigurationDescription": "定義模型屬性和任務類型",
+    "labelConfigurationDescription": "配置檢測標籤和閾值",
+    "modelNamePlaceholder": "輸入模型名稱"
   },
 
   "// ========== RECIPE CREATION ==========": "",
@@ -189,7 +196,8 @@
     "detectionLabelsDescription": "配置模型應偵測哪些物件及其信心閾值",
     "noLabelsConfigured": "未配置標籤。添加標籤以定義模型應偵測的物件。",
     "selectModelFirst": "請先選擇模型以配置其標籤。",
-    "createConfigureModel": "創建與配置模型"
+    "createConfigureModel": "創建與配置模型",
+    "loadingLabels": "載入偵測標籤中..."
   },
 
   "// ========== TASK TYPES ==========": "",

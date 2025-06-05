@@ -49,44 +49,44 @@ export const pointSchema = z.object({
 
 // Region schema
 export const regionSchema = z.object({
+  color: z.string().optional(),
   id: z.string(),
   name: z.string(),
-  type: regionTypeSchema,
   points: z.array(pointSchema),
   roadType: roadTypeSchema.optional(),
-  color: z.string().optional(),
+  type: regionTypeSchema,
 });
 
 // Connection schema
 export const connectionSchema = z.object({
+  destinationId: z.string(),
   id: z.string(),
   sourceId: z.string(),
-  destinationId: z.string(),
 });
 
 // Model label schema
 export const modelLabelSchema = z.object({
+  areaThreshold: z.number().optional(),
+  color: z.string(),
+  area_threshold: z.number().optional(),
+  confidence: z.number().optional(),
+  enabled: z.boolean().optional(),
+  heightThreshold: z.number().optional(),
+  height_threshold: z.number().optional(),
   id: z.string(),
   name: z.string(),
-  color: z.string(),
-  confidence: z.number().optional(),
   widthThreshold: z.number().optional(),
-  heightThreshold: z.number().optional(),
-  areaThreshold: z.number().optional(),
   width_threshold: z.number().optional(),
-  height_threshold: z.number().optional(),
-  area_threshold: z.number().optional(),
-  enabled: z.boolean().optional(),
 });
 
 // Model config schema
 export const modelConfigSchema = z.object({
   id: z.string(),
+  labels: z.array(modelLabelSchema),
   name: z.string(),
+  size: z.string(),
   type: z.string(),
   version: z.string(),
-  size: z.string(),
-  labels: z.array(modelLabelSchema),
 });
 
 export function createVideoValidationSchema(t: TFunction) {
@@ -202,45 +202,87 @@ export type RecipeFormValues = z.infer<
 
 // Recipe Response Type - based on API structure
 export const recipeSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  description: z.string().optional(),
-  taskType: taskTypeSchema,
-  status: recipeStatusSchema,
   createdAt: z.string(),
-  updatedAt: z.string().optional(),
-  
-  // Video info
-  videoId: z.string().optional(),
-  videoName: z.string().optional(),
+  description: z.string().optional(),
   extractedFrame: z.string().optional(),
-  extractedFrameTime: z.number().optional(),
-  
-  // Regions and connections
-  regions: z.array(regionSchema),
   connections: z.array(connectionSchema).optional(),
+  extractedFrameTime: z.number().optional(),
+  id: z.string(),
+  // Model configuration
+modelId: z.string(),
+  
+  
+  
+modelConfig: modelConfigSchema.optional(),
+  
+
+name: z.string(),
+  
+
+classFilter: z.array(z.string()).optional(),
+  
+
+status: recipeStatusSchema,
+  
+  
+  
+
+// Detection settings
+confidenceThreshold: z.number(),
+  
+
+
+
+taskType: taskTypeSchema,
+  
+  
+  
+
+
+
+enableTracking: z.boolean().optional(),
+  
+  
+  
+
+
+
+updatedAt: z.string().optional(),
+  
+
+
+
+inferenceStep: z.number().optional(),
+  
+
+
+// Video info
+videoId: z.string().optional(),
+  
+  
+  
+
+
+modelName: z.string().optional(),
+  
+
+
+videoName: z.string().optional(),
+  
+// Regions and connections
+regions: z.array(regionSchema),
+  
+// Road type for intersection
+roadType: roadTypeSchema.optional(),
+  
   
   // ROI for train detection
-  roi: z.object({
+roi: z.object({
     x1: z.number(),
-    y1: z.number(),
     x2: z.number(),
+    y1: z.number(),
     y2: z.number(),
   }).optional(),
-  
-  // Model configuration
-  modelId: z.string(),
-  modelName: z.string().optional(),
-  modelConfig: modelConfigSchema.optional(),
-  
-  // Detection settings
-  confidenceThreshold: z.number(),
-  classFilter: z.array(z.string()).optional(),
-  inferenceStep: z.number().optional(),
-  enableTracking: z.boolean().optional(),
-  
-  // Road type for intersection
-  roadType: roadTypeSchema.optional(),
   
   // Sample frame for visualization
   sampleFrame: z.string().optional(),

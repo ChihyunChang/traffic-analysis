@@ -34,6 +34,7 @@ export interface IntersectionTypePayload {
   frame: string;
   polygons: Array<{
     id: string;
+    name?: string;
     points: Array<{ x: number; y: number }>;
   }>;
   routes: Array<{
@@ -217,6 +218,7 @@ interface RecipeState {
   activeStep: number;
   isDirty: boolean;
   isSaving: boolean;
+  isLoadingEdit: boolean;
   stepCompleted: StepCompletionState;
 
   // Form data for recipe creation
@@ -237,6 +239,7 @@ interface RecipeState {
   updateForm: (values: Partial<RecipeFormValues>) => void;
   resetForm: () => void;
   setIsSaving: (saving: boolean) => void;
+  setIsLoadingEdit: (loading: boolean) => void;
   markStepCompleted: (step: number, completed: boolean) => void;
 
   // Task type
@@ -404,7 +407,13 @@ generateAPIPayload: () => {
     const state = useRecipeStore.getState();
     const { formValues } = state;
 
+    console.log("=== Recipe Creation API Payload Generation ===");
+    console.log("Form Values:", formValues);
+    console.log("Model Config:", formValues.modelConfig);
+    console.log("Model ID:", formValues.modelId);
+
     if (!formValues.modelConfig || !formValues.extractedFrameFilename) {
+      console.log("Missing required data - modelConfig or extractedFrameFilename");
       return null;
     }
 
@@ -417,16 +426,18 @@ generateAPIPayload: () => {
       width_threshold: label.width_threshold || label.widthThreshold || 100,
     }));
 
+    console.log("Prepared models array:", models);
+
     if (formValues.taskType === "trainDetection") {
       // Train detection requires ROI
       if (!formValues.roi) {
+        console.log("Missing ROI for train detection");
         return null;
       }
 
       const payload: TrainTypePayload = {
         frame: formValues.extractedFrameFilename,
         kind: "train",
-        type: "trainDetection",
         model_id: parseInt(formValues.modelId, 10),
         models,
         roi: [
@@ -435,23 +446,26 @@ generateAPIPayload: () => {
           formValues.roi.x2,
           formValues.roi.y2,
         ],
+        type: "trainDetection",
       };
 
+      console.log("Generated Train Detection Payload:", payload);
       return payload;
     } else if (formValues.taskType === "trafficStatistics") {
       // Traffic statistics requires polygons and routes
       if (!formValues.regions || formValues.regions.length === 0) {
+        console.log("No regions defined for traffic statistics");
         return null;
       }
 
       const payload: IntersectionTypePayload = {
         frame: formValues.extractedFrameFilename,
         kind: "intersection",
-        type: "trafficStatistics",
         model_id: parseInt(formValues.modelId, 10),
         models,
         polygons: formValues.regions.map((region) => ({
           id: region.id,
+          name: region.name,
           points: region.points,
         })),
         routes:
@@ -460,11 +474,14 @@ generateAPIPayload: () => {
             to: conn.destinationId,
           })) || [],
         subtype: formValues.roadType || "Cross",
+        type: "trafficStatistics",
       };
 
+      console.log("Generated Traffic Statistics Payload:", payload);
       return payload;
     }
 
+    console.log("Unknown task type:", formValues.taskType);
     return null;
   },
   
@@ -490,7 +507,8 @@ isLoading: false,
 
 
 
-isSaving: false,
+isLoadingEdit: false,
+  isSaving: false,
   
 
 
@@ -500,66 +518,146 @@ isSaving: false,
 
 // Load recipe data for editing
 loadRecipeForEdit: (recipeId: string) => {
+    // Set loading state
+    set({ error: null, isLoadingEdit: true });
+    
     // In production, this would fetch from API
     // For now, we'll use mock data or find from existing recipes
     const state = useRecipeStore.getState();
-    let existingRecipe = state.recipes.find((r) => r.id === recipeId);
+    const existingRecipe = state.recipes.find((r) => r.id === recipeId);
     
     // If not found in store, try to find in MOCK_RECIPES
     if (!existingRecipe) {
-      // We'll handle this case by returning early
-      console.warn(`Recipe with id ${recipeId} not found`);
+      // Import MOCK_RECIPES to find the recipe
+      import("../../lib/queries/recipe").then(({ MOCK_RECIPES }) => {
+        const mockRecipe = MOCK_RECIPES.find((r) => r.id === recipeId);
+        if (mockRecipe) {
+          useRecipeStore.getState().addRecipe(mockRecipe);
+          useRecipeStore.getState().loadRecipeForEdit(recipeId);
+        } else {
+          set({ error: 'Recipe not found', isLoadingEdit: false });
+        }
+      }).catch(() => {
+        set({ error: 'Failed to load recipe', isLoadingEdit: false });
+      });
       return;
     }
 
     if (existingRecipe) {
+      // Handle frameImageUrl for demo recipes
+      let extractedFrameData = null;
+      const existingRecipeWithFrame = existingRecipe as any;
+      if (existingRecipeWithFrame.frameImageUrl) {
+        // Use the frameImageUrl as the extracted frame
+        extractedFrameData = JSON.stringify({
+          filename: "frame_capture.jpg",
+          frameTime: 0,
+          imageDataUrl: existingRecipeWithFrame.frameImageUrl,
+          objects: [],
+          timestamp: 0
+        });
+      } else if (existingRecipe.extractedFrame) {
+        extractedFrameData = JSON.stringify({
+          filename: "frame_capture.jpg",
+          imageDataUrl: existingRecipe.extractedFrame,
+          timestamp: existingRecipe.extractedFrameTime || 0,
+        });
+      }
+      
       // Convert API response back to form values, using actual recipe data
       set({
         activeStep: 0,
         formValues: {
-          // Basic info
-          name: existingRecipe.name,
-          description: existingRecipe.description || "",
-          taskType: existingRecipe.taskType as TaskType,
           
-          // Video data
-          videoId: existingRecipe.videoId || "",
-          videoName: existingRecipe.videoName || "",
-          extractedFrame: existingRecipe.extractedFrame ? JSON.stringify({
-            filename: "frame_capture.jpg",
-            imageDataUrl: existingRecipe.extractedFrame,
-            timestamp: existingRecipe.extractedFrameTime || 0,
-          }) : null,
-          extractedFrameFilename: existingRecipe.extractedFrame ? "frame_capture.jpg" : "",
-          extractedFrameTime: existingRecipe.extractedFrameTime || null,
-          
-          // Regions and connections
-          regions: existingRecipe.regions || [],
           connections: existingRecipe.connections || [],
-          roadType: existingRecipe.roadType || "",
+          
+description: existingRecipe.description || "",
+          
+extractedFrame: extractedFrameData,
+          
+          
+          
+extractedFrameFilename: existingRecipe.extractedFrame ? "frame_capture.jpg" : "",
+          
+
+extractedFrameTime: existingRecipe.extractedFrameTime || null,
+          
+
+
+modelConfig: existingRecipe.modelConfig,
+          
+
+
+// Model configuration - Load the full model config including labels
+modelId: existingRecipe.modelId,
+          
+
+
+classFilter: existingRecipe.classFilter || [],
+          
+          
+          
+
+// Basic info
+name: existingRecipe.name,
+          
+
+
+// Load the saved model config with labels
+// Detection settings
+confidenceThreshold: existingRecipe.confidenceThreshold || 0.7,
+          
+
+
+
+
+taskType: existingRecipe.taskType as TaskType,
+          
+
+
+
+
+inferenceStep: existingRecipe.inferenceStep || 5,
+          
+          
+          
+
+
+// Video data
+videoId: existingRecipe.videoId || "",
+          
+
+
+modelName: existingRecipe.modelName || "",
+          
+
+
+videoName: existingRecipe.videoName || "Demo Video", 
+          
+          
+          
+
+// Regions and connections
+regions: existingRecipe.regions || [],
+          
+
+roadType: existingRecipe.roadType || "",
           roi: existingRecipe.roi,
-          
-          // Model configuration - Don't load labels from stored recipe, let model config step load them
-          modelId: existingRecipe.modelId,
-          modelName: existingRecipe.modelName || "",
-          modelConfig: undefined, // Always let the model config step load proper labels
-          
-          // Detection settings
-          confidenceThreshold: existingRecipe.confidenceThreshold || 0.7,
-          classFilter: existingRecipe.classFilter || [],
-          inferenceStep: existingRecipe.inferenceStep || 5,
           
           // Other fields
           sceneType: "",
           videoFile: null,
         },
         isDirty: false,
+        isLoadingEdit: false,
         stepCompleted: {
           step0: true, // Task type already selected
           step1: true, // Regions configured
           step2: true, // Model configured
         },
       });
+    } else {
+      set({ error: 'Recipe not found', isLoadingEdit: false });
     }
   },
 
@@ -710,7 +808,8 @@ setExtractedFrame: (frame, time, filename = "") =>
 
 
 
-setIsSaving: (isSaving) => set({ isSaving }),
+setIsLoadingEdit: (isLoadingEdit) => set({ isLoadingEdit }),
+  setIsSaving: (isSaving) => set({ isSaving }),
 
   
 

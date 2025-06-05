@@ -314,7 +314,20 @@ export function ModelConfigStep() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [labels, setLabels] = useState<ModelLabel[]>(() => {
-    // Always start with empty array and load correct labels based on model and task type
+    // In edit mode, use existing model config labels if available
+    if (formValues.modelConfig?.labels) {
+      return formValues.modelConfig.labels.map(label => ({
+        area_threshold: label.area_threshold || label.areaThreshold || 1024,
+        color: label.color,
+        confidence: label.confidence || 0.75,
+        enabled: label.enabled !== false,
+        height_threshold: label.height_threshold || label.heightThreshold || 32,
+        id: label.id,
+        name: label.name,
+        width_threshold: label.width_threshold || label.widthThreshold || 32 // Default to true if not specified
+      }));
+    }
+    // Otherwise start with empty array and load based on model and task type
     return [];
   });
   const [opened, { open, close }] = useDisclosure(false);
@@ -361,41 +374,58 @@ export function ModelConfigStep() {
 
   // Load labels when model or task type changes
   const loadModelLabels = useCallback(async (modelId: string, taskType: string) => {
-    if (!modelId || !taskType) return;
+    console.log("=== Loading Model Labels ===");
+    console.log("Model ID:", modelId);
+    console.log("Task Type:", taskType);
+    
+    if (!modelId || !taskType) {
+      console.log("Missing modelId or taskType, skipping label load");
+      return;
+    }
     
     try {
       // Find the model in our models list
       let selectedModel = models.find(m => m.id === modelId);
+      console.log("Found model in list:", selectedModel);
       
       // If not found in current models, check if it's one of our new models
       if (!selectedModel) {
         // Create a temporary model object for mock config lookup
         selectedModel = {
+          description: '',
           id: modelId,
           name: formValues.modelName || modelId,
           type: taskType,
-          description: '',
         } as any;
+        console.log("Created temporary model object:", selectedModel);
       }
       
       const { getMockModelConfig } = await import('@/lib/config/mock-model-config');
       const modelConfig = getMockModelConfig(
         { 
+          description: selectedModel?.description || '', 
           id: selectedModel?.id || modelId, 
           name: selectedModel?.name || formValues.modelName || modelId, 
-          description: selectedModel?.description || '', 
           type: taskType // Use the task type from form values, not the model's type
         },
         taskType
       );
       
+      console.log("Retrieved model config:", modelConfig);
+      
       if (modelConfig && modelConfig.labels) {
+        console.log("Setting labels:", modelConfig.labels);
         setLabels(modelConfig.labels);
-        setModelConfig({
+        
+        const newModelConfig = {
           confidence: formValues.confidenceThreshold || 0.7,
           labels: modelConfig.labels,
           modelId: modelId,
-        });
+        };
+        console.log("Setting model config in store:", newModelConfig);
+        setModelConfig(newModelConfig);
+      } else {
+        console.log("No model config or labels found");
       }
     } catch (error) {
       console.error('Error loading model config:', error);
@@ -465,10 +495,17 @@ export function ModelConfigStep() {
 
   const handleModelSelect = useCallback(
     (model: Model) => {
+      console.log("=== Model Selected ===");
+      console.log("Model ID:", model.id);
+      console.log("Model Name:", model.name);
+      console.log("Model Type:", model.type);
+      console.log("Current Task Type:", formValues.taskType);
+      
       setModel(model.id, model.name);
       
       // Load model labels using the same logic as the effect
       if (formValues.taskType) {
+        console.log("Loading model labels for task type:", formValues.taskType);
         loadModelLabels(model.id, formValues.taskType);
       }
       
@@ -495,9 +532,9 @@ export function ModelConfigStep() {
         
         const modelConfig = getMockModelConfig(
           { 
+            description: model.description, 
             id: model.id, 
             name: model.name, 
-            description: model.description, 
             type: model.type
           },
           taskType
@@ -538,7 +575,7 @@ export function ModelConfigStep() {
   );
 
   const handleModelEdited = useCallback(
-    (config: ModelConfig) => {
+    () => {
       closeEditModel();
       setEditingModel(null);
       refetch();
@@ -1019,7 +1056,7 @@ export function ModelConfigStep() {
               <div style={styles.tabContent}>
                 {formValues.modelId ? (
                   <Stack gap="md" style={{ height: '100%' }}>
-                    <Group justify="space-between" mb="md">
+                    <Group justify="space-between" style={{ flexShrink: 0 }}>
                       <div>
                         <Text fw={600} size="lg">
                           {t('models:recipeCreation.detectionLabels')}
@@ -1030,31 +1067,46 @@ export function ModelConfigStep() {
                       </div>
                     </Group>
 
-                    <ScrollArea h={TABLE_HEIGHT} offsetScrollbars>
-                      <Stack gap="sm">
-                        {labels.map((label, index) => (
-                          <LabelEditor
-                            key={label.id}
-                            label={label}
-                            index={index}
-                            onUpdate={handleLabelUpdate}
-                            onToggleEnabled={handleToggleEnabled}
-                            showReorderControls={false}
-                          />
-                        ))}
-                      </Stack>
-                    </ScrollArea>
-
-                    {labels.length === 0 && (
-                      <Alert variant="light" color="blue" icon={<Icons.AlertCircle size={16} />}>
-                        {t('models:recipeCreation.noLabelsConfigured')}
-                      </Alert>
-                    )}
+                    <Box style={{ 
+                      display: 'flex', 
+                      flex: 1,
+                      flexDirection: 'column',
+                      minHeight: 0,
+                      position: 'relative'
+                    }}>
+                      {labels.length > 0 ? (
+                        <ScrollArea style={{ flex: 1 }} offsetScrollbars>
+                          <Stack gap="sm" pb="md">
+                            {labels.map((label, index) => (
+                              <LabelEditor
+                                key={label.id}
+                                label={label}
+                                index={index}
+                                onUpdate={handleLabelUpdate}
+                                onToggleEnabled={handleToggleEnabled}
+                                showReorderControls={false}
+                              />
+                            ))}
+                          </Stack>
+                        </ScrollArea>
+                      ) : (
+                        <Center style={{ height: '100%' }}>
+                          <Stack align="center" gap="md">
+                            <Loader size="lg" />
+                            <Text c="dimmed" size="sm">
+                              {t('models:recipeCreation.loadingLabels')}
+                            </Text>
+                          </Stack>
+                        </Center>
+                      )}
+                    </Box>
                   </Stack>
                 ) : (
-                  <Alert variant="light" color="yellow" icon={<Icons.AlertCircle size={16} />}>
-                    {t('models:recipeCreation.selectModelFirst')}
-                  </Alert>
+                  <Center style={{ height: '100%' }}>
+                    <Alert variant="light" color="yellow" icon={<Icons.AlertCircle size={16} />}>
+                      {t('models:recipeCreation.selectModelFirst')}
+                    </Alert>
+                  </Center>
                 )}
               </div>
             </Tabs.Panel>

@@ -3,10 +3,8 @@ import {
   Box,
   Button,
   Card,
-  Center,
   Divider,
   Group,
-  Loader,
   Paper,
   PasswordInput,
   rem,
@@ -14,62 +12,69 @@ import {
   Text,
   TextInput,
   Title,
-} from "@mantine/core";
-import { useForm, zodResolver } from "@mantine/form";
-import { useTranslation } from "react-i18next";
-import { Navigate, useNavigate } from "react-router-dom";
+  useComputedColorScheme,
+  useMantineTheme,
+} from '@mantine/core';
+import { useForm } from '@mantine/form';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 
-import { useErrorHandler } from "@/lib/errors";
-import { useLogin } from "@/lib/queries/auth";
-import { useSiteConfig } from "@/lib/queries/config";
-import { useSelf } from "@/lib/queries/user";
-import { createLoginFormInputSchema } from "@/lib/validator/auth";
+import LanguageMenu from '@/components/layout/language-menu';
+import { ThemeToggle } from '@/components/layout/theme-toggle';
+import { useErrorHandler } from '@/lib/errors';
+import { useLogin } from '@/lib/queries/auth';
+import type { LoginPayload } from '@/lib/validator/auth';
 
-export function LoginPage() {
-  const { t } = useTranslation(["common", "auth"]);
+export default function LoginPage() {
+  const { t } = useTranslation('auth');
+  const theme = useMantineTheme();
+  const computedColorScheme = useComputedColorScheme();
+  const isDark = computedColorScheme === 'dark';
   const navigate = useNavigate();
   const { getFieldError } = useErrorHandler();
-  const { data: siteConfig } = useSiteConfig();
-  const { mutateAsync: login, isPending: isLoggingIn, error } = useLogin();
-  const {
-    data: self,
-    isSuccess: isSelfSuccess,
-    isError: isSelfError,
-  } = useSelf();
+  const { mutate: login, error, isPending } = useLogin();
 
-  const form = useForm({
+  const form = useForm<LoginPayload>({
     initialValues: {
-      email: "",
-      password: "",
+      email: '',
+      password: '',
     },
-    validate: zodResolver(createLoginFormInputSchema(t)),
+    validate: {
+      email: (value) => {
+        if (!value) return t('form.emailRequired', 'Email is required');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+          return t('form.emailInvalid', 'Invalid email address');
+        }
+        return null;
+      },
+      password: (value) => {
+        if (!value) return t('form.passwordRequired', 'Password is required');
+        if (value.length < 6) {
+          return t('form.passwordTooShort', 'Password must be at least 6 characters');
+        }
+        return null;
+      },
+    },
   });
 
-  if (self && isSelfSuccess) {
-    return <Navigate to="/" replace />;
-  }
+  const handleSubmit = form.onSubmit((values) => {
+    login(values, {
+      onSuccess: () => {
+        navigate('/');
+      },
+    });
+  });
 
-  if (!isSelfSuccess && !isSelfError) {
-    return (
-      <Center className="h-screen w-full">
-        <Loader size="xl" />
-      </Center>
-    );
-  }
+  // For development - show correct credentials
+  const showCredentials = import.meta.env.DEV;
+  const mockCredentials = [
+    { email: 'admin@winedge.com', password: 'admin123', role: 'Admin' },
+    { email: 'user@winedge.com', password: 'user123', role: 'User' },
+    { email: 'demo@winedge.com', password: 'demo123', role: 'Demo' },
+  ];
 
   const backgroundUrl =
-    "https://images.unsplash.com/photo-1618005198919-d3d4b5a92ead?q=80&w=1974&auto=format&fit=crop";
-
-  // This handles the actual login attempt
-  const handleLogin = async (values: { email: string; password: string }) => {
-    try {
-      await login(values);
-      navigate('/');
-    } catch (err) {
-      // Errors are now handled automatically by the login mutation
-      console.error('Login failed:', err);
-    }
-  };
+    'https://images.unsplash.com/photo-1618005198919-d3d4b5a92ead?q=80&w=1974&auto=format&fit=crop';
 
   return (
     <Box className="h-screen w-full overflow-hidden flex">
@@ -77,7 +82,20 @@ export function LoginPage() {
         <BackgroundImage src={backgroundUrl} className="h-full w-full" />
       </Box>
 
-      <Box className="flex-1 flex items-center justify-center bg-gradient-to-r from-blue-50 to-indigo-50">
+      <Box
+        className={`flex-1 flex items-center justify-center ${
+          isDark
+            ? 'bg-gradient-to-r from-gray-900 to-gray-800'
+            : 'bg-gradient-to-r from-blue-50 to-indigo-50'
+        }`}
+      >
+        <Box className="absolute top-4 right-4">
+          <Group gap="xs">
+            <LanguageMenu />
+            <ThemeToggle />
+          </Group>
+        </Box>
+
         <Paper
           withBorder
           shadow="md"
@@ -85,143 +103,106 @@ export function LoginPage() {
           mt={30}
           radius="md"
           style={{
-            backdropFilter: "blur(8px)",
-            backgroundColor: theme.other.backgrounds.glassMorphism,
-            maxWidth: "400px",
-            width: "100%",
+            backdropFilter: 'blur(8px)',
+            backgroundColor: isDark
+              ? theme.colors.dark?.[7] || 'rgba(26, 27, 30, 0.95)'
+              : theme.other?.backgrounds?.glassMorphism || 'rgba(255, 255, 255, 0.9)',
+            borderColor: isDark
+              ? theme.colors.dark?.[5] || theme.colors.gray[7]
+              : theme.colors.gray[2],
+            maxWidth: '400px',
+            width: '100%',
           }}
         >
           <Stack align="center" mb={rem(20)}>
             <Title
               order={1}
               style={{
-                color: theme.colors.blue[5],
+                color: isDark ? theme.colors.blue[4] : theme.colors.blue[5],
                 fontWeight: 700,
-                letterSpacing: "-0.5px",
+                letterSpacing: '-0.5px',
               }}
               size={rem(32)}
             >
-              {siteConfig?.name || "WinEdge"}
+              Traffic Train Analytics
             </Title>
             <Text size="sm" c="dimmed">
-              {t("auth:login.welcome")}
+              {t('subtitle', 'Sign in to your account')}
             </Text>
           </Stack>
 
-          <form
-            className="flex flex-col gap-4"
-            onSubmit={form.onSubmit(handleLogin)}
-          >
+          <form onSubmit={handleSubmit}>
             <TextInput
               withAsterisk
-              label={t("common:label.email")}
-              placeholder={t("common:placeholders.email")}
+              label={t('form.email', 'Email')}
+              placeholder={t('form.emailPlaceholder', 'Enter your email')}
               size="md"
               error={getFieldError(error, 'email')}
-              {...form.getInputProps("email")}
+              {...form.getInputProps('email')}
+              mb="md"
             />
             <PasswordInput
               withAsterisk
-              label={t("common:label.password")}
-              placeholder={t("common:placeholders.password")}
+              label={t('form.password', 'Password')}
+              placeholder={t('form.passwordPlaceholder', 'Enter your password')}
               size="md"
               error={getFieldError(error, 'password')}
-              {...form.getInputProps("password")}
+              {...form.getInputProps('password')}
+              mb="xl"
             />
-            <Group justify="space-between" mt="md">
-              <Text size="sm" c="dimmed">
-                {t("auth:login.forgot_password")}
-              </Text>
-            </Group>
-            <Button
-              fullWidth
-              size="md"
-              mt="xl"
-              loading={isLoggingIn}
-              type="submit"
-              style={{
-                backgroundColor: "#1890ff",
-                color: "white",
-              }}
-            >
-              {t("auth:button.login")}
+            <Button fullWidth size="md" loading={isPending} type="submit" color="blue">
+              {t('form.submit', 'Sign In')}
             </Button>
           </form>
-          
-          {/* Mock Credentials Info */}
-          <Divider
-            label={t('common:login.mockCredentials')}
-            labelPosition="center"
-            my="lg"
-          />
-          
-          <Stack gap="xs">
-            <Card withBorder p="xs" radius="md">
-              <Group justify="space-between">
-                <Box>
-                  <Text size="sm" fw={500}>{t('common:login.adminAccount')}</Text>
-                  <Text size="xs" c="dimmed">{t('common:login.email')} admin@winedge.com</Text>
-                  <Text size="xs" c="dimmed">{t('common:login.password')} admin123</Text>
-                </Box>
-                <Button
-                  variant="light"
-                  onClick={() => {
-                    form.setValues({
-                      email: "admin@winedge.com",
-                      password: "admin123",
-                    });
-                  }}
-                  size="xs"
-                >
-                  {t('common:login.use')}
-                </Button>
-              </Group>
-            </Card>
-            
-            <Card withBorder p="xs" radius="md">
-              <Group justify="space-between">
-                <Box>
-                  <Text size="sm" fw={500}>{t('common:login.userAccount')}</Text>
-                  <Text size="xs" c="dimmed">{t('common:login.email')} user@winedge.com</Text>
-                  <Text size="xs" c="dimmed">{t('common:login.password')} user123</Text>
-                </Box>
-                <Button
-                  variant="light"
-                  onClick={() => {
-                    form.setValues({
-                      email: "user@winedge.com",
-                      password: "user123",
-                    });
-                  }}
-                  size="xs"
-                >
-                  {t('common:login.use')}
-                </Button>
-              </Group>
-            </Card>
-            
-            <Card withBorder p="xs" radius="md">
-              <Group justify="space-between">
-                <Box>
-                  <Text size="sm" fw={500}>{t('common:login.demoAccount')}</Text>
-                  <Text size="xs" c="dimmed">{t('common:login.email')} demo@winedge.com</Text>
-                  <Text size="xs" c="dimmed">{t('common:login.password')} demo123</Text>
-                </Box>
-                <Button
-                  variant="light"
-                  onClick={() => {
-                    form.setValues({
-                      email: "demo@winedge.com",
-                      password: "demo123",
-                    });
-                  }}
-                  size="xs"
-                >
-                  {t('common:login.use')}
-                </Button>
-              </Group>
-            </Card>
-          </Stack>
+
+          {showCredentials && (
+            <>
+              <Divider label="Development Credentials" labelPosition="center" my="lg" />
+
+              <Stack gap="xs">
+                {mockCredentials.map((cred, index) => (
+                  <Card
+                    key={index}
+                    withBorder
+                    p="xs"
+                    radius="md"
+                    style={{
+                      backgroundColor: isDark
+                        ? theme.colors.dark?.[6] || theme.colors.gray[8]
+                        : theme.white,
+                      borderColor: isDark
+                        ? theme.colors.dark?.[4] || theme.colors.gray[7]
+                        : theme.colors.gray[3],
+                    }}
+                  >
+                    <Group justify="space-between">
+                      <Box>
+                        <Text size="sm" fw={500}>
+                          {cred.role} Account
+                        </Text>
+                        <Text size="xs" c="dimmed">
+                          Email: {cred.email}
+                        </Text>
+                        <Text size="xs" c="dimmed">
+                          Password: {cred.password}
+                        </Text>
+                      </Box>
+                      <Button
+                        variant="light"
+                        onClick={() => {
+                          form.setFieldValue('email', cred.email);
+                          form.setFieldValue('password', cred.password);
+                        }}
+                        size="xs"
+                      >
+                        Use
+                      </Button>
+                    </Group>
+                  </Card>
+                ))}
+              </Stack>
+            </>
+          )}
         </Paper>
       </Box>
     </Box>

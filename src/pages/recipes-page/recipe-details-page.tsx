@@ -24,13 +24,13 @@ import {
 import { notifications } from "@mantine/notifications";
 import React, { useEffect,useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Arrow, Circle, Image as KonvaImage, Layer, Line, Stage, Text as KonvaText } from "react-konva";
 import { useNavigate,useParams } from "react-router-dom";
-import { Stage, Layer, Line, Image as KonvaImage, Arrow, Circle, Text as KonvaText } from "react-konva";
 import useImage from "use-image";
 
 import { Icons } from "@/components/icons";
 import { confirmDelete } from "@/lib/confirmation";
-import { useExportRecipe, MOCK_RECIPES } from "@/lib/queries/recipe";
+import { MOCK_RECIPES,useExportRecipe } from "@/lib/queries/recipe";
 import { useRecipeStore } from "@/lib/store/recipe-store";
 import { getRegionColor } from "@/lib/theme-utils";
 import { formatDateSimple,getTaskTypeColor } from "@/lib/utils";
@@ -68,8 +68,8 @@ function RegionVisualization({ recipe, theme }: { recipe: any; theme: any }) {
     <Box>
       <Stage width={CANVAS_WIDTH} height={CANVAS_HEIGHT} style={{ 
         borderRadius: '8px',
-        overflow: 'hidden',
-        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)'
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+        overflow: 'hidden'
       }}>
       <Layer>
         {/* Background image - stretch to fill canvas */}
@@ -138,26 +138,26 @@ function RegionVisualization({ recipe, theme }: { recipe: any; theme: any }) {
           );
         })}
         
-        {/* Draw region centers */}
-        {recipe.regions.map((region: any) => {
-          const center = getRegionCenter(region);
-          if (!center) return null;
-          
-          return (
-            <Circle
-              key={`center-${region.id}`}
-              x={center.x * coordScaleX}
-              y={center.y * coordScaleY}
-              radius={4}
-              fill="white"
-              stroke={region.color || theme.colors.blue[5]}
-              strokeWidth={2}
-              shadowBlur={4}
-              shadowColor={region.color || theme.colors.blue[5]}
-              shadowOpacity={0.5}
-            />
-          );
-        })}
+        {/* Draw ROI for train detection */}
+        {recipe.taskType === 'trainDetection' && recipe.roi && (
+          <Line
+            points={[
+              recipe.roi.x1, recipe.roi.y1,
+              recipe.roi.x2, recipe.roi.y1,
+              recipe.roi.x2, recipe.roi.y2,
+              recipe.roi.x1, recipe.roi.y2,
+            ]}
+            closed
+            fill={theme.colors.orange[5] + '20'}
+            stroke={theme.colors.orange[6]}
+            strokeWidth={3}
+            strokeDasharray={[8, 4]}
+            shadowBlur={4}
+            shadowColor={theme.colors.orange[6]}
+            shadowOpacity={0.3}
+          />
+        )}
+
       </Layer>
     </Stage>
     </Box>
@@ -252,16 +252,14 @@ export function RecipeDetailsPage() {
       }
     };
 
-    // Get the road type from the first region (assuming all regions have the same road type)
-    const roadType = recipe.regions.length > 0 && 'roadType' in recipe.regions[0] 
-      ? (recipe.regions[0] as (typeof recipe.regions)[0] & { roadType?: string }).roadType 
-      : undefined;
+    // Get the road type from the recipe level
+    const roadType = 'roadType' in recipe ? (recipe as any).roadType : undefined;
 
     return (
       <Grid gutter="lg">
         {/* Region Visualization */}
         <Grid.Col span={{ base: 12, lg: 8 }}>
-          <Card p={0} radius="lg" withBorder style={{ overflow: 'hidden', height: '552px', display: 'flex', flexDirection: 'column' }}>
+          <Card p={0} radius="lg" withBorder style={{ display: 'flex', flexDirection: 'column', height: '552px', overflow: 'hidden' }}>
             <Box p="lg" style={{ 
               backgroundColor: isDark ? theme.colors.dark?.[8] || theme.colors.gray[9] : theme.colors.gray[0],
               borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] || theme.colors.gray[7] : theme.colors.gray[2]}`
@@ -269,13 +267,13 @@ export function RecipeDetailsPage() {
               <Group justify="space-between">
                 <div>
                   <Title order={4}>{t("recipes:labels.regionConfiguration")}</Title>
-                  {roadType && (
-                    <Text size="sm" c="dimmed" mt={4}>
-                      {getRoadTypeName(roadType)}
-                    </Text>
-                  )}
                 </div>
                 <Group gap="xs">
+                  {roadType && (
+                    <Badge size="lg" variant="light" color="orange" leftSection={<Icons.Route2 size={14} />}>
+                      {getRoadTypeName(roadType)}
+                    </Badge>
+                  )}
                   <Badge size="lg" variant="light" color="blue" leftSection={<Icons.Map size={14} />}>
                     {recipe.regions.length} {t("recipes:details.regions")}
                   </Badge>
@@ -288,12 +286,12 @@ export function RecipeDetailsPage() {
               </Group>
             </Box>
             
-            <Box p="xl" style={{ backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[8] : 'white', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Box p="xl" style={{ alignItems: 'center', backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[8] : 'white', display: 'flex', flex: 1, justifyContent: 'center' }}>
               {'frameImageUrl' in recipe && recipe.frameImageUrl ? (
                 <RegionVisualization recipe={recipe} theme={theme} />
               ) : (
                 <Stack align="center" gap="md">
-                  <Icons.Map size={72} style={{ opacity: 0.2, color: theme.colors.gray[5] }} />
+                  <Icons.Map size={72} style={{ color: theme.colors.gray[5], opacity: 0.2 }} />
                   <Text size="lg" fw={500} c="dimmed" ta="center">
                     No Visualization Available
                   </Text>
@@ -310,7 +308,7 @@ export function RecipeDetailsPage() {
         <Grid.Col span={{ base: 12, lg: 4 }}>
           <Stack gap="md" h="552px">
             {/* Regions Section */}
-            <Card p="lg" radius="md" withBorder style={{ height: recipe.connections && recipe.connections.length > 0 ? '50%' : '100%', display: 'flex', flexDirection: 'column' }}>
+            <Card p="lg" radius="md" withBorder style={{ display: 'flex', flexDirection: 'column', height: recipe.connections && recipe.connections.length > 0 ? '50%' : '100%' }}>
               <Group justify="space-between" mb="md">
                 <Title order={5}>{t("recipes:details.definedRegions")}</Title>
                 <Badge size="sm" variant="light" color="blue">
@@ -339,10 +337,10 @@ export function RecipeDetailsPage() {
                                 fw={500} 
                                 size="sm"
                                 style={{ 
+                                  maxWidth: '100%',
                                   overflow: 'hidden',
                                   textOverflow: 'ellipsis',
-                                  whiteSpace: 'nowrap',
-                                  maxWidth: '100%'
+                                  whiteSpace: 'nowrap'
                                 }}
                               >
                                 {region.name}
@@ -368,7 +366,7 @@ export function RecipeDetailsPage() {
             
             {/* Connections Section */}
             {recipe.connections && recipe.connections.length > 0 && (
-              <Card p="lg" radius="md" withBorder style={{ height: 'calc(50% - 8px)', display: 'flex', flexDirection: 'column' }}>
+              <Card p="lg" radius="md" withBorder style={{ display: 'flex', flexDirection: 'column', height: 'calc(50% - 8px)' }}>
                 <Group justify="space-between" mb="md">
                   <Title order={5}>{t("recipes:details.connections")}</Title>
                   <Badge size="sm" variant="light" color="blue">
@@ -397,9 +395,9 @@ export function RecipeDetailsPage() {
                               style={{
                                 backgroundColor: (sourceRegion as typeof recipe.regions[0] & { color?: string })?.color || theme.colors.gray[6],
                                 borderRadius: '3px',
+                                flexShrink: 0,
                                 height: 20,
-                                width: 3,
-                                flexShrink: 0
+                                width: 3
                               }}
                             />
                             <Tooltip label={sourceRegion?.name} disabled={!sourceRegion?.name || sourceRegion.name.length <= 15}>
@@ -407,11 +405,11 @@ export function RecipeDetailsPage() {
                                 size="xs" 
                                 fw={500}
                                 style={{
+                                  flex: 1,
+                                  minWidth: 0,
                                   overflow: 'hidden',
                                   textOverflow: 'ellipsis',
-                                  whiteSpace: 'nowrap',
-                                  flex: 1,
-                                  minWidth: 0
+                                  whiteSpace: 'nowrap'
                                 }}
                               >
                                 {sourceRegion?.name}
@@ -426,9 +424,9 @@ export function RecipeDetailsPage() {
                               style={{
                                 backgroundColor: (destRegion as typeof recipe.regions[0] & { color?: string })?.color || theme.colors.gray[6],
                                 borderRadius: '3px',
+                                flexShrink: 0,
                                 height: 20,
-                                width: 3,
-                                flexShrink: 0
+                                width: 3
                               }}
                             />
                             <Tooltip label={destRegion?.name} disabled={!destRegion?.name || destRegion.name.length <= 15}>
@@ -436,11 +434,11 @@ export function RecipeDetailsPage() {
                                 size="xs" 
                                 fw={500}
                                 style={{
+                                  flex: 1,
+                                  minWidth: 0,
                                   overflow: 'hidden',
                                   textOverflow: 'ellipsis',
-                                  whiteSpace: 'nowrap',
-                                  flex: 1,
-                                  minWidth: 0
+                                  whiteSpace: 'nowrap'
                                 }}
                               >
                                 {destRegion?.name}
@@ -500,10 +498,10 @@ export function RecipeDetailsPage() {
                             leftSection={
                               <Box 
                                 style={{ 
-                                  width: 8, 
-                                  height: 8, 
+                                  backgroundColor: label.color, 
                                   borderRadius: '50%', 
-                                  backgroundColor: label.color 
+                                  height: 8, 
+                                  width: 8 
                                 }} 
                               />
                             }
@@ -539,14 +537,14 @@ export function RecipeDetailsPage() {
                         <Group gap="md" wrap="nowrap">
                           <Box
                             style={{
+                              alignItems: 'center',
                               backgroundColor: label.color,
                               borderRadius: theme.radius.sm,
+                              display: 'flex',
                               flexShrink: 0,
                               height: 40,
-                              width: 40,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center'
+                              justifyContent: 'center',
+                              width: 40
                             }}
                           >
                             <Icons.Car size={20} color="white" />
@@ -554,7 +552,7 @@ export function RecipeDetailsPage() {
                           
                           <div style={{ flex: 1 }}>
                             <Text fw={500} size="md">{label.name || label.label}</Text>
-                            <Group gap="lg" mt="xs">
+                            <Group gap="lg" mt="xs" wrap="wrap">
                               <Group gap="xs">
                                 <Icons.Target size={14} style={{ opacity: 0.6 }} />
                                 <Text size="sm" c="dimmed">
@@ -564,7 +562,19 @@ export function RecipeDetailsPage() {
                               <Group gap="xs">
                                 <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
                                 <Text size="sm" c="dimmed">
-                                  Min size: {label.width_threshold || label.widthThreshold || 32}×{label.height_threshold || label.heightThreshold || 32}px
+                                  Width: {label.width_threshold || label.widthThreshold || 32}px
+                                </Text>
+                              </Group>
+                              <Group gap="xs">
+                                <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
+                                <Text size="sm" c="dimmed">
+                                  Height: {label.height_threshold || label.heightThreshold || 32}px
+                                </Text>
+                              </Group>
+                              <Group gap="xs">
+                                <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
+                                <Text size="sm" c="dimmed">
+                                  Area: {label.area_threshold || label.areaThreshold || (label.width_threshold || label.widthThreshold || 32) * (label.height_threshold || label.heightThreshold || 32)}px²
                                 </Text>
                               </Group>
                             </Group>
@@ -585,51 +595,6 @@ export function RecipeDetailsPage() {
             </Card>
           </Grid.Col>
         </Grid>
-
-        {/* Processing Settings */}
-        <Card withBorder p="lg">
-          <Group justify="space-between" mb="md">
-            <Text fw={600} size="lg">{t("recipes:modelConfig.processingSettings")}</Text>
-            <Badge color="blue" variant="light" leftSection={<Icons.Settings size={14} />}>
-              {recipe.taskType === "trafficStatistics" ? "Traffic Analysis" : "Object Detection"}
-            </Badge>
-          </Group>
-          
-          <Grid gutter="xl">
-            <Grid.Col span={{ base: 12, sm: 6, lg: 4 }}>
-              <Group gap="xs">
-                <Icons.Percentage size={16} style={{ opacity: 0.6 }} />
-                <Text size="sm" c="dimmed">{t("recipes:modelConfig.confidenceThreshold")}</Text>
-              </Group>
-              <Text fw={500} size="xl" mt={4}>{((recipe.confidenceThreshold || 0.75) * 100).toFixed(0)}%</Text>
-            </Grid.Col>
-            
-            <Grid.Col span={{ base: 12, sm: 6, lg: 4 }}>
-              <Group gap="xs">
-                <Icons.Video size={16} style={{ opacity: 0.6 }} />
-                <Text size="sm" c="dimmed">{t("recipes:modelConfig.inferenceStep")}</Text>
-              </Group>
-              <Text fw={500} size="xl" mt={4}>Every {recipe.inferenceStep || 5} frames</Text>
-            </Grid.Col>
-            
-            {recipe.taskType === "trafficStatistics" && (
-              <Grid.Col span={{ base: 12, sm: 6, lg: 4 }}>
-                <Group gap="xs">
-                  <Icons.Route size={16} style={{ opacity: 0.6 }} />
-                  <Text size="sm" c="dimmed">{t("recipes:modelConfig.tracking")}</Text>
-                </Group>
-                <Badge 
-                  color={recipe.enableTracking !== false ? "green" : "gray"} 
-                  variant="filled" 
-                  size="lg"
-                  mt={4}
-                >
-                  {recipe.enableTracking !== false ? "Enabled" : "Disabled"}
-                </Badge>
-              </Grid.Col>
-            )}
-          </Grid>
-        </Card>
       </Stack>
     );
   };
@@ -660,10 +625,10 @@ export function RecipeDetailsPage() {
                     c="dimmed" 
                     mt={4}
                     style={{
+                      maxWidth: '600px',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      maxWidth: '600px'
+                      whiteSpace: 'nowrap'
                     }}
                   >
                     {recipe.description || ''}

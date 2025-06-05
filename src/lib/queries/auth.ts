@@ -18,12 +18,12 @@ export function useLogin() {
         title: 'Login Failed'
       });
     },
-    onSuccess: ({ token }) => {
-      localStorage.setItem('winedge-auth-token', token);
+    onSuccess: (data) => {
+      localStorage.setItem('winedge-auth-token', data.token);
       
-      // Show success notification with user info
+      // Show success notification
       ErrorService.showSuccess(
-        `${t('success.login')} - Welcome back, ${user?.email || 'User'}!`,
+        t('success.login'),
         { title: t('notifications.success') }
       );
 

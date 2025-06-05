@@ -70,8 +70,8 @@ export function TaskControlPanel({
     disconnect,
     clearLogs,
   } = useTaskWebSocket({
-    url: websocketUrl || '',
     taskId: task.id,
+    url: websocketUrl || '',
   });
 
   const wsConnected = wsState === 'connected';

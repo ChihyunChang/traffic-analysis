@@ -2,12 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { ErrorService } from '@/lib/errors';
+import type { Recipe } from "@/types/recipe";
 
 // import { recipeService } from "../api/recipe-service";
 import { useRecipeStore } from "../store/recipe-store";
 import type { RecipeFormValues } from "../validator/recipe";
 import { recipeSchema, recipesListSchema } from "../validator/recipe";
-import type { Recipe } from "@/types/recipe";
 
 // Helper function to generate regions for different road types
 function generateRegionsForRoadType(roadType: string, baseX = 100, baseY = 100) {
@@ -15,118 +15,118 @@ function generateRegionsForRoadType(roadType: string, baseX = 100, baseY = 100) 
     case "straight":
       return [
         {
+          color: "#FF6B6B",
           id: "region-1",
           name: "A",
-          type: "areaOfInterest" as const,
           points: [
             { x: baseX, y: baseY },
             { x: baseX + 200, y: baseY },
             { x: baseX + 200, y: baseY + 200 },
             { x: baseX, y: baseY + 200 },
           ],
-          color: "#FF6B6B",
+          type: "areaOfInterest" as const,
         },
         {
+          color: "#4ECDC4",
           id: "region-2",
           name: "B",
-          type: "areaOfInterest" as const,
           points: [
             { x: baseX + 300, y: baseY },
             { x: baseX + 500, y: baseY },
             { x: baseX + 500, y: baseY + 200 },
             { x: baseX + 300, y: baseY + 200 },
           ],
-          color: "#4ECDC4",
+          type: "areaOfInterest" as const,
         },
       ];
     case "tJunction":
       return [
         {
+          color: "#FF6B6B",
           id: "region-1",
           name: "A",
-          type: "areaOfInterest" as const,
           points: [
             { x: baseX, y: baseY },
             { x: baseX + 150, y: baseY },
             { x: baseX + 150, y: baseY + 150 },
             { x: baseX, y: baseY + 150 },
           ],
-          color: "#FF6B6B",
+          type: "areaOfInterest" as const,
         },
         {
+          color: "#4ECDC4",
           id: "region-2",
           name: "B",
-          type: "areaOfInterest" as const,
           points: [
             { x: baseX + 200, y: baseY },
             { x: baseX + 350, y: baseY },
             { x: baseX + 350, y: baseY + 150 },
             { x: baseX + 200, y: baseY + 150 },
           ],
-          color: "#4ECDC4",
+          type: "areaOfInterest" as const,
         },
         {
+          color: "#95E1D3",
           id: "region-3",
           name: "C",
-          type: "areaOfInterest" as const,
           points: [
             { x: baseX + 100, y: baseY + 200 },
             { x: baseX + 250, y: baseY + 200 },
             { x: baseX + 250, y: baseY + 350 },
             { x: baseX + 100, y: baseY + 350 },
           ],
-          color: "#95E1D3",
+          type: "areaOfInterest" as const,
         },
       ];
     case "crossroads":
       return [
         {
+          color: "#FF6B6B",
           id: "region-1",
           name: "A",
-          type: "areaOfInterest" as const,
           points: [
             { x: baseX, y: baseY + 100 },
             { x: baseX + 100, y: baseY + 100 },
             { x: baseX + 100, y: baseY + 200 },
             { x: baseX, y: baseY + 200 },
           ],
-          color: "#FF6B6B",
+          type: "areaOfInterest" as const,
         },
         {
+          color: "#4ECDC4",
           id: "region-2",
           name: "B",
-          type: "areaOfInterest" as const,
           points: [
             { x: baseX + 200, y: baseY + 100 },
             { x: baseX + 300, y: baseY + 100 },
             { x: baseX + 300, y: baseY + 200 },
             { x: baseX + 200, y: baseY + 200 },
           ],
-          color: "#4ECDC4",
+          type: "areaOfInterest" as const,
         },
         {
+          color: "#95E1D3",
           id: "region-3",
           name: "C",
-          type: "areaOfInterest" as const,
           points: [
             { x: baseX + 100, y: baseY },
             { x: baseX + 200, y: baseY },
             { x: baseX + 200, y: baseY + 100 },
             { x: baseX + 100, y: baseY + 100 },
           ],
-          color: "#95E1D3",
+          type: "areaOfInterest" as const,
         },
         {
+          color: "#FFE66D",
           id: "region-4",
           name: "D",
-          type: "areaOfInterest" as const,
           points: [
             { x: baseX + 100, y: baseY + 200 },
             { x: baseX + 200, y: baseY + 200 },
             { x: baseX + 200, y: baseY + 300 },
             { x: baseX + 100, y: baseY + 300 },
           ],
-          color: "#FFE66D",
+          type: "areaOfInterest" as const,
         },
       ];
     default:
@@ -139,22 +139,22 @@ function generateConnectionsForRoadType(roadType: string) {
   switch (roadType) {
     case "straight":
       return [
-        { id: "conn-1", sourceId: "region-1", destinationId: "region-2" },
+        { destinationId: "region-2", id: "conn-1", sourceId: "region-1" },
       ];
     case "tJunction":
       return [
-        { id: "conn-1", sourceId: "region-1", destinationId: "region-2" },
-        { id: "conn-2", sourceId: "region-3", destinationId: "region-1" },
-        { id: "conn-3", sourceId: "region-3", destinationId: "region-2" },
+        { destinationId: "region-2", id: "conn-1", sourceId: "region-1" },
+        { destinationId: "region-1", id: "conn-2", sourceId: "region-3" },
+        { destinationId: "region-2", id: "conn-3", sourceId: "region-3" },
       ];
     case "crossroads":
       return [
-        { id: "conn-1", sourceId: "region-1", destinationId: "region-2" },
-        { id: "conn-2", sourceId: "region-3", destinationId: "region-4" },
-        { id: "conn-3", sourceId: "region-1", destinationId: "region-4" },
-        { id: "conn-4", sourceId: "region-3", destinationId: "region-2" },
-        { id: "conn-5", sourceId: "region-1", destinationId: "region-3" },
-        { id: "conn-6", sourceId: "region-2", destinationId: "region-4" },
+        { destinationId: "region-2", id: "conn-1", sourceId: "region-1" },
+        { destinationId: "region-4", id: "conn-2", sourceId: "region-3" },
+        { destinationId: "region-4", id: "conn-3", sourceId: "region-1" },
+        { destinationId: "region-2", id: "conn-4", sourceId: "region-3" },
+        { destinationId: "region-3", id: "conn-5", sourceId: "region-1" },
+        { destinationId: "region-4", id: "conn-6", sourceId: "region-2" },
       ];
     default:
       return [];
@@ -165,14 +165,14 @@ function generateConnectionsForRoadType(roadType: string) {
 function generateModelConfig(taskType: string, index: number) {
   // Simple vehicle label for traffic statistics
   const vehicleLabels = [
-    { id: "1", name: "vehicle", color: "#FF6B6B", confidence: 0.75, width_threshold: 32, height_threshold: 32, widthThreshold: 32, heightThreshold: 32, enabled: true },
+    { color: "#FF6B6B", confidence: 0.75, enabled: true, heightThreshold: 32, height_threshold: 32, id: "1", name: "vehicle", widthThreshold: 32, width_threshold: 32 },
   ];
 
   // Rail transit labels for train detection
   const railTransitLabels = [
-    { id: "1", name: "train", color: "#FF6B6B", confidence: 0.85, width_threshold: 100, height_threshold: 80, widthThreshold: 100, heightThreshold: 80, enabled: true },
-    { id: "2", name: "subway", color: "#4ECDC4", confidence: 0.8, width_threshold: 90, height_threshold: 70, widthThreshold: 90, heightThreshold: 70, enabled: true },
-    { id: "3", name: "high_speed_rail", color: "#45B7D1", confidence: 0.9, width_threshold: 120, height_threshold: 90, widthThreshold: 120, heightThreshold: 90, enabled: true },
+    { color: "#FF6B6B", confidence: 0.85, enabled: true, heightThreshold: 80, height_threshold: 80, id: "1", name: "train", widthThreshold: 100, width_threshold: 100 },
+    { color: "#4ECDC4", confidence: 0.8, enabled: true, heightThreshold: 70, height_threshold: 70, id: "2", name: "subway", widthThreshold: 90, width_threshold: 90 },
+    { color: "#45B7D1", confidence: 0.9, enabled: true, heightThreshold: 90, height_threshold: 90, id: "3", name: "high_speed_rail", widthThreshold: 120, width_threshold: 120 },
   ];
 
   // Determine model ID based on index
@@ -182,13 +182,13 @@ function generateModelConfig(taskType: string, index: number) {
 
   return {
     id: modelId,
+    labels: taskType === "trafficStatistics" ? vehicleLabels : railTransitLabels,
     name: taskType === "trafficStatistics" 
       ? ["Traffic Vehicle Detector v1.0", "Traffic Vehicle Detector v2.0", "Highway Vehicle Detector v1.5", "All-Weather Vehicle Detector v3.0"][Math.min(index - 1, 3)]
       : ["Urban Rail Detector v1.0", "Multi-Rail Detector v2.0", "Rail Safety Monitor v1.5", "Rail Transit Tracker v3.0"][Math.min(index - 4, 3)],
+    size: `${45 + index * 2}.${index % 10} MB`,
     type: "object_detection",
     version: `v${Math.min(index, 3)}.0.0`,
-    size: `${45 + index * 2}.${index % 10} MB`,
-    labels: taskType === "trafficStatistics" ? vehicleLabels : railTransitLabels,
   };
 }
 
@@ -199,6 +199,7 @@ function generateAdditionalRecipes(): Recipe[] {
   // Generate more traffic statistics recipes
   for (let i = 7; i <= 25; i++) {
     additionalRecipes.push({
+      activeUsedTasksCount: Math.floor(Math.random() * 5),
       confidenceThreshold: 0.7 + (i % 3) * 0.05,
       createdAt: new Date(2024, 0, i).toISOString(),
       description: `用於特定場景的交通流量統計方案 ${i}`,
@@ -227,12 +228,14 @@ function generateAdditionalRecipes(): Recipe[] {
       ],
       status: i % 3 === 0 ? "inactive" : "active",
       taskType: "trafficStatistics",
+      totalUsedTasksCount: Math.floor(Math.random() * 20) + 5,
     });
   }
   
   // Generate more train detection recipes
   for (let i = 26; i <= 40; i++) {
     additionalRecipes.push({
+      activeUsedTasksCount: Math.floor(Math.random() * 3),
       confidenceThreshold: 0.85 + (i % 4) * 0.03,
       createdAt: new Date(2024, 1, i - 25).toISOString(),
       description: `鐵路系統列車監測方案 ${i - 25}`,
@@ -254,6 +257,7 @@ function generateAdditionalRecipes(): Recipe[] {
       ],
       status: i % 4 === 0 ? "inactive" : "active",
       taskType: "trainDetection",
+      totalUsedTasksCount: Math.floor(Math.random() * 10) + 2,
     });
   }
   
@@ -264,14 +268,56 @@ function generateAdditionalRecipes(): Recipe[] {
 export const MOCK_RECIPES: Recipe[] = [
   // Demo Cross Intersection Recipe (based on provided JSON)
   {
+    activeUsedTasksCount: 3,
     confidenceThreshold: 0.75,
+    connections: [
+      {
+        destinationId: "79083ae2-e127-4f3c-b7da-ea4186e0fae0",
+        id: "conn-demo-1",
+        sourceId: "4b8004be-fb1d-41a4-b413-c96ce4c7af04"
+      }
+    ],
     createdAt: "2025-01-04T14:08:00Z",
     description: "Cross intersection traffic flow analysis with vehicle detection",
-    id: "recipe-demo-cross",
-    modelId: "model_traffic_1",
-    name: "Cross Intersection Traffic Analysis",
-    regions: [
+    // Original canvas width when regions were drawn
+frameHeight: 400,
+    
+frameImageUrl: "/demo/intersection-cross.png",
+    
+frameWidth: 600,
+    
+id: "recipe-demo-cross",
+    
+modelConfig: {
+      id: "model_traffic_1",
+      name: "Traffic Vehicle Detector v1.0",
+      size: "45.2 MB",
+      labels: [
+        {
+          id: "1",
+          color: "#FF6B6B",
+          name: "vehicle",
+          confidence: 0.75,
+          height_threshold: 32,
+          width_threshold: 32,
+          area_threshold: 1024,
+          heightThreshold: 32,
+          widthThreshold: 32,
+          areaThreshold: 1024,
+          enabled: true
+        }
+      ],
+      type: "object_detection",
+      version: "v1.0.0"
+    },
+    
+modelId: "model_traffic_1",
+    
+name: "Cross Intersection Traffic Analysis",
+    
+regions: [
       {
+        color: "#FF6B6B",
         id: "4b8004be-fb1d-41a4-b413-c96ce4c7af04",
         name: "Entry Zone",
         points: [
@@ -281,61 +327,169 @@ export const MOCK_RECIPES: Recipe[] = [
           { x: 276, y: 267.40625 },
           { x: 136, y: 252.40625 }
         ],
-        type: "areaOfInterest" as const,
-        color: "#FF6B6B"
+        type: "areaOfInterest" as const
       },
       {
+        color: "#4ECDC4",
         id: "79083ae2-e127-4f3c-b7da-ea4186e0fae0",
         name: "Exit Zone",
         points: [
-          { x: -19, y: 336.40625 },
+          { x: 10, y: 336.40625 },
           { x: 171, y: 256.40625 },
           { x: 340, y: 279.40625 },
           { x: 355, y: 285.40625 },
           { x: 324, y: 372.40625 },
           { x: 288, y: 396.40625 },
-          { x: 3, y: 395.40625 }
+          { x: 10, y: 395.40625 }
         ],
-        type: "areaOfInterest" as const,
-        color: "#4ECDC4"
+        type: "areaOfInterest" as const
       }
     ],
+    
+// Original canvas height when regions were drawn
+roadType: "crossroads",  
+    
+status: "active", 
+    
+taskType: "trafficStatistics",
+    
+totalUsedTasksCount: 15
+  },
+  // New Cross Intersection Recipe with custom polygons
+  {
+    activeUsedTasksCount: 2,
+    confidenceThreshold: 0.8,
     connections: [
       {
-        id: "conn-demo-1",
-        sourceId: "4b8004be-fb1d-41a4-b413-c96ce4c7af04",
-        destinationId: "79083ae2-e127-4f3c-b7da-ea4186e0fae0"
+        destinationId: "7adfb206-37b9-4391-80f9-7cdb549c333e",
+        id: "conn-custom-1",
+        sourceId: "0a68fa25-4f5e-4969-bc00-2ac6e36ef21c"
+      },
+      {
+        destinationId: "c2bfa7fe-8ced-4415-b37b-8402bbc17c90",
+        id: "conn-custom-2",
+        sourceId: "0a68fa25-4f5e-4969-bc00-2ac6e36ef21c"
+      },
+      {
+        destinationId: "e21998ed-322a-43c2-8259-e1c29c1340bb",
+        id: "conn-custom-3",
+        sourceId: "0a68fa25-4f5e-4969-bc00-2ac6e36ef21c"
       }
     ],
-    status: "active",
-    taskType: "trafficStatistics",
-    frameImageUrl: "/demo/intersection-cross.png",
-    frameWidth: 600,  // Original canvas width when regions were drawn
-    frameHeight: 400, // Original canvas height when regions were drawn
-    roadType: "crossroads",
+    createdAt: "2025-01-04T16:30:00Z",
+    description: "Advanced cross intersection monitoring with multiple detection zones",
+    frameHeight: 400,
+    frameImageUrl: "/demo/intersection-cross-custom.png",
+    frameWidth: 600,
+    id: "recipe-cross-custom",
     modelConfig: {
-      id: "model_traffic_1",
-      name: "Traffic Vehicle Detector v1.0",
-      type: "object_detection",
-      version: "v1.0.0",
-      size: "45.2 MB",
+      id: "model_traffic_2",
+      name: "Traffic Vehicle Detector v2.0",
+      size: "47.2 MB",
       labels: [
         {
           id: "1",
-          name: "vehicle",
           color: "#FF6B6B",
-          confidence: 0.75,
-          width_threshold: 32,
+          name: "vehicle",
+          confidence: 0.8,
           height_threshold: 32,
-          widthThreshold: 32,
+          width_threshold: 32,
+          area_threshold: 1024,
           heightThreshold: 32,
+          widthThreshold: 32,
+          areaThreshold: 1024,
+          enabled: true
+        },
+        {
+          id: "2",
+          color: "#4ECDC4",
+          name: "truck",
+          confidence: 0.75,
+          height_threshold: 48,
+          width_threshold: 48,
+          area_threshold: 2304,
+          heightThreshold: 48,
+          widthThreshold: 48,
+          areaThreshold: 2304,
+          enabled: true
+        },
+        {
+          id: "3",
+          color: "#95E1D3",
+          name: "bus",
+          confidence: 0.75,
+          height_threshold: 48,
+          width_threshold: 48,
+          area_threshold: 2304,
+          heightThreshold: 48,
+          widthThreshold: 48,
+          areaThreshold: 2304,
           enabled: true
         }
-      ]
-    }
+      ],
+      type: "object_detection",
+      version: "v2.0.0"
+    },
+    modelId: "model_traffic_2",
+    name: "Cross Intersection Multi-Zone Analysis",
+    regions: [
+      {
+        color: "#FF6B6B",
+        id: "0a68fa25-4f5e-4969-bc00-2ac6e36ef21c",
+        name: "West Entry Zone",
+        points: [
+          { x: 0, y: 146.40625 },
+          { x: 235, y: 152.40625 },
+          { x: 139, y: 232.40625 },
+          { x: 6, y: 224.40625 }
+        ],
+        type: "areaOfInterest" as const
+      },
+      {
+        color: "#4ECDC4",
+        id: "7adfb206-37b9-4391-80f9-7cdb549c333e",
+        name: "East Exit Zone",
+        points: [
+          { x: 301, y: 153.40625 },
+          { x: 599, y: 169.40625 },
+          { x: 598, y: 227.40625 },
+          { x: 340, y: 246.40625 }
+        ],
+        type: "areaOfInterest" as const
+      },
+      {
+        color: "#95E1D3",
+        id: "c2bfa7fe-8ced-4415-b37b-8402bbc17c90",
+        name: "North Exit Zone",
+        points: [
+          { x: 183, y: 93.40625 },
+          { x: 203, y: 88.40625 },
+          { x: 322, y: 147.40625 },
+          { x: 214, y: 150.40625 }
+        ],
+        type: "areaOfInterest" as const
+      },
+      {
+        color: "#FFE66D",
+        id: "e21998ed-322a-43c2-8259-e1c29c1340bb",
+        name: "South Exit Zone",
+        points: [
+          { x: 132, y: 240.40625 },
+          { x: 419, y: 247.40625 },
+          { x: 596, y: 392.40625 },
+          { x: 98, y: 396.40625 }
+        ],
+        type: "areaOfInterest" as const
+      }
+    ],
+    roadType: "crossroads",
+    status: "active",
+    taskType: "trafficStatistics",
+    totalUsedTasksCount: 8
   },
   // Traffic Statistics Recipes
   {
+    activeUsedTasksCount: 5,
     confidenceThreshold: 0.7,
     createdAt: "2024-01-15T08:00:00Z",
     description: "用於監測市區主要道路的車流量統計",
@@ -364,8 +518,10 @@ export const MOCK_RECIPES: Recipe[] = [
     ],
     status: "active",
     taskType: "trafficStatistics",
+    totalUsedTasksCount: 23,
   },
   {
+    activeUsedTasksCount: 1,
     confidenceThreshold: 0.75,
     createdAt: "2024-01-20T10:30:00Z",
     description: "複雜十字路口的多向車流統計分析",
@@ -398,8 +554,10 @@ export const MOCK_RECIPES: Recipe[] = [
     ],
     status: "active",
     taskType: "trafficStatistics",
+    totalUsedTasksCount: 12,
   },
   {
+    activeUsedTasksCount: 4,
     confidenceThreshold: 0.8,
     createdAt: "2024-02-01T14:00:00Z",
     description: "高速公路多車道車流量即時統計",
@@ -437,10 +595,12 @@ export const MOCK_RECIPES: Recipe[] = [
     ],
     status: "active",
     taskType: "trafficStatistics",
+    totalUsedTasksCount: 7,
   },
 
   // Train Detection Recipes
   {
+    activeUsedTasksCount: 0,
     confidenceThreshold: 0.85,
     createdAt: "2024-01-25T09:00:00Z",
     description: "監測列車進出站狀態及停靠時間",
@@ -462,8 +622,10 @@ export const MOCK_RECIPES: Recipe[] = [
     ],
     status: "active",
     taskType: "trainDetection",
+    totalUsedTasksCount: 3,
   },
   {
+    activeUsedTasksCount: 2,
     confidenceThreshold: 0.9,
     createdAt: "2024-02-05T11:30:00Z",
     description: "偵測平交道區域的列車通過情況",
@@ -485,8 +647,10 @@ export const MOCK_RECIPES: Recipe[] = [
     ],
     status: "active",
     taskType: "trainDetection",
+    totalUsedTasksCount: 5,
   },
   {
+    activeUsedTasksCount: 0,
     confidenceThreshold: 0.88,
     createdAt: "2024-01-18T13:45:00Z",
     description: "監測高速鐵路隧道進出口的列車狀態",
@@ -508,6 +672,90 @@ export const MOCK_RECIPES: Recipe[] = [
     ],
     status: "inactive",
     taskType: "trainDetection",
+    totalUsedTasksCount: 2,
+  },
+  // Urban Rail Detection Recipe
+  {
+    activeUsedTasksCount: 1,
+    confidenceThreshold: 0.85,
+    createdAt: "2025-01-06T14:30:00Z",
+    description: "Advanced urban rail and subway detection system for multi-type train monitoring",
+    frameHeight: 400,
+    frameImageUrl: "/demo/urban-rail-detection.png",
+    frameWidth: 600,
+    id: "recipe-urban-rail",
+    modelConfig: {
+      id: "model_train_1",
+      name: "Urban Rail Detector v1.0",
+      size: "52.3 MB",
+      labels: [
+        {
+          id: "1",
+          color: "#FF6B6B",
+          name: "train",
+          confidence: 0.85,
+          height_threshold: 80,
+          width_threshold: 100,
+          area_threshold: 8000,
+          heightThreshold: 80,
+          widthThreshold: 100,
+          areaThreshold: 8000,
+          enabled: false
+        },
+        {
+          id: "2",
+          color: "#4ECDC4",
+          name: "subway",
+          confidence: 0.8,
+          height_threshold: 70,
+          width_threshold: 90,
+          area_threshold: 6300,
+          heightThreshold: 70,
+          widthThreshold: 90,
+          areaThreshold: 6300,
+          enabled: true
+        },
+        {
+          id: "3",
+          color: "#45B7D1",
+          name: "high_speed_rail",
+          confidence: 0.9,
+          height_threshold: 90,
+          width_threshold: 120,
+          area_threshold: 10800,
+          heightThreshold: 90,
+          widthThreshold: 120,
+          areaThreshold: 10800,
+          enabled: false
+        }
+      ],
+      type: "object_detection",
+      version: "v1.0.0"
+    },
+    modelId: "model_train_1",
+    name: "Urban Rail Detection System",
+    regions: [
+      {
+        id: "region-urban-rail",
+        name: "Rail Detection Area",
+        points: [
+          { x: 1, y: 136.3125 },
+          { x: 599, y: 136.3125 },
+          { x: 599, y: 343.3125 },
+          { x: 1, y: 343.3125 },
+        ],
+        type: "areaOfInterest" as const,
+      },
+    ],
+    roi: {
+      x1: 1,
+      x2: 599,
+      y1: 136.3125,
+      y2: 343.3125
+    },
+    status: "active",
+    taskType: "trainDetection",
+    totalUsedTasksCount: 6
   },
   
   // Add generated recipes to simulate many recipes
@@ -571,8 +819,9 @@ export function useRecipes() {
       }
     },
     queryKey: recipeKeys.lists(),
-    staleTime: 0, // Force refetch
-    refetchOnMount: true,
+    // Force refetch
+refetchOnMount: true, 
+    staleTime: 0,
   });
 }
 
@@ -610,12 +859,19 @@ export function useCreateRecipe() {
 
   return useMutation({
     mutationFn: async () => {
+      console.log("=== Recipe Creation - Mutation Started ===");
+      console.log("Current form values before payload generation:", formValues);
+      
       // Generate the API payload from the store
       const payload = generateAPIPayload();
       
       if (!payload) {
+        console.error("Failed to generate API payload");
         throw new Error("Failed to generate API payload. Please ensure all required fields are filled.");
       }
+
+      console.log("=== Final API Payload to be sent ===");
+      console.log(JSON.stringify(payload, null, 2));
 
       // In production, use the actual API service
       // return await recipeService.createRecipe(payload);
@@ -646,6 +902,7 @@ export function useCreateRecipe() {
             taskType: payload.kind === "train" ? "trainDetection" as const : "trafficStatistics" as const,
             videoId: formValues.videoId || "video-1",
           };
+          console.log("Mock response created:", mockResponse);
           resolve(mockResponse);
         }, 1000);
       });
@@ -818,25 +1075,25 @@ export function useExportRecipe() {
 
       // Create clean export data (remove internal fields)
       const exportData = {
-        metadata: {
-          name: recipe.name,
-          description: recipe.description,
-          taskType: recipe.taskType,
-          exportedAt: new Date().toISOString(),
-          version: "1.0.0",
-        },
         configuration: {
-          regions: recipe.regions,
-          connections: recipe.connections,
-          roi: recipe.roi,
-          modelId: recipe.modelId,
-          modelName: recipe.modelName,
-          modelConfig: recipe.modelConfig,
           classFilter: recipe.classFilter,
           confidenceThreshold: recipe.confidenceThreshold,
-          inferenceStep: recipe.inferenceStep || 5,
+          connections: recipe.connections,
           enableTracking: recipe.enableTracking || false,
+          inferenceStep: recipe.inferenceStep || 5,
+          modelConfig: recipe.modelConfig,
+          modelId: recipe.modelId,
+          modelName: recipe.modelName,
+          regions: recipe.regions,
           roadType: recipe.roadType,
+          roi: recipe.roi,
+        },
+        metadata: {
+          description: recipe.description,
+          exportedAt: new Date().toISOString(),
+          name: recipe.name,
+          taskType: recipe.taskType,
+          version: "1.0.0",
         },
       };
 
@@ -904,19 +1161,19 @@ export function useImportRecipe() {
       // Update the existing recipe with imported data
       const updatedRecipe = {
         ...existingRecipe,
-        name: data.metadata.name,
-        description: data.metadata.description,
-        regions: data.configuration.regions || existingRecipe.regions,
-        connections: data.configuration.connections || existingRecipe.connections,
-        roi: data.configuration.roi || existingRecipe.roi,
-        modelId: data.configuration.modelId || existingRecipe.modelId,
-        modelName: data.configuration.modelName || existingRecipe.modelName,
-        modelConfig: data.configuration.modelConfig || existingRecipe.modelConfig,
         classFilter: data.configuration.classFilter || existingRecipe.classFilter,
         confidenceThreshold: data.configuration.confidenceThreshold ?? existingRecipe.confidenceThreshold,
-        inferenceStep: data.configuration.inferenceStep || existingRecipe.inferenceStep,
+        connections: data.configuration.connections || existingRecipe.connections,
+        description: data.metadata.description,
         enableTracking: data.configuration.enableTracking ?? existingRecipe.enableTracking,
+        inferenceStep: data.configuration.inferenceStep || existingRecipe.inferenceStep,
+        modelConfig: data.configuration.modelConfig || existingRecipe.modelConfig,
+        modelId: data.configuration.modelId || existingRecipe.modelId,
+        modelName: data.configuration.modelName || existingRecipe.modelName,
+        name: data.metadata.name,
+        regions: data.configuration.regions || existingRecipe.regions,
         roadType: data.configuration.roadType || existingRecipe.roadType,
+        roi: data.configuration.roi || existingRecipe.roi,
         updatedAt: new Date().toISOString(),
       };
       

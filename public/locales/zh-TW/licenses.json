@@ -41,6 +41,8 @@
   
   "// ========== FORM ==========": "",
   "form": {
+    "editLicense": "編輯授權",
+    "fileName": "檔案名稱",
     "filePathPlaceholder": "輸入本地檔案路徑",
     "name": "授權名稱",
     "namePlaceholder": "輸入授權名稱",
@@ -90,7 +92,14 @@
   "// ========== UPLOAD ==========": "",
   "upload": {
     "browse": "瀏覽檔案",
+    "clickToUpload": "點擊上傳或拖放檔案",
+    "fileUpload": "檔案上傳",
+    "fileUploadDescription": "從您的電腦選擇授權檔案",
+    "licenseDetails": "授權詳情",
+    "licenseDetailsDescription": "為授權提供名稱並配置設定",
     "localFilePath": "本地檔案路徑",
+    "maxFileSize": "最大檔案大小：10MB",
+    "supportedFormats": "支援格式：.rsa, .pem, .key, .lic, .txt",
     "taskConfiguration": "任務配置",
     "taskConfigurationDescription": "選擇要執行的任務類型並配置授權檔案路徑",
     "taskType": {

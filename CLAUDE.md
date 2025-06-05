@@ -1,10 +1,11 @@
-# WinEdge Traffic Management System
+# Traffic Train Analytics Management System
 
 Traffic statistics and object detection system built with modern web technologies.
 
 ## Tech Stack
 
 ### Core
+
 - **React 19.1.0** + TypeScript 5.8.3 (strict mode)
 - **Mantine UI v8.0.1** - Component library
 - **Tailwind CSS v4.1.7** - Utility CSS
@@ -16,6 +17,7 @@ Traffic statistics and object detection system built with modern web technologie
 - **i18next v25.2.0** - i18n (EN/zh-TW)
 
 ### Additional
+
 - **React-Konva v19.0.3** - Canvas regions
 - **FFmpeg.wasm** - Video processing
 - **Axios v1.9.0** - HTTP client
@@ -24,6 +26,7 @@ Traffic statistics and object detection system built with modern web technologie
 ## Critical Patterns
 
 ### 1. Icon Usage
+
 ```typescript
 // ✅ ALWAYS use Icons component
 import { Icons } from '@/components/icons';
@@ -36,10 +39,11 @@ import { IconSettings } from '@tabler/icons-react';
 To add new icons, edit `/src/components/ui/icon-map.ts`.
 
 ### 2. Theme Access
+
 ```typescript
 // ✅ CORRECT theme access
-import { useMantineTheme, useComputedColorScheme } from "@mantine/core";
-import { useTheme } from "@/providers/theme-provider";
+import { useMantineTheme, useComputedColorScheme } from '@mantine/core';
+import { useTheme } from '@/providers/theme-provider';
 
 const mantineTheme = useMantineTheme();
 const { theme } = useTheme();
@@ -59,18 +63,19 @@ const bgColor = isDark ? theme.colors.dark?.[8] || theme.colors.gray[9] : theme.
 ```
 
 ### 3. API Pattern
+
 ```typescript
 // 1. Zod schema (lib/validator/)
 export const taskSchema = z.object({
   id: z.string(),
   name: z.string().min(1),
-  status: z.enum(["pending", "running", "completed", "failed"]),
+  status: z.enum(['pending', 'running', 'completed', 'failed']),
 });
 
 // 2. API service (lib/api/)
 export const taskService = {
   getTasks: async (): Promise<Task[]> => {
-    const response = await api.get("/api/tasks");
+    const response = await api.get('/api/tasks');
     return taskSchema.array().parse(response.data);
   },
 };
@@ -79,7 +84,7 @@ export const taskService = {
 export function useTasks() {
   const setTasks = useTaskStore((state) => state.setTasks);
   return useQuery({
-    queryKey: ["tasks"],
+    queryKey: ['tasks'],
     queryFn: async () => {
       const data = await taskService.getTasks();
       setTasks(data);
@@ -96,17 +101,20 @@ export const useTaskStore = create<TaskState>((set) => ({
 ```
 
 ### 4. Multi-Step Forms
+
 For complex workflows, use Zustand for persistence + Mantine Form for validation:
+
 - Page handles navigation guard
 - Stepper handles orchestration
 - Steps handle specific UI
 - Store generates API payloads
 
 ### 5. Import Rules
+
 ```typescript
 // ✅ Use import type for types
-import type { Task } from "@/types";
-import { taskService } from "@/lib/api";
+import type { Task } from '@/types';
+import { taskService } from '@/lib/api';
 
 // Linter auto-fixes import order - don't manually organize
 ```
@@ -114,6 +122,7 @@ import { taskService } from "@/lib/api";
 ## Mantine v8 Compatibility
 
 ### Props to Avoid
+
 - ❌ `sx` → ✅ `style`
 - ❌ `spacing` → ✅ `gap`
 - ❌ `weight` → ✅ `fw`
@@ -121,14 +130,15 @@ import { taskService } from "@/lib/api";
 - ❌ `transform` → ✅ `style={{ textTransform }}`
 
 ### Table Columns
+
 ```typescript
 // ✅ Direct ColumnDef with type assertions
 const columns: ColumnDef<DataType>[] = [
   {
-    accessorKey: "name",
-    header: "Name",
+    accessorKey: 'name',
+    header: 'Name',
     cell: (info) => info.getValue() as string,
-  }
+  },
 ];
 ```
 
@@ -143,10 +153,11 @@ const columns: ColumnDef<DataType>[] = [
 7. **Dark Mode**: Test both themes, use optional chaining for `dark?.[n]`
 
 ## Project Structure
+
 ```
 src/
 ├── components/     # UI components
-├── pages/         # Route pages  
+├── pages/         # Route pages
 ├── lib/           # Core utilities
 │   ├── api/       # Services
 │   ├── queries/   # React Query
@@ -156,11 +167,13 @@ src/
 ```
 
 ## Key Commands
+
 - `npm run dev` - Development
 - `npm run build` - Build (run before commit)
 - `npm run lint` - Linting
 
 ## Anti-Patterns to Avoid
+
 - Don't hardcode colors
 - Don't create custom UI components
 - Don't manage server state in Zustand
@@ -171,6 +184,7 @@ src/
 ## Error Handling System
 
 ### Usage
+
 ```typescript
 // Queries/mutations automatically show error notifications
 const mutation = useMutation({
@@ -193,6 +207,7 @@ if (condition) {
 ```
 
 ### Error Categories
+
 - **API**: Network, timeout, auth, validation, server errors
 - **Validation**: Required fields, format, length, type errors
 - **Business**: Task conflicts, permissions, license errors
@@ -202,7 +217,9 @@ if (condition) {
 All errors are automatically translated and shown as notifications.
 
 ## FFmpeg.wasm Usage
+
 Client-side video processing for traffic analysis:
+
 - Frame extraction
 - Format conversion
 - Video optimization
@@ -212,6 +229,7 @@ See implementation examples in `components/video-player/`.
 ## Translation Management
 
 ### File Structure
+
 Translation files are located in `public/locales/` with support for English (en) and Traditional Chinese (zh-TW).
 
 ```
@@ -239,6 +257,7 @@ Each translation file follows a consistent structure:
 4. **Consistent Nesting**: Maintain consistent depth and patterns
 
 Example structure:
+
 ```json
 {
   "// ========== ACTIONS ==========": "",
@@ -248,7 +267,7 @@ Example structure:
     "edit": "Edit",
     "save": "Save"
   },
-  
+
   "// ========== FORM ==========": "",
   "form": {
     "email": "Email",
@@ -256,7 +275,7 @@ Example structure:
     "password": "Password",
     "passwordPlaceholder": "Enter password"
   },
-  
+
   "// ========== NOTIFICATIONS ==========": "",
   "notifications": {
     "deleteError": "Failed to delete",
@@ -270,18 +289,22 @@ Example structure:
 ### Translation Key Naming Conventions
 
 1. **Hierarchy**: Use dot notation for logical hierarchy
+
    - ✅ `form.email`, `form.password`
    - ❌ `formEmail`, `formPassword`
 
 2. **Actions**: Group action-related keys
+
    - ✅ `actions.delete`, `actions.save`
    - ❌ `deleteButton`, `saveButton`
 
 3. **Messages**: Group by message type
+
    - ✅ `notifications.deleteSuccess`, `notifications.deleteError`
    - ❌ `deleteSuccessMessage`, `deleteErrorMessage`
 
 4. **Placeholders**: Use descriptive suffixes
+
    - ✅ `emailPlaceholder`, `passwordPlaceholder`
    - ❌ `emailHint`, `passwordText`
 
@@ -297,6 +320,7 @@ Example structure:
 4. **Keep alphabetical order**: Insert keys alphabetically within sections
 
 Example workflow:
+
 ```typescript
 // 1. Add to English file (en/recipes.json)
 "status": {
@@ -327,6 +351,7 @@ const { t } = useTranslation('recipes');
 ### Common Translation Patterns
 
 1. **Status values**:
+
    ```json
    "status": {
      "active": "Active",
@@ -336,6 +361,7 @@ const { t } = useTranslation('recipes');
    ```
 
 2. **Form fields**:
+
    ```json
    "form": {
      "fieldName": "Field Label",
@@ -345,6 +371,7 @@ const { t } = useTranslation('recipes');
    ```
 
 3. **Confirmations**:
+
    ```json
    "confirm": {
      "delete": {
@@ -389,6 +416,7 @@ const { t } = useTranslation('recipes');
 ## UI Components Standards
 
 ### Search Bar Pattern
+
 Use this consistent search bar pattern throughout the application:
 
 ```typescript
@@ -439,6 +467,7 @@ const [globalFilter, setGlobalFilter] = useState("");
 ```
 
 **Features:**
+
 - Search icon on the left of input
 - Clear button (X) appears when text is entered
 - Search button on the right (blue filled)
@@ -447,14 +476,18 @@ const [globalFilter, setGlobalFilter] = useState("");
 - Disabled search button when input is empty
 
 **For highlighting search results:**
+
 ```typescript
-import { highlightSearchTerm } from "@/lib/utils";
+import { highlightSearchTerm } from '@/lib/utils';
 
 // In render:
-{globalFilter ? highlightSearchTerm(text, globalFilter) : text}
+{
+  globalFilter ? highlightSearchTerm(text, globalFilter) : text;
+}
 ```
 
 ### Search Bar Pattern
+
 When implementing search bars in tables or lists, use this consistent pattern:
 
 ```typescript
@@ -541,6 +574,7 @@ const filteredData = useMemo(() => {
 ```
 
 ## Important Reminders
+
 - Do only what's asked
 - Edit existing files vs creating new
 - Never create docs unless requested

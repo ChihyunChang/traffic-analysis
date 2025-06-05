@@ -96,8 +96,6 @@ export function ProfilePage() {
         return "red";
       case "operator":
         return "blue";
-      case "viewer":
-        return "gray";
       default:
         return "gray";
     }
@@ -169,11 +167,6 @@ export function ProfilePage() {
                       >
                         {user.role ? t(`users:role.${user.role.toLowerCase()}`) : t("users:profile.user")}
                       </Badge>
-                      {user.is_superuser && (
-                        <Badge size="md" variant="filled" color="red" radius="sm">
-                          {t("users:profile.superAdmin")}
-                        </Badge>
-                      )}
                     </Group>
                     
                     <Text c="dimmed" size="md">
@@ -241,12 +234,6 @@ export function ProfilePage() {
                     <Text size="sm">{user.email}</Text>
                   </Group>
                   
-                  <Group>
-                    <Text fw={500} size="sm" w={120}>{t("users:profile.userRole")}:</Text>
-                    <Badge variant="light" color={getRoleBadgeColor(user.role || "")}>
-                      {user.role ? t(`users:role.${user.role.toLowerCase()}`) : t("users:profile.user")}
-                    </Badge>
-                  </Group>
 
                   {user.first_name && (
                     <Group>
@@ -273,14 +260,12 @@ export function ProfilePage() {
                     </Badge>
                   </Group>
                   
-                  {user.is_superuser && (
-                    <Group>
-                      <Text fw={500} size="sm" w={120}>{t("users:profile.privileges")}:</Text>
-                      <Badge variant="filled" color="red" size="sm">
-                        {t("users:profile.superAdmin")}
-                      </Badge>
-                    </Group>
-                  )}
+                  <Group>
+                    <Text fw={500} size="sm" w={120}>{t("users:profile.role")}:</Text>
+                    <Badge variant="light" color={getRoleBadgeColor(user.role || "")} size="sm">
+                      {user.role ? t(`users:role.${user.role.toLowerCase()}`) : t("users:profile.user")}
+                    </Badge>
+                  </Group>
                   
                   {user.date_joined && (
                     <Group>
@@ -299,6 +284,13 @@ export function ProfilePage() {
                       </Text>
                     </Group>
                   )}
+                  
+                  <Group>
+                    <Text fw={500} size="sm" w={120}>{t("users:profile.licenseExpiry")}:</Text>
+                    <Text size="sm">
+                      {user.license_expiry ? new Date(user.license_expiry).toLocaleDateString() : t("users:profile.noExpiry")}
+                    </Text>
+                  </Group>
 
                   <Group>
                     <Text fw={500} size="sm" w={120}>{t("users:profile.userId")}:</Text>

@@ -32,12 +32,14 @@ interface ModelConfigEditorProps {
   config: ModelConfig | null;
   onConfigChange: (config: ModelConfig) => void;
   onSave?: () => void;
+  disableTaskType?: boolean;
 }
 
 export function ModelConfigEditor({
   config,
   onConfigChange,
   onSave,
+  disableTaskType = false,
 }: ModelConfigEditorProps) {
   const { t } = useTranslation(["models", "common"]);
   const theme = useMantineTheme();
@@ -94,90 +96,95 @@ export function ModelConfigEditor({
   );
 
   return (
-    <Stack gap="lg">
-      {/* Header */}
-      <Paper p="lg" radius="md" withBorder style={{ backgroundColor: cardBg }}>
+    <Stack gap="xl" style={{ marginTop: theme.spacing.md }}>
+      {/* Model Information */}
+      <Paper 
+        p="lg" 
+        radius="md" 
+        withBorder 
+        style={{ 
+          backgroundColor: cardBg
+        }}
+      >
         <Stack gap="md">
-          <Group justify="space-between" align="flex-start">
-            <Box>
-              <Title order={3} mb="xs">
-                {t("form.modelConfiguration")}
-              </Title>
-              <Group gap="xs">
-                <Badge 
-                  variant="light" 
-                  color={
-                    config.task === 'trafficStatistics' ? 'blue' : 
-                    config.task === 'trainDetection' ? 'green' : 
-                    'gray'
-                  } 
-                  size="lg"
-                >
-                  {config.task === 'trafficStatistics' ? t('common:taskType.trafficStatistics') : 
-                   config.task === 'trainDetection' ? t('common:taskType.trainDetection') : 
-                   config.task || "object_detection"}
-                </Badge>
-                <Badge variant="outline" color="gray">
-                  {config.labels.length} {t("form.labels")}
-                </Badge>
-                <Badge variant="outline" color="green">
-                  {enabledLabels.length} {t("form.enabled")}
-                </Badge>
-              </Group>
-            </Box>
-
-            <Group gap="sm">
+          <Group justify="space-between" align="center">
+            <Title order={4}>
+              {t("form.modelConfiguration")}
+            </Title>
+            
+            <Group gap="xs">
+              <Badge 
+                variant="light" 
+                color={
+                  config.task === 'trafficStatistics' ? 'blue' : 
+                  config.task === 'trainDetection' ? 'green' : 
+                  'gray'
+                } 
+                size="lg"
+              >
+                {config.task === 'trafficStatistics' ? t('common:taskType.trafficStatistics') : 
+                 config.task === 'trainDetection' ? t('common:taskType.trainDetection') : 
+                 config.task || "object_detection"}
+              </Badge>
+              <Badge variant="outline" color="gray">
+                {config.labels.length} {t("form.labels")}
+              </Badge>
+              <Badge variant="outline" color="green">
+                {enabledLabels.length} {t("form.enabled")}
+              </Badge>
               {onSave && (
-                <Button variant="light" color="blue" onClick={onSave}>
+                <Button 
+                  variant="light" 
+                  color="blue" 
+                  onClick={onSave}
+                  size="sm"
+                  style={{
+                    boxShadow: theme.shadows.xs,
+                    fontWeight: 600
+                  }}
+                >
                   {t("form.save")}
                 </Button>
               )}
-              {/* {onExport && (
-                <Button
-                  variant="filled"
-                  color="blue"
-                  leftSection={<IconDownload size={16} />}
-                  onClick={onExport}
-                >
-                  Export Config
-                </Button>
-              )} */}
             </Group>
           </Group>
 
-          <Group grow>
-            <TextInput
-              label={t("form.modelName")}
-              value={config.name}
+          <Stack gap="md" mt="xs">
+            <Group grow align="flex-start">
+              <TextInput
+                label={t("form.modelName")}
+                value={config.name}
+                onChange={(e) =>
+                  onConfigChange({ ...config, name: e.target.value })
+                }
+              />
+
+              <Select
+                label={t("form.taskType")}
+                value={config.task}
+                onChange={(value) =>
+                  onConfigChange({ ...config, task: value || '' })
+                }
+                data={[
+                  { label: t('common:taskType.trafficStatistics'), value: 'trafficStatistics' },
+                  { label: t('common:taskType.trainDetection'), value: 'trainDetection' },
+                ]}
+                placeholder={t("form.selectTaskType")}
+                allowDeselect={false}
+                disabled={disableTaskType}
+              />
+            </Group>
+
+            <Textarea
+              label={t("form.description")}
+              value={config.description || ""}
               onChange={(e) =>
-                onConfigChange({ ...config, name: e.target.value })
+                onConfigChange({ ...config, description: e.target.value })
               }
+              placeholder={t("form.descriptionPlaceholder")}
+              minRows={2}
             />
-
-            <Select
-              label={t("form.taskType")}
-              value={config.task}
-              onChange={(value) =>
-                onConfigChange({ ...config, task: value || '' })
-              }
-              data={[
-                { value: 'trafficStatistics', label: t('common:taskType.trafficStatistics') },
-                { value: 'trainDetection', label: t('common:taskType.trainDetection') },
-              ]}
-              placeholder={t("form.selectTaskType")}
-              allowDeselect={false}
-            />
-          </Group>
-
-          <Textarea
-            label={t("form.description")}
-            value={config.description || ""}
-            onChange={(e) =>
-              onConfigChange({ ...config, description: e.target.value })
-            }
-            placeholder={t("form.descriptionPlaceholder")}
-            minRows={2}
-          />
+          </Stack>
         </Stack>
       </Paper>
 

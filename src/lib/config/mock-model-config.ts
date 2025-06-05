@@ -185,114 +185,134 @@ const railTransitLabels: ModelLabel[] = [
 
 // Mock model configurations for different scenarios
 export const mockModelConfigs = {
-  // Traffic Statistics Models (4 types with vehicle label)
-  trafficVehicle1: {
-    id: 1,
-    description: "Basic vehicle detection model for traffic monitoring",
-    labels: vehicleLabels,
-    name: "Traffic Vehicle Detector v1.0",
-    task: "trafficStatistics",
+  
+  
+// Legacy configurations (for backward compatibility)
+default: {
+    description: "General purpose object detection model",
+    id: 9,
+    labels: trafficLabels.slice(0, 5),
+    name: "Object Detection Model",
+    task: "object_detection",
     version: "1.0.0",
   },
-  trafficVehicle2: {
-    id: 2,
-    description: "Enhanced vehicle detection with improved accuracy",
-    labels: vehicleLabels,
-    name: "Traffic Vehicle Detector v2.0",
-    task: "trafficStatistics",
-    version: "2.0.0",
-  },
-  trafficVehicle3: {
-    id: 3,
-    description: "High-speed vehicle detection for highway monitoring",
-    labels: vehicleLabels,
-    name: "Highway Vehicle Detector v1.5",
-    task: "trafficStatistics",
-    version: "1.5.0",
-  },
-  trafficVehicle4: {
-    id: 4,
-    description: "All-weather vehicle detection with night vision",
-    labels: vehicleLabels,
-    name: "All-Weather Vehicle Detector v3.0",
-    task: "trafficStatistics",
-    version: "3.0.0",
-  },
   
-  // Train Detection Models (4 types with train, subway, high-speed rail labels)
-  railTransit1: {
-    id: 5,
+
+
+// Train Detection Models (4 types with train, subway, high-speed rail labels)
+railTransit1: {
     description: "Basic rail transit detection for urban transport",
+    id: 5,
     labels: railTransitLabels,
     name: "Urban Rail Detector v1.0",
     task: "trainDetection",
     version: "1.0.0",
   },
-  railTransit2: {
-    id: 6,
+  
+
+
+railTransit2: {
     description: "Advanced rail transit with multi-class support",
+    id: 6,
     labels: railTransitLabels,
     name: "Multi-Rail Detector v2.0",
     task: "trainDetection",
     version: "2.0.0",
   },
-  railTransit3: {
-    id: 7,
+  
+
+
+railTransit3: {
     description: "High-precision rail detection for safety monitoring",
+    id: 7,
     labels: railTransitLabels,
     name: "Rail Safety Monitor v1.5",
     task: "trainDetection",
     version: "1.5.0",
   },
-  railTransit4: {
-    id: 8,
+  
+  
+  
+
+railTransit4: {
     description: "Real-time rail transit tracking system",
+    id: 8,
     labels: railTransitLabels,
     name: "Rail Transit Tracker v3.0",
     task: "trainDetection",
     version: "3.0.0",
   },
   
-  // Legacy configurations (for backward compatibility)
-  default: {
-    id: 9,
-    description: "General purpose object detection model",
-    labels: trafficLabels.slice(0, 5),
-    name: "Object Detection Model",
-    task: "object_detection",
-    version: "1.0.0",
+
+railTransitDetection: {
+    description: "Advanced rail transit detection model for train, subway, and high-speed rail monitoring",
+    id: 13,
+    labels: railTransitLabels,
+    name: "Rail Transit Detection Model v3.0",
+    task: "trainDetection",
+    version: "3.0.0",
   },
-  trafficDetection: {
-    id: 10,
+  
+
+trafficDetection: {
     description: "Advanced traffic object detection model with support for multiple vehicle types and pedestrians",
+    id: 10,
     labels: trafficLabels,
     name: "Traffic Detection Model v2.1",
     task: "trafficStatistics",
     version: "2.1.0",
   },
+  
+// Traffic Statistics Models (4 types with vehicle label)
+trafficVehicle1: {
+    description: "Basic vehicle detection model for traffic monitoring",
+    id: 1,
+    labels: vehicleLabels,
+    name: "Traffic Vehicle Detector v1.0",
+    task: "trafficStatistics",
+    version: "1.0.0",
+  },
+  
+  
+  trafficVehicle2: {
+    description: "Enhanced vehicle detection with improved accuracy",
+    id: 2,
+    labels: vehicleLabels,
+    name: "Traffic Vehicle Detector v2.0",
+    task: "trafficStatistics",
+    version: "2.0.0",
+  },
+  trafficVehicle3: {
+    description: "High-speed vehicle detection for highway monitoring",
+    id: 3,
+    labels: vehicleLabels,
+    name: "Highway Vehicle Detector v1.5",
+    task: "trafficStatistics",
+    version: "1.5.0",
+  },
+  trafficVehicle4: {
+    description: "All-weather vehicle detection with night vision",
+    id: 4,
+    labels: vehicleLabels,
+    name: "All-Weather Vehicle Detector v3.0",
+    task: "trafficStatistics",
+    version: "3.0.0",
+  },
   trainDetection: {
-    id: 11,
     description: "Specialized model for detecting trains and railway infrastructure",
+    id: 11,
     labels: trainLabels,
     name: "Railway Detection Model v1.0",
     task: "trainDetection",
     version: "1.0.0",
   },
   vehicleDetection: {
-    id: 12,
     description: "Simple vehicle detection model for general traffic monitoring",
+    id: 12,
     labels: vehicleLabels,
     name: "Vehicle Detection Model v1.5",
     task: "trafficStatistics",
     version: "1.5.0",
-  },
-  railTransitDetection: {
-    id: 13,
-    description: "Advanced rail transit detection model for train, subway, and high-speed rail monitoring",
-    labels: railTransitLabels,
-    name: "Rail Transit Detection Model v3.0",
-    task: "trainDetection",
-    version: "3.0.0",
   },
 };
 
@@ -339,8 +359,8 @@ export function getMockModelConfig(
     return {
       ...mockModelConfigs.railTransit1,
       description: model?.description || mockModelConfigs.railTransit1.description,
-      name: model?.name || mockModelConfigs.railTransit1.name,
-      id: model?.id || "model_train_default", // Use model's ID or a default
+      id: model?.id || "model_train_default",
+      name: model?.name || mockModelConfigs.railTransit1.name, // Use model's ID or a default
     };
   }
   
@@ -375,8 +395,8 @@ export function getMockModelConfig(
     return {
       ...mockModelConfigs.trafficVehicle1,
       description: model?.description || mockModelConfigs.trafficVehicle1.description,
-      name: model?.name || mockModelConfigs.trafficVehicle1.name,
-      id: model?.id || "model_traffic_default", // Use model's ID or a default
+      id: model?.id || "model_traffic_default",
+      name: model?.name || mockModelConfigs.trafficVehicle1.name, // Use model's ID or a default
     };
   }
 
@@ -436,8 +456,8 @@ export function getMockModelConfig(
     return {
       ...mockModelConfigs.railTransit1,
       description: model?.description || mockModelConfigs.railTransit1.description,
-      name: model?.name || mockModelConfigs.railTransit1.name,
-      id: model?.id || "model_train_default", // Use model's ID or a default
+      id: model?.id || "model_train_default",
+      name: model?.name || mockModelConfigs.railTransit1.name, // Use model's ID or a default
     };
   }
 
@@ -450,8 +470,8 @@ export function getMockModelConfig(
     return {
       ...mockModelConfigs.trafficVehicle1,
       description: model?.description || mockModelConfigs.trafficVehicle1.description,
-      name: model?.name || mockModelConfigs.trafficVehicle1.name,
-      id: model?.id || "model_traffic_default", // Use model's ID or a default
+      id: model?.id || "model_traffic_default",
+      name: model?.name || mockModelConfigs.trafficVehicle1.name, // Use model's ID or a default
     };
   }
 
@@ -460,8 +480,8 @@ export function getMockModelConfig(
     return {
       ...mockModelConfigs.trainDetection,
       description: model?.description || mockModelConfigs.trainDetection.description,
-      name: model?.name || mockModelConfigs.trainDetection.name,
-      id: model?.id || "model_train_legacy", // Use model's ID or a default
+      id: model?.id || "model_train_legacy",
+      name: model?.name || mockModelConfigs.trainDetection.name, // Use model's ID or a default
     };
   }
 
@@ -469,8 +489,8 @@ export function getMockModelConfig(
   return {
     ...mockModelConfigs.default,
     description: model?.description || mockModelConfigs.default.description,
-    name: model?.name || mockModelConfigs.default.name,
-    id: model?.id || "model_default", // Use model's ID or a default
+    id: model?.id || "model_default",
+    name: model?.name || mockModelConfigs.default.name, // Use model's ID or a default
   };
 }
 

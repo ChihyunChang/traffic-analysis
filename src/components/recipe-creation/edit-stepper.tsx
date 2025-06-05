@@ -1,8 +1,10 @@
 import {
   Box,
   Button,
+  Center,
   Container,
   Group,
+  Loader,
   Modal,
   rem,
   Stack,
@@ -44,7 +46,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
 
-  // Set initial step to 0 (regions) for edit mode
+  // Set initial step based on task type - model config for train detection, regions for others
   const [currentStep, setCurrentStep] = useState(0);
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -52,6 +54,8 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
   const {
     formValues,
     isDirty,
+    isLoadingEdit,
+    error,
     markStepCompleted,
     loadRecipeForEdit,
   } = useRecipeStore();
@@ -64,6 +68,15 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
     // In production, this would fetch from API
     loadRecipeForEdit(recipeId);
   }, [recipeId, loadRecipeForEdit]);
+
+  // Set initial step based on task type after recipe is loaded
+  useEffect(() => {
+    if (formValues.taskType === 'trainDetection') {
+      setCurrentStep(1); // Start with model config for train detection
+    } else {
+      setCurrentStep(0); // Start with regions for other task types
+    }
+  }, [formValues.taskType]);
 
   const handleNext = () => {
     // Mark current step as completed
@@ -90,6 +103,8 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
     if (isDirty) {
       setShowCancelModal(true);
     } else {
+      // Set flag to prevent navigation guard from showing
+      sessionStorage.setItem("recipe-navigation-confirmed", "true");
       navigate(`/recipes/${recipeId}`);
     }
   };
@@ -131,7 +146,70 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
     }
   };
 
-  // Remove these as we'll use theme colors directly
+  // Show loading screen while loading recipe data
+  if (isLoadingEdit) {
+    return (
+      <Box
+        style={{
+          alignItems: "center",
+          backgroundColor: isDark
+            ? theme.colors.dark[7]
+            : theme.colors.gray[0],
+          display: "flex",
+          height: "calc(100vh - 70px)",
+          justifyContent: "center",
+        }}
+      >
+        <Center>
+          <Stack align="center" gap="lg">
+            <Loader size="xl" />
+            <Stack align="center" gap="xs">
+              <Title order={3}>{t("edit.loading.title", "Loading Recipe")}</Title>
+              <Text c="dimmed" size="sm">
+                {t("edit.loading.message", "Please wait while we load the recipe data and frame image...")}
+              </Text>
+            </Stack>
+          </Stack>
+        </Center>
+      </Box>
+    );
+  }
+
+  // Show error state if loading failed
+  if (error) {
+    return (
+      <Box
+        style={{
+          alignItems: "center",
+          backgroundColor: isDark
+            ? theme.colors.dark[7]
+            : theme.colors.gray[0],
+          display: "flex",
+          height: "calc(100vh - 70px)",
+          justifyContent: "center",
+        }}
+      >
+        <Center>
+          <Stack align="center" gap="lg">
+            <Icons.AlertTriangle size={48} color={theme.colors.red[6]} />
+            <Stack align="center" gap="xs">
+              <Title order={3}>{t("edit.error.title", "Failed to Load Recipe")}</Title>
+              <Text c="dimmed" size="sm" ta="center">
+                {error}
+              </Text>
+              <Button
+                mt="md"
+                onClick={() => navigate("/recipes")}
+                variant="light"
+              >
+                {t("common:button.backToRecipes", "Back to Recipes")}
+              </Button>
+            </Stack>
+          </Stack>
+        </Center>
+      </Box>
+    );
+  }
 
   return (
     <Box
@@ -152,9 +230,9 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
         }}
       >
         <Container size="xl" py="md">
-          <Group justify="space-between" align="center">
-            <Group gap="xl" align="center">
-              <div>
+          <Group justify="space-between" align="center" wrap="nowrap">
+            <Group gap="xl" align="center" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ flexShrink: 0 }}>
                 <Title order={3} fw={600}>
                   {t("edit.title")}
                 </Title>
@@ -164,7 +242,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
               </div>
               
               {/* Step indicators */}
-              <Group gap="lg" align="center">
+              <Group gap="lg" align="center" wrap="nowrap" style={{ flexShrink: 0 }}>
                 {steps.map((step, index) => {
                   const StepIcon = step.icon;
                   const isActive = index === currentStep;
@@ -207,7 +285,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
                           {isCompleted ? (
                             <Icons.Check size={14} />
                           ) : (
-                            <StepIcon size={14} />
+                            index + 1
                           )}
                         </Box>
 
@@ -352,21 +430,45 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
         onClose={() => setShowCancelModal(false)}
         title={t("edit.unsavedChanges.title")}
         centered
+        size="sm"
+        styles={{
+          content: {
+            backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+          },
+          header: {
+            backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+          },
+        }}
       >
-        <Stack>
-          <Text>{t("edit.unsavedChanges.message")}</Text>
-          <Group justify="flex-end">
+        <Stack gap="md">
+          <Text size="sm">
+            {t("edit.unsavedChanges.message")}
+          </Text>
+          <Group justify="space-between">
             <Button
-              variant="subtle"
+              variant="outline"
               onClick={() => setShowCancelModal(false)}
+              style={{
+                borderColor: isDark
+                  ? theme.colors.dark[4]
+                  : theme.colors.gray[4],
+                color: isDark ? theme.colors.gray[3] : theme.colors.gray[7],
+              }}
             >
               {t("common:button.continueEditing")}
             </Button>
             <Button
-              color="red"
               onClick={() => {
                 setShowCancelModal(false);
+                // Set flag to prevent navigation guard from showing
+                sessionStorage.setItem("recipe-navigation-confirmed", "true");
                 navigate(`/recipes/${recipeId}`);
+              }}
+              style={{
+                "&:hover": {
+                  backgroundColor: theme.colors.red[7],
+                },
+                backgroundColor: theme.colors.red[6],
               }}
             >
               {t("common:action.discard")}

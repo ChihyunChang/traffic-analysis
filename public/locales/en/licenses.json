@@ -41,6 +41,8 @@
   
   "// ========== FORM ==========": "",
   "form": {
+    "editLicense": "Edit License",
+    "fileName": "File Name",
     "filePathPlaceholder": "Enter local file path",
     "name": "License Name",
     "namePlaceholder": "Enter license name",
@@ -90,7 +92,14 @@
   "// ========== UPLOAD ==========": "",
   "upload": {
     "browse": "Browse Files",
+    "clickToUpload": "Click to upload or drag and drop",
+    "fileUpload": "File Upload",
+    "fileUploadDescription": "Select a license file from your computer",
+    "licenseDetails": "License Details",
+    "licenseDetailsDescription": "Provide a name for the license and configure settings",
     "localFilePath": "Local File Path",
+    "maxFileSize": "Maximum file size: 10MB",
+    "supportedFormats": "Supported formats: .rsa, .pem, .key, .lic, .txt",
     "taskConfiguration": "Task Configuration",
     "taskConfigurationDescription": "Select the type of task to execute and configure the license file path",
     "taskType": {

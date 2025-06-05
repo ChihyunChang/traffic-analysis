@@ -37,6 +37,10 @@ export interface Recipe {
   createdAt: string;
   updatedAt?: string;
   
+  // Usage count fields
+  activeUsedTasksCount: number;
+  totalUsedTasksCount: number;
+  
   // Video info
   videoId?: string;
   videoName?: string;

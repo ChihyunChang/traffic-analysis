@@ -123,8 +123,8 @@ export function useTaskStream({
   }, [autoConnect, url]); // Don't include startStreaming/stopStreaming to avoid infinite loop
 
   return {
-    isStreaming,
     blobUrl,
+    isStreaming,
     startStreaming,
     stopStreaming
   };

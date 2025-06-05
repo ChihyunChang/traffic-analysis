@@ -99,20 +99,20 @@ export function useTaskWebSocket(config: TaskWebSocketConfig): UseTaskWebSocketR
     startStreaming,
     stopStreaming
   } = useTaskStream({
-    url: config.url,
-    taskId: config.taskId,
     autoConnect: false,
-    onMessage: handleMessage,
-    onOpen: () => {
-      setState("connected");
+    onClose: () => {
+      setState("disconnected");
     },
     onError: (error) => {
       setState("error");
       console.error("WebSocket error:", error);
     },
-    onClose: () => {
-      setState("disconnected");
-    }
+    onMessage: handleMessage,
+    onOpen: () => {
+      setState("connected");
+    },
+    taskId: config.taskId,
+    url: config.url
   });
 
   const connect = useCallback(() => {

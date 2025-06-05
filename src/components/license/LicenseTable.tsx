@@ -1,6 +1,5 @@
 import {
   ActionIcon,
-  Badge,
   Box,
   Group,
   Menu,
@@ -67,18 +66,6 @@ export function LicenseTable({ onEditLicense, isLoading: externalIsLoading }: Li
   // Use external loading state if provided, otherwise use query loading state
   const isLoading = externalIsLoading !== undefined ? externalIsLoading : queryIsLoading;
 
-  const getStatusBadgeColor = (status: string) => {
-    switch (status) {
-      case 'active':
-        return 'green';
-      case 'expired':
-        return 'red';
-      case 'invalid':
-        return 'orange';
-      default:
-        return 'gray';
-    }
-  };
 
   const handleDelete = (license: License) => {
     modals.openConfirmModal({
@@ -155,18 +142,6 @@ export function LicenseTable({ onEditLicense, isLoading: externalIsLoading }: Li
         header: t('licenses:table.fileSize'),
       },
       {
-        accessorKey: 'status',
-        cell: (info) => {
-          const status = info.getValue() as string;
-          return (
-            <Badge color={getStatusBadgeColor(status)} variant="filled">
-              {t(`licenses:status.${status}`)}
-            </Badge>
-          );
-        },
-        header: t('licenses:table.status'),
-      },
-      {
         accessorKey: 'uploaded_by',
         cell: (info) => {
           const uploadedBy = info.getValue() as string;
@@ -181,18 +156,6 @@ export function LicenseTable({ onEditLicense, isLoading: externalIsLoading }: Li
           return <Text size="sm" c="dimmed">{formatDate(uploadedAt)}</Text>;
         },
         header: t('licenses:table.uploadedAt'),
-      },
-      {
-        accessorKey: 'expires_at',
-        cell: (info) => {
-          const expiresAt = info.getValue() as string | undefined;
-          return (
-            <Text size="sm" c="dimmed">
-              {expiresAt ? formatDate(expiresAt) : t('licenses:table.noExpiry')}
-            </Text>
-          );
-        },
-        header: t('licenses:table.expiresAt'),
       },
       {
         accessorKey: 'is_default',
@@ -295,7 +258,7 @@ export function LicenseTable({ onEditLicense, isLoading: externalIsLoading }: Li
     return (
       <TableLoading
         rows={5}
-        columns={7}
+        columns={5}
         withPagination={true}
         withSearch={true}
         withActions={true}

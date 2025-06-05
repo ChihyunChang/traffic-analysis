@@ -1,4 +1,4 @@
-import { ActionIcon, Badge, Button, Menu, Stack, Text, Tooltip } from '@mantine/core';
+import { ActionIcon, Button, Menu, Stack, Text, Tooltip } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useState } from 'react';
@@ -125,37 +125,6 @@ export function LicensesPage() {
           </Text>
         );
       },
-    },
-    {
-      key: 'status',
-      label: t('licenses:table.status'),
-      render: (license: License) => (
-        <Badge
-          variant="light"
-          color={
-            license.status === 'active' ? 'green' : license.status === 'expired' ? 'red' : 'yellow'
-          }
-          size="md"
-        >
-          {t(`licenses:status.${license.status}`)}
-        </Badge>
-      ),
-      width: 100,
-    },
-    {
-      key: 'expires_at',
-      label: t('licenses:table.expiresAt'),
-      render: (license: License) => {
-        if (!license.expires_at) return <Text size="sm">—</Text>;
-        const date = new Date(license.expires_at);
-        const isExpired = date < new Date();
-        return (
-          <Text size="sm" c={isExpired ? 'red' : undefined}>
-            {date.toLocaleDateString()}
-          </Text>
-        );
-      },
-      width: 120,
     },
     {
       key: 'uploaded_by',

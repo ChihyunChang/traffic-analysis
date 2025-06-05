@@ -14,27 +14,27 @@ import {
   UnstyledButton,
   useComputedColorScheme,
   useMantineTheme,
-} from "@mantine/core";
-import { useDisclosure } from "@mantine/hooks";
-import { notifications } from "@mantine/notifications";
-import type { PropsWithChildren } from "react";
-import { useEffect, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
-import { Link, useLocation } from "react-router-dom";
+} from '@mantine/core';
+import { useDisclosure } from '@mantine/hooks';
+import { notifications } from '@mantine/notifications';
+import type { PropsWithChildren } from 'react';
+import { useEffect, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import { Link, useLocation } from 'react-router-dom';
 
-import { useLogout } from "@/lib/queries/auth";
-import { useSiteConfig } from "@/lib/queries/config";
-import { useSelf } from "@/lib/queries/user";
-import type { User } from "@/lib/validator/user";
+import { useLogout } from '@/lib/queries/auth';
+import { useSiteConfig } from '@/lib/queries/config';
+import { useSelf } from '@/lib/queries/user';
+import type { User } from '@/lib/validator/user';
 
-import { Icons } from "../icons";
-import LanguageMenu from "./language-menu";
-import { ThemeToggle } from "./theme-toggle";
+import { Icons } from '../icons';
+import LanguageMenu from './language-menu';
+import { ThemeToggle } from './theme-toggle';
 
 type LayoutProps = PropsWithChildren;
 
 export function Layout({ children }: LayoutProps) {
-  const { t } = useTranslation(["components", "auth", "common"]);
+  const { t } = useTranslation(['components', 'auth', 'common']);
   const location = useLocation();
   const { data: siteConfig } = useSiteConfig();
   const [sidebarExpanded, { toggle: toggleSidebar }] = useDisclosure(true); // Start expanded
@@ -47,14 +47,14 @@ export function Layout({ children }: LayoutProps) {
   // Theme color utility function
   const getThemeColor = (colorPath: string): string => {
     // Parse the color path (e.g., "blue.5" -> theme.colors.blue[5])
-    const [colorName, index] = colorPath.split(".");
+    const [colorName, index] = colorPath.split('.');
 
     // Special handling for theme's other properties
-    if (colorName === "ui") {
+    if (colorName === 'ui') {
       return theme.other?.ui?.[index] || colorPath;
     }
 
-    if (colorName === "backgrounds") {
+    if (colorName === 'backgrounds') {
       return theme.other?.backgrounds?.[index] || colorPath;
     }
 
@@ -67,13 +67,13 @@ export function Layout({ children }: LayoutProps) {
 
   // Effect to check for mock user
   useEffect(() => {
-    const mockUserStr = localStorage.getItem("mock_user");
+    const mockUserStr = localStorage.getItem('mock_user');
     if (mockUserStr) {
       try {
         const parsedUser = JSON.parse(mockUserStr);
         setMockUser(parsedUser);
       } catch (e) {
-        console.error("Error parsing mock user:", e);
+        console.error('Error parsing mock user:', e);
       }
     }
   }, []);
@@ -84,28 +84,28 @@ export function Layout({ children }: LayoutProps) {
   const navItems = [
     {
       icon: <Icons.Task className="h-5 w-5" />,
-      label: t("components:layout.nav.tasks"),
-      path: "/tasks",
+      label: t('components:layout.nav.tasks'),
+      path: '/tasks',
     },
     {
       icon: <Icons.Recipe className="h-5 w-5" />,
-      label: t("components:layout.nav.recipes"),
-      path: "/recipes",
+      label: t('components:layout.nav.recipes'),
+      path: '/recipes',
     },
     {
       icon: <Icons.Model className="h-5 w-5" />,
-      label: t("components:layout.nav.models"),
-      path: "/models",
+      label: t('components:layout.nav.models'),
+      path: '/models',
     },
     {
       icon: <Icons.Users className="h-5 w-5" />,
-      label: t("components:layout.nav.users"),
-      path: "/users",
+      label: t('components:layout.nav.users'),
+      path: '/users',
     },
     {
       icon: <Icons.License className="h-5 w-5" />,
-      label: t("components:layout.nav.license"),
-      path: "/licenses",
+      label: t('components:layout.nav.license'),
+      path: '/licenses',
     },
   ] as const;
 
@@ -114,24 +114,24 @@ export function Layout({ children }: LayoutProps) {
       const element = document.getElementById(location.hash.slice(1));
       if (element) {
         const y = element.getBoundingClientRect().top + window.scrollY - 70;
-        window.scrollTo({ behavior: "smooth", top: y });
+        window.scrollTo({ behavior: 'smooth', top: y });
       }
     } else {
-      window.scrollTo({ behavior: "smooth", top: 0 });
+      window.scrollTo({ behavior: 'smooth', top: 0 });
     }
   }, [location.pathname, location.hash]);
 
   async function onLogout() {
     try {
-      localStorage.removeItem("token");
-      localStorage.removeItem("mock_user");
+      localStorage.removeItem('token');
+      localStorage.removeItem('mock_user');
 
       if (!mockUser) {
         await logout();
       }
 
       notifications.show({
-        color: "green",
+        color: 'green',
         message: (
           <Trans
             t={t}
@@ -144,23 +144,23 @@ export function Layout({ children }: LayoutProps) {
             }}
           />
         ),
-        title: t("auth:notification.logout_success.title"),
+        title: t('auth:notification.logout_success.title'),
       });
 
-      window.location.href = "/login";
+      window.location.href = '/login';
     } catch {
       notifications.show({
-        color: "red",
-        message: t("auth:notification.logout_error.message"),
-        title: t("auth:notification.logout_error.title"),
+        color: 'red',
+        message: t('auth:notification.logout_error.message'),
+        title: t('auth:notification.logout_error.title'),
       });
     }
   }
 
   const getUserInitials = () => {
-    if (!currentUser) return "?";
-    const username = currentUser.username || currentUser.email?.split("@")[0];
-    return username?.substring(0, 2).toUpperCase() || "?";
+    if (!currentUser) return '?';
+    const username = currentUser.username || currentUser.email?.split('@')[0];
+    return username?.substring(0, 2).toUpperCase() || '?';
   };
 
   const navbarWidth = sidebarExpanded ? 280 : 80;
@@ -169,42 +169,31 @@ export function Layout({ children }: LayoutProps) {
     <AppShell
       header={{ height: 70 }}
       navbar={{
-        breakpoint: "xs",
+        breakpoint: 'xs',
         collapsed: { desktop: false, mobile: false },
         width: navbarWidth,
       }}
       styles={() => ({
         header: {
-          backgroundColor:
-            isDark ? theme.colors.gray[8] : "white",
+          backgroundColor: isDark ? theme.colors.gray[8] : 'white',
           borderBottom: `1px solid ${isDark ? theme.colors.gray[6] : theme.colors.gray[3]}`,
-          boxShadow:
-            isDark
-              ? "0 1px 3px rgba(0, 0, 0, 0.3)"
-              : "0 1px 3px rgba(0, 0, 0, 0.1)",
+          boxShadow: isDark ? '0 1px 3px rgba(0, 0, 0, 0.3)' : '0 1px 3px rgba(0, 0, 0, 0.1)',
           zIndex: 1000,
         },
         main: {
-          backgroundColor:
-            isDark
-              ? getThemeColor("gray.9")
-              : getThemeColor("gray.0"),
-          transition: "padding-left 300ms ease",
+          backgroundColor: isDark ? getThemeColor('gray.9') : getThemeColor('gray.0'),
+          transition: 'padding-left 300ms ease',
         },
         navbar: {
-          backgroundColor:
-            isDark ? theme.colors.gray[8] : "white",
+          backgroundColor: isDark ? theme.colors.gray[8] : 'white',
           borderRight: `1px solid ${isDark ? theme.colors.gray[6] : theme.colors.gray[3]}`,
-          boxShadow: "0 1px 3px rgba(0, 0, 0, 0.1)",
-          overflow: "hidden",
-          transition: "width 300ms ease",
+          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+          overflow: 'hidden',
+          transition: 'width 300ms ease',
           zIndex: 999,
         },
         root: {
-          backgroundColor:
-            isDark
-              ? getThemeColor("gray.9")
-              : getThemeColor("gray.0"),
+          backgroundColor: isDark ? getThemeColor('gray.9') : getThemeColor('gray.0'),
         },
       })}
     >
@@ -216,19 +205,19 @@ export function Layout({ children }: LayoutProps) {
               component="span"
               onClick={toggleSidebar}
               style={{
-                alignItems: "center",
+                alignItems: 'center',
                 borderRadius: rem(8),
-                cursor: "pointer",
-                display: "inline-flex",
-                justifyContent: "center",
+                cursor: 'pointer',
+                display: 'inline-flex',
+                justifyContent: 'center',
                 padding: rem(8),
-                transition: "transform 200ms ease",
+                transition: 'transform 200ms ease',
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.transform = "scale(1.05)";
+                e.currentTarget.style.transform = 'scale(1.05)';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.transform = "scale(1)";
+                e.currentTarget.style.transform = 'scale(1)';
               }}
             >
               <Burger opened={sidebarExpanded} size="sm" />
@@ -237,13 +226,13 @@ export function Layout({ children }: LayoutProps) {
             <Title
               order={3}
               style={{
-                color: getThemeColor("blue.5"),
+                color: getThemeColor('blue.5'),
                 fontWeight: 600,
-                letterSpacing: "-0.5px",
+                letterSpacing: '-0.5px',
                 marginLeft: rem(8),
               }}
             >
-              {siteConfig?.name || "WinEdge"}
+              {siteConfig?.name || 'Traffic Train Analytics'}
             </Title>
           </Group>
 
@@ -255,19 +244,18 @@ export function Layout({ children }: LayoutProps) {
               <Menu.Target>
                 <UnstyledButton
                   style={{
-                    backgroundColor: "transparent",
+                    backgroundColor: 'transparent',
                     borderRadius: rem(12),
                     padding: rem(8),
-                    transition: "background-color 200ms ease",
+                    transition: 'background-color 200ms ease',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor =
-                      isDark
-                        ? "rgba(255, 255, 255, 0.1)"
-                        : "rgba(0, 0, 0, 0.05)";
+                    e.currentTarget.style.backgroundColor = isDark
+                      ? 'rgba(255, 255, 255, 0.1)'
+                      : 'rgba(0, 0, 0, 0.05)';
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = "transparent";
+                    e.currentTarget.style.backgroundColor = 'transparent';
                   }}
                 >
                   <Group gap="sm">
@@ -275,17 +263,11 @@ export function Layout({ children }: LayoutProps) {
                       {getUserInitials()}
                     </Avatar>
                     <Box className="hidden md:block">
-                      <Text
-                        size="sm"
-                        fw={500}
-                        c={isDark ? "white" : "dark"}
-                      >
-                        {currentUser?.username ||
-                          currentUser?.email?.split("@")[0] ||
-                          "User"}
+                      <Text size="sm" fw={500} c={isDark ? 'white' : 'dark'}>
+                        {currentUser?.username || currentUser?.email?.split('@')[0] || 'User'}
                       </Text>
                       <Text size="xs" c="dimmed">
-                        {currentUser?.email || "user@example.com"}
+                        {currentUser?.email || 'user@example.com'}
                       </Text>
                     </Box>
                   </Group>
@@ -296,7 +278,7 @@ export function Layout({ children }: LayoutProps) {
                   <>
                     <Menu.Label>
                       <Text size="xs" fw={500} tt="uppercase" c="dimmed">
-                        {t("common:layout.account")}
+                        {t('common:layout.account')}
                       </Text>
                     </Menu.Label>
                     <Divider my="xs" />
@@ -307,7 +289,7 @@ export function Layout({ children }: LayoutProps) {
                   component={Link}
                   to="/profile"
                 >
-                  {t("common:label.user_profile")}
+                  {t('common:label.user_profile')}
                 </Menu.Item>
 
                 <Divider my="xs" />
@@ -323,7 +305,7 @@ export function Layout({ children }: LayoutProps) {
                   onClick={onLogout}
                   color="red"
                 >
-                  {t("auth:button.logout")}
+                  {t('auth:button.logout')}
                 </Menu.Item>
               </Menu.Dropdown>
             </Menu>
@@ -333,14 +315,10 @@ export function Layout({ children }: LayoutProps) {
 
       {/* Navbar */}
       <AppShell.Navbar p="md">
-        <Box
-          style={{ display: "flex", flexDirection: "column", height: "100%" }}
-        >
+        <Box style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
           {/* Navigation Items */}
           <Box style={{ flex: 1 }}>
-            <div
-              style={{ display: "flex", flexDirection: "column", gap: rem(6) }}
-            >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: rem(6) }}>
               {navItems.map((item) => (
                 <Tooltip
                   key={item.path}
@@ -354,50 +332,49 @@ export function Layout({ children }: LayoutProps) {
                     component={Link}
                     to={item.path}
                     style={{
-                      alignItems: "center",
+                      alignItems: 'center',
                       backgroundColor: location.pathname.startsWith(item.path)
                         ? isDark
-                          ? "rgba(64, 192, 255, 0.15)"
-                          : "rgba(25, 144, 255, 0.1)"
-                        : "transparent",
+                          ? 'rgba(64, 192, 255, 0.15)'
+                          : 'rgba(25, 144, 255, 0.1)'
+                        : 'transparent',
                       borderRadius: rem(12),
                       color: location.pathname.startsWith(item.path)
-                        ? getThemeColor("blue.5")
+                        ? getThemeColor('blue.5')
                         : isDark
-                          ? "white"
-                          : "inherit",
-                      display: "flex",
+                          ? 'white'
+                          : 'inherit',
+                      display: 'flex',
                       gap: rem(16),
-                      justifyContent: sidebarExpanded ? "flex-start" : "center",
+                      justifyContent: sidebarExpanded ? 'flex-start' : 'center',
                       minHeight: rem(56),
                       padding: rem(16),
-                      transition: "all 200ms ease",
-                      width: "100%",
+                      transition: 'all 200ms ease',
+                      width: '100%',
                     }}
                     onMouseEnter={(e) => {
                       if (!location.pathname.startsWith(item.path)) {
-                        e.currentTarget.style.backgroundColor =
-                          isDark
-                            ? "rgba(255, 255, 255, 0.05)"
-                            : "rgba(0, 0, 0, 0.05)";
+                        e.currentTarget.style.backgroundColor = isDark
+                          ? 'rgba(255, 255, 255, 0.05)'
+                          : 'rgba(0, 0, 0, 0.05)';
                       }
                     }}
                     onMouseLeave={(e) => {
                       if (!location.pathname.startsWith(item.path)) {
-                        e.currentTarget.style.backgroundColor = "transparent";
+                        e.currentTarget.style.backgroundColor = 'transparent';
                       }
                     }}
                   >
                     <Box
                       style={{
-                        alignItems: "center",
+                        alignItems: 'center',
                         color: location.pathname.startsWith(item.path)
-                          ? getThemeColor("blue.5")
-                          : "inherit",
-                        display: "flex",
+                          ? getThemeColor('blue.5')
+                          : 'inherit',
+                        display: 'flex',
                         flexShrink: 0,
                         fontSize: rem(20),
-                        justifyContent: "center",
+                        justifyContent: 'center',
                       }}
                     >
                       {item.icon}
@@ -408,11 +385,11 @@ export function Layout({ children }: LayoutProps) {
                         fw={location.pathname.startsWith(item.path) ? 600 : 500}
                         style={{
                           fontSize: rem(15),
-                          letterSpacing: "0.25px",
+                          letterSpacing: '0.25px',
                           opacity: sidebarExpanded ? 1 : 0,
-                          overflow: "hidden",
-                          transition: "opacity 200ms ease",
-                          whiteSpace: "nowrap",
+                          overflow: 'hidden',
+                          transition: 'opacity 200ms ease',
+                          whiteSpace: 'nowrap',
                         }}
                       >
                         {item.label}
@@ -430,13 +407,13 @@ export function Layout({ children }: LayoutProps) {
               mt="auto"
               pt="md"
               style={{
-                borderTop: `1px solid ${isDark ? getThemeColor("ui.border") : getThemeColor("ui.border")}`,
+                borderTop: `1px solid ${isDark ? getThemeColor('ui.border') : getThemeColor('ui.border')}`,
                 opacity: sidebarExpanded ? 1 : 0,
-                transition: "opacity 300ms ease",
+                transition: 'opacity 300ms ease',
               }}
             >
               <Text size="xs" c="dimmed" ta="center">
-                {t("common:layout.appVersion")}
+                {t('common:layout.appVersion')}
               </Text>
             </Box>
           )}
@@ -446,11 +423,11 @@ export function Layout({ children }: LayoutProps) {
       {/* Main Content */}
       <AppShell.Main
         style={{
-          minHeight: "calc(100vh - 70px)",
-          transition: "padding-left 300ms ease",
+          minHeight: 'calc(100vh - 70px)',
+          transition: 'padding-left 300ms ease',
         }}
       >
-        <Box style={{ height: "100%" }}>{children}</Box>
+        <Box style={{ height: '100%' }}>{children}</Box>
       </AppShell.Main>
     </AppShell>
   );

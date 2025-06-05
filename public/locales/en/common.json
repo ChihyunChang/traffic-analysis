@@ -9,7 +9,7 @@
     "search": "Search...",
     "logout": "Logout"
   },
-  
+
   "// ========== BUTTONS ==========": "",
   "button": {
     "back": "Back",
@@ -20,16 +20,17 @@
     "exit": "Exit",
     "goBack": "Go Back",
     "next": "Next",
+    "remove": "Remove",
     "stayHere": "Stay Here",
     "view": "View"
   },
-  
+
   "// ========== CONFIRMATIONS ==========": "",
   "confirm": {
     "cancelTask": "Are you sure you want to cancel this task?",
     "deleteTask": "Are you sure you want to delete this task?"
   },
-  
+
   "// ========== CONFIRMATIONS ==========": "",
   "confirmations": {
     "deleteTitle": "Delete {{itemType}}?",
@@ -37,7 +38,7 @@
     "deleteButton": "Delete {{itemType}}",
     "undoWarning": "This action cannot be undone."
   },
-  
+
   "// ========== ERRORS ==========": "",
   "error": "Error",
   "error.generic": "An error occurred. Please try again.",
@@ -45,7 +46,7 @@
   "errors": {
     "errorTitle": "Error",
     "UNKNOWN_ERROR": "An unexpected error occurred. Please try again.",
-    
+
     "// ========== API ERRORS ==========": "",
     "API_NETWORK_ERROR": "Network error. Please check your connection and try again.",
     "API_TIMEOUT": "Request timed out. Please try again.",
@@ -57,7 +58,7 @@
     "API_SERVER_ERROR": "Server error. Please try again later.",
     "API_UNKNOWN_ERROR": "An unknown error occurred. Please try again.",
     "API_GENERIC": "API request failed. Please try again.",
-    
+
     "// ========== VALIDATION ERRORS ==========": "",
     "VALIDATION_REQUIRED_FIELD": "{{field}} is required.",
     "VALIDATION_INVALID_FORMAT": "Invalid format for {{field}}.",
@@ -65,26 +66,26 @@
     "VALIDATION_MAX_LENGTH": "{{field}} must be no more than {{limit}} characters.",
     "VALIDATION_INVALID_TYPE": "{{field}} must be {{expected}}.",
     "VALIDATION_GENERIC": "Please check your input and try again.",
-    
+
     "// ========== BUSINESS LOGIC ERRORS ==========": "",
     "TASK_ALREADY_RUNNING": "This task is already running.",
     "RECIPE_IN_USE": "This recipe is currently in use and cannot be modified.",
     "MODEL_INCOMPATIBLE": "The selected model is not compatible with this task type.",
     "LICENSE_EXPIRED": "Your license has expired. Please contact support.",
     "INSUFFICIENT_PERMISSIONS": "You don't have sufficient permissions for this action.",
-    
+
     "// ========== FILE ERRORS ==========": "",
     "FILE_TOO_LARGE": "File is too large. Maximum size is {{limit}}.",
     "FILE_INVALID_TYPE": "Invalid file type. Allowed types: {{expected}}.",
     "FILE_UPLOAD_FAILED": "File upload failed. Please try again.",
     "FILE_GENERIC": "File operation failed. Please try again.",
-    
+
     "// ========== WEBSOCKET ERRORS ==========": "",
     "WEBSOCKET_CONNECTION_FAILED": "Failed to establish connection. Please refresh the page.",
     "WEBSOCKET_CONNECTION_LOST": "Connection lost. Attempting to reconnect...",
     "WEBSOCKET_GENERIC": "Connection error. Please check your network."
   },
-  
+
   "// ========== LABELS ==========": "",
   "label": {
     "email": "Email",
@@ -93,12 +94,12 @@
     "start": "Start",
     "stop": "Stop"
   },
-  
+
   "// ========== MISC ==========": "",
   "cancel": "Cancel",
   "clearSearch": "Clear search",
   "saving": "Saving",
-  
+
   "// ========== NOTIFICATIONS ==========": "",
   "notifications": {
     "success": "Success",
@@ -106,7 +107,7 @@
     "warning": "Warning",
     "error": "Error"
   },
-  
+
   "// ========== SUCCESS MESSAGES ==========": "",
   "success": {
     "login": "Login successful",
@@ -132,7 +133,7 @@
     "licenseDeleted": "License deleted successfully",
     "defaultLicenseSet": "Default license updated successfully"
   },
-  
+
   "// ========== PAGINATION ==========": "",
   "pagination": {
     "itemsPerPage": "Items per page",
@@ -140,13 +141,13 @@
     "per_page": "per page",
     "showing": "Showing {{from}}-{{to}} of {{total}}"
   },
-  
+
   "// ========== TASK TYPES ==========": "",
   "taskType": {
     "trafficStatistics": "Traffic Statistics",
     "trainDetection": "Train Detection"
   },
-  
+
   "// ========== VIDEO PLAYER ==========": "",
   "videoPlayer": {
     "title": "Video Player",
@@ -164,12 +165,12 @@
     "captureFrame": "Capture Frame",
     "captureCurrentFrame": "Capture current frame"
   },
-  
+
   "// ========== CONFIRMATIONS ==========": "",
   "confirmations": {
     "defaultCancel": "Cancel"
   },
-  
+
   "// ========== TASK CONTROL ==========": "",
   "taskControl": {
     "title": "Task Control",
@@ -212,7 +213,7 @@
     "startStream": "Start Stream",
     "stopStream": "Stop Stream"
   },
-  
+
   "// ========== LOGIN ==========": "",
   "login": {
     "mockCredentials": "Mock Credentials",
@@ -223,7 +224,7 @@
     "password": "Password:",
     "use": "Use"
   },
-  
+
   "// ========== DATA TABLE ==========": "",
   "dataTable": {
     "noData": "No data available",
@@ -238,7 +239,7 @@
     "next": "Next",
     "selected": "selected"
   },
-  
+
   "// ========== FORM ==========": "",
   "form": {
     "required": "Required",
@@ -252,7 +253,7 @@
     "noOptions": "No options available",
     "loading": "Loading options..."
   },
-  
+
   "// ========== FILE UPLOAD ==========": "",
   "fileUpload": {
     "dropzone": "Drop files here or click to browse",
@@ -268,7 +269,7 @@
     "maxSize": "Maximum file size: {{size}}",
     "acceptedFormats": "Accepted formats: {{formats}}"
   },
-  
+
   "// ========== STATUS ==========": "",
   "status": {
     "active": "Active",
@@ -285,7 +286,7 @@
     "warning": "Warning",
     "info": "Info"
   },
-  
+
   "// ========== TIME ==========": "",
   "time": {
     "justNow": "Just now",
@@ -345,11 +346,11 @@
   "labels": {
     "na": "N/A"
   },
-  
+
   "// ========== LAYOUT ==========": "",
   "layout": {
     "account": "Account",
-    "appVersion": "WinEdge v1.0",
+    "appVersion": "Traffic Train Analytics v1.0",
     "language": "Language"
   },
 
@@ -357,7 +358,7 @@
   "entities": {
     "task": "task",
     "recipe": "recipe",
-    "model": "model", 
+    "model": "model",
     "user": "user",
     "license": "license"
   },

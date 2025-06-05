@@ -144,6 +144,8 @@
     "joined": "Joined",
     "joinedAgo": "Joined {{time}} ago",
     "expires": "Expires",
+    "licenseExpiry": "License Expiry",
+    "noExpiry": "No expiry",
     "userId": "User ID",
     "quickActions": "Quick Actions",
     "createTask": "Create Task",

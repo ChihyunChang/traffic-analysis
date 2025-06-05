@@ -16,8 +16,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Icons } from "@/components/icons";
-import { useTaskStream } from "@/lib/websocket/task-stream";
 import { formatDistanceToNow } from "@/lib/utils";
+import { useTaskStream } from "@/lib/websocket/task-stream";
 import type { TaskWebSocketEvent } from "@/types/task-websocket";
 
 interface TaskStreamViewerProps {
@@ -83,16 +83,25 @@ export function TaskStreamViewer({
   const animationFrameRef = useRef<number | undefined>(undefined);
   const [isPlayingDemo, setIsPlayingDemo] = useState(false);
 
-  // WebSocket hook
+  // WebSocket hook - only use if we have a URL
   const {
     isStreaming,
     blobUrl,
     startStreaming,
     stopStreaming
   } = useTaskStream({
-    url: websocketUrl,
-    taskId,
     autoConnect: false,
+    onError: () => {
+      // Only show error if we actually have a websocket URL
+      if (websocketUrl) {
+        notifications.show({
+          color: "red",
+          icon: <Icons.Wifi size={16} />,
+          message: t('taskControl.streamConnectionError'),
+          title: t('taskControl.streamError'),
+        });
+      }
+    },
     onMessage: handleWebSocketMessage,
     onOpen: () => {
       notifications.show({
@@ -102,14 +111,8 @@ export function TaskStreamViewer({
         title: t('taskControl.streamingStarted'),
       });
     },
-    onError: () => {
-      notifications.show({
-        color: "red",
-        icon: <Icons.Wifi size={16} />,
-        message: t('taskControl.streamConnectionError'),
-        title: t('taskControl.streamError'),
-      });
-    },
+    taskId,
+    url: websocketUrl,
   });
 
   // Handle WebSocket messages
@@ -122,13 +125,14 @@ export function TaskStreamViewer({
     // Handle JSON messages
     if (data.type === 'progress' && data.data) {
       setDrawInfo({
-        frame_count: data.data.currentFrame,
         detections: data.data.detections,
+        frame_count: data.data.currentFrame,
+        image: { height: 1080, width: 1920 },
         timing: {
-          total_time: 1000 / data.data.fps, // Convert FPS to ms
-          processing_fps: data.data.fps,
-        },
-        image: { width: 1920, height: 1080 } // Default values, update based on actual
+          // Convert FPS to ms
+processing_fps: data.data.fps, 
+          total_time: 1000 / data.data.fps,
+        } // Default values, update based on actual
       });
     }
   }
@@ -246,16 +250,17 @@ export function TaskStreamViewer({
     // Update demo info
     if (demoMode) {
       setDrawInfo({
-        frame_count: Math.floor(video.currentTime * 30), // Assuming 30fps
-        timing: {
+        detections: {
+          bus: Math.floor(Math.random() * 10) + 5,
+          car: Math.floor(Math.random() * 50) + 100,
+          person: Math.floor(Math.random() * 30) + 20,
+          truck: Math.floor(Math.random() * 20) + 10,
+        }, 
+        frame_count: Math.floor(video.currentTime * 30),
+        // Assuming 30fps
+timing: {
           processing_fps: 30,
           total_time: 33.3, // 1000/30
-        },
-        detections: {
-          car: Math.floor(Math.random() * 50) + 100,
-          truck: Math.floor(Math.random() * 20) + 10,
-          bus: Math.floor(Math.random() * 10) + 5,
-          person: Math.floor(Math.random() * 30) + 20,
         }
       });
       
@@ -290,21 +295,23 @@ export function TaskStreamViewer({
         if (videoRef.current) {
           videoRef.current.play().catch(err => {
             console.error('Error playing video:', err);
-            notifications.show({
-              color: 'red',
-              message: t('taskControl.demoPlaybackError'),
-              title: t('taskControl.demoError'),
-            });
+            // Silently fail - video might not exist
+            setIsPlayingDemo(false);
           });
         }
-        notifications.show({
-          color: "blue",
-          icon: <Icons.Video size={16} />,
-          message: t('taskControl.demoModeActive'),
-          title: t('taskControl.demoStarted'),
-        });
-      } else {
-        // Real mode: connect to WebSocket
+        // Only show demo notification if video exists
+        if (videoRef.current) {
+          videoRef.current.addEventListener('loadeddata', () => {
+            notifications.show({
+              color: "blue",
+              icon: <Icons.Video size={16} />,
+              message: t('taskControl.demoModeActive'),
+              title: t('taskControl.demoStarted'),
+            });
+          }, { once: true });
+        }
+      } else if (websocketUrl) {
+        // Real mode: connect to WebSocket only if we have a URL
         startStreaming();
       }
     }
@@ -390,11 +397,8 @@ export function TaskStreamViewer({
               renderVideoFrame();
             }).catch(err => {
               console.error('Error playing video:', err);
-              notifications.show({
-                color: 'red',
-                message: t('taskControl.demoPlaybackError'),
-                title: t('taskControl.demoError'),
-              });
+              // Silently fail - video might not exist
+              setIsPlayingDemo(false);
             });
           }
         }, 500);
@@ -428,9 +432,11 @@ export function TaskStreamViewer({
       return isStarting;
     }
     if (demoMode) {
-      return !isTaskRunning || isPlayingDemo;
+      // In demo mode, disable if already playing demo
+      return isPlayingDemo;
     }
-    return !websocketUrl || !isTaskRunning || isStreaming;
+    // In real mode, disable if no URL or already streaming
+    return !websocketUrl || isStreaming;
   };
 
   const getStopButtonDisabled = () => {
@@ -510,17 +516,6 @@ export function TaskStreamViewer({
                 {t('taskControl.startStream')}
               </Button>
               <Button
-                color="yellow"
-                variant="outline"
-                size="sm"
-                leftSection={<Icons.Pause size={16} />}
-                onClick={onStop}
-                loading={isStopping}
-                disabled={isStopping}
-              >
-                {t('taskControl.pause')}
-              </Button>
-              <Button
                 color="red"
                 size="sm"
                 leftSection={<Icons.PlayerStop size={16} />}
@@ -570,9 +565,9 @@ export function TaskStreamViewer({
                 ref={canvasRef} 
                 className="block" 
                 style={{ 
-                  width: '100%', 
                   height: '100%', 
-                  objectFit: 'contain' 
+                  objectFit: 'contain', 
+                  width: '100%' 
                 }} 
               />
               {demoMode && (
@@ -602,11 +597,8 @@ export function TaskStreamViewer({
                   }}
                   onError={(e) => {
                     console.error('Demo video error:', e);
-                    notifications.show({
-                      color: 'yellow',
-                      message: 'Demo video not found. Please add traffic-demo.mp4 to public/demo folder.',
-                      title: 'Demo Setup Required'
-                    });
+                    // Don't show notification on initial load, only log the error
+                    setIsPlayingDemo(false);
                   }}
                 />
               )}

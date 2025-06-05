@@ -10,6 +10,7 @@ import { LoginLayout } from '@/components/layout/login-layout';
 import { AppLoader } from '@/components/ui/app-loader';
 import { ErrorPage } from '@/pages/error-page/error-page';
 import { LicensesPage } from '@/pages/licenses-page/licenses-page';
+import LoginPage from '@/pages/login-page/login-page';
 import { ModelsPage } from '@/pages/models-page';
 import { RecipeCreationPage } from '@/pages/recipe-creation-page';
 import { RecipesPage } from '@/pages/recipes-page';
@@ -20,20 +21,14 @@ const LoadingFallback = () => <AppLoader />;
 
 const router = createBrowserRouter([
   {
-    async lazy() {
-      const { LoginPage } = await import('../pages/login-page/login-page');
-
-      return {
-        Component: () => (
-          <Suspense fallback={<LoadingFallback />}>
-            <LoginLayout>
-              <LoginPage />
-            </LoginLayout>
-          </Suspense>
-        ),
-        HydrateFallback: LoadingFallback,
-      };
-    },
+    element: (
+      <Suspense fallback={<LoadingFallback />}>
+        <LoginLayout>
+          <LoginPage />
+        </LoginLayout>
+      </Suspense>
+    ),
+    errorElement: <ErrorPage />,
     path: '/login',
   },
   {

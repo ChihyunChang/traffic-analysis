@@ -100,6 +100,9 @@
     "cancel": "Cancel",
     "upload": "Upload",
     "uploadAndConfigure": "Upload & Configure",
+    "editModelDescription": "Modify model configuration and detection labels",
+    "uploadModelDescription": "Upload and configure a new model for object detection",
+    "selectFile": "Select File",
     "configureLabels": "Configure Detection Labels",
     "skipConfiguration": "Skip Configuration",
     "fileRequired": "Please select a model file",
@@ -161,8 +164,12 @@
     "createTitle": "Create Model Configuration",
     "editTitle": "Edit Model Configuration",
     "toggleAllLabels": "Toggle all labels",
-    "labelsDisabledMessage": "{{count}} label{{count, plural, =1 {} other {s}}} disabled. These won't be included in the detection process.",
-    "noLabelsConfigured": "No labels configured"
+    "labelsDisabledMessage": "{{count}} label disabled. These won't be included in the detection process.",
+    "labelsDisabledMessage_other": "{{count}} labels disabled. These won't be included in the detection process.",
+    "noLabelsConfigured": "No labels configured",
+    "modelConfigurationDescription": "Define model properties and task type",
+    "labelConfigurationDescription": "Configure detection labels and thresholds",
+    "modelNamePlaceholder": "Enter model name"
   },
 
   "// ========== RECIPE CREATION ==========": "",
@@ -189,7 +196,8 @@
     "detectionLabelsDescription": "Configure which objects the model should detect and their confidence thresholds",
     "noLabelsConfigured": "No labels configured. Add labels to define what objects the model should detect.",
     "selectModelFirst": "Please select a model first to configure its labels.",
-    "createConfigureModel": "Create & Configure Model"
+    "createConfigureModel": "Create & Configure Model",
+    "loadingLabels": "Loading detection labels..."
   },
 
   "// ========== TASK TYPES ==========": "",

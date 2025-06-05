@@ -144,24 +144,6 @@ export function ModelsTable({
       width: 180,
     },
     {
-      key: "size",
-      label: t("models:list.columns.size"),
-      render: (model) => <Text size="sm">{formatSize(model.size)}</Text>,
-      sortable: true,
-      width: 120,
-    },
-    {
-      key: "status",
-      label: t("models:list.columns.status"),
-      render: (model) => (
-        <Badge color={getStatusColor(model.status)} variant="light" size="md">
-          {t(`models:status.${model.status}`)}
-        </Badge>
-      ),
-      sortable: true,
-      width: 120,
-    },
-    {
       key: "createdAt",
       label: t("models:list.columns.date"),
       render: (model) => <Text size="sm" c="dimmed">{formatDate(model.createdAt)}</Text>,

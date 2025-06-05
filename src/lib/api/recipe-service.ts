@@ -31,6 +31,18 @@ async deleteRecipe(id: string): Promise<void> {
   
   
 
+
+// Export recipe as JSON
+async exportRecipe(id: string): Promise<Blob> {
+    const response = await api.post(`/api/v1/recipes/${id}/export`, null, {
+      responseType: 'blob',
+    });
+    return response.data;
+  },
+
+  
+  
+
 // Get single recipe
 async getRecipe(id: string): Promise<RecipeResponse> {
     const response = await api.get(`/api/recipes/${id}`);
@@ -43,7 +55,9 @@ async getRecipe(id: string): Promise<RecipeResponse> {
   },
 
   
-  // Get all recipes
+  
+
+// Get all recipes
 async getRecipes(): Promise<RecipeResponse[]> {
     const response = await api.get("/api/recipes");
     // Handle type -> taskType transition in response
@@ -60,7 +74,9 @@ async getRecipes(): Promise<RecipeResponse[]> {
   },
 
   
-  // Get recommended models for task type
+  
+
+// Get recommended models for task type
 async getRecommendedModels(
     taskType: string
   ): Promise<Array<{ id: string; name: string; description: string }>> {
@@ -68,6 +84,20 @@ async getRecommendedModels(
       params: { taskType },
     });
     return response.data;
+  },
+
+  
+  
+// Import recipe from file
+async importRecipe(id: string, file: File): Promise<void> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    await api.post(`/api/v1/recipes/${id}/import`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
   },
 
   
@@ -83,25 +113,5 @@ async uploadVideo(file: File): Promise<{ id: string; url: string }> {
     });
 
     return response.data;
-  },
-
-  // Export recipe as JSON
-  async exportRecipe(id: string): Promise<Blob> {
-    const response = await api.post(`/api/v1/recipes/${id}/export`, null, {
-      responseType: 'blob',
-    });
-    return response.data;
-  },
-
-  // Import recipe from file
-  async importRecipe(id: string, file: File): Promise<void> {
-    const formData = new FormData();
-    formData.append('file', file);
-
-    await api.post(`/api/v1/recipes/${id}/import`, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
   },
 };

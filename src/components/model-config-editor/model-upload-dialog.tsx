@@ -1,5 +1,6 @@
 import {
   Alert,
+  Badge,
   Box,
   Button,
   Group,
@@ -143,7 +144,11 @@ export function ModelUploadDialog({
     <Modal
       opened={opened}
       onClose={handleClose}
-      title={title || t("upload.uploadAndConfigure")}
+      title={
+        <Text size="xl" fw={700}>
+          {title || t("upload.uploadAndConfigure")}
+        </Text>
+      }
       size="xl"
       centered
       withinPortal
@@ -172,98 +177,142 @@ export function ModelUploadDialog({
           <>
 
             {/* Upload Section - Dropzone */}
-            <Dropzone
-              onDrop={handleFileUpload}
-              onReject={handleFileReject}
-              maxSize={100 * 1024 * 1024} // 100MB
-              accept={{
-                "application/x-zip-compressed": [".zip"],
-                "application/zip": [".zip"],
-              }}
-              disabled={isUploading}
-              styles={{
-                inner: {
-                  pointerEvents: "all",
-                },
-                root: {
-                  "&:hover": {
-                    backgroundColor: isDark 
-                      ? theme.colors.dark?.[5] || theme.colors.gray[6]
-                      : theme.colors.gray[1],
-                    borderColor: theme.colors.blue[6],
+            <Paper p={0} radius="lg" withBorder style={{ overflow: 'hidden' }}>
+              <Dropzone
+                onDrop={handleFileUpload}
+                onReject={handleFileReject}
+                maxSize={100 * 1024 * 1024} // 100MB
+                accept={{
+                  "application/x-zip-compressed": [".zip"],
+                  "application/zip": [".zip"],
+                }}
+                disabled={isUploading}
+                styles={{
+                  inner: {
+                    pointerEvents: "all",
                   },
-                  backgroundColor: surfaceBg,
-                  border: `2px dashed ${isDark ? theme.colors.dark?.[4] || theme.colors.gray[6] : theme.colors.gray[4]}`,
-                  borderRadius: theme.radius.md,
-                  cursor: isUploading ? "not-allowed" : "pointer",
-                  opacity: isUploading ? 0.6 : 1,
-                  padding: theme.spacing.xl,
-                  textAlign: "center",
-                  transition: "all 0.2s ease",
-                },
-              }}
-            >
-              <Stack gap="md" align="center">
-                <Box
-                  style={{
-                    alignItems: "center",
-                    backgroundColor: isDark
-                      ? theme.colors.blue[9]
-                      : theme.colors.blue[0],
-                    borderRadius: "50%",
-                    display: "flex",
-                    height: 60,
-                    justifyContent: "center",
-                    width: 60,
-                  }}
-                >
-                  <IconFileZip size={30} color={theme.colors.blue[6]} />
-                </Box>
+                  root: {
+                    "&:hover": {
+                      "& .dropzone-icon": {
+                        backgroundColor: theme.colors.blue[6],
+                        transform: "scale(1.05)",
+                      },
+                      "& .dropzone-icon svg": {
+                        color: theme.white,
+                      },
+                      backgroundColor: isDark 
+                        ? theme.colors.dark?.[5] || theme.colors.gray[6]
+                        : theme.colors.blue[0],
+                      borderColor: theme.colors.blue[6],
+                    },
+                    backgroundColor: surfaceBg,
+                    border: "none",
+                    borderRadius: 0,
+                    cursor: isUploading ? "not-allowed" : "pointer",
+                    minHeight: 240,
+                    opacity: isUploading ? 0.7 : 1,
+                    padding: `${theme.spacing.xl} ${theme.spacing.lg}`,
+                    textAlign: "center",
+                    transition: "all 0.2s ease",
+                  },
+                }}
+              >
+                <Stack gap="xl" align="center" justify="center" style={{ minHeight: 180 }}>
+                  <Box
+                    className="dropzone-icon"
+                    style={{
+                      alignItems: "center",
+                      backgroundColor: isDark
+                        ? theme.colors.dark?.[4] || theme.colors.gray[6]
+                        : theme.colors.gray[2],
+                      borderRadius: "50%",
+                      display: "flex",
+                      height: 80,
+                      justifyContent: "center",
+                      transition: "all 0.2s ease",
+                      width: 80,
+                    }}
+                  >
+                    <IconFileZip size={40} color={theme.colors.gray[6]} />
+                  </Box>
 
-                <div>
-                  <Title order={4} mb="xs">
-                    {t("upload.title")}
-                  </Title>
-                  <Text size="sm" c="dimmed" mb="xs">
-                    {t("upload.dropzone_text")}
-                  </Text>
-                  <Text size="xs" c="dimmed">
-                    {t("upload.dropzone_hint")}
-                  </Text>
-                </div>
+                  <Stack gap="xs" align="center">
+                    <Title order={3} fw={600}>
+                      {t("upload.title")}
+                    </Title>
+                    <Text size="md" c="dimmed">
+                      {t("upload.dropzone_text")}
+                    </Text>
+                    <Text size="sm" c="dimmed" style={{ opacity: 0.7 }}>
+                      {t("upload.dropzone_hint")}
+                    </Text>
+                  </Stack>
 
-                <Button
-                  leftSection={<IconUpload size={16} />}
-                  variant="light"
-                  size="lg"
-                  loading={isUploading}
-                  disabled={isUploading}
-                  style={{ pointerEvents: "none" }} // Prevent button click since dropzone handles it
-                >
-                  {isUploading ? t("upload.processing") : t("upload.dropzone_text")}
-                </Button>
-              </Stack>
-            </Dropzone>
+                  <Button
+                    leftSection={<IconUpload size={18} />}
+                    variant="filled"
+                    size="md"
+                    loading={isUploading}
+                    disabled={isUploading}
+                    style={{ 
+                      marginTop: theme.spacing.xs,
+                      pointerEvents: "none",
+                    }}
+                  >
+                    {isUploading ? t("upload.processing") : t("upload.selectFile", "Select File")}
+                  </Button>
+                </Stack>
+              </Dropzone>
+            </Paper>
 
             {/* Upload Progress */}
             {uploadProgress > 0 && (
-              <Paper p="md" radius="md" style={{ backgroundColor: surfaceBg }}>
-                <Stack gap="xs">
-                  <Group justify="space-between">
-                    <Text size="sm" fw={500}>
-                      {t("upload.validating")}
-                    </Text>
-                    <Text size="sm" c="dimmed">
+              <Paper 
+                p="lg" 
+                radius="md" 
+                withBorder
+                style={{ 
+                  backgroundColor: isDark 
+                    ? theme.colors.dark?.[8] || theme.colors.gray[9]
+                    : theme.white,
+                  borderColor: theme.colors.blue[6],
+                  boxShadow: theme.shadows.sm,
+                }}
+              >
+                <Stack gap="md">
+                  <Group justify="space-between" align="center">
+                    <Group gap="xs">
+                      <Box
+                        style={{
+                          animation: "spin 1s linear infinite",
+                          display: "inline-block",
+                        }}
+                      >
+                        <IconUpload size={20} color={theme.colors.blue[6]} />
+                      </Box>
+                      <Text size="md" fw={600}>
+                        {t("upload.validating")}
+                      </Text>
+                    </Group>
+                    <Badge color="blue" variant="light" size="lg">
                       {uploadProgress}%
-                    </Text>
+                    </Badge>
                   </Group>
                   <Progress
                     value={uploadProgress}
                     color="blue"
-                    size="md"
+                    size="lg"
                     radius="xl"
+                    striped
+                    animated
                   />
                 </Stack>
+                <style>{`
+                  @keyframes spin {
+                    from { transform: rotate(0deg); }
+                    to { transform: rotate(360deg); }
+                  }
+                `}</style>
               </Paper>
             )}
 
@@ -271,46 +320,115 @@ export function ModelUploadDialog({
             {error && (
               <Alert
                 color="red"
-                title={t("upload.uploadFailed")}
-                icon={<IconX size={16} />}
-                variant={isDark ? "light" : "filled"}
+                title={
+                  <Text size="md" fw={600}>
+                    {t("upload.uploadFailed")}
+                  </Text>
+                }
+                icon={<IconX size={20} />}
+                radius="md"
+                styles={{
+                  root: {
+                    backgroundColor: isDark
+                      ? theme.colors.red[9] + '20'
+                      : theme.colors.red[0],
+                    border: `1px solid ${theme.colors.red[6]}`,
+                  },
+                  title: {
+                    marginBottom: theme.spacing.xs,
+                  },
+                }}
               >
-                {error}
+                <Text size="sm">{error}</Text>
               </Alert>
             )}
           </>
         ) : (
-          <>
+          <Stack gap="xl">
             {/* Success Message - only show for upload mode */}
             {!isEditMode && modelConfig && (
-              <Alert
-                color="green"
-                title={t("upload.uploadComplete")}
-                icon={<IconCheck size={16} />}
-                variant="light"
+              <Paper
+                p="md"
+                radius="md"
+                withBorder
+                style={{
+                  backgroundColor: isDark
+                    ? theme.colors.green[9] + '20'
+                    : theme.colors.green[0],
+                  borderColor: theme.colors.green[6],
+                }}
               >
-                {t("upload.modelLoadedMessage", { count: modelConfig.labels?.length || 0 })}
-              </Alert>
+                <Group gap="sm">
+                  <Box
+                    style={{
+                      alignItems: "center",
+                      backgroundColor: theme.colors.green[6],
+                      borderRadius: "50%",
+                      display: "flex",
+                      height: 32,
+                      justifyContent: "center",
+                      width: 32,
+                    }}
+                  >
+                    <IconCheck size={18} color={theme.white} />
+                  </Box>
+                  <div style={{ flex: 1 }}>
+                    <Text size="md" fw={600} c={theme.colors.green[7]}>
+                      {t("upload.uploadComplete")}
+                    </Text>
+                    <Text size="sm" c="dimmed" mt={2}>
+                      {t("upload.modelLoadedMessage", { count: modelConfig.labels?.length || 0 })}
+                    </Text>
+                  </div>
+                </Group>
+              </Paper>
             )}
 
-            {/* Model Configuration Editor */}
+            {/* Model Configuration Section */}
             {modelConfig && (
-              <ModelConfigEditor
-                config={modelConfig}
-                onConfigChange={setModelConfig}
-              />
+              <Box>
+                <ModelConfigEditor
+                  config={modelConfig}
+                  onConfigChange={setModelConfig}
+                />
+              </Box>
             )}
 
             {/* Action Buttons */}
-            <Group justify="flex-end" gap="sm">
-              <Button variant="light" onClick={handleClose}>
-                {t("form.cancel")}
-              </Button>
-              <Button variant="filled" color="blue" onClick={handleSaveConfig}>
-                {isEditMode ? t("form.save") : t("upload.uploadAndConfigure")}
-              </Button>
-            </Group>
-          </>
+            <Paper
+              p="lg"
+              radius="md"
+              style={{
+                backgroundColor: isDark
+                  ? theme.colors.dark?.[6] || theme.colors.gray[7]
+                  : theme.colors.gray[0],
+                borderTop: `2px solid ${isDark ? theme.colors.dark?.[4] || theme.colors.gray[6] : theme.colors.gray[2]}`,
+                marginBottom: -theme.spacing.lg,
+                marginLeft: -theme.spacing.lg,
+                marginRight: -theme.spacing.lg,
+                marginTop: theme.spacing.md,
+              }}
+            >
+              <Group justify="flex-end" gap="md">
+                <Button 
+                  variant="subtle" 
+                  size="md"
+                  onClick={handleClose}
+                >
+                  {t("form.cancel")}
+                </Button>
+                <Button 
+                  variant="filled" 
+                  color="blue" 
+                  size="md"
+                  leftSection={isEditMode ? <IconCheck size={18} /> : <IconUpload size={18} />}
+                  onClick={handleSaveConfig}
+                >
+                  {isEditMode ? t("form.save") : t("upload.uploadAndConfigure")}
+                </Button>
+              </Group>
+            </Paper>
+          </Stack>
         )}
       </Stack>
     </Modal>

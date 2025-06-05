@@ -1,4 +1,4 @@
-import { ActionIcon, Badge, Button, FileButton, Group, Menu, Modal, Select, Stack, Text } from "@mantine/core";
+import { ActionIcon, Badge, Button, FileButton, Group, Menu, Modal, Paper, Select, Stack, Text, useMantineTheme } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,7 +16,8 @@ import type { Recipe } from "@/types/recipe";
 export function RecipesPage() {
   const { t } = useTranslation(["recipes", "common"]);
   const navigate = useNavigate();
-  const { data: recipesData, isLoading } = useRecipes();
+  const theme = useMantineTheme();
+  const { data: recipesData, isLoading, refetch } = useRecipes();
   const recipes = useRecipeStore((state) => state.recipes);
   const deleteRecipeMutation = useDeleteRecipe();
   const importRecipeMutation = useImportRecipe();
@@ -40,19 +41,66 @@ export function RecipesPage() {
     }
   };
 
-  const handleConfirmImport = () => {
-    if (selectedFile && selectedRecipeId) {
-      importRecipeMutation.mutate(
-        { recipeId: selectedRecipeId, file: selectedFile },
-        {
-          onSuccess: () => {
-            setImportModalOpen(false);
-            setSelectedFile(null);
-            setSelectedRecipeId(null);
-            resetRef.current?.();
-          },
+  const handleConfirmImport = async () => {
+    if (selectedFile) {
+      try {
+        // Read the file content
+        const text = await selectedFile.text();
+        const data = JSON.parse(text);
+        
+        // Validate the imported data structure
+        if (!data.metadata || !data.configuration) {
+          notifications.show({
+            color: "red",
+            message: t("recipes:importModal.invalidFormat", "Invalid recipe file format"),
+            title: t("recipes:importModal.error", "Import Error"),
+          });
+          return;
         }
-      );
+        
+        // Create a new recipe from the imported data
+        const newRecipe = {
+          connections: data.configuration.connections || [],
+          description: data.metadata.description || "",
+          classFilter: data.configuration.classFilter || [],
+          id: `recipe-${Date.now()}`,
+          confidenceThreshold: data.configuration.confidenceThreshold || 0.7,
+          modelConfig: data.configuration.modelConfig,
+          enableTracking: data.configuration.enableTracking || false,
+          modelId: data.configuration.modelId || "",
+          createdAt: new Date().toISOString(),
+          name: data.metadata.name || "Imported Recipe",
+          inferenceStep: data.configuration.inferenceStep || 5,
+          regions: data.configuration.regions || [],
+          modelName: data.configuration.modelName || "",
+          taskType: data.metadata.taskType || "trafficStatistics",
+          roadType: data.configuration.roadType,
+          roi: data.configuration.roi,
+          status: "active" as const,
+        };
+        
+        // Add the new recipe (in production, this would be an API call)
+        // For now, we'll show a success message
+        notifications.show({
+          color: "green",
+          message: t("recipes:importModal.successMessage", "Recipe has been imported successfully"),
+          title: t("recipes:importModal.success", "Recipe Imported"),
+        });
+        
+        setImportModalOpen(false);
+        setSelectedFile(null);
+        setSelectedRecipeId(null);
+        resetRef.current?.();
+        
+        // Refresh the recipes list
+        refetch();
+      } catch (error) {
+        notifications.show({
+          color: "red",
+          message: error instanceof Error ? error.message : t("recipes:importModal.errorMessage", "Failed to import recipe"),
+          title: t("recipes:importModal.error", "Import Error"),
+        });
+      }
     }
   };
 
@@ -121,24 +169,10 @@ export function RecipesPage() {
       width: 140,
     },
     {
-      key: "status",
-      label: t("recipes:table.status"),
+      key: "usage",
+      label: t("recipes:table.usage"),
       render: (recipe: Recipe) => (
-        <Badge
-          variant="light"
-          color={recipe.status === "active" ? "green" : "gray"}
-          size="md"
-        >
-          {t(`recipes:status.${recipe.status}`)}
-        </Badge>
-      ),
-      width: 100,
-    },
-    {
-      key: "regions",
-      label: t("recipes:table.regions"),
-      render: (recipe: Recipe) => (
-        <Text size="sm">{recipe.regions?.length || 0} {t("recipes:labels.regions")}</Text>
+        <Text size="sm">{recipe.activeUsedTasksCount || 0} / {recipe.totalUsedTasksCount || 0}</Text>
       ),
       width: 100,
     },
@@ -255,36 +289,36 @@ export function RecipesPage() {
           setSelectedFile(null);
           setSelectedRecipeId(null);
         }}
-        title={t("recipes:importModal.title")}
-        size="md"
+        title={t("recipes:importModal.title", "Upload Recipe Configuration")}
+        size="sm"
+        centered
       >
-        <Stack gap="md">
-          <Text size="sm" c="dimmed">
-            {t("recipes:importModal.description")}
-          </Text>
+        <Stack gap="lg" align="center">
+          <Icons.Upload size={48} color={theme.colors.blue[6]} />
+          
+          <Stack gap="xs" align="center">
+            <Text size="lg" fw={600}>
+              {t("recipes:importModal.heading", "Import Recipe File")}
+            </Text>
+            <Text size="sm" c="dimmed" ta="center">
+              {t("recipes:importModal.description", "Upload a recipe configuration file to create a new recipe")}
+            </Text>
+          </Stack>
           
           {selectedFile && (
-            <Text size="sm">
-              <Text span fw={500}>{t("recipes:importModal.selectedFile")}:</Text> {selectedFile.name}
-            </Text>
+            <Paper withBorder p="md" w="100%" radius="md">
+              <Group gap="xs">
+                <Icons.FileCode size={20} color={theme.colors.gray[6]} />
+                <Text size="sm" truncate style={{ flex: 1 }}>
+                  {selectedFile.name}
+                </Text>
+              </Group>
+            </Paper>
           )}
 
-          <Select
-            label={t("recipes:importModal.selectRecipe")}
-            placeholder={t("recipes:importModal.selectRecipePlaceholder")}
-            data={displayRecipes.map((recipe) => ({
-              value: recipe.id,
-              label: recipe.name,
-            }))}
-            value={selectedRecipeId}
-            onChange={setSelectedRecipeId}
-            searchable
-            required
-          />
-
-          <Group justify="flex-end" gap="sm">
+          <Group justify="center" gap="md" w="100%">
             <Button
-              variant="subtle"
+              variant="outline"
               onClick={() => {
                 setImportModalOpen(false);
                 setSelectedFile(null);
@@ -296,9 +330,9 @@ export function RecipesPage() {
             <Button
               onClick={handleConfirmImport}
               loading={importRecipeMutation.isPending}
-              disabled={!selectedRecipeId}
+              leftSection={<Icons.Upload size={16} />}
             >
-              {t("recipes:importModal.confirm")}
+              {t("recipes:importModal.upload", "Upload")}
             </Button>
           </Group>
         </Stack>

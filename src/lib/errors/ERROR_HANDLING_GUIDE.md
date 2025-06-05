@@ -2,7 +2,8 @@
 
 ## Overview
 
-The WinEdge error handling system provides a unified approach to handle errors from:
+The Traffic Train Analytics error handling system provides a unified approach to handle errors from:
+
 - API responses (Axios errors)
 - React Query operations
 - Zod validation
@@ -13,20 +14,26 @@ The WinEdge error handling system provides a unified approach to handle errors f
 ## Architecture
 
 ### 1. Error Service (`error-service.ts`)
+
 Central service that:
+
 - Categorizes errors with specific error codes
 - Provides translated error messages
 - Shows notifications automatically
 - Extracts field-specific errors for forms
 
 ### 2. Error Handler Component (`error-handler.tsx`)
+
 Global React Query configuration that:
+
 - Sets smart retry strategies based on error type
 - Automatically shows error notifications for mutations
 - Prevents retries on auth/validation errors
 
 ### 3. useErrorHandler Hook (`use-error-handler.ts`)
+
 React hook providing:
+
 - `handleError()` - Manual error handling
 - `handleSuccess()` - Success notifications
 - `getFieldError()` - Form field errors
@@ -78,12 +85,12 @@ export function useTaskWithCustomError() {
           showNotification: false, // Handle silently
           onError: () => {
             // Custom logic
-          }
+          },
         });
         return false;
       }
       return true;
-    }
+    },
   });
 }
 ```
@@ -117,14 +124,15 @@ if (someCondition) {
 }
 
 // With context
-throw createError('FILE_TOO_LARGE', { 
-  limit: '10MB' 
+throw createError('FILE_TOO_LARGE', {
+  limit: '10MB',
 });
 ```
 
 ## Error Codes
 
 ### API Errors
+
 - `API_NETWORK_ERROR` - Network connection failed
 - `API_TIMEOUT` - Request timed out
 - `API_UNAUTHORIZED` - 401 errors
@@ -135,6 +143,7 @@ throw createError('FILE_TOO_LARGE', {
 - `API_SERVER_ERROR` - 500 errors
 
 ### Validation Errors
+
 - `VALIDATION_REQUIRED_FIELD` - Required field missing
 - `VALIDATION_INVALID_FORMAT` - Format validation failed
 - `VALIDATION_MIN_LENGTH` - Too short
@@ -142,6 +151,7 @@ throw createError('FILE_TOO_LARGE', {
 - `VALIDATION_INVALID_TYPE` - Wrong type
 
 ### Business Logic Errors
+
 - `TASK_ALREADY_RUNNING` - Task state conflict
 - `RECIPE_IN_USE` - Recipe cannot be modified
 - `MODEL_INCOMPATIBLE` - Model compatibility issue
@@ -149,11 +159,13 @@ throw createError('FILE_TOO_LARGE', {
 - `INSUFFICIENT_PERMISSIONS` - Permission denied
 
 ### File Errors
+
 - `FILE_TOO_LARGE` - File size exceeded
 - `FILE_INVALID_TYPE` - Invalid file type
 - `FILE_UPLOAD_FAILED` - Upload failed
 
 ### WebSocket Errors
+
 - `WEBSOCKET_CONNECTION_FAILED` - Initial connection failed
 - `WEBSOCKET_CONNECTION_LOST` - Connection dropped
 
@@ -192,7 +204,7 @@ export const taskService = {
       // The error will be caught and categorized automatically
       throw error;
     }
-  }
+  },
 };
 ```
 

@@ -144,6 +144,8 @@
     "joined": "加入時間",
     "joinedAgo": "{{time}}前加入",
     "expires": "到期時間",
+    "licenseExpiry": "授權到期日",
+    "noExpiry": "無到期日",
     "userId": "使用者 ID",
     "quickActions": "快速操作",
     "createTask": "建立任務",

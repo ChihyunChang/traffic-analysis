@@ -1,5 +1,5 @@
-import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -11,7 +11,14 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/util'],
     force: true,
-    include: ['@mantine/core', '@mantine/hooks', '@mantine/form', '@mantine/notifications', '@mantine/modals', '@mantine/dropzone'],
+    include: [
+      '@mantine/core',
+      '@mantine/hooks',
+      '@mantine/form',
+      '@mantine/notifications',
+      '@mantine/modals',
+      '@mantine/dropzone',
+    ],
   },
   plugins: [react()],
   resolve: {
@@ -24,12 +31,13 @@ export default defineConfig({
       'Cross-Origin-Embedder-Policy': 'require-corp',
       'Cross-Origin-Opener-Policy': 'same-origin',
     },
+    host: '0.0.0.0',
     proxy: {
       '/api': {
         // Replace with your backend URL
-changeOrigin: true, 
+        changeOrigin: true,
         target: 'http://localhost:8000',
       },
     },
   },
-})
+});

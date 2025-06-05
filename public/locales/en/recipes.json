@@ -5,7 +5,7 @@
     "viewDetails": "View Details",
     "export": "Export Recipe"
   },
-  
+
   "// ========== MODALS ==========": "",
   "modals": {
     "deleteRecipe": {
@@ -14,11 +14,11 @@
       "title": "Delete Recipe"
     }
   },
-  
+
   "// ========== CREATE ==========": "",
   "create": "Create Recipe",
   "import": "Import Recipe",
-  
+
   "// ========== CREATION ==========": "",
   "creation": {
     "description": "Set up AI-powered video analysis workflows",
@@ -71,10 +71,10 @@
     },
     "title": "Create New Recipe"
   },
-  
+
   "// ========== DESCRIPTION ==========": "",
   "description": "Configure and manage traffic analysis recipes",
-  
+
   "// ========== EDIT ==========": "",
   "edit": {
     "description": "Modify recipe configuration",
@@ -85,7 +85,20 @@
       "title": "Unsaved Changes"
     }
   },
-  
+
+  "// ========== IMPORT MODAL ==========": "",
+  "importModal": {
+    "title": "Upload Recipe Configuration",
+    "heading": "Import Recipe File",
+    "description": "Upload a recipe configuration file to create a new recipe",
+    "upload": "Upload",
+    "success": "Recipe Imported",
+    "successMessage": "Recipe has been imported successfully",
+    "error": "Import Error",
+    "errorMessage": "Failed to import recipe",
+    "invalidFormat": "Invalid recipe file format"
+  },
+
   "// ========== DETAILS ==========": "",
   "details": {
     "notFound": "Recipe Not Found",
@@ -122,23 +135,22 @@
     "area": "Area",
     "version": "Version {{version}}"
   },
-  
-  
+
   "// ========== LIST ==========": "",
   "list": {
     "columns": {
       "actions": "Actions"
     }
   },
-  
+
   "// ========== NO DESCRIPTION ==========": "",
   "noDescription": "No description provided",
-  
+
   "// ========== NO RECIPES ==========": "",
   "noRecipes": "No Recipes Found",
   "noRecipesFound": "No recipes found",
   "noRecipesMatchingSearch": "No recipes matching \"{{query}}\"",
-  
+
   "// ========== NOTIFICATIONS ==========": "",
   "notifications": {
     "deleteError": "Failed to delete recipe",
@@ -148,24 +160,24 @@
     "updateSuccess": "Recipe Updated",
     "updateSuccessMessage": "The recipe has been updated successfully."
   },
-  
+
   "// ========== ROAD TYPE ==========": "",
   "roadType": {
     "crossroads": "Crossroads",
     "straight": "Straight Road",
     "tJunction": "T-Junction"
   },
-  
+
   "// ========== RUN TASK ==========": "",
   "runTask": "Run Task",
-  
+
   "// ========== STATUS ==========": "",
   "status": {
     "active": "Active",
     "error": "Error",
     "inactive": "Inactive"
   },
-  
+
   "// ========== TABLE ==========": "",
   "table": {
     "createdAt": "Created",
@@ -176,12 +188,13 @@
     "search": "Search recipes...",
     "status": "Status",
     "taskType": "Task Type",
-    "title": "All Recipes"
+    "title": "All Recipes",
+    "usage": "Usage"
   },
-  
+
   "// ========== TITLE ==========": "",
   "title": "Recipes",
-  
+
   "// ========== TRY DIFFERENT FILTERS ==========": "",
   "tryDifferentFilters": "Try adjusting your search criteria",
 
@@ -318,7 +331,7 @@
     "labelDisabled": "Label disabled",
     "objectTypes": {
       "person": "Person",
-      "car": "Car", 
+      "car": "Car",
       "truck": "Truck",
       "bus": "Bus",
       "motorcycle": "Motorcycle",
@@ -338,7 +351,7 @@
   "// ========== COMMON LABELS ==========": "",
   "labels": {
     "taskType": "Task Type",
-    "status": "Status", 
+    "status": "Status",
     "created": "Created",
     "lastModified": "Last Modified",
     "model": "Model",

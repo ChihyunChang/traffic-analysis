@@ -9,6 +9,7 @@ export const selfSchema = z.object({
   is_active: z.boolean().nullish(),
   is_superuser: z.boolean().nullish(),
   last_name: z.string().nullish(),
+  license_expiry: z.string().nullish(),
   role: z.string().optional(),
   username: z.string(),
 });

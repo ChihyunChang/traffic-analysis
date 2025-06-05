@@ -268,6 +268,9 @@ export function RecipeStepper() {
     t("recipes:creation.stepper.regionSetup"),
     t("recipes:creation.stepper.modelConfig"),
   ];
+  
+  // Check if we're in edit mode (existing recipe with data)
+  const isEditMode = formValues.regions && formValues.regions.length > 0;
 
   return (
     <Box
@@ -291,10 +294,10 @@ position: "relative",
         }}
       >
         <Container size="xl" py="md">
-          <Group justify="space-between" align="center">
+          <Group justify="space-between" align="center" wrap="nowrap">
             {/* Title and Steps in one line */}
-            <Group gap="xl" align="center">
-              <div>
+            <Group gap="xl" align="center" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ flexShrink: 0 }}>
                 <Title order={3} fw={600}>
                   {t("recipes:creation.title", "Create New Recipe")}
                 </Title>
@@ -304,7 +307,7 @@ position: "relative",
               </div>
 
               {/* Steps */}
-              <Group gap="lg" align="center">
+              <Group gap="lg" align="center" wrap="nowrap" style={{ flexShrink: 0 }}>
                 {stepTitles.map((title, index) => {
                   const isActive = index === activeStep;
                   const stepNumber = index + 1;
@@ -354,6 +357,8 @@ position: "relative",
                             `step${index}` as keyof typeof stepCompleted
                           ] ? (
                             <Icons.Check size={14} />
+                          ) : isEditMode && index > 0 ? (
+                            index
                           ) : (
                             stepNumber
                           )}

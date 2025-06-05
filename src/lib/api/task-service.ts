@@ -21,16 +21,18 @@ export const taskService = {
       recipeId: taskData.recipeId,
       recipeName: taskData.recipeName || "Unknown Recipe",
       resultType: taskData.taskType,
+      startedAt: new Date().toISOString(),
       status: "pending" as const,
       taskType: taskData.taskType,
       userId: "user-1",
       userName: "Admin User",
       videoId: taskData.videoId || `video-${Date.now()}`,
+      
+      
       videoName: taskData.videoName || "Unknown Video",
       // Don't set videoStreamUrl for mock tasks to enable demo mode
-      // videoStreamUrl: `wss://example.com/ws/tasks/${taskId}/stream`,
-      videoUrl: taskData.localPath,
-      startedAt: new Date().toISOString(), // Add startedAt for proper time display
+// videoStreamUrl: `wss://example.com/ws/tasks/${taskId}/stream`,
+videoUrl: taskData.localPath, // Add startedAt for proper time display
     };
 
     MOCK_TASKS.push(newTask);
@@ -237,8 +239,8 @@ export const MOCK_TASKS = [
     userName: "Admin User",
     videoId: "video-2",
     videoName: "Highway Traffic",
-    videoUrl: "/local/videos/highway-sample.mp4",
-    videoStreamUrl: "wss://example.com/ws/tasks/task-2/stream", // Keep this one for testing non-demo mode
+    videoStreamUrl: "wss://example.com/ws/tasks/task-2/stream",
+    videoUrl: "/local/videos/highway-sample.mp4", // Keep this one for testing non-demo mode
   },
   {
     createdAt: "2023-05-21T10:30:00Z",

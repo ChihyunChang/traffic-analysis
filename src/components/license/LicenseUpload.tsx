@@ -1,21 +1,24 @@
 import {
+  Box,
   Button,
-  Grid,
+  Center,
+  FileButton,
   Group,
   Paper,
-  Select,
   Stack,
   Switch,
   Text,
   TextInput,
   Title,
+  useComputedColorScheme,
+  useMantineTheme,
 } from '@mantine/core';
 import { useForm, zodResolver } from '@mantine/form';
 import {
-  IconFolder,
+  IconFile,
   IconLicense,
-  IconSettings,
   IconUpload,
+  IconX,
 } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -32,9 +35,9 @@ interface LicenseUploadProps {
 export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadProps) {
   const { t } = useTranslation(['licenses', 'common']);
   const [file, setFile] = useState<File | null>(null);
-  const [filePath, setFilePath] = useState('');
-  const [taskType, setTaskType] = useState<string | null>(null);
-  // Theme variables removed as they were unused
+  const theme = useMantineTheme();
+  const computedColorScheme = useComputedColorScheme();
+  const isDark = computedColorScheme === 'dark';
 
   const form = useForm<CreateLicenseRequest>({
     initialValues: {
@@ -51,42 +54,45 @@ export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadPr
     onSubmit({ ...values, file });
   };
 
-  const handleFileSelect = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.rsa,.pem,.key,.lic';
-    input.onchange = (e) => {
-      const selectedFile = (e.target as HTMLInputElement).files?.[0];
-      if (selectedFile) {
-        setFile(selectedFile);
-        setFilePath(selectedFile.name);
+  const handleFileSelect = (selectedFile: File | null) => {
+    if (selectedFile) {
+      setFile(selectedFile);
+      // Auto-fill name if empty
+      if (!form.values.name) {
+        const nameWithoutExtension = selectedFile.name.replace(/\.[^/.]+$/, '');
+        form.setFieldValue('name', nameWithoutExtension);
       }
-    };
-    input.click();
+    }
+  };
+
+  const handleRemoveFile = () => {
+    setFile(null);
   };
 
   // Calculate completion status
   const hasName = !!form.values.name;
-  const hasTaskType = !!taskType;
   const hasFile = !!file;
-  const isComplete = hasName && hasTaskType && hasFile;
+  const isComplete = hasName && hasFile;
 
-  const taskTypeOptions = [
-    { label: 'License Validation', value: 'license_validation' },
-    { label: 'License Installation', value: 'license_installation' },
-    { label: 'License Verification', value: 'license_verification' },
-  ];
+  // Format file size
+  const formatFileSize = (bytes: number) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  };
 
   return (
     <form onSubmit={form.onSubmit(handleSubmit)}>
       <Stack gap="lg">
-        {/* Task Configuration Section */}
+        {/* License Details Section */}
         <Paper withBorder radius="md" p="lg">
           <Stack gap="md">
             <div>
-              <Title order={5} mb={4}>{t('licenses:upload.taskConfiguration')}</Title>
+              <Title order={5} mb={4}>{t('licenses:upload.licenseDetails')}</Title>
               <Text size="sm" c="dimmed">
-                {t('licenses:upload.taskConfigurationDescription')}
+                {t('licenses:upload.licenseDetailsDescription')}
               </Text>
             </div>
             
@@ -95,43 +101,9 @@ export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadPr
               placeholder={t('licenses:form.namePlaceholder')}
               leftSection={<IconLicense size={16} />}
               size="md"
+              withAsterisk
               {...form.getInputProps('name')}
             />
-
-            <Grid>
-              <Grid.Col span={6}>
-                <Select
-                  label={t('licenses:upload.taskType.title')}
-                  placeholder={t('licenses:upload.taskType.placeholder')}
-                  leftSection={<IconSettings size={16} />}
-                  data={taskTypeOptions}
-                  value={taskType}
-                  onChange={setTaskType}
-                  size="md"
-                />
-              </Grid.Col>
-              <Grid.Col span={6}>
-                <TextInput
-                  label={t('licenses:upload.localFilePath')}
-                  placeholder={t('licenses:form.filePathPlaceholder')}
-                  leftSection={<IconFolder size={16} />}
-                  value={filePath}
-                  onChange={(e) => setFilePath(e.target.value)}
-                  rightSection={
-                    <Button
-                      variant="subtle"
-                      size="xs"
-                      onClick={handleFileSelect}
-                      style={{ marginRight: 4 }}
-                    >
-                      {t('licenses:upload.browse')}
-                    </Button>
-                  }
-                  rightSectionWidth={80}
-                  size="md"
-                />
-              </Grid.Col>
-            </Grid>
 
             <Switch
               label={t('licenses:form.setAsDefault')}
@@ -139,6 +111,116 @@ export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadPr
               size="md"
               {...form.getInputProps('is_default', { type: 'checkbox' })}
             />
+          </Stack>
+        </Paper>
+
+        {/* File Upload Section */}
+        <Paper withBorder radius="md" p="lg">
+          <Stack gap="md">
+            <div>
+              <Title order={5} mb={4}>{t('licenses:upload.fileUpload')}</Title>
+              <Text size="sm" c="dimmed">
+                {t('licenses:upload.fileUploadDescription')}
+              </Text>
+            </div>
+
+            {!file ? (
+              <FileButton
+                onChange={handleFileSelect}
+                accept=".rsa,.pem,.key,.lic,.txt"
+              >
+                {(props) => (
+                  <Paper
+                    {...props}
+                    withBorder
+                    p="xl"
+                    radius="md"
+                    style={{
+                      backgroundColor: isDark 
+                        ? theme.colors.dark?.[7] || theme.colors.gray[8]
+                        : theme.colors.gray[0],
+                      borderColor: isDark 
+                        ? theme.colors.dark?.[4] || theme.colors.gray[6]
+                        : theme.colors.gray[3],
+                      borderStyle: 'dashed',
+                      cursor: 'pointer',
+                      transition: 'all 0.2s ease',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.borderColor = theme.colors.blue[5];
+                      e.currentTarget.style.backgroundColor = isDark 
+                        ? theme.colors.dark?.[6] || theme.colors.gray[7]
+                        : theme.colors.blue[0];
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.borderColor = isDark 
+                        ? theme.colors.dark?.[4] || theme.colors.gray[6]
+                        : theme.colors.gray[3];
+                      e.currentTarget.style.backgroundColor = isDark 
+                        ? theme.colors.dark?.[7] || theme.colors.gray[8]
+                        : theme.colors.gray[0];
+                    }}
+                  >
+                    <Center>
+                      <Stack align="center" gap="xs">
+                        <IconUpload 
+                          size={48} 
+                          color={theme.colors.blue[5]}
+                          style={{ opacity: 0.6 }}
+                        />
+                        <Text size="lg" fw={500}>
+                          {t('licenses:upload.clickToUpload')}
+                        </Text>
+                        <Text size="sm" c="dimmed">
+                          {t('licenses:upload.supportedFormats')}
+                        </Text>
+                      </Stack>
+                    </Center>
+                  </Paper>
+                )}
+              </FileButton>
+            ) : (
+              <Paper
+                withBorder
+                p="md"
+                radius="md"
+                style={{
+                  backgroundColor: isDark 
+                    ? theme.colors.dark?.[7] || theme.colors.gray[8]
+                    : theme.colors.gray[0],
+                }}
+              >
+                <Group justify="space-between" wrap="nowrap">
+                  <Group gap="sm" style={{ flex: 1, minWidth: 0 }}>
+                    <IconFile 
+                      size={32} 
+                      color={theme.colors.blue[5]}
+                    />
+                    <Box style={{ flex: 1, minWidth: 0 }}>
+                      <Text size="sm" fw={500} truncate>
+                        {file.name}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {formatFileSize(file.size)}
+                      </Text>
+                    </Box>
+                  </Group>
+                  <Button
+                    variant="subtle"
+                    color="red"
+                    size="sm"
+                    onClick={handleRemoveFile}
+                    leftSection={<IconX size={16} />}
+                  >
+                    {t('common:button.remove')}
+                  </Button>
+                </Group>
+              </Paper>
+            )}
+
+            <Text size="xs" c="dimmed" ta="center">
+              {t('licenses:upload.maxFileSize')}
+            </Text>
           </Stack>
         </Paper>
 
