@@ -529,7 +529,3 @@ The application can be deployed using:
 - Chrome/Edge (latest)
 - Firefox (latest)
 - Safari (latest)
-
-## License
-
-See LICENSE file for details.
