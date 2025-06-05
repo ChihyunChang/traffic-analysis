@@ -67,8 +67,8 @@ export const connectionSchema = z.object({
 // Model label schema
 export const modelLabelSchema = z.object({
   areaThreshold: z.number().optional(),
-  color: z.string(),
   area_threshold: z.number().optional(),
+  color: z.string(),
   confidence: z.number().optional(),
   enabled: z.boolean().optional(),
   heightThreshold: z.number().optional(),
@@ -202,52 +202,31 @@ export type RecipeFormValues = z.infer<
 
 // Recipe Response Type - based on API structure
 export const recipeSchema = z.object({
-  createdAt: z.string(),
-  description: z.string().optional(),
-  extractedFrame: z.string().optional(),
-  connections: z.array(connectionSchema).optional(),
-  extractedFrameTime: z.number().optional(),
-  id: z.string(),
-  // Model configuration
-modelId: z.string(),
-  
-  
-  
-modelConfig: modelConfigSchema.optional(),
-  
-
-name: z.string(),
-  
-
-classFilter: z.array(z.string()).optional(),
-  
-
-status: recipeStatusSchema,
-  
-  
-  
-
-// Detection settings
+  classFilter: z.array(z.string()).optional(),
+  // Detection settings
 confidenceThreshold: z.number(),
   
-
-
-
-taskType: taskTypeSchema,
+connections: z.array(connectionSchema).optional(),
   
+createdAt: z.string(),
   
+description: z.string().optional(),
   
-
-
-
 enableTracking: z.boolean().optional(),
   
+
+extractedFrame: z.string().optional(),
   
   
+  
+
+
+extractedFrameTime: z.number().optional(),
+  
 
 
 
-updatedAt: z.string().optional(),
+id: z.string(),
   
 
 
@@ -256,27 +235,49 @@ inferenceStep: z.number().optional(),
   
 
 
-// Video info
-videoId: z.string().optional(),
+
+modelConfig: modelConfigSchema.optional(),
   
   
   
+
+
+// Model configuration
+modelId: z.string(),
+  
+
 
 
 modelName: z.string().optional(),
   
-
-
-videoName: z.string().optional(),
   
+  
+
+
+
+name: z.string(),
+  
+  
+  
+
+
+
 // Regions and connections
 regions: z.array(regionSchema),
   
+
+
+
+
 // Road type for intersection
 roadType: roadTypeSchema.optional(),
   
-  
-  // ROI for train detection
+
+
+
+
+
+// ROI for train detection
 roi: z.object({
     x1: z.number(),
     x2: z.number(),
@@ -284,8 +285,47 @@ roi: z.object({
     y2: z.number(),
   }).optional(),
   
-  // Sample frame for visualization
-  sampleFrame: z.string().optional(),
+  
+  
+
+
+
+
+
+
+// Sample frame for visualization
+sampleFrame: z.string().optional(),
+  
+
+
+
+
+
+
+
+status: recipeStatusSchema,
+  
+
+
+
+
+
+taskType: taskTypeSchema,
+  
+
+
+
+
+updatedAt: z.string().optional(),
+  
+  
+  
+
+// Video info
+videoId: z.string().optional(),
+  
+  
+  videoName: z.string().optional(),
 });
 
 export type RecipeResponse = z.infer<typeof recipeSchema>;

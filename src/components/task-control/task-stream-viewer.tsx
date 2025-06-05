@@ -293,8 +293,7 @@ timing: {
         // Demo mode: play demo video
         setIsPlayingDemo(true);
         if (videoRef.current) {
-          videoRef.current.play().catch(err => {
-            console.error('Error playing video:', err);
+          videoRef.current.play().catch(() => {
             // Silently fail - video might not exist
             setIsPlayingDemo(false);
           });
@@ -382,21 +381,16 @@ timing: {
   useEffect(() => {
     if (isTaskRunning && !isStreaming && !isPlayingDemo && !isManuallyStarted) {
       // Auto-start streaming when task starts running
-      console.log('Auto-starting stream, demoMode:', demoMode);
       if (demoMode) {
         // Auto-start demo video
-        console.log('Starting demo video...');
         setIsPlayingDemo(true);
         setIsManuallyStarted(true);
         // Need a small delay to ensure video element is ready
         setTimeout(() => {
           if (videoRef.current) {
-            console.log('Playing video...');
             videoRef.current.play().then(() => {
-              console.log('Video playing, starting render loop');
               renderVideoFrame();
             }).catch(err => {
-              console.error('Error playing video:', err);
               // Silently fail - video might not exist
               setIsPlayingDemo(false);
             });
@@ -579,7 +573,6 @@ timing: {
                   loop
                   muted
                   onLoadedMetadata={() => {
-                    console.log('Video metadata loaded');
                     adjustCanvasResolution();
                     if (isPlayingDemo && videoRef.current && !videoRef.current.paused) {
                       renderVideoFrame();
@@ -595,9 +588,8 @@ timing: {
                       renderVideoFrame();
                     }
                   }}
-                  onError={(e) => {
-                    console.error('Demo video error:', e);
-                    // Don't show notification on initial load, only log the error
+                  onError={() => {
+                    // Don't show notification on initial load, silently fail
                     setIsPlayingDemo(false);
                   }}
                 />

@@ -40,22 +40,12 @@ export function useTaskWebSocket(config: TaskWebSocketConfig): UseTaskWebSocketR
     switch (data.type) {
       case "connected":
         setState("connected");
-        notifications.show({
-          color: "green",
-          message: "Real-time updates enabled",
-          title: "Connected",
-        });
+        // Notification is already shown in TaskStreamViewer onOpen
         break;
         
       case "successfully":
         setState("connected");
-        if (data.code === 200) {
-          notifications.show({
-            color: "green",
-            message: data.message || "Real-time updates enabled",
-            title: "Connected",
-          });
-        }
+        // Notification is already shown in TaskStreamViewer onOpen
         break;
 
       case "progress":

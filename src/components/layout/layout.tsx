@@ -163,7 +163,7 @@ export function Layout({ children }: LayoutProps) {
     return username?.substring(0, 2).toUpperCase() || '?';
   };
 
-  const navbarWidth = sidebarExpanded ? 280 : 80;
+  const navbarWidth = sidebarExpanded ? 200 : 80;
 
   return (
     <AppShell

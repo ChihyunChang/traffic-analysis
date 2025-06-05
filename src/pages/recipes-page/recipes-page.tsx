@@ -60,23 +60,23 @@ export function RecipesPage() {
         
         // Create a new recipe from the imported data
         const newRecipe = {
-          connections: data.configuration.connections || [],
-          description: data.metadata.description || "",
           classFilter: data.configuration.classFilter || [],
-          id: `recipe-${Date.now()}`,
           confidenceThreshold: data.configuration.confidenceThreshold || 0.7,
-          modelConfig: data.configuration.modelConfig,
-          enableTracking: data.configuration.enableTracking || false,
-          modelId: data.configuration.modelId || "",
+          connections: data.configuration.connections || [],
           createdAt: new Date().toISOString(),
-          name: data.metadata.name || "Imported Recipe",
+          description: data.metadata.description || "",
+          enableTracking: data.configuration.enableTracking || false,
+          id: `recipe-${Date.now()}`,
           inferenceStep: data.configuration.inferenceStep || 5,
-          regions: data.configuration.regions || [],
+          modelConfig: data.configuration.modelConfig,
+          modelId: data.configuration.modelId || "",
           modelName: data.configuration.modelName || "",
-          taskType: data.metadata.taskType || "trafficStatistics",
+          name: data.metadata.name || "Imported Recipe",
+          regions: data.configuration.regions || [],
           roadType: data.configuration.roadType,
           roi: data.configuration.roi,
           status: "active" as const,
+          taskType: data.metadata.taskType || "trafficStatistics",
         };
         
         // Add the new recipe (in production, this would be an API call)

@@ -569,50 +569,41 @@ loadRecipeForEdit: (recipeId: string) => {
         activeStep: 0,
         formValues: {
           
-          connections: existingRecipe.connections || [],
+          classFilter: existingRecipe.classFilter || [],
           
-description: existingRecipe.description || "",
-          
-extractedFrame: extractedFrameData,
-          
-          
-          
-extractedFrameFilename: existingRecipe.extractedFrame ? "frame_capture.jpg" : "",
-          
-
-extractedFrameTime: existingRecipe.extractedFrameTime || null,
-          
-
-
-modelConfig: existingRecipe.modelConfig,
-          
-
-
-// Model configuration - Load the full model config including labels
-modelId: existingRecipe.modelId,
-          
-
-
-classFilter: existingRecipe.classFilter || [],
-          
-          
-          
-
-// Basic info
-name: existingRecipe.name,
-          
-
-
 // Load the saved model config with labels
 // Detection settings
 confidenceThreshold: existingRecipe.confidenceThreshold || 0.7,
           
 
 
-
-
-taskType: existingRecipe.taskType as TaskType,
+connections: existingRecipe.connections || [],
           
+          
+          
+
+
+description: existingRecipe.description || "",
+          
+
+
+
+extractedFrame: extractedFrameData,
+          
+
+
+
+
+extractedFrameFilename: existingRecipe.extractedFrame ? "frame_capture.jpg" : "",
+          
+
+
+
+
+
+extractedFrameTime: existingRecipe.extractedFrameTime || null,
+          
+
 
 
 
@@ -623,30 +614,73 @@ inferenceStep: existingRecipe.inferenceStep || 5,
           
 
 
-// Video data
-videoId: existingRecipe.videoId || "",
+
+
+
+modelConfig: existingRecipe.modelConfig,
           
+
+
+
+
+
+// Model configuration - Load the full model config including labels
+modelId: existingRecipe.modelId,
+          
+
+
+
 
 
 modelName: existingRecipe.modelName || "",
           
 
 
-videoName: existingRecipe.videoName || "Demo Video", 
+
+
+// Basic info
+name: existingRecipe.name,
           
           
           
+
+
 
 // Regions and connections
 regions: existingRecipe.regions || [],
           
 
+
+
+
 roadType: existingRecipe.roadType || "",
-          roi: existingRecipe.roi,
           
-          // Other fields
-          sceneType: "",
-          videoFile: null,
+
+
+
+
+roi: existingRecipe.roi, 
+          
+          
+          
+
+
+
+// Other fields
+sceneType: "",
+          
+
+
+
+taskType: existingRecipe.taskType as TaskType,
+          
+
+videoFile: null,
+          
+          
+          // Video data
+videoId: existingRecipe.videoId || "",
+          videoName: existingRecipe.videoName || "Demo Video",
         },
         isDirty: false,
         isLoadingEdit: false,
