@@ -3,13 +3,11 @@ import {
   Alert,
   Badge,
   Box,
-  Button,
   Card,
   Center,
   Divider,
   Grid,
   Group,
-  Loader,
   Paper,
   Progress,
   RingProgress,
@@ -27,7 +25,6 @@ import { useTranslation } from "react-i18next";
 import { Icons } from "@/components/icons";
 import { TaskStreamViewer } from "@/components/task-control/task-stream-viewer";
 import { useTaskWebSocket } from "@/hooks/use-task-websocket";
-import { formatDistanceToNow } from "@/lib/utils";
 import type { Task } from "@/types/task";
 import type { TaskLog } from "@/types/task-websocket";
 

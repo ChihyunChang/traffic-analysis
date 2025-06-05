@@ -156,6 +156,10 @@
       "failed": "Check the task logs for error details",
       "completed": "Task completed successfully. You can restart to run again.",
       "stopped": "Task was manually stopped. You can restart to continue."
+    },
+    "demoMode": {
+      "title": "Demo Mode Active",
+      "message": "Playing demo video with simulated detections"
     }
   }
 }

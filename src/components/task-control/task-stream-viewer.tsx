@@ -69,7 +69,7 @@ export function TaskStreamViewer({
   formatETA,
   getStatusColor,
 }: TaskStreamViewerProps) {
-  const { t } = useTranslation('common');
+  const { t } = useTranslation(['common', 'tasks']);
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
@@ -82,6 +82,7 @@ export function TaskStreamViewer({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const animationFrameRef = useRef<number | undefined>(undefined);
   const [isPlayingDemo, setIsPlayingDemo] = useState(false);
+  const demoNotificationShownRef = useRef(false);
 
   // WebSocket hook - only use if we have a URL
   const {
@@ -298,17 +299,6 @@ timing: {
             setIsPlayingDemo(false);
           });
         }
-        // Only show demo notification if video exists
-        if (videoRef.current) {
-          videoRef.current.addEventListener('loadeddata', () => {
-            notifications.show({
-              color: "blue",
-              icon: <Icons.Video size={16} />,
-              message: t('taskControl.demoModeActive'),
-              title: t('taskControl.demoStarted'),
-            });
-          }, { once: true });
-        }
       } else if (websocketUrl) {
         // Real mode: connect to WebSocket only if we have a URL
         startStreaming();
@@ -328,6 +318,7 @@ timing: {
     if (demoMode) {
       // Stop demo video
       setIsPlayingDemo(false);
+      demoNotificationShownRef.current = false; // Reset notification flag
       if (videoRef.current) {
         videoRef.current.pause();
         videoRef.current.currentTime = 0;
@@ -390,6 +381,16 @@ timing: {
           if (videoRef.current) {
             videoRef.current.play().then(() => {
               renderVideoFrame();
+              // Show demo mode notification only once
+              if (!demoNotificationShownRef.current) {
+                demoNotificationShownRef.current = true;
+                notifications.show({
+                  color: "blue",
+                  icon: <Icons.Video size={16} />,
+                  message: t('tasks:details.demoMode.message'),
+                  title: t('tasks:details.demoMode.title'),
+                });
+              }
             }).catch(err => {
               // Silently fail - video might not exist
               setIsPlayingDemo(false);
@@ -463,7 +464,7 @@ timing: {
           >
             {taskStatus.toUpperCase()}
           </Badge>
-          {wsConnected && taskStatus === "running" && (
+          {wsConnected && taskStatus === "running" && !demoMode && (
             <Badge
               color="green"
               variant="dot"

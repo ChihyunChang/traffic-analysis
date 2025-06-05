@@ -325,7 +325,7 @@ export function TaskDetailsPage() {
           resultType: task.resultType || 'trafficStatistics'
         }}
         onStart={handleStartTask}
-        onStop={() => handleStopTask()}
+        onStop={async () => handleStopTask()}
         onRestart={handleRestartTask}
         isStarting={isStartingTask}
         isStopping={isStoppingTask}

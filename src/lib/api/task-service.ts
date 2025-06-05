@@ -239,8 +239,8 @@ export const MOCK_TASKS = [
     userName: "Admin User",
     videoId: "video-2",
     videoName: "Highway Traffic",
-    videoStreamUrl: "wss://example.com/ws/tasks/task-2/stream",
-    videoUrl: "/local/videos/highway-sample.mp4", // Keep this one for testing non-demo mode
+    // videoStreamUrl: "wss://example.com/ws/tasks/task-2/stream", // Commented out to enable demo mode
+    videoUrl: "/local/videos/highway-sample.mp4",
   },
   {
     createdAt: "2023-05-21T10:30:00Z",
