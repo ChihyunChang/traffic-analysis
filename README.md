@@ -428,3 +428,108 @@ Use this consistent search bar pattern throughout the application.
 - Clear button resets both input and filter
 - Disabled search button when input is empty
 - Highlight search results
+
+# Getting Started
+
+## Prerequisites
+
+- Node.js 20+
+- Docker (optional, for containerized development)
+
+## Installation
+
+```bash
+# Clone the repository
+git clone <repository-url>
+cd traffic-train-analytics-ui
+
+# Install dependencies
+npm install
+
+# Copy environment variables
+cp .env.development.example .env.development
+# Edit .env.development with your API URLs
+```
+
+## Development
+
+```bash
+# Run development server
+npm run dev
+
+# Build for production
+npm run build
+
+# Run linting
+npm run lint
+
+# Type checking
+npm run typecheck
+```
+
+## Docker Development
+
+### Using Docker Compose
+
+```bash
+# Start development container
+docker compose -f docker-compose.dev.yml up -d
+
+# View logs
+docker compose -f docker-compose.dev.yml logs -f
+
+# Stop container
+docker compose -f docker-compose.dev.yml down
+
+# Clean restart (removes volumes)
+docker compose -f docker-compose.dev.yml down -v
+docker compose -f docker-compose.dev.yml up -d
+```
+
+### Access Points
+
+- Development Server: http://localhost:3000
+- API Configuration: Update `.env.development`
+
+### Troubleshooting
+
+If you encounter module errors in Docker:
+
+1. Stop containers: `docker compose -f docker-compose.dev.yml down -v`
+2. Remove node_modules volume
+3. Restart with clean install
+
+## Environment Variables
+
+Create `.env.development` from the example:
+
+```env
+VITE_API_BASE_URL=http://localhost:8000
+VITE_WS_BASE_URL=ws://localhost:8000
+```
+
+## Project Scripts
+
+- `npm run dev` - Start development server
+- `npm run build` - Build for production
+- `npm run preview` - Preview production build
+- `npm run lint` - Run ESLint
+- `npm run typecheck` - Run TypeScript compiler check
+
+## Deployment
+
+The application can be deployed using:
+
+1. **Static hosting** - Build and serve the `dist` folder
+2. **Docker** - Use the provided Docker configuration
+3. **Node.js server** - Serve the built files with a Node.js server
+
+## Browser Support
+
+- Chrome/Edge (latest)
+- Firefox (latest)
+- Safari (latest)
+
+## License
+
+See LICENSE file for details.
