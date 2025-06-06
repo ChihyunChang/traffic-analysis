@@ -87,9 +87,9 @@ export function UnifiedVideoPlayer({
 
         // Check if SharedArrayBuffer is available
         const supportsSharedArrayBuffer = typeof SharedArrayBuffer !== 'undefined';
-        
+
         // Use single-threaded version if SharedArrayBuffer is not available
-        const baseURL = supportsSharedArrayBuffer 
+        const baseURL = supportsSharedArrayBuffer
           ? 'https://unpkg.com/@ffmpeg/core-mt@0.12.6/dist/esm'
           : 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm';
 
@@ -120,16 +120,16 @@ export function UnifiedVideoPlayer({
         }
 
         ffmpegLoadedRef.current = true;
-        console.log(`FFmpeg loaded successfully (${supportsSharedArrayBuffer ? 'multi-threaded' : 'single-threaded'})`);
       } catch (error) {
         console.error('Failed to initialize FFmpeg:', error);
-        
+
         // Provide helpful error message based on the error type
         let errorMessage = 'Failed to load video processor. Please refresh the page and try again.';
         if (error instanceof Error && error.message.includes('SharedArrayBuffer')) {
-          errorMessage = 'Video processor requires secure context. Please use HTTPS or contact your administrator.';
+          errorMessage =
+            'Video processor requires secure context. Please use HTTPS or contact your administrator.';
         }
-        
+
         setLoadingStatus({
           message: errorMessage,
           progress: 0,
