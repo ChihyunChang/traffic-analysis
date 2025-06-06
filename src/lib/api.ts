@@ -3,6 +3,7 @@ import axios, { type AxiosRequestConfig, type AxiosResponse } from "axios";
 import {
   MOCK_CREDENTIALS,
   MOCK_USER,
+  MOCK_USERS,
   USE_MOCK_API,
 } from "./config/mock-config";
 import type { LoginPayload } from "./validator/auth";
@@ -65,8 +66,11 @@ export const authService = {
         );
       }
 
-      // Generate mock token
+      // Generate mock token and store the user info
       const token = `mock_token_${Date.now()}_${Math.random().toString(36).substring(2)}`;
+      
+      // Store which user logged in for getSelf to return correct user
+      localStorage.setItem("mockUserId", validCredentials.user.id);
 
       return loginResponseSchema.parse({ token });
     }
@@ -78,6 +82,8 @@ export const authService = {
     if (USE_MOCK_API) {
       // Simulate network delay
       await new Promise((resolve) => setTimeout(resolve, 300));
+      // Clear mock user info
+      localStorage.removeItem("mockUserId");
       return;
     }
 
@@ -110,7 +116,13 @@ export const userService = {
       // Simulate network delay
       await new Promise((resolve) => setTimeout(resolve, 500));
 
-      return selfSchema.parse(MOCK_USER);
+      // Get the logged in user based on stored ID
+      const mockUserId = localStorage.getItem("mockUserId");
+      const mockUser = mockUserId 
+        ? Object.values(MOCK_USERS).find(user => user.id === mockUserId) || MOCK_USER
+        : MOCK_USER;
+
+      return selfSchema.parse(mockUser);
     }
 
     const { data } = await clients.v1.private.get("/users/self", config);
