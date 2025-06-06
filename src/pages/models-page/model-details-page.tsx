@@ -28,6 +28,7 @@ import { Icons } from "@/components/icons";
 import { PageLayout } from "@/components/page-layout/page-layout";
 import { PageLoader } from "@/components/ui";
 import { useDeleteModel,useModelDetails } from "@/lib/queries/model";
+import { Can } from "@/lib/rbac";
 import { getRegionColor } from "@/lib/theme-utils";
 
 import type { ModelConfig } from "../../types/model";
@@ -217,24 +218,28 @@ export function ModelDetailsPage() {
             </Group>
 
             <Group gap="sm">
-              <Button
-                variant="light"
-                color="blue"
-                leftSection={<Icons.Edit size={16} />}
-                onClick={() => navigate(`/models/${modelId}/edit`)}
-                disabled={model.status !== "active" && model.status !== "available"}
-              >
-                {t("models:actions.edit")}
-              </Button>
-              <Button
-                variant="light"
-                color="red"
-                leftSection={<Icons.Trash size={16} />}
-                onClick={handleDelete}
-                loading={isDeleting}
-              >
-                {t("models:actions.delete")}
-              </Button>
+              <Can perform="update" on="models" yes={
+                <Button
+                  variant="light"
+                  color="blue"
+                  leftSection={<Icons.Edit size={16} />}
+                  onClick={() => navigate(`/models/${modelId}/edit`)}
+                  disabled={model.status !== "active" && model.status !== "available"}
+                >
+                  {t("models:actions.edit")}
+                </Button>
+              } />
+              <Can perform="delete" on="models" yes={
+                <Button
+                  variant="light"
+                  color="red"
+                  leftSection={<Icons.Trash size={16} />}
+                  onClick={handleDelete}
+                  loading={isDeleting}
+                >
+                  {t("models:actions.delete")}
+                </Button>
+              } />
             </Group>
           </Group>
         </Paper>

@@ -10,6 +10,7 @@ import { DataTable } from '@/components/ui';
 import { confirmDelete } from '@/lib/confirmation';
 import { handleError } from '@/lib/errors/error-handler';
 import { useDeleteUser, useToggleUserStatus, useUsers } from '@/lib/queries/user';
+import { Can, useRBAC } from '@/lib/rbac';
 import { highlightSearchTerm } from '@/lib/utils';
 import type { User } from '@/lib/validator/user';
 
@@ -23,6 +24,7 @@ export function UsersPage() {
   const { data, isLoading } = useUsers();
   const toggleStatusMutation = useToggleUserStatus();
   const deleteUserMutation = useDeleteUser();
+  const { permissions } = useRBAC();
 
   const handleEditUser = (user: User) => {
     setEditingUser(user);
@@ -190,6 +192,13 @@ export function UsersPage() {
       );
     }
 
+    // Check if user has any user management permissions
+    const canEdit = permissions.users.create || permissions.users.enable || permissions.users.disable;
+    
+    if (!canEdit) {
+      return null;
+    }
+
     return (
       <Menu position="bottom-end" withArrow withinPortal>
         <Menu.Target>
@@ -198,25 +207,35 @@ export function UsersPage() {
           </ActionIcon>
         </Menu.Target>
         <Menu.Dropdown>
-          <Menu.Item leftSection={<Icons.Edit size={16} />} onClick={() => handleEditUser(user)}>
-            {t('common:action.edit')}
-          </Menu.Item>
-          <Menu.Item
-            leftSection={
-              (user.is_active ?? true) ? <Icons.UserOff size={16} /> : <Icons.UserCheck size={16} />
-            }
-            onClick={() => handleToggleStatus(user)}
-          >
-            {(user.is_active ?? true) ? t('users:action.disable') : t('users:action.enable')}
-          </Menu.Item>
-          <Menu.Divider />
-          <Menu.Item
-            leftSection={<Icons.Trash size={16} />}
-            color="red"
-            onClick={() => handleDeleteUser(user)}
-          >
-            {t('common:action.delete')}
-          </Menu.Item>
+          <Can perform="create" on="users" yes={
+            <Menu.Item leftSection={<Icons.Edit size={16} />} onClick={() => handleEditUser(user)}>
+              {t('common:action.edit')}
+            </Menu.Item>
+          } />
+          
+          <Can perform={(user.is_active ?? true) ? 'disable' : 'enable'} on="users" yes={
+            <Menu.Item
+              leftSection={
+                (user.is_active ?? true) ? <Icons.UserOff size={16} /> : <Icons.UserCheck size={16} />
+              }
+              onClick={() => handleToggleStatus(user)}
+            >
+              {(user.is_active ?? true) ? t('users:action.disable') : t('users:action.enable')}
+            </Menu.Item>
+          } />
+          
+          <Can perform="create" on="users" yes={
+            <>
+              <Menu.Divider />
+              <Menu.Item
+                leftSection={<Icons.Trash size={16} />}
+                color="red"
+                onClick={() => handleDeleteUser(user)}
+              >
+                {t('common:action.delete')}
+              </Menu.Item>
+            </>
+          } />
         </Menu.Dropdown>
       </Menu>
     );
@@ -228,9 +247,11 @@ export function UsersPage() {
         title={t('users:title')}
         description={t('users:description')}
         actions={
-          <Button leftSection={<Icons.Plus size={16} />} onClick={open} color="blue">
-            {t('users:form.createUser')}
-          </Button>
+          <Can perform="create" on="users" yes={
+            <Button leftSection={<Icons.Plus size={16} />} onClick={open} color="blue">
+              {t('users:form.createUser')}
+            </Button>
+          } />
         }
       >
         <Stack gap="lg">

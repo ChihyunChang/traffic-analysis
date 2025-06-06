@@ -22,6 +22,7 @@ import { PageLayout } from '@/components/page-layout/page-layout';
 import { PageLoader } from '@/components/ui';
 import { useLogout } from '@/lib/queries/auth';
 import { useSelf } from '@/lib/queries/user';
+import { Can } from '@/lib/rbac';
 import { formatDistanceToNow } from '@/lib/utils';
 import type { Self } from '@/lib/validator/user';
 
@@ -319,31 +320,37 @@ export function ProfilePage() {
               {t('users:profile.quickActions')}
             </Title>
             <Group gap="md">
-              <Button
-                variant="light"
-                leftSection={<Icons.Plus size={16} />}
-                onClick={() => navigate('/tasks/create')}
-              >
-                {t('users:profile.createTask')}
-              </Button>
+              <Can perform="create" on="tasks" yes={
+                <Button
+                  variant="light"
+                  leftSection={<Icons.Plus size={16} />}
+                  onClick={() => navigate('/tasks/create')}
+                >
+                  {t('users:profile.createTask')}
+                </Button>
+              } />
 
-              <Button
-                variant="light"
-                leftSection={<Icons.FileText size={16} />}
-                onClick={() => navigate('/recipes/create')}
-              >
-                {t('users:profile.createRecipe')}
-              </Button>
+              <Can perform="create" on="recipes" yes={
+                <Button
+                  variant="light"
+                  leftSection={<Icons.FileText size={16} />}
+                  onClick={() => navigate('/recipes/create')}
+                >
+                  {t('users:profile.createRecipe')}
+                </Button>
+              } />
 
-              <Button
-                variant="light"
-                leftSection={<Icons.Upload size={16} />}
-                onClick={() => navigate('/models')}
-              >
-                {t('users:profile.uploadModel')}
-              </Button>
+              <Can perform="create" on="models" yes={
+                <Button
+                  variant="light"
+                  leftSection={<Icons.Upload size={16} />}
+                  onClick={() => navigate('/models')}
+                >
+                  {t('users:profile.uploadModel')}
+                </Button>
+              } />
 
-              {user.groups && user.groups.includes('admin') && (
+              <Can perform="view" on="users" yes={
                 <Button
                   variant="light"
                   leftSection={<Icons.Users size={16} />}
@@ -351,7 +358,7 @@ export function ProfilePage() {
                 >
                   {t('users:profile.manageUsers')}
                 </Button>
-              )}
+              } />
             </Group>
           </Paper>
         </Stack>

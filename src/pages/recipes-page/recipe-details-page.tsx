@@ -11,7 +11,6 @@ import {
   Group,
   Loader,
   Paper,
-  rem,
   ScrollArea,
   Stack,
   Tabs,
@@ -22,15 +21,16 @@ import {
   useMantineTheme,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import React, { useEffect,useState } from "react";
+import { useEffect,useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Arrow, Circle, Image as KonvaImage, Layer, Line, Stage, Text as KonvaText } from "react-konva";
+import { Arrow, Image as KonvaImage, Layer, Line, Stage } from "react-konva";
 import { useNavigate,useParams } from "react-router-dom";
 import useImage from "use-image";
 
 import { Icons } from "@/components/icons";
 import { confirmDelete } from "@/lib/confirmation";
 import { MOCK_RECIPES,useExportRecipe } from "@/lib/queries/recipe";
+import { Can } from "@/lib/rbac";
 import { useRecipeStore } from "@/lib/store/recipe-store";
 import { getRegionColor } from "@/lib/theme-utils";
 import { formatDateSimple,getTaskTypeColor } from "@/lib/utils";
@@ -277,7 +277,7 @@ export function RecipeDetailsPage() {
                   <Badge size="lg" variant="light" color="blue" leftSection={<Icons.Map size={14} />}>
                     {recipe.regions.length} {t("recipes:details.regions")}
                   </Badge>
-                  {recipe.connections?.length > 0 && (
+                  {recipe.connections && recipe.connections.length > 0 && (
                     <Badge size="lg" variant="light" color="green" leftSection={<Icons.Route size={14} />}>
                       {recipe.connections.length} {t("recipes:details.connections")}
                     </Badge>
@@ -308,7 +308,7 @@ export function RecipeDetailsPage() {
         <Grid.Col span={{ base: 12, lg: 4 }}>
           <Stack gap="md" h="552px">
             {/* Regions Section */}
-            <Card p="lg" radius="md" withBorder style={{ display: 'flex', flexDirection: 'column', height: recipe.connections && recipe.connections.length > 0 ? '50%' : '100%' }}>
+            <Card p="lg" radius="md" withBorder style={{ display: 'flex', flexDirection: 'column', height: recipe.connections?.length && recipe.connections.length > 0 ? '50%' : '100%' }}>
               <Group justify="space-between" mb="md">
                 <Title order={5}>{t("recipes:details.definedRegions")}</Title>
                 <Badge size="sm" variant="light" color="blue">
@@ -638,35 +638,43 @@ export function RecipeDetailsPage() {
             </Group>
             
             <Group gap="sm">
-              <Button
-                leftSection={<Icons.Download size={16} />}
-                variant="light"
-                onClick={handleExportRecipe}
-                loading={exportRecipe.isPending}
-              >
-                {t("recipes:actions.export")}
-              </Button>
-              <Button
-                leftSection={<Icons.Plus size={16} />}
-                onClick={handleCreateTask}
-              >
-                {t("recipes:actions.createTask")}
-              </Button>
-              <Button
-                leftSection={<Icons.Edit size={16} />}
-                variant="light"
-                onClick={handleEdit}
-              >
-                {t("common:action.edit")}
-              </Button>
-              <ActionIcon
-                variant="light"
-                color="red"
-                size="lg"
-                onClick={handleDelete}
-              >
-                <Icons.Trash size={18} />
-              </ActionIcon>
+              <Can perform="export" on="recipes" yes={
+                <Button
+                  leftSection={<Icons.Download size={16} />}
+                  variant="light"
+                  onClick={handleExportRecipe}
+                  loading={exportRecipe.isPending}
+                >
+                  {t("recipes:actions.export")}
+                </Button>
+              } />
+              <Can perform="create" on="tasks" yes={
+                <Button
+                  leftSection={<Icons.Plus size={16} />}
+                  onClick={handleCreateTask}
+                >
+                  {t("recipes:actions.createTask")}
+                </Button>
+              } />
+              <Can perform="update" on="recipes" yes={
+                <Button
+                  leftSection={<Icons.Edit size={16} />}
+                  variant="light"
+                  onClick={handleEdit}
+                >
+                  {t("common:action.edit")}
+                </Button>
+              } />
+              <Can perform="delete" on="recipes" yes={
+                <ActionIcon
+                  variant="light"
+                  color="red"
+                  size="lg"
+                  onClick={handleDelete}
+                >
+                  <Icons.Trash size={18} />
+                </ActionIcon>
+              } />
             </Group>
           </Group>
           

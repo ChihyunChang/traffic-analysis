@@ -23,6 +23,7 @@ import { PageLayout } from "@/components/page-layout/page-layout";
 import { PageLoader } from "@/components/ui";
 import { getMockModelConfig } from "@/lib/config/mock-model-config";
 import { useModelDetails } from "@/lib/queries/model";
+import { useRBAC } from "@/lib/rbac";
 import { useModelStore } from "@/lib/store/model-store";
 
 import type { ModelConfig } from "../../types/model";
@@ -35,6 +36,14 @@ export function ModelEditPage() {
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
   const updateModel = useModelStore((state) => state.updateModel);
+  const { permissions, user } = useRBAC();
+
+  // Check permission
+  useEffect(() => {
+    if (user && !permissions.models.update) {
+      navigate('/models');
+    }
+  }, [permissions, navigate, user]);
 
   const { data: model, isLoading, error } = useModelDetails(modelId!);
   const [editModalOpened, setEditModalOpened] = useState(false);
@@ -74,6 +83,16 @@ export function ModelEditPage() {
     setEditModalOpened(false);
     navigate("/models");
   };
+
+  // Show loader while checking permissions
+  if (!user) {
+    return <PageLoader />;
+  }
+
+  // Prevent access if no permission
+  if (!permissions.models.update) {
+    return null;
+  }
 
   if (isLoading) {
     return <PageLoader />;

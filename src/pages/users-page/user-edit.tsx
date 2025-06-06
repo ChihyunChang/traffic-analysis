@@ -22,7 +22,7 @@ export function UserEdit({ user, opened, onClose, onSuccess }: UserEditProps) {
     try {
       // Only send changed fields
       const updates: Partial<{ groups: UserGroups }> = {};
-      const userGroups = user.groups || (user.role ? [user.role as 'admin' | 'operator'] : []);
+      const userGroups = user.groups || [];
       if (JSON.stringify(values.groups) !== JSON.stringify(userGroups)) {
         updates.groups = values.groups;
       }

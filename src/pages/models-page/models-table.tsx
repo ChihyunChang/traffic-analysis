@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { Icons } from "../../components/icons";
 import type { DataTableColumn } from "../../components/ui/data-table";
 import { DataTable } from "../../components/ui/data-table";
+import { Can, useRBAC } from "../../lib/rbac";
 import type { Model } from "../../lib/store/model-store";
 import { highlightSearchTerm } from "../../lib/utils";
 
@@ -28,6 +29,7 @@ export function ModelsTable({
   onEdit,
 }: ModelTableProps) {
   const { t } = useTranslation(["models", "common"]);
+  const { permissions } = useRBAC();
 
   // Format file size to human readable
   const formatSize = (bytes: number) => {
@@ -154,35 +156,50 @@ export function ModelsTable({
 
 
   // Actions for each row
-  const renderActions = (model: Model) => (
-    <Menu position="bottom-end" withArrow withinPortal>
-      <Menu.Target>
-        <ActionIcon variant="subtle" color="gray">
-          <Icons.Dots size={16} />
-        </ActionIcon>
-      </Menu.Target>
-      <Menu.Dropdown>
-        <Menu.Item
-          leftSection={<Icons.Edit size={16} />}
-          disabled={
-            model.status !== "active" &&
-            model.status !== "available"
-          }
-          onClick={() => onEdit?.(model)}
-        >
-          {t("models:actions.edit")}
-        </Menu.Item>
-        <Menu.Divider />
-        <Menu.Item
-          leftSection={<Icons.Trash size={16} />}
-          color="red"
-          onClick={() => onDelete?.(model.id)}
-        >
-          {t("models:actions.delete")}
-        </Menu.Item>
-      </Menu.Dropdown>
-    </Menu>
-  );
+  const renderActions = (model: Model) => {
+    const hasAnyAction = permissions.models.update || permissions.models.delete;
+    
+    if (!hasAnyAction) {
+      return null;
+    }
+
+    return (
+      <Menu position="bottom-end" withArrow withinPortal>
+        <Menu.Target>
+          <ActionIcon variant="subtle" color="gray">
+            <Icons.Dots size={16} />
+          </ActionIcon>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Can perform="update" on="models" yes={
+            <Menu.Item
+              leftSection={<Icons.Edit size={16} />}
+              disabled={
+                model.status !== "active" &&
+                model.status !== "available"
+              }
+              onClick={() => onEdit?.(model)}
+            >
+              {t("models:actions.edit")}
+            </Menu.Item>
+          } />
+          
+          <Can perform="delete" on="models" yes={
+            <>
+              <Menu.Divider />
+              <Menu.Item
+                leftSection={<Icons.Trash size={16} />}
+                color="red"
+                onClick={() => onDelete?.(model.id)}
+              >
+                {t("models:actions.delete")}
+              </Menu.Item>
+            </>
+          } />
+        </Menu.Dropdown>
+      </Menu>
+    );
+  };
 
   return (
     <DataTable

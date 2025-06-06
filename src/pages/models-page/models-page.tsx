@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { ModelUploadDialog } from "@/components/model-config-editor";
 import { PageLayout } from "@/components/page-layout/page-layout";
 import { getMockModelConfig } from "@/lib/config/mock-model-config";
+import { Can } from "@/lib/rbac";
 import { getOverlayColor } from "@/lib/theme-utils";
 
 import { useModelUpload } from "../../hooks/use-model-upload";
@@ -168,14 +169,16 @@ export function ModelsPage() {
       title={t("models:page.title")}
       description={t("models:page.description")}
       actions={
-        <Button
-          leftSection={<IconPlus size={16} />}
-          onClick={handleManualUpload}
-          disabled={isUploading}
-          color="blue"
-        >
-          {t("models:actions.create")}
-        </Button>
+        <Can perform="create" on="models" yes={
+          <Button
+            leftSection={<IconPlus size={16} />}
+            onClick={handleManualUpload}
+            disabled={isUploading}
+            color="blue"
+          >
+            {t("models:actions.create")}
+          </Button>
+        } />
       }
     >
       <Box style={styles.container}>

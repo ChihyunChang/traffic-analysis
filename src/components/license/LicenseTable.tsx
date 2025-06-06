@@ -16,7 +16,6 @@ import {
   IconDots,
   IconDownload,
   IconEdit,
-  IconEye,
   IconLicense,
   IconStar,
   IconStarFilled,
@@ -36,6 +35,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
 import { useDeleteKey,useKeys, useSetDefaultKey } from '../../lib/queries/settings';
+import { Can, useRBAC } from '../../lib/rbac';
 import type { License } from '../../lib/validator/license';
 import { Icons } from '../icons';
 import { TableLoading } from '../ui';
@@ -48,6 +48,7 @@ interface LicenseTableProps {
 export function LicenseTable({ onEditLicense, isLoading: externalIsLoading }: LicenseTableProps) {
   const { t } = useTranslation(['licenses', 'common']);
   const navigate = useNavigate();
+  const { permissions } = useRBAC();
   const [page] = useState(1);
   const [size] = useState(10);
   const [sorting, setSorting] = useState<SortingState>([
@@ -180,49 +181,51 @@ export function LicenseTable({ onEditLicense, isLoading: externalIsLoading }: Li
         accessorKey: 'id',
         cell: (info) => {
           const license = info.row.original;
-          const id = info.getValue() as string;
+          const hasAnyAction = permissions.licenses.update || permissions.licenses.delete;
+          
+          if (!hasAnyAction) {
+            return null;
+          }
+
           return (
             <Group gap="xs" justify="flex-end">
-              <Tooltip label={t('common:button.view')}>
-                <ActionIcon
-                  variant="subtle"
-                  onClick={() => navigate(`/licenses/${id}`)}
-                >
-                  <IconEye size={16} />
-                </ActionIcon>
-              </Tooltip>
-              <Tooltip label={t('common:button.edit')}>
-                <ActionIcon
-                  variant="subtle"
-                  onClick={() => onEditLicense?.(license)}
-                >
-                  <IconEdit size={16} />
-                </ActionIcon>
-              </Tooltip>
-              <Menu shadow="md" width={200}>
-                <Menu.Target>
-                  <ActionIcon variant="subtle">
-                    <IconDots size={16} />
+              <Can perform="update" on="licenses" yes={
+                <Tooltip label={t('common:button.edit')}>
+                  <ActionIcon
+                    variant="subtle"
+                    onClick={() => onEditLicense?.(license)}
+                  >
+                    <IconEdit size={16} />
                   </ActionIcon>
-                </Menu.Target>
+                </Tooltip>
+              } />
+              
+              <Can perform="delete" on="licenses" yes={
+                <Menu shadow="md" width={200}>
+                  <Menu.Target>
+                    <ActionIcon variant="subtle">
+                      <IconDots size={16} />
+                    </ActionIcon>
+                  </Menu.Target>
 
-                <Menu.Dropdown>
-                  <Menu.Item
-                    leftSection={<IconDownload size={14} />}
-                    onClick={() => {/* TODO: Implement download */}}
-                  >
-                    {t('licenses:actions.download')}
-                  </Menu.Item>
-                  <Menu.Divider />
-                  <Menu.Item
-                    color="red"
-                    leftSection={<IconTrash size={14} />}
-                    onClick={() => handleDelete(license)}
-                  >
-                    {t('licenses:actions.delete')}
-                  </Menu.Item>
-                </Menu.Dropdown>
-              </Menu>
+                  <Menu.Dropdown>
+                    <Menu.Item
+                      leftSection={<IconDownload size={14} />}
+                      onClick={() => {/* TODO: Implement download */}}
+                    >
+                      {t('licenses:actions.download')}
+                    </Menu.Item>
+                    <Menu.Divider />
+                    <Menu.Item
+                      color="red"
+                      leftSection={<IconTrash size={14} />}
+                      onClick={() => handleDelete(license)}
+                    >
+                      {t('licenses:actions.delete')}
+                    </Menu.Item>
+                  </Menu.Dropdown>
+                </Menu>
+              } />
             </Group>
           );
         },

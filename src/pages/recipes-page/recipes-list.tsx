@@ -15,7 +15,6 @@ import {
   IconArrowsSort,
   IconCopyCheck,
   IconDots,
-  IconEye,
   IconPlus,
   IconSearch,
   IconSortAscending,
@@ -36,6 +35,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import { Icons } from "@/components/icons";
+import { Can, useRBAC } from "@/lib/rbac";
 import { getTaskTypeColor } from "@/lib/utils";
 import type { Region } from "@/types/recipe";
 
@@ -94,6 +94,7 @@ export function RecipesList() {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
   const [pageIndex, setPageIndex] = useState(0);
+  const { permissions } = useRBAC();
 
   // Memoized task type label function
   const getTaskTypeLabel = useCallback(
@@ -164,35 +165,45 @@ export function RecipesList() {
         header: t("recipes:table.createdAt"),
       },
       {
-        cell: (info) => (
-          <Menu position="bottom-end" shadow="md">
-            <Menu.Target>
-              <ActionIcon variant="subtle">
-                <IconDots size={16} />
-              </ActionIcon>
-            </Menu.Target>
-            <Menu.Dropdown>
-              <Menu.Item
-                leftSection={<IconEye size={16} />}
-                onClick={() => navigate(`/recipes/${info.row.original.id}`)}
-              >
-                {t("common:button.view")}
-              </Menu.Item>
-              <Menu.Item
-                leftSection={<IconCopyCheck size={16} />}
-                onClick={() =>
-                  navigate(`/tasks/create?recipeId=${info.row.original.id}`)
-                }
-              >
-                {t("recipes:runTask")}
-              </Menu.Item>
-              <Menu.Divider />
-              <Menu.Item leftSection={<IconTrash size={16} />} color="red">
-                {t("common:button.delete")}
-              </Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
-        ),
+        cell: (info) => {
+          // Only show actions if user has create tasks or delete permissions
+          const hasActionMenuPermissions = permissions.tasks.create || permissions.recipes.delete;
+          
+          if (!hasActionMenuPermissions) {
+            return null;
+          }
+
+          return (
+            <Menu position="bottom-end" shadow="md">
+              <Menu.Target>
+                <ActionIcon variant="subtle">
+                  <IconDots size={16} />
+                </ActionIcon>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Can perform="create" on="tasks" yes={
+                  <Menu.Item
+                    leftSection={<IconCopyCheck size={16} />}
+                    onClick={() =>
+                      navigate(`/tasks/create?recipeId=${info.row.original.id}`)
+                    }
+                  >
+                    {t("recipes:runTask")}
+                  </Menu.Item>
+                } />
+                
+                <Can perform="delete" on="recipes" yes={
+                  <>
+                    {permissions.tasks.create && <Menu.Divider />}
+                    <Menu.Item leftSection={<IconTrash size={16} />} color="red">
+                      {t("common:button.delete")}
+                    </Menu.Item>
+                  </>
+                } />
+              </Menu.Dropdown>
+            </Menu>
+          );
+        },
         header: "",
         id: "actions",
       },
@@ -258,12 +269,14 @@ export function RecipesList() {
             },
           }}
         />
-        <Button
-          leftSection={<IconPlus size={16} />}
-          onClick={() => navigate("/recipes/create")}
-        >
-          {t("recipes:create")}
-        </Button>
+        <Can perform="create" on="recipes" yes={
+          <Button
+            leftSection={<IconPlus size={16} />}
+            onClick={() => navigate("/recipes/create")}
+          >
+            {t("recipes:create")}
+          </Button>
+        } />
       </Group>
 
       <ScrollArea>

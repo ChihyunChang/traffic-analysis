@@ -25,6 +25,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useLogout } from '@/lib/queries/auth';
 import { useSiteConfig } from '@/lib/queries/config';
 import { useSelf } from '@/lib/queries/user';
+import { useRBAC } from '@/lib/rbac';
 import type { User } from '@/lib/validator/user';
 
 import { Icons } from '../icons';
@@ -43,6 +44,7 @@ export function Layout({ children }: LayoutProps) {
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
+  const { permissions } = useRBAC();
 
   // Theme color utility function
   const getThemeColor = (colorPath: string): string => {
@@ -86,26 +88,31 @@ export function Layout({ children }: LayoutProps) {
       icon: <Icons.Task className="h-5 w-5" />,
       label: t('components:layout.nav.tasks'),
       path: '/tasks',
+      show: permissions.tasks.view,
     },
     {
       icon: <Icons.Recipe className="h-5 w-5" />,
       label: t('components:layout.nav.recipes'),
       path: '/recipes',
+      show: permissions.recipes.view,
     },
     {
       icon: <Icons.Model className="h-5 w-5" />,
       label: t('components:layout.nav.models'),
       path: '/models',
+      show: permissions.models.view,
     },
     {
       icon: <Icons.Users className="h-5 w-5" />,
       label: t('components:layout.nav.users'),
       path: '/users',
+      show: permissions.users.view,
     },
     {
       icon: <Icons.License className="h-5 w-5" />,
       label: t('components:layout.nav.license'),
       path: '/licenses',
+      show: permissions.licenses.view,
     },
   ] as const;
 
@@ -319,7 +326,7 @@ export function Layout({ children }: LayoutProps) {
           {/* Navigation Items */}
           <Box style={{ flex: 1 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: rem(6) }}>
-              {navItems.map((item) => (
+              {navItems.filter(item => item.show).map((item) => (
                 <Tooltip
                   key={item.path}
                   label={item.label}

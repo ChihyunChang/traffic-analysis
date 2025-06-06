@@ -43,6 +43,7 @@ import { useNavigate,useParams } from 'react-router-dom';
 
 import { USE_MOCK_DATA } from '../../lib/config/mock-data';
 import { useLicenseDetails, useSetDefaultLicense } from '../../lib/queries/license';
+import { Can } from '../../lib/rbac';
 import { PageLoader } from '../ui';
 
 export function LicenseDetailView() {
@@ -161,14 +162,17 @@ export function LicenseDetailView() {
                 {t('licenses:actions.setAsDefault')}
               </Button>
             )}
-            <Button
-              leftSection={<IconEdit size={16} />}
-              onClick={() => navigate(`/licenses/${licenseId}/edit`)}
-            >
-              {t('common:button.edit')}
-            </Button>
+            <Can perform="update" on="licenses" yes={
+              <Button
+                leftSection={<IconEdit size={16} />}
+                onClick={() => navigate(`/licenses/${licenseId}/edit`)}
+              >
+                {t('common:button.edit')}
+              </Button>
+            } />
             
-            <Menu shadow="md" width={200}>
+            <Can perform="update" on="licenses" yes={
+              <Menu shadow="md" width={200}>
               <Menu.Target>
                 <ActionIcon variant="subtle" size="lg">
                   <IconDots size={20} />
@@ -193,16 +197,21 @@ export function LicenseDetailView() {
                 >
                   View in Vendor Portal
                 </Menu.Item>
-                <Menu.Divider />
-                <Menu.Item
-                  color="red"
-                  leftSection={<IconTrash size={14} />}
-                  onClick={() => {/* TODO: Delete license */}}
-                >
-                  {t('licenses:actions.delete')}
-                </Menu.Item>
+                <Can perform="delete" on="licenses" yes={
+                  <>
+                    <Menu.Divider />
+                    <Menu.Item
+                      color="red"
+                      leftSection={<IconTrash size={14} />}
+                      onClick={() => {/* TODO: Delete license */}}
+                    >
+                      {t('licenses:actions.delete')}
+                    </Menu.Item>
+                  </>
+                } />
               </Menu.Dropdown>
             </Menu>
+            } />
           </Group>
         </Group>
       </Paper>

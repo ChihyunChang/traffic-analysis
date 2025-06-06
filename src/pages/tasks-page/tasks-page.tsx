@@ -9,6 +9,7 @@ import { PageLayout } from "@/components/page-layout/page-layout";
 import { DataTable, type DataTableColumn } from "@/components/ui";
 import { confirmDelete } from "@/lib/confirmation";
 import { useDeleteTask,useTasks } from "@/lib/queries/task";
+import { Can, useRBAC } from "@/lib/rbac";
 import { getTaskTypeColor, highlightSearchTerm } from "@/lib/utils";
 import type { Task } from "@/types/task";
 
@@ -17,6 +18,7 @@ export function TasksPage() {
   const navigate = useNavigate();
   const { data: tasks = [], isLoading } = useTasks();
   const deleteTaskMutation = useDeleteTask();
+  const { permissions } = useRBAC();
 
   const handleCreateTask = useCallback(() => {
     navigate("/tasks/create");
@@ -139,51 +141,69 @@ export function TasksPage() {
     },
   ];
 
-  const actions = (task: Task): React.ReactNode => (
-    <Menu position="bottom-end" withArrow withinPortal>
-      <Menu.Target>
-        <ActionIcon variant="subtle" color="gray">
-          <Icons.Dots size={16} />
-        </ActionIcon>
-      </Menu.Target>
-      <Menu.Dropdown>
-        <Menu.Item
-          leftSection={<Icons.Eye size={16} />}
-          onClick={() => handleViewDetails(task)}
-        >
-          {t("tasks:action.viewDetails")}
-        </Menu.Item>
-        <Menu.Item
-          leftSection={<Icons.Edit size={16} />}
-          onClick={() => handleEditTask(task)}
-        >
-          {t("common:action.edit")}
-        </Menu.Item>
-        <Menu.Divider />
-        <Menu.Item
-          leftSection={<Icons.Trash size={16} />}
-          color="red"
-          onClick={() => handleDeleteTask(task)}
-          disabled={task.status === "running"}
-        >
-          {t("common:action.delete")}
-        </Menu.Item>
-      </Menu.Dropdown>
-    </Menu>
-  );
+  const actions = (task: Task): React.ReactNode => {
+    const hasAnyAction = permissions.tasks.view || permissions.tasks.update || permissions.tasks.delete;
+    
+    if (!hasAnyAction) {
+      return null;
+    }
+
+    return (
+      <Menu position="bottom-end" withArrow withinPortal>
+        <Menu.Target>
+          <ActionIcon variant="subtle" color="gray">
+            <Icons.Dots size={16} />
+          </ActionIcon>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Item
+            leftSection={<Icons.Eye size={16} />}
+            onClick={() => handleViewDetails(task)}
+          >
+            {t("tasks:action.viewDetails")}
+          </Menu.Item>
+          
+          <Can perform="update" on="tasks" yes={
+            <Menu.Item
+              leftSection={<Icons.Edit size={16} />}
+              onClick={() => handleEditTask(task)}
+            >
+              {t("common:action.edit")}
+            </Menu.Item>
+          } />
+          
+          <Can perform="delete" on="tasks" yes={
+            <>
+              <Menu.Divider />
+              <Menu.Item
+                leftSection={<Icons.Trash size={16} />}
+                color="red"
+                onClick={() => handleDeleteTask(task)}
+                disabled={task.status === "running"}
+              >
+                {t("common:action.delete")}
+              </Menu.Item>
+            </>
+          } />
+        </Menu.Dropdown>
+      </Menu>
+    );
+  };
 
   return (
     <PageLayout
       title={t("tasks:title")}
       description={t("tasks:description")}
       actions={
-        <Button 
-          leftSection={<Icons.Plus size={16} />} 
-          onClick={handleCreateTask}
-          color="blue"
-        >
-          {t("tasks:creation.createTask")}
-        </Button>
+        <Can perform="create" on="tasks" yes={
+          <Button 
+            leftSection={<Icons.Plus size={16} />} 
+            onClick={handleCreateTask}
+            color="blue"
+          >
+            {t("tasks:creation.createTask")}
+          </Button>
+        } />
       }
     >
       <Stack gap="lg">

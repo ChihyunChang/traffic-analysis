@@ -10,6 +10,7 @@ import { PageLayout } from '@/components/page-layout/page-layout';
 import { DataTable } from '@/components/ui';
 import { confirmDelete } from '@/lib/confirmation';
 import { useDeleteLicense, useLicenses, useUpdateLicense } from '@/lib/queries/license';
+import { Can, useRBAC } from '@/lib/rbac';
 import { highlightSearchTerm } from '@/lib/utils';
 import type { License } from '@/lib/validator/license';
 import { handleError } from '@/lib/errors/error-handler';
@@ -21,6 +22,7 @@ export function LicensesPage() {
   const [editingLicense, setEditingLicense] = useState<License | null>(null);
   const deleteLicenseMutation = useDeleteLicense();
   const updateLicenseMutation = useUpdateLicense();
+  const { permissions } = useRBAC();
 
   const handleEditLicense = (license: License) => {
     setEditingLicense(license);
@@ -156,31 +158,46 @@ export function LicensesPage() {
     },
   ];
 
-  const actions = (license: License) => (
-    <Menu position="bottom-end" withArrow withinPortal>
-      <Menu.Target>
-        <ActionIcon variant="subtle" color="gray">
-          <Icons.Dots size={16} />
-        </ActionIcon>
-      </Menu.Target>
-      <Menu.Dropdown>
-        <Menu.Item
-          leftSection={<Icons.Edit size={16} />}
-          onClick={() => handleEditLicense(license)}
-        >
-          {t('common:action.edit')}
-        </Menu.Item>
-        <Menu.Divider />
-        <Menu.Item
-          leftSection={<Icons.Trash size={16} />}
-          color="red"
-          onClick={() => handleDeleteLicense(license)}
-        >
-          {t('common:action.delete')}
-        </Menu.Item>
-      </Menu.Dropdown>
-    </Menu>
-  );
+  const actions = (license: License) => {
+    const hasAnyAction = permissions.licenses.update || permissions.licenses.delete;
+    
+    if (!hasAnyAction) {
+      return null;
+    }
+
+    return (
+      <Menu position="bottom-end" withArrow withinPortal>
+        <Menu.Target>
+          <ActionIcon variant="subtle" color="gray">
+            <Icons.Dots size={16} />
+          </ActionIcon>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Can perform="update" on="licenses" yes={
+            <Menu.Item
+              leftSection={<Icons.Edit size={16} />}
+              onClick={() => handleEditLicense(license)}
+            >
+              {t('common:action.edit')}
+            </Menu.Item>
+          } />
+          
+          <Can perform="delete" on="licenses" yes={
+            <>
+              <Menu.Divider />
+              <Menu.Item
+                leftSection={<Icons.Trash size={16} />}
+                color="red"
+                onClick={() => handleDeleteLicense(license)}
+              >
+                {t('common:action.delete')}
+              </Menu.Item>
+            </>
+          } />
+        </Menu.Dropdown>
+      </Menu>
+    );
+  };
 
   return (
     <>
@@ -188,9 +205,11 @@ export function LicensesPage() {
         title={t('licenses:page.title')}
         description={t('licenses:page.description')}
         actions={
-          <Button leftSection={<Icons.Plus size={16} />} onClick={open} color="blue">
-            {t('licenses:actions.uploadLicense')}
-          </Button>
+          <Can perform="create" on="licenses" yes={
+            <Button leftSection={<Icons.Plus size={16} />} onClick={open} color="blue">
+              {t('licenses:actions.uploadLicense')}
+            </Button>
+          } />
         }
       >
         <Stack gap="lg">

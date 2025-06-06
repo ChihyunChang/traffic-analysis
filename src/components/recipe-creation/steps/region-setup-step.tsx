@@ -50,8 +50,15 @@ interface RoadTypeOption {
 
 export function RegionSetupStep() {
   const { t } = useTranslation(['recipes', 'common']);
-  const { formValues, addRegion, updateRegion, deleteRegion, updateConnections, setROI, setRoadType: setStoreRoadType } =
-    useRecipeStore();
+  const {
+    formValues,
+    addRegion,
+    updateRegion,
+    deleteRegion,
+    updateConnections,
+    setROI,
+    setRoadType: setStoreRoadType,
+  } = useRecipeStore();
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
@@ -64,7 +71,7 @@ export function RegionSetupStep() {
 
   // Check if we're in rectangle-only mode (for train detection)
   const isRectangleMode = formValues.taskType === 'trainDetection';
-  
+
   // Check if we're in edit mode (existing recipe with regions)
   const isInEditMode = formValues.regions && formValues.regions.length > 0;
 
@@ -132,7 +139,7 @@ export function RegionSetupStep() {
       setConnections(formValues.connections);
     }
   }, [formValues.connections]); // Include formValues.connections in dependencies
-  
+
   // Sync roadType with store on mount
   useEffect(() => {
     if (formValues.roadType && formValues.roadType !== roadType) {
@@ -1400,7 +1407,12 @@ export function RegionSetupStep() {
                                     </Text>
                                   </Tooltip>
                                   {hasConnections && (
-                                    <Badge size="xs" color="green" variant="dot" style={{ flexShrink: 0 }}>
+                                    <Badge
+                                      size="xs"
+                                      color="green"
+                                      variant="dot"
+                                      style={{ flexShrink: 0 }}
+                                    >
                                       {t('recipes:region.connected')}
                                     </Badge>
                                   )}
@@ -1668,7 +1680,11 @@ export function RegionSetupStep() {
                                         {source?.name}
                                       </Text>
                                     </Tooltip>
-                                    <Icons.ArrowRight size={12} color={theme.colors.green[5]} style={{ flexShrink: 0 }} />
+                                    <Icons.ArrowRight
+                                      size={12}
+                                      color={theme.colors.green[5]}
+                                      style={{ flexShrink: 0 }}
+                                    />
                                     <Box
                                       style={{
                                         backgroundColor: getRegionColor(conn.destinationId),

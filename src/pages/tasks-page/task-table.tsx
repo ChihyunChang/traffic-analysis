@@ -30,6 +30,7 @@ import { useNavigate } from "react-router-dom";
 
 import { Icons } from "../../components/icons";
 import { TableLoading } from "../../components/ui";
+import { Can, useRBAC } from "../../lib/rbac";
 import { highlightSearchTerm } from "../../lib/utils";
 import type { Task } from "../../types/task";
 
@@ -51,6 +52,7 @@ export function TaskTable({
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
+  const { permissions } = useRBAC();
   const [sorting, setSorting] = useState<SortingState>([
     { desc: true, id: "createdAt" },
   ]);
@@ -212,6 +214,12 @@ export function TaskTable({
         cell: (info) => {
           const task = info.row.original;
           const id = info.getValue() as string;
+          const hasAnyAction = permissions.tasks.view || permissions.tasks.stop || permissions.tasks.delete;
+          
+          if (!hasAnyAction) {
+            return null;
+          }
+
           return (
             <Group gap={4} justify="flex-end" style={{ flexWrap: "nowrap" }}>
               <Menu position="bottom-end" withArrow withinPortal>
@@ -222,13 +230,15 @@ export function TaskTable({
                 </Menu.Target>
                 <Menu.Dropdown>
                   {task.status === "running" && (
-                    <Menu.Item
-                      leftSection={<Icons.PlayerStop size={14} />}
-                      color="yellow"
-                      onClick={() => onCancel?.(id)}
-                    >
-                      {t("tasks:action.cancel")}
-                    </Menu.Item>
+                    <Can perform="stop" on="tasks" yes={
+                      <Menu.Item
+                        leftSection={<Icons.PlayerStop size={14} />}
+                        color="yellow"
+                        onClick={() => onCancel?.(id)}
+                      >
+                        {t("tasks:action.cancel")}
+                      </Menu.Item>
+                    } />
                   )}
 
                   {task.status === "completed" && (
@@ -242,16 +252,19 @@ export function TaskTable({
                     </Menu.Item>
                   )}
 
-                  <Menu.Divider />
-
-                  <Menu.Item
-                    leftSection={<Icons.Trash size={14} />}
-                    color="red"
-                    onClick={() => onDelete?.(id)}
-                    disabled={task.status === "running"}
-                  >
-                    {t("tasks:action.delete")}
-                  </Menu.Item>
+                  <Can perform="delete" on="tasks" yes={
+                    <>
+                      <Menu.Divider />
+                      <Menu.Item
+                        leftSection={<Icons.Trash size={14} />}
+                        color="red"
+                        onClick={() => onDelete?.(id)}
+                        disabled={task.status === "running"}
+                      >
+                        {t("tasks:action.delete")}
+                      </Menu.Item>
+                    </>
+                  } />
                 </Menu.Dropdown>
               </Menu>
             </Group>

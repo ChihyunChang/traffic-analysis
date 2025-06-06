@@ -27,6 +27,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import { getTaskTypeColor, highlightSearchTerm } from "@/lib/utils";
+import { Can, useRBAC } from "@/lib/rbac";
 import type { Region } from "@/types/recipe";
 
 import { Icons } from "../../components/icons";
@@ -49,6 +50,7 @@ export function RecipesTable({
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
+  const { permissions } = useRBAC();
   const [sorting, setSorting] = useState<SortingState>([
     { desc: true, id: "createdAt" },
   ]);
@@ -164,41 +166,51 @@ export function RecipesTable({
       },
       {
         accessorKey: "id",
-        cell: (info) => (
-          <Group gap={4} justify="flex-end" style={{ flexWrap: "nowrap" }}>
-            <Menu position="bottom-end" withArrow withinPortal>
-              <Menu.Target>
-                <ActionIcon>
-                  <Icons.Dots size={16} />
-                </ActionIcon>
-              </Menu.Target>
-              <Menu.Dropdown>
-                <Menu.Item
-                  leftSection={<Icons.Eye size={14} />}
-                  onClick={() => navigate(`/recipes/${info.getValue()}`)}
-                >
-                  {t("common:button.view")}
-                </Menu.Item>
-                <Menu.Item
-                  leftSection={<Icons.CopyCheck size={14} />}
-                  onClick={() =>
-                    navigate(`/tasks/create?recipeId=${info.getValue()}`)
-                  }
-                >
-                  {t("recipes:runTask")}
-                </Menu.Item>
-                <Menu.Divider />
-                <Menu.Item
-                  leftSection={<Icons.Trash size={14} />}
-                  color="red"
-                  onClick={() => onDelete?.(info.getValue() as string)}
-                >
-                  {t("common:button.delete")}
-                </Menu.Item>
-              </Menu.Dropdown>
-            </Menu>
-          </Group>
-        ),
+        cell: (info) => {
+          // Only show actions if user has create tasks or delete permissions
+          const hasActionMenuPermissions = permissions.tasks.create || permissions.recipes.delete;
+          
+          if (!hasActionMenuPermissions) {
+            return null;
+          }
+
+          return (
+            <Group gap={4} justify="flex-end" style={{ flexWrap: "nowrap" }}>
+              <Menu position="bottom-end" withArrow withinPortal>
+                <Menu.Target>
+                  <ActionIcon>
+                    <Icons.Dots size={16} />
+                  </ActionIcon>
+                </Menu.Target>
+                <Menu.Dropdown>
+                  <Can perform="create" on="tasks" yes={
+                    <Menu.Item
+                      leftSection={<Icons.CopyCheck size={14} />}
+                      onClick={() =>
+                        navigate(`/tasks/create?recipeId=${info.getValue()}`)
+                      }
+                    >
+                      {t("recipes:runTask")}
+                    </Menu.Item>
+                  } />
+                  
+                  <Can perform="delete" on="recipes" yes={
+                    <>
+                      {permissions.tasks.create && <Menu.Divider />}
+                      <Menu.Item
+                        leftSection={<Icons.Trash size={14} />}
+                        color="red"
+                        onClick={() => onDelete?.(info.getValue() as string)}
+                      >
+                        {t("common:button.delete")}
+                      </Menu.Item>
+                    </>
+                  } />
+                </Menu.Dropdown>
+              </Menu>
+            </Group>
+          );
+        },
         header: "",
       },
     ],

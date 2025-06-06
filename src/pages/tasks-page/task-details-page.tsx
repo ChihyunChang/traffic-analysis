@@ -27,6 +27,7 @@ import {
   useStopTask,
   useTask,
 } from "@/lib/queries/task";
+import { Can } from "@/lib/rbac";
 import { useTaskStore } from "@/lib/store/task-store";
 import { formatDistanceToNow, getTaskTypeColor } from "@/lib/utils";
 
@@ -291,27 +292,31 @@ export function TaskDetailsPage() {
 
             <Group gap="sm">
               {task.status === "pending" && (
-                <Button
-                  variant="outline"
-                  leftSection={<Icons.Edit size={16} />}
-                  onClick={() => navigate(`/tasks/${taskId}/edit`)}
-                  size="md"
-                >
-                  {t("tasks:action.edit")}
-                </Button>
+                <Can perform="update" on="tasks" yes={
+                  <Button
+                    variant="outline"
+                    leftSection={<Icons.Edit size={16} />}
+                    onClick={() => navigate(`/tasks/${taskId}/edit`)}
+                    size="md"
+                  >
+                    {t("tasks:action.edit")}
+                  </Button>
+                } />
               )}
 
-              <Button
-                color="red"
-                variant="outline"
-                leftSection={<Icons.Trash size={16} />}
-                onClick={handleDeleteTask}
-                loading={isDeletingTask}
-                disabled={isDeletingTask || task.status === "running"}
-                size="md"
-              >
-                {t("tasks:deleteTask")}
-              </Button>
+              <Can perform="delete" on="tasks" yes={
+                <Button
+                  color="red"
+                  variant="outline"
+                  leftSection={<Icons.Trash size={16} />}
+                  onClick={handleDeleteTask}
+                  loading={isDeletingTask}
+                  disabled={isDeletingTask || task.status === "running"}
+                  size="md"
+                >
+                  {t("tasks:deleteTask")}
+                </Button>
+              } />
             </Group>
           </Group>
 
