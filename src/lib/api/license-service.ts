@@ -1,4 +1,5 @@
 import { deleteMockLicense,getMockLicense, getMockLicenses, updateMockLicense, uploadMockLicense } from '../../mocks/data/licenses';
+import { USE_MOCK_DATA } from '../config/mock-data';
 import type { 
   CreateLicenseRequest, 
   License, 
@@ -11,7 +12,6 @@ import {
 import { clients } from './index';
 
 const api = clients.v1.private;
-const USE_MOCK_DATA = true; // Toggle this to switch between mock and real API
 
 export const licenseService = {
   
@@ -19,7 +19,7 @@ export const licenseService = {
 
 // Delete a license
 deleteLicense: async (id: number): Promise<void> => {
-    if (USE_MOCK_DATA) {
+    if (USE_MOCK_DATA.licenses) {
       await new Promise(resolve => setTimeout(resolve, 500));
       const success = deleteMockLicense(id);
       if (!success) throw new Error('License not found');
@@ -35,7 +35,7 @@ deleteLicense: async (id: number): Promise<void> => {
 
 // Get a single license by ID
 getLicense: async (id: number): Promise<License> => {
-    if (USE_MOCK_DATA) {
+    if (USE_MOCK_DATA.licenses) {
       await new Promise(resolve => setTimeout(resolve, 300));
       const license = getMockLicense(id);
       if (!license) throw new Error('License not found');
@@ -50,7 +50,7 @@ getLicense: async (id: number): Promise<License> => {
 
 // Get all licenses with pagination
 getLicenses: async (params?: { page?: number; size?: number }): Promise<LicensesList> => {
-    if (USE_MOCK_DATA) {
+    if (USE_MOCK_DATA.licenses) {
       await new Promise(resolve => setTimeout(resolve, 500));
       return getMockLicenses(params?.page || 1, params?.size || 10);
     }
@@ -73,7 +73,7 @@ setDefaultLicense: async (id: number): Promise<License> => {
 // Update a license
 updateLicense: async (id: number, data: UpdateLicenseRequest): Promise<License> => {
     const validatedData = updateLicenseSchema.parse(data);
-    if (USE_MOCK_DATA) {
+    if (USE_MOCK_DATA.licenses) {
       await new Promise(resolve => setTimeout(resolve, 600));
       const license = updateMockLicense(id, validatedData);
       if (!license) throw new Error('License not found');
@@ -87,7 +87,7 @@ updateLicense: async (id: number, data: UpdateLicenseRequest): Promise<License> 
   
 // Upload a new license
 uploadLicense: async (data: CreateLicenseRequest & { file: File }): Promise<License> => {
-    if (USE_MOCK_DATA) {
+    if (USE_MOCK_DATA.licenses) {
       await new Promise(resolve => setTimeout(resolve, 1000));
       return uploadMockLicense(data);
     }

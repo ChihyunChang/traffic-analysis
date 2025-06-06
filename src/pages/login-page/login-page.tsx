@@ -66,7 +66,7 @@ export default function LoginPage() {
   });
 
   // For development - show correct credentials
-  const showCredentials = import.meta.env.DEV;
+  const showCredentials = import.meta.env.DEV && import.meta.env.VITE_USE_MOCK_API === 'true';
   const mockCredentials = [
     { email: 'admin@winedge.com', password: 'admin123', role: 'Admin' },
     { email: 'user@winedge.com', password: 'user123', role: 'User' },

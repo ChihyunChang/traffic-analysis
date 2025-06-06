@@ -120,25 +120,8 @@ export function useUploadLicense() {
   return useMutation({
     mutationFn: (data: CreateLicenseRequest & { file: File }) => 
       licenseService.uploadLicense(data),
-    onError: (error: unknown) => {
-      const message = error instanceof ApiError 
-        ? error.message 
-        : error instanceof Error 
-        ? error.message 
-        : 'Failed to upload license';
-      notifications.show({
-        color: 'red',
-        message,
-        title: 'Error',
-      });
-    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: licenseKeys.lists() });
-      notifications.show({
-        color: 'green',
-        message: 'License uploaded successfully',
-        title: 'Success',
-      });
     },
   });
 }
@@ -150,26 +133,9 @@ export function useUpdateLicense() {
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: UpdateLicenseRequest }) => 
       licenseService.updateLicense(id, data),
-    onError: (error: unknown) => {
-      const message = error instanceof ApiError 
-        ? error.message 
-        : error instanceof Error 
-        ? error.message 
-        : 'Failed to update license';
-      notifications.show({
-        color: 'red',
-        message,
-        title: 'Error',
-      });
-    },
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: licenseKeys.detail(variables.id) });
       queryClient.invalidateQueries({ queryKey: licenseKeys.lists() });
-      notifications.show({
-        color: 'green',
-        message: 'License updated successfully',
-        title: 'Success',
-      });
     },
   });
 }
@@ -180,25 +146,8 @@ export function useDeleteLicense() {
   
   return useMutation({
     mutationFn: (id: number) => licenseService.deleteLicense(id),
-    onError: (error: unknown) => {
-      const message = error instanceof ApiError 
-        ? error.message 
-        : error instanceof Error 
-        ? error.message 
-        : 'Failed to delete license';
-      notifications.show({
-        color: 'red',
-        message,
-        title: 'Error',
-      });
-    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: licenseKeys.lists() });
-      notifications.show({
-        color: 'green',
-        message: 'License deleted successfully',
-        title: 'Success',
-      });
     },
   });
 }
@@ -209,25 +158,8 @@ export function useSetDefaultLicense() {
   
   return useMutation({
     mutationFn: (id: number) => licenseService.setDefaultLicense(id),
-    onError: (error: unknown) => {
-      const message = error instanceof ApiError 
-        ? error.message 
-        : error instanceof Error 
-        ? error.message 
-        : 'Failed to set default license';
-      notifications.show({
-        color: 'red',
-        message,
-        title: 'Error',
-      });
-    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: licenseKeys.lists() });
-      notifications.show({
-        color: 'green',
-        message: 'Default license updated successfully',
-        title: 'Success',
-      });
     },
   });
 }

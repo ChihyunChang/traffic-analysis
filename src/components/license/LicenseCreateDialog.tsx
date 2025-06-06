@@ -1,9 +1,11 @@
 import { Modal, useComputedColorScheme,useMantineTheme } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import { useTranslation } from 'react-i18next';
 
 import { useCreateKey } from '../../lib/queries/settings';
 import type { CreateLicenseRequest } from '../../lib/validator/license';
 import { LicenseUpload } from './LicenseUpload';
+import { handleError } from '@/lib/errors/error-handler';
 
 interface LicenseCreateDialogProps {
   opened: boolean;
@@ -18,9 +20,24 @@ export function LicenseCreateDialog({ opened, onClose, onSuccess }: LicenseCreat
   const uploadLicense = useCreateKey();
 
   const handleSubmit = async (values: CreateLicenseRequest & { file: File }) => {
-    await uploadLicense.mutateAsync(values);
-    onSuccess?.();
-    onClose();
+    try {
+      await uploadLicense.mutateAsync(values);
+      notifications.show({
+        color: 'green',
+        message: t('licenses:notifications.uploadSuccessMessage'),
+        title: t('licenses:notifications.uploadSuccess'),
+      });
+      onSuccess?.();
+      onClose();
+    } catch (error) {
+      handleError(error, {
+        action: 'upload',
+        resource: 'license',
+      }, {
+        t,
+        showNotification: true,
+      });
+    }
   };
 
   return (

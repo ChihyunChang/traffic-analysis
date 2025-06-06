@@ -1,0 +1,47 @@
+{
+  "network": {
+    "title": "Connection Error",
+    "message": "Unable to connect to the server. Please check your internet connection and try again."
+  },
+  "validation": {
+    "title": "Validation Error",
+    "message": "Please check your input and try again.",
+    "multiple": "Please fix {{count}} validation errors"
+  },
+  "authentication": {
+    "title": "Authentication Required",
+    "message": "Please log in to continue."
+  },
+  "authorization": {
+    "title": "Access Denied",
+    "message": "You do not have permission to {{action}} this {{resource}}."
+  },
+  "notFound": {
+    "title": "Not Found",
+    "message": "The {{resource}} you are looking for could not be found."
+  },
+  "serverError": {
+    "title": "Server Error",
+    "message": "An error occurred on the server. Please try again later."
+  },
+  "timeout": {
+    "title": "Request Timeout",
+    "message": "The request took too long to complete. Please try again."
+  },
+  "fileUpload": {
+    "title": "Upload Error",
+    "message": "Failed to upload the file. Please try again."
+  },
+  "websocket": {
+    "title": "Connection Error",
+    "message": "Real-time connection lost. Some features may not update automatically."
+  },
+  "businessLogic": {
+    "title": "Operation Failed",
+    "message": "The operation could not be completed."
+  },
+  "unknown": {
+    "title": "Error",
+    "message": "An unexpected error occurred. Please try again."
+  }
+}

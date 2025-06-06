@@ -907,11 +907,6 @@ export function useCreateRecipe() {
         }, 1000);
       });
     },
-    onError: (error) => {
-      ErrorService.showError(error, {
-        title: 'Failed to Create Recipe'
-      });
-    },
     onSuccess: (data) => {
       // Add the new recipe to the store
       if (data && data.id) {
@@ -921,8 +916,6 @@ export function useCreateRecipe() {
       queryClient.invalidateQueries({
         queryKey: recipeKeys.lists(),
       });
-
-      ErrorService.showSuccess({ key: 'success.recipeCreated' });
     },
   });
 }
@@ -946,17 +939,10 @@ export function useDeleteRecipe() {
         }, 500);
       });
     },
-    onError: (error) => {
-      ErrorService.showError(error, {
-        title: 'Failed to Delete Recipe'
-      });
-    },
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: recipeKeys.lists(),
       });
-      
-      ErrorService.showSuccess({ key: 'success.recipeDeleted' });
     },
   });
 }
@@ -978,14 +964,6 @@ export function useUploadVideo() {
           resolve(`video-${Date.now()}`);
         }, 1500);
       });
-    },
-    onError: (error) => {
-      ErrorService.showError(error, {
-        title: 'Failed to Upload Video'
-      });
-    },
-    onSuccess: () => {
-      ErrorService.showSuccess({ key: 'success.videoUploaded' });
     },
   });
 }
@@ -1043,11 +1021,6 @@ export function useUpdateRecipe() {
         }, 500);
       });
     },
-    onError: (error) => {
-      ErrorService.showError(error, {
-        title: 'Failed to Update Recipe'
-      });
-    },
     onSuccess: (data, variables) => {
       // Update the recipe in the store
       updateRecipe(variables.id, data);
@@ -1055,8 +1028,6 @@ export function useUpdateRecipe() {
       // Invalidate queries
       queryClient.invalidateQueries({ queryKey: ["recipes"] });
       queryClient.invalidateQueries({ queryKey: ["recipe", variables.id] });
-
-      ErrorService.showSuccess({ key: 'success.recipeUpdated' });
     },
   });
 }
@@ -1102,11 +1073,6 @@ export function useExportRecipe() {
       const blob = new Blob([jsonString], { type: 'application/json' });
       return blob;
     },
-    onError: (error) => {
-      ErrorService.showError(error, {
-        title: 'Failed to Export Recipe'
-      });
-    },
     onSuccess: (blob, recipeId) => {
       // Create download link from blob
       const url = URL.createObjectURL(blob);
@@ -1121,11 +1087,6 @@ export function useExportRecipe() {
       
       // Clean up
       URL.revokeObjectURL(url);
-      
-      ErrorService.showSuccess({ 
-        message: 'Recipe exported successfully',
-        title: 'Export Complete'
-      });
     },
   });
 }
@@ -1182,11 +1143,6 @@ export function useImportRecipe() {
       
       return validatedRecipe;
     },
-    onError: (error) => {
-      ErrorService.showError(error, {
-        title: 'Failed to Import Recipe'
-      });
-    },
     onSuccess: (data) => {
       // Update the recipe in the store
       updateRecipe(data.id, data);
@@ -1197,11 +1153,6 @@ export function useImportRecipe() {
       });
       queryClient.invalidateQueries({
         queryKey: recipeKeys.detail(data.id),
-      });
-      
-      ErrorService.showSuccess({ 
-        message: 'Recipe imported successfully',
-        title: 'Import Complete'
       });
     },
   });

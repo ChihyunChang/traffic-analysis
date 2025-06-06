@@ -1,10 +1,12 @@
 import { Button, Group, Modal, Stack, Switch,TextInput } from "@mantine/core";
 import { useForm } from "@mantine/form";
+import { notifications } from '@mantine/notifications';
 import { useTranslation } from "react-i18next";
 
 import { Icons } from "@/components/icons";
 import { useUpdateLicense } from "@/lib/queries/license";
 import type { License } from "@/lib/validator/license";
+import { handleError } from '@/lib/errors/error-handler';
 
 interface LicenseEditProps {
   license: License;
@@ -25,11 +27,27 @@ export function LicenseEdit({ license, opened, onClose, onSuccess }: LicenseEdit
   });
 
   const handleSubmit = async (values: typeof form.values) => {
-    await updateMutation.mutateAsync({
-      data: values,
-      id: license.id,
-    });
-    onSuccess?.();
+    try {
+      await updateMutation.mutateAsync({
+        data: values,
+        id: license.id,
+      });
+      notifications.show({
+        color: 'green',
+        message: t('licenses:notifications.updateSuccessMessage'),
+        title: t('licenses:notifications.updateSuccess'),
+      });
+      onSuccess?.();
+      onClose();
+    } catch (error) {
+      handleError(error, {
+        action: 'update',
+        resource: 'license',
+      }, {
+        t,
+        showNotification: true,
+      });
+    }
   };
 
   return (

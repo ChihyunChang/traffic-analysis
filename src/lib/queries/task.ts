@@ -670,17 +670,10 @@ export function useCreateTask() {
       
       return await taskService.createTask(createTaskRequest);
     },
-    onError: (error) => {
-      ErrorService.showError(error, {
-        title: 'Failed to Create Task'
-      });
-    },
     onSuccess: () => {
       // Invalidate tasks query to refetch data
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['taskStats'] });
-      
-      ErrorService.showSuccess({ key: 'success.taskCreated' });
     }
   });
 }
@@ -715,17 +708,10 @@ startedAt: new Date().toISOString(),
       console.log('Starting task from recipe:', newTask);
       return newTask;
     },
-    onError: (error) => {
-      ErrorService.showError(error, {
-        title: 'Failed to Start Task'
-      });
-    },
     onSuccess: () => {
       // Invalidate tasks query to refetch data
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['taskStats'] });
-      
-      ErrorService.showSuccess({ key: 'success.taskStarted' });
     }
   });
 }
@@ -747,18 +733,11 @@ export function useUpdateTask() {
       
       return await taskService.updateTask(taskUpdate.id, updateData);
     },
-    onError: (error) => {
-      ErrorService.showError(error, {
-        title: 'Failed to Update Task'
-      });
-    },
     onSuccess: (data) => {
       // Invalidate both the tasks list and the specific task query
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task', data.id] });
       queryClient.invalidateQueries({ queryKey: ['taskStats'] });
-      
-      ErrorService.showSuccess({ key: 'success.taskUpdated' });
     }
   });
 }
@@ -773,18 +752,11 @@ export function useCancelTask() {
       const { taskService } = await import('../api/task-service');
       return await taskService.stopTask(taskId);
     },
-    onError: (error) => {
-      ErrorService.showError(error, {
-        title: 'Failed to Cancel Task'
-      });
-    },
     onSuccess: (data) => {
       // Invalidate both the tasks list and the specific task query
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task', data.id] });
       queryClient.invalidateQueries({ queryKey: ['taskStats'] });
-      
-      ErrorService.showSuccess({ key: 'success.taskCancelled' });
     }
   });
 }
@@ -800,17 +772,10 @@ export function useDeleteTask() {
       await taskService.deleteTask(taskId);
       return taskId;
     },
-    onError: (error) => {
-      ErrorService.showError(error, {
-        title: 'Failed to Delete Task'
-      });
-    },
     onSuccess: () => {
       // Invalidate the tasks query to refetch data
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['taskStats'] });
-      
-      ErrorService.showSuccess({ key: 'success.taskDeleted' });
     }
   });
 }
@@ -825,18 +790,11 @@ export function useStopTask() {
       const { taskService } = await import('../api/task-service');
       return await taskService.stopTask(taskId);
     },
-    onError: (error) => {
-      ErrorService.showError(error, {
-        title: 'Failed to Stop Task'
-      });
-    },
     onSuccess: (data) => {
       // Invalidate both the tasks list and the specific task query
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task', data.id] });
       queryClient.invalidateQueries({ queryKey: ['taskStats'] });
-      
-      ErrorService.showSuccess({ key: 'success.taskStopped' });
     }
   });
 }

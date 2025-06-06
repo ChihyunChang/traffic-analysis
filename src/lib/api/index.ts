@@ -2,17 +2,16 @@ import axios from 'axios';
 
 import type { ApiErrorData } from '@/types';
 
-// Base API URL
-const API_URL = import.meta.env.VITE_API_URL || 'https://api.example.com';
+// Base API URL - use relative path for proxy
+const API_BASE_URL = '/api/v1';
 
 // Create axios clients
 const createClient = (baseURL: string, useAuth = true) => {
   const client = axios.create({
     baseURL,
-    // 30 seconds
-headers: {
+    headers: {
       'Content-Type': 'application/json',
-    }, 
+    },
     timeout: 30000,
   });
 
@@ -22,7 +21,7 @@ headers: {
       (config) => {
         const token = localStorage.getItem('token');
         if (token) {
-          config.headers['Authorization'] = `Bearer ${token}`;
+          config.headers['Authorization'] = `Token ${token}`;
         }
         return config;
       },
@@ -50,8 +49,8 @@ headers: {
 // API clients
 export const clients = {
   v1: {
-    private: createClient(`${API_URL}/v1`),
-    public: createClient(`${API_URL}/v1`, false),
+    private: createClient(API_BASE_URL),
+    public: createClient(API_BASE_URL, false),
   },
 };
 

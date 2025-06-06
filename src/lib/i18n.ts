@@ -20,6 +20,7 @@ i18next
       'recipes',
       'users',
       'licenses',
+      'errors',
     ],
     supportedLngs: ['en', 'zh-TW'],
   });

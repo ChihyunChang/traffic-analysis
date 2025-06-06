@@ -1,14 +1,15 @@
+import type { AxiosRequestConfig } from 'axios';
 
 import type { CreateTaskRequest } from "../../types/task-creation";
+import { USE_MOCK_API } from '../config/mock-config';
 import { taskSchema, tasksListSchema } from "../validator/task";
+import { api } from './index';
+import { getTaskWebSocketUrl } from './websocket';
 
 export const taskService = {
-  async createTask(taskData: CreateTaskRequest) {
-    // In production, this would call the actual API
-    // const { data } = await clients.v1.private.post('/tasks', taskData, config);
-    // return taskSchema.parse(data);
-
-    // Mock implementation for development
+  async createTask(taskData: CreateTaskRequest, config?: AxiosRequestConfig) {
+    if (USE_MOCK_API) {
+      // Mock implementation for development
     const taskId = `task-${Date.now()}`;
     const newTask = {
       createdAt: new Date().toISOString(),
@@ -35,19 +36,31 @@ export const taskService = {
 videoUrl: taskData.localPath, // Add startedAt for proper time display
     };
 
-    MOCK_TASKS.push(newTask);
-    return taskSchema.parse(newTask);
+      MOCK_TASKS.push(newTask);
+      return taskSchema.parse(newTask);
+    }
+
+    // Real API call
+    const { data } = await api.post('/tasks', taskData, config);
+    // Add WebSocket URL if task has an ID
+    if (data.id) {
+      data.videoStreamUrl = getTaskWebSocketUrl(data.id);
+    }
+    return taskSchema.parse(data);
   },
 
-  async deleteTask(taskId: string) {
-    // In production, this would call the actual API
-    // await clients.v1.private.delete(`/tasks/${taskId}`, config);
-
-    // Mock implementation for development
-    const index = MOCK_TASKS.findIndex((task) => task.id === taskId);
-    if (index !== -1) {
-      MOCK_TASKS.splice(index, 1);
+  async deleteTask(taskId: string, config?: AxiosRequestConfig) {
+    if (USE_MOCK_API) {
+      // Mock implementation for development
+      const index = MOCK_TASKS.findIndex((task) => task.id === taskId);
+      if (index !== -1) {
+        MOCK_TASKS.splice(index, 1);
+      }
+      return;
     }
+
+    // Real API call
+    await api.delete(`/tasks/${taskId}`, config);
   },
 
   async getTask(id: string) {
@@ -94,85 +107,102 @@ async getTasks() {
     return getMockTasks();
   },
 
-  
-async startTask(taskId: string) {
-    // In production, this would call the actual API
-    // const { data } = await clients.v1.private.post(`/tasks/${taskId}/start`, undefined, config);
-    // return taskSchema.parse(data);
+  async startTask(taskId: string, config?: AxiosRequestConfig) {
+    if (USE_MOCK_API) {
+      // Mock implementation for development
+      const task = MOCK_TASKS.find((t) => t.id === taskId);
+      if (!task) throw new Error("Task not found");
 
-    // Mock implementation for development
-    const task = MOCK_TASKS.find((t) => t.id === taskId);
-    if (!task) throw new Error("Task not found");
+      const updatedTask = {
+        ...task,
+        progress: 5,
+        startTime: new Date().toISOString(),
+        startedAt: new Date().toISOString(),
+        status: "running" as const,
+      };
 
-    const updatedTask = {
-      ...task,
-      progress: 5,
-      startTime: new Date().toISOString(),
-      startedAt: new Date().toISOString(),
-      status: "running" as const,
-    };
+      // Update the mock task
+      const index = MOCK_TASKS.findIndex((t) => t.id === taskId);
+      if (index !== -1) {
+        MOCK_TASKS[index] = updatedTask;
+      }
 
-    // Update the mock task
-    const index = MOCK_TASKS.findIndex((t) => t.id === taskId);
-    if (index !== -1) {
-      MOCK_TASKS[index] = updatedTask;
+      return taskSchema.parse(updatedTask);
     }
 
-    return taskSchema.parse(updatedTask);
+    // Real API call
+    const { data } = await api.post(`/tasks/${taskId}/start`, undefined, config);
+    // Add WebSocket URL
+    if (data.id) {
+      data.videoStreamUrl = getTaskWebSocketUrl(data.id);
+    }
+    return taskSchema.parse(data);
   },
 
-  
-async stopTask(taskId: string) {
-    // In production, this would call the actual API
-    // await clients.v1.private.post(`/tasks/${taskId}/stop`, undefined, config);
-    // const { data } = await clients.v1.private.get(`/tasks/${taskId}`, config);
-    // return taskSchema.parse(data);
+  async stopTask(taskId: string, config?: AxiosRequestConfig) {
+    if (USE_MOCK_API) {
+      // Mock implementation for development
+      const task = MOCK_TASKS.find((task) => task.id === taskId);
+      if (!task) throw new Error("Task not found");
 
-    // Mock implementation for development
-    const task = MOCK_TASKS.find((task) => task.id === taskId);
-    if (!task) throw new Error("Task not found");
+      const updatedTask = {
+        ...task,
+        endTime: new Date().toISOString(),
+        status: "stopped" as const,
+      };
 
-    const updatedTask = {
-      ...task,
-      endTime: new Date().toISOString(),
-      status: "stopped",
-    };
+      // Update the mock task
+      const index = MOCK_TASKS.findIndex((t) => t.id === taskId);
+      if (index !== -1) {
+        MOCK_TASKS[index] = updatedTask;
+      }
 
-    // Update the mock task
-    const index = MOCK_TASKS.findIndex((t) => t.id === taskId);
-    if (index !== -1) {
-      MOCK_TASKS[index] = updatedTask;
+      return taskSchema.parse(updatedTask);
     }
 
-    return taskSchema.parse(updatedTask);
+    // Real API call
+    await api.post(`/tasks/${taskId}/stop`, undefined, config);
+    const { data } = await api.get(`/tasks/${taskId}`, config);
+    // Add WebSocket URL
+    if (data.id) {
+      data.videoStreamUrl = getTaskWebSocketUrl(data.id);
+    }
+    return taskSchema.parse(data);
   },
 
   
   async updateTask(
     taskId: string,
     updateData: Partial<CreateTaskRequest>,
+    config?: AxiosRequestConfig
   ) {
-    // In production, this would call the actual API
-    // const { data } = await clients.v1.private.patch(`/tasks/${taskId}`, updateData, config);
-    // return taskSchema.parse(data);
-
-    // Mock implementation for development
+    if (USE_MOCK_API) {
+      // Mock implementation for development
     const task = MOCK_TASKS.find((t) => t.id === taskId);
     if (!task) throw new Error("Task not found");
 
-    const updatedTask = {
-      ...task,
-      ...updateData,
-      updatedAt: new Date().toISOString(),
-    };
+      const updatedTask = {
+        ...task,
+        ...updateData,
+        updatedAt: new Date().toISOString(),
+      };
 
-    // Update the mock task
-    const index = MOCK_TASKS.findIndex((t) => t.id === taskId);
-    if (index !== -1) {
-      MOCK_TASKS[index] = updatedTask;
+      // Update the mock task
+      const index = MOCK_TASKS.findIndex((t) => t.id === taskId);
+      if (index !== -1) {
+        MOCK_TASKS[index] = updatedTask;
+      }
+
+      return taskSchema.parse(updatedTask);
     }
 
-    return taskSchema.parse(updatedTask);
+    // Real API call
+    const { data } = await api.patch(`/tasks/${taskId}`, updateData, config);
+    // Add WebSocket URL
+    if (data.id) {
+      data.videoStreamUrl = getTaskWebSocketUrl(data.id);
+    }
+    return taskSchema.parse(data);
   },
 };
 

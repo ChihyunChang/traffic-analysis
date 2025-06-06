@@ -4,10 +4,10 @@
 
 export const USE_MOCK_DATA = {
   licenses: true,
-  models: false,
-  recipes: false,
-  tasks: false,
-  users: true,
+  models: true,
+  recipes: true,
+  tasks: true,
+  users: false,
 } as const;
 
 // You can also use an environment variable to control this globally

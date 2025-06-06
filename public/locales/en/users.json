@@ -56,7 +56,8 @@
   "// ========== ROLE ==========": "",
   "role": {
     "admin": "Administrator",
-    "operator": "Operator"
+    "operator": "Operator",
+    "superuser": "Superuser"
   },
   
   "// ========== STATUS ==========": "",
@@ -131,7 +132,6 @@
     "timezone": "Timezone",
     "dateFormat": "Date Format",
     "timeFormat": "Time Format",
-    "editProfile": "Edit Profile",
     "logout": "Logout",
     "username": "Username",
     "email": "Email",
@@ -163,7 +163,12 @@
     "operator": "Operator",
     "viewer": "Viewer",
     "firstName": "First Name",
-    "lastName": "Last Name"
+    "lastName": "Last Name",
+    "noRole": "No Role",
+    "superuser": "Superuser",
+    "superuserStatus": "Superuser Status",
+    "owner": "Owner",
+    "ownerStatus": "Owner Status"
   },
 
   "// ========== COMMON ==========": "",

@@ -2,8 +2,9 @@ import { Modal, Text,Title, useComputedColorScheme,useMantineTheme } from '@mant
 import { useTranslation } from 'react-i18next';
 
 import { useCreateUser } from '../../lib/queries/user';
-import type { CreateUserRequest, UserRole } from '../../lib/validator/user';
+import type { CreateUserRequest, UserGroups } from '../../lib/validator/user';
 import { UserForm } from './user-form';
+import { handleError } from '@/lib/errors/error-handler';
 
 interface UserCreateDialogProps {
   opened: boolean;
@@ -18,12 +19,22 @@ export function UserCreateDialog({ opened, onClose, onSuccess }: UserCreateDialo
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
 
-  const handleSubmit = async (values: CreateUserRequest | { role: UserRole }) => {
+  const handleSubmit = async (values: CreateUserRequest | { groups: UserGroups }) => {
     if ('username' in values) {
-      await createUser.mutateAsync(values as CreateUserRequest);
+      try {
+        await createUser.mutateAsync(values as CreateUserRequest);
+        onSuccess?.();
+        onClose();
+      } catch (error) {
+        handleError(error, {
+          action: 'create',
+          resource: 'user',
+        }, {
+          t,
+          showNotification: true,
+        });
+      }
     }
-    onSuccess?.();
-    onClose();
   };
 
   return (

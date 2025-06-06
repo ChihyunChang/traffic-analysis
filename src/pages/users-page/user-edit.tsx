@@ -2,7 +2,8 @@ import { Modal } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 
 import { useUpdateUser } from "@/lib/queries/user";
-import type { User, UserRole } from "@/lib/validator/user";
+import type { User, UserGroups } from "@/lib/validator/user";
+import { handleError } from '@/lib/errors/error-handler';
 
 import { UserForm } from "./user-form";
 
@@ -17,18 +18,30 @@ export function UserEdit({ user, opened, onClose, onSuccess }: UserEditProps) {
   const { t } = useTranslation(["users"]);
   const updateMutation = useUpdateUser();
 
-  const handleSubmit = async (values: { role: UserRole }) => {
-    // Only send changed fields
-    const updates: Partial<{ role: UserRole }> = {};
-    if (values.role !== user.role) {
-      updates.role = values.role;
+  const handleSubmit = async (values: { groups: UserGroups }) => {
+    try {
+      // Only send changed fields
+      const updates: Partial<{ groups: UserGroups }> = {};
+      const userGroups = user.groups || (user.role ? [user.role as 'admin' | 'operator'] : []);
+      if (JSON.stringify(values.groups) !== JSON.stringify(userGroups)) {
+        updates.groups = values.groups;
+      }
+      
+      await updateMutation.mutateAsync({ 
+        data: updates, 
+        id: user.id 
+      });
+      onSuccess?.();
+      onClose();
+    } catch (error) {
+      handleError(error, {
+        action: 'update',
+        resource: 'user',
+      }, {
+        t,
+        showNotification: true,
+      });
     }
-    
-    await updateMutation.mutateAsync({ 
-      data: updates, 
-      id: parseInt(user.id) 
-    });
-    onSuccess?.();
   };
 
   return (
@@ -43,7 +56,7 @@ export function UserEdit({ user, opened, onClose, onSuccess }: UserEditProps) {
       <UserForm
         initialValues={{
           email: user.email,
-          role: user.role,
+          groups: user.groups,
           username: user.username,
         }}
         onSubmit={handleSubmit}

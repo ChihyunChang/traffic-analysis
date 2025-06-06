@@ -12,6 +12,7 @@ import { confirmDelete } from '@/lib/confirmation';
 import { useDeleteLicense, useLicenses, useUpdateLicense } from '@/lib/queries/license';
 import { highlightSearchTerm } from '@/lib/utils';
 import type { License } from '@/lib/validator/license';
+import { handleError } from '@/lib/errors/error-handler';
 
 export function LicensesPage() {
   const { t } = useTranslation(['licenses', 'common']);
@@ -34,11 +35,13 @@ export function LicensesPage() {
           message: t('licenses:notifications.deleteSuccessMessage'),
           title: t('licenses:notifications.deleteSuccess'),
         });
-      } catch {
-        notifications.show({
-          color: 'red',
-          message: t('licenses:notifications.deleteError'),
-          title: t('common:error'),
+      } catch (error) {
+        handleError(error, {
+          action: 'delete',
+          resource: 'license',
+        }, {
+          t,
+          showNotification: true,
         });
       }
     });
@@ -70,11 +73,13 @@ export function LicensesPage() {
                     message: t('licenses:notifications.defaultSetMessage'),
                     title: t('licenses:notifications.defaultSet'),
                   });
-                } catch {
-                  notifications.show({
-                    color: 'red',
-                    message: t('licenses:notifications.updateError'),
-                    title: t('common:error'),
+                } catch (error) {
+                  handleError(error, {
+                    action: 'update',
+                    resource: 'license',
+                  }, {
+                    t,
+                    showNotification: true,
                   });
                 }
               }

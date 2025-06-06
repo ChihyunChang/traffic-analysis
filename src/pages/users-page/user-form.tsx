@@ -1,8 +1,8 @@
 import {
   Button,
   Group,
+  MultiSelect,
   PasswordInput,
-  Select,
   Stack,
   TextInput,
 } from '@mantine/core';
@@ -11,16 +11,16 @@ import { useTranslation } from 'react-i18next';
 
 import { Icons } from '@/components/icons';
 
-import type { CreateUserRequest, UserRole } from '../../lib/validator/user';
+import type { CreateUserRequest, UserGroups } from '../../lib/validator/user';
 import { createUserSchema } from '../../lib/validator/user';
 
 interface UserFormProps {
-  onSubmit: (values: CreateUserRequest | { role: UserRole }) => void;
+  onSubmit: (values: CreateUserRequest | { groups: UserGroups }) => void;
   isLoading?: boolean;
   onCancel?: () => void;
   submitLabel?: string;
   isEdit?: boolean;
-  initialValues?: Partial<CreateUserRequest & { username: string; email: string }>;
+  initialValues?: Partial<CreateUserRequest & { username: string; email: string; groups?: UserGroups }>;
 }
 
 export function UserForm({ 
@@ -36,15 +36,15 @@ export function UserForm({
   const form = useForm<CreateUserRequest>({
     initialValues: {
       email: initialValues?.email || '',
+      groups: initialValues?.groups || ['operator'],
       password: '',
       password2: '',
-      role: initialValues?.role || 'operator',
       username: initialValues?.username || '',
     },
     validate: isEdit ? undefined : zodResolver(createUserSchema),
   });
 
-  const roleOptions: { value: UserRole; label: string }[] = [
+  const groupOptions: { value: 'admin' | 'operator'; label: string }[] = [
     { label: t('users:role.admin'), value: 'admin' },
     { label: t('users:role.operator'), value: 'operator' },
   ];
@@ -52,7 +52,7 @@ export function UserForm({
   const handleSubmit = (values: CreateUserRequest) => {
     if (isEdit) {
       // For edit, only pass the fields that can be changed
-      onSubmit({ role: values.role });
+      onSubmit({ groups: values.groups });
     } else {
       onSubmit(values);
     }
@@ -100,14 +100,15 @@ export function UserForm({
           </>
         )}
 
-        <Select
+        <MultiSelect
           label={t('users:form.role')}
           placeholder={t('users:form.rolePlaceholder')}
           leftSection={<Icons.UserCircle size={16} />}
-          data={roleOptions}
+          data={groupOptions}
           required
-          {...form.getInputProps('role')}
+          {...form.getInputProps('groups')}
         />
+
 
         <Group justify="flex-end" mt="xl">
           {onCancel && (

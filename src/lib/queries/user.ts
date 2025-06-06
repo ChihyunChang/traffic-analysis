@@ -1,7 +1,7 @@
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient,useSuspenseQuery } from '@tanstack/react-query';
 
-import type { ApiError } from '@/lib/api';
+import { ApiError } from '@/lib/api';
 
 import { userService } from '../api';
 import { userService as userManagementService } from '../api/user-service';
@@ -10,7 +10,7 @@ import type { CreateUserRequest, UpdateUserRequest, User, UsersList } from '../v
 
 // Mock data generation based on validator schema
 const generateMockUsers = (): User[] => {
-  const roles: Array<'Admin' | 'Operator' | 'Viewer'> = ['Admin', 'Operator', 'Viewer'];
+  const groups: Array<['admin'] | ['operator'] | ['admin', 'operator']> = [['admin'], ['operator'], ['admin', 'operator']];
   const firstNames = ['John', 'Jane', 'Michael', 'Sarah', 'David', 'Emily', 'James', 'Emma', 'Robert', 'Lisa'];
   const lastNames = ['Smith', 'Johnson', 'Williams', 'Brown', 'Davis', 'Miller', 'Wilson', 'Moore', 'Taylor', 'Anderson'];
   
@@ -18,8 +18,8 @@ const generateMockUsers = (): User[] => {
     const firstName = firstNames[i % firstNames.length];
     const lastName = lastNames[Math.floor(i / firstNames.length) % lastNames.length];
     const username = `${firstName.toLowerCase()}.${lastName.toLowerCase()}`;
-    const role = roles[i % 3];
-    const active = i === 0 || Math.random() > 0.2; // 80% active, but first user always active
+    const userGroups = groups[i % 3];
+    const is_active = i === 0 || Math.random() > 0.2; // 80% active, but first user always active
     
     const createdDate = new Date();
     createdDate.setDate(createdDate.getDate() - Math.floor(Math.random() * 365));
@@ -27,20 +27,23 @@ const generateMockUsers = (): User[] => {
     const updatedDate = new Date(createdDate);
     updatedDate.setDate(updatedDate.getDate() + Math.floor(Math.random() * 30));
     
-    const lastLoginDate = active ? new Date() : null;
+    const lastLoginDate = is_active ? new Date() : null;
     if (lastLoginDate) {
       lastLoginDate.setHours(lastLoginDate.getHours() - Math.floor(Math.random() * 720)); // Random within last 30 days
     }
     
     return {
-      active,
-      created_at: createdDate.toISOString(),
-      email: `${username}@winedge.com`,
-      id: i + 1,
-      last_login: lastLoginDate?.toISOString() || null,
-      role,
-      updated_at: updatedDate.toISOString(),
+      id: String(i + 1),
       username,
+      email: `${username}@winedge.com`,
+      groups: userGroups,
+      is_superuser: userGroups.includes('admin'),
+      first_name: firstName,
+      last_name: lastName,
+      is_active,
+      date_joined: createdDate.toISOString(),
+      is_owner: i === 0, // First user is owner
+      expiry_time: null,
     };
   });
 };
@@ -50,7 +53,7 @@ const mockUsers = generateMockUsers();
 
 export const userKeys = {
   all: ['user'] as const,
-  detail: (id: number) => [...userKeys.details(), id] as const,
+  detail: (id: string) => [...userKeys.details(), id] as const,
   details: () => [...userKeys.all, 'detail'] as const,
   list: (params?: { page?: number; size?: number }) => [...userKeys.lists(), params] as const,
   lists: () => [...userKeys.all, 'list'] as const,
@@ -105,7 +108,7 @@ export function useUsers(params?: { page?: number; size?: number }, useMockData 
 }
 
 // Get single user details
-export function useUserDetails(id: number, useMockData = USE_MOCK_DATA.users) {
+export function useUserDetails(id: string, useMockData = USE_MOCK_DATA.users) {
   return useQuery({
     enabled: !!id,
     queryFn: async () => {
@@ -115,7 +118,7 @@ export function useUserDetails(id: number, useMockData = USE_MOCK_DATA.users) {
         if (!user) throw new Error('User not found');
         return user;
       }
-      return userManagementService.getUser(id);
+      return userManagementService.getUser(String(id));
     },
     queryKey: userKeys.detail(id),
   });
@@ -127,18 +130,6 @@ export function useCreateUser() {
   
   return useMutation({
     mutationFn: (data: CreateUserRequest) => userManagementService.createUser(data),
-    onError: (error: unknown) => {
-      const message = error instanceof ApiError 
-        ? error.message 
-        : error instanceof Error 
-        ? error.message 
-        : 'Failed to create user';
-      notifications.show({
-        color: 'red',
-        message,
-        title: 'Error',
-      });
-    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: userKeys.lists() });
       notifications.show({
@@ -155,21 +146,9 @@ export function useUpdateUser() {
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: UpdateUserRequest }) => 
+    mutationFn: ({ id, data }: { id: string; data: UpdateUserRequest }) => 
       userManagementService.updateUser(id, data),
-    onError: (error: unknown) => {
-      const message = error instanceof ApiError 
-        ? error.message 
-        : error instanceof Error 
-        ? error.message 
-        : 'Failed to update user';
-      notifications.show({
-        color: 'red',
-        message,
-        title: 'Error',
-      });
-    },
-    onSuccess: (data, variables) => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: userKeys.detail(variables.id) });
       queryClient.invalidateQueries({ queryKey: userKeys.lists() });
       notifications.show({
@@ -188,18 +167,6 @@ export function useToggleUserStatus() {
   return useMutation({
     mutationFn: ({ id, active }: { id: string; active: boolean }) => 
       userManagementService.toggleUserStatus(id, active),
-    onError: (error: unknown) => {
-      const message = error instanceof ApiError 
-        ? error.message 
-        : error instanceof Error 
-        ? error.message 
-        : 'Failed to update user status';
-      notifications.show({
-        color: 'red',
-        message,
-        title: 'Error',
-      });
-    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: userKeys.lists() });
     },
@@ -212,18 +179,6 @@ export function useDeleteUser() {
   
   return useMutation({
     mutationFn: (id: string) => userManagementService.deleteUser(id),
-    onError: (error: unknown) => {
-      const message = error instanceof ApiError 
-        ? error.message 
-        : error instanceof Error 
-        ? error.message 
-        : 'Failed to delete user';
-      notifications.show({
-        color: 'red',
-        message,
-        title: 'Error',
-      });
-    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: userKeys.lists() });
     },

@@ -1,8 +1,12 @@
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  let apiCount = 0;
+
+  return {
   build: {
     rollupOptions: {
       external: [],
@@ -28,16 +32,23 @@ export default defineConfig({
   },
   server: {
     headers: {
-      'Cross-Origin-Embedder-Policy': 'require-corp',
-      'Cross-Origin-Opener-Policy': 'same-origin',
+      // Only set COOP/COEP headers in production or when using HTTPS
+      ...(env.VITE_USE_HTTPS === 'true' || process.env.NODE_ENV === 'production' ? {
+        'Cross-Origin-Embedder-Policy': 'require-corp',
+        'Cross-Origin-Opener-Policy': 'same-origin',
+      } : {}),
     },
     host: '0.0.0.0',
     proxy: {
-      '/api': {
-        // Replace with your backend URL
+      '/api/v1': {
+        target: env.VITE_BACKEND_URL + '/winedge-v/api/v1',
         changeOrigin: true,
-        target: 'http://localhost:8000',
+        rewrite: (path) => {
+          console.log(`[${apiCount++}] ${path}`);
+          return path.replace('/api/v1', '');
+        },
       },
     },
   },
+  };
 });

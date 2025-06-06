@@ -13,7 +13,7 @@ export function createPrivateClient() {
   const client = axios.create();
 
   client.interceptors.request.use((config) => {
-    const token = localStorage.getItem("winedge-auth-token");
+    const token = localStorage.getItem("token");
 
     if (token) {
       config.headers.Authorization = `Token ${token}`;
@@ -90,7 +90,7 @@ export const userService = {
   async getSelf(config?: AxiosRequestConfig<unknown>) {
     if (USE_MOCK_API) {
       // Check if user is authenticated (has token)
-      const token = localStorage.getItem("winedge-auth-token");
+      const token = localStorage.getItem("token");
       if (!token) {
         throw new axios.AxiosError(
           "Unauthorized",
@@ -118,9 +118,13 @@ export const userService = {
   },
 };
 
-// Export the model service from the module
+// Export services from their modules
 export { modelService } from "./api/model-service";
 export { settingsService } from "./api/settings-service";
+export { userService as userManagementService } from "./api/user-service";
+export { taskService } from "./api/task-service";
+export { licenseService } from "./api/license-service";
+export { recipeService } from "./api/recipe-service";
 
-// Export ApiError from the api module
-export { ApiError } from "./api/index";
+// Export ApiError and api from the api module
+export { ApiError, api } from "./api/index";

@@ -38,25 +38,8 @@ export function useCreateKey() {
   return useMutation({
     mutationFn: (data: CreateLicenseRequest & { file: File }) => 
       settingsService.keys.create(data),
-    onError: (error: unknown) => {
-      const message = error instanceof ApiError 
-        ? error.message 
-        : error instanceof Error 
-        ? error.message 
-        : 'Failed to upload key';
-      notifications.show({
-        color: 'red',
-        message,
-        title: 'Error',
-      });
-    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: settingsKeys.keysList() });
-      notifications.show({
-        color: 'green',
-        message: 'Key uploaded successfully',
-        title: 'Success',
-      });
     },
   });
 }
@@ -68,26 +51,9 @@ export function useUpdateKey() {
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: UpdateLicenseRequest }) => 
       settingsService.keys.update(id, data),
-    onError: (error: unknown) => {
-      const message = error instanceof ApiError 
-        ? error.message 
-        : error instanceof Error 
-        ? error.message 
-        : 'Failed to update key';
-      notifications.show({
-        color: 'red',
-        message,
-        title: 'Error',
-      });
-    },
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: settingsKeys.keysDetail(variables.id) });
       queryClient.invalidateQueries({ queryKey: settingsKeys.keysList() });
-      notifications.show({
-        color: 'green',
-        message: 'Key updated successfully',
-        title: 'Success',
-      });
     },
   });
 }
@@ -98,25 +64,8 @@ export function useDeleteKey() {
   
   return useMutation({
     mutationFn: (id: number) => settingsService.keys.delete(id),
-    onError: (error: unknown) => {
-      const message = error instanceof ApiError 
-        ? error.message 
-        : error instanceof Error 
-        ? error.message 
-        : 'Failed to delete key';
-      notifications.show({
-        color: 'red',
-        message,
-        title: 'Error',
-      });
-    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: settingsKeys.keysList() });
-      notifications.show({
-        color: 'green',
-        message: 'Key deleted successfully',
-        title: 'Success',
-      });
     },
   });
 }
@@ -127,25 +76,8 @@ export function useSetDefaultKey() {
   
   return useMutation({
     mutationFn: (id: number) => settingsService.keys.setDefault(id),
-    onError: (error: unknown) => {
-      const message = error instanceof ApiError 
-        ? error.message 
-        : error instanceof Error 
-        ? error.message 
-        : 'Failed to set default key';
-      notifications.show({
-        color: 'red',
-        message,
-        title: 'Error',
-      });
-    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: settingsKeys.keysList() });
-      notifications.show({
-        color: 'green',
-        message: 'Default key updated successfully',
-        title: 'Success',
-      });
     },
   });
 }

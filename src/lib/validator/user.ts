@@ -1,35 +1,39 @@
 import { z } from 'zod';
 
-export const selfSchema = z.object({
-  date_joined: z.string().nullish(),
-  email: z.string(),
-  expiry_time: z.string().nullish(),
-  first_name: z.string().nullish(),
-  id: z.string(),
-  is_active: z.boolean().nullish(),
-  is_superuser: z.boolean().nullish(),
-  last_name: z.string().nullish(),
-  license_expiry: z.string().nullish(),
-  role: z.string().optional(),
-  username: z.string(),
-});
-export type Self = z.infer<typeof selfSchema>;
+// User groups - matching API exactly
+export const userGroupsSchema = z.array(z.enum(['admin', 'operator']));
+export type UserGroups = z.infer<typeof userGroupsSchema>;
 
-// User role enum - matching API exactly
+// For backwards compatibility
 export const userRoleSchema = z.enum(['admin', 'operator']);
 export type UserRole = z.infer<typeof userRoleSchema>;
+
+export const selfSchema = z.object({
+  id: z.string(),
+  username: z.string(),
+  email: z.string(),
+  groups: userGroupsSchema.optional(),
+  date_joined: z.string().nullish(),
+  is_superuser: z.boolean().nullish(),
+  is_owner: z.boolean().nullish(),
+  is_active: z.boolean().nullish(),
+  first_name: z.string().nullish(),
+  last_name: z.string().nullish(),
+  expiry_time: z.string().nullish(),
+});
+export type Self = z.infer<typeof selfSchema>;
 
 // Create user schema
 export const createUserSchema = z.object({
   email: z.string()
     .email('Invalid email address')
     .max(100, 'Email must be less than 100 characters'),
+  groups: userGroupsSchema,
   password: z.string()
     .min(8, 'Password must be at least 8 characters')
     .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/, 
       'Password must contain uppercase, lowercase, number and special character'),
   password2: z.string(),
-  role: userRoleSchema,
   username: z.string()
     .min(3, 'Username must be at least 3 characters')
     .max(50, 'Username must be less than 50 characters')
@@ -43,39 +47,25 @@ export type CreateUserRequest = z.infer<typeof createUserSchema>;
 
 // Update user schema
 export const updateUserSchema = z.object({
-  active: z.boolean().optional(),
-  role: userRoleSchema.optional(),
+  groups: userGroupsSchema.optional(),
+  is_active: z.boolean().optional(),
 });
 
 export type UpdateUserRequest = z.infer<typeof updateUserSchema>;
 
 // User response schema - matching API structure
 export const userSchema = z.object({
-  // For backwards compatibility with mock data
-active: z.boolean().optional(),
-  
-created_at: z.string().optional(),
-  
-date_joined: z.string().optional(),
-  
-email: z.string(),
-  
-expiry_time: z.string().nullable().optional(),
-  
-first_name: z.string().optional(),
-  
-id: z.string(),
-  
-is_active: z.boolean().optional(),
-  
-is_superuser: z.boolean().optional(),
-  
-last_login: z.string().nullable().optional(),
-  
-  last_name: z.string().optional(),
-  role: userRoleSchema,
-  updated_at: z.string().optional(),
+  id: z.string(),
   username: z.string(),
+  email: z.string(),
+  groups: userGroupsSchema,
+  is_superuser: z.boolean().optional(),
+  first_name: z.string().optional(),
+  last_name: z.string().optional(),
+  is_active: z.boolean().optional(),
+  date_joined: z.string().optional(),
+  is_owner: z.boolean().optional(),
+  expiry_time: z.string().nullable().optional(),
 });
 
 export type User = z.infer<typeof userSchema>;
