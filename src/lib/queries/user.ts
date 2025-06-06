@@ -33,17 +33,25 @@ const generateMockUsers = (): User[] => {
     }
     
     return {
-      id: String(i + 1),
-      username,
-      email: `${username}@winedge.com`,
-      groups: userGroups,
-      is_superuser: userGroups.includes('admin'),
-      first_name: firstName,
-      last_name: lastName,
-      is_active,
       date_joined: createdDate.toISOString(),
-      is_owner: i === 0, // First user is owner
-      expiry_time: null,
+      email: `${username}@winedge.com`,
+      // First user is owner
+expiry_time: null,
+      
+first_name: firstName,
+      
+groups: userGroups,
+      
+id: String(i + 1),
+      
+is_active,
+      
+is_owner: i === 0,
+      
+is_superuser: userGroups.includes('admin'),
+      
+last_name: lastName, 
+      username,
     };
   });
 };

@@ -3,6 +3,7 @@ import { create } from "zustand";
 export interface Model {
   id: string;
   name: string;
+  fileName?: string;
   type: string;
   size: number;
   status:

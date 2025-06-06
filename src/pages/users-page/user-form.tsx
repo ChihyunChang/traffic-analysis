@@ -1,10 +1,13 @@
 import {
   Button,
+  Divider,
   Group,
   MultiSelect,
   PasswordInput,
   Stack,
   TextInput,
+  useComputedColorScheme,
+  useMantineTheme,
 } from '@mantine/core';
 import { useForm, zodResolver } from '@mantine/form';
 import { useTranslation } from 'react-i18next';
@@ -32,6 +35,9 @@ export function UserForm({
   initialValues 
 }: UserFormProps) {
   const { t } = useTranslation(['users', 'common']);
+  const theme = useMantineTheme();
+  const computedColorScheme = useComputedColorScheme();
+  const isDark = computedColorScheme === 'dark';
 
   const form = useForm<CreateUserRequest>({
     initialValues: {
@@ -108,7 +114,6 @@ export function UserForm({
           required
           {...form.getInputProps('groups')}
         />
-
 
         <Group justify="flex-end" mt="xl">
           {onCancel && (

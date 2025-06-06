@@ -51,39 +51,39 @@ export function checkAnyRole(user: Self | null, roles: UserRole[]): boolean {
 
 // Permission constants for easy reference
 export const PERMISSIONS = {
-  RECIPES: {
+  LICENSES: {
     CREATE: 'create',
-    UPDATE: 'update',
     DELETE: 'delete',
-    VIEW: 'view',
-    IMPORT: 'import',
-    EXPORT: 'export',
-  },
-  TASKS: {
-    CREATE: 'create',
     UPDATE: 'update',
-    DELETE: 'delete',
     VIEW: 'view',
-    START: 'start',
-    STOP: 'stop',
-    DOWNLOAD_REPORT: 'downloadReport',
   },
   MODELS: {
     CREATE: 'create',
-    UPDATE: 'update',
     DELETE: 'delete',
+    UPDATE: 'update',
+    VIEW: 'view',
+  },
+  RECIPES: {
+    CREATE: 'create',
+    DELETE: 'delete',
+    EXPORT: 'export',
+    IMPORT: 'import',
+    UPDATE: 'update',
+    VIEW: 'view',
+  },
+  TASKS: {
+    CREATE: 'create',
+    DELETE: 'delete',
+    DOWNLOAD_REPORT: 'downloadReport',
+    START: 'start',
+    STOP: 'stop',
+    UPDATE: 'update',
     VIEW: 'view',
   },
   USERS: {
     CREATE: 'create',
-    ENABLE: 'enable',
     DISABLE: 'disable',
-    VIEW: 'view',
-  },
-  LICENSES: {
-    CREATE: 'create',
-    UPDATE: 'update',
-    DELETE: 'delete',
+    ENABLE: 'enable',
     VIEW: 'view',
   },
 } as const;

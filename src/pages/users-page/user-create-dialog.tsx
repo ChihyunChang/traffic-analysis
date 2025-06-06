@@ -1,10 +1,11 @@
-import { Modal, Text,Title, useComputedColorScheme,useMantineTheme } from '@mantine/core';
+import { Divider, Modal, Text,Title, useComputedColorScheme,useMantineTheme } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
+
+import { handleError } from '@/lib/errors/error-handler';
 
 import { useCreateUser } from '../../lib/queries/user';
 import type { CreateUserRequest, UserGroups } from '../../lib/validator/user';
 import { UserForm } from './user-form';
-import { handleError } from '@/lib/errors/error-handler';
 
 interface UserCreateDialogProps {
   opened: boolean;
@@ -30,8 +31,8 @@ export function UserCreateDialog({ opened, onClose, onSuccess }: UserCreateDialo
           action: 'create',
           resource: 'user',
         }, {
-          t,
           showNotification: true,
+          t,
         });
       }
     }
@@ -42,12 +43,9 @@ export function UserCreateDialog({ opened, onClose, onSuccess }: UserCreateDialo
       opened={opened}
       onClose={onClose}
       title={
-        <div>
-          <Title order={4}>{t('users:createDialog.title')}</Title>
-          <Text size="sm" c="dimmed" mt={4}>
-            {t('users:createDialog.description')}
-          </Text>
-        </div>
+        <Text size="xl" fw={700} c={isDark ? 'gray.0' : 'gray.9'} ta="center" style={{ width: '100%' }}>
+          {t('users:createDialog.title')}
+        </Text>
       }
       size="md"
       centered
@@ -58,9 +56,12 @@ export function UserCreateDialog({ opened, onClose, onSuccess }: UserCreateDialo
         },
         header: {
           backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+          borderBottom: 'none',
+          paddingBottom: theme.spacing.md,
         },
       }}
     >
+      <Divider mb="lg" />
       <UserForm 
         onSubmit={handleSubmit} 
         isLoading={createUser.isPending}

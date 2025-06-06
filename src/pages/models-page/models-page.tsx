@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 
 import { ModelUploadDialog } from "@/components/model-config-editor";
 import { PageLayout } from "@/components/page-layout/page-layout";
+import { ConfirmationDialog } from "@/components/ui";
 import { getMockModelConfig } from "@/lib/config/mock-model-config";
 import { Can } from "@/lib/rbac";
 import { getOverlayColor } from "@/lib/theme-utils";
@@ -89,6 +90,8 @@ const useStyles = () => {
 export function ModelsPage() {
   const [createModalOpened, setCreateModalOpened] = useState(false);
   const [editingModel, setEditingModel] = useState<Model | null>(null);
+  const [modelToDelete, setModelToDelete] = useState<Model | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const { t } = useTranslation(["models", "common"]);
   const computedColorScheme = useComputedColorScheme();
   const colorScheme = computedColorScheme;
@@ -162,6 +165,24 @@ export function ModelsPage() {
   const handleEdit = (model: Model) => {
     setEditingModel(model);
     setCreateModalOpened(true);
+  };
+
+  const handleDeleteClick = (modelId: string) => {
+    const model = handleDelete(modelId, () => {
+      // This will be called after confirmation
+    });
+    if (model) {
+      setModelToDelete(model);
+      setShowDeleteModal(true);
+    }
+  };
+
+  const confirmDeleteModel = () => {
+    if (modelToDelete) {
+      handleDelete(modelToDelete.id);
+      setShowDeleteModal(false);
+      setModelToDelete(null);
+    }
   };
 
   return (
@@ -298,7 +319,7 @@ export function ModelsPage() {
           <ModelsTable
             models={models}
             isLoading={isLoading}
-            onDelete={handleDelete}
+            onDelete={handleDeleteClick}
             onEdit={handleEdit}
           />
         </Stack>
@@ -314,7 +335,7 @@ export function ModelsPage() {
         title={editingModel ? t("models:actions.editTitle") : t("models:actions.createTitle")}
         isEditMode={!!editingModel}
         initialConfig={editingModel ? getMockModelConfig(editingModel, editingModel.type) : undefined}
-        onModelConfigured={(config) => {
+        onModelConfigured={(config, fileName) => {
           console.log(editingModel ? 'Model updated:' : 'Model created:', config);
           // Show success notification
           notifications.show({
@@ -330,11 +351,26 @@ export function ModelsPage() {
           // if (editingModel) {
           //   updateModelInBackend(editingModel.id, config);
           // } else {
-          //   saveModelToBackend(config);
+          //   saveModelToBackend({...config, fileName});
           // }
           setCreateModalOpened(false);
           setEditingModel(null);
         }}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmationDialog
+        opened={showDeleteModal}
+        onClose={() => {
+          setShowDeleteModal(false);
+          setModelToDelete(null);
+        }}
+        onConfirm={confirmDeleteModel}
+        title={t('models:delete.title')}
+        message={modelToDelete ? t('models:delete.message', { name: modelToDelete.name }) : ''}
+        confirmText={t('models:details.delete.confirm')}
+        cancelText={t('models:details.delete.cancel')}
+        confirmColor="red"
       />
     </PageLayout>
   );

@@ -26,8 +26,8 @@ import { useMemo,useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { getTaskTypeColor, highlightSearchTerm } from "@/lib/utils";
 import { Can, useRBAC } from "@/lib/rbac";
+import { getTaskTypeColor, highlightSearchTerm } from "@/lib/utils";
 import type { Region } from "@/types/recipe";
 
 import { Icons } from "../../components/icons";

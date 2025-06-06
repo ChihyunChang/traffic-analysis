@@ -11,7 +11,6 @@ import {
   TextInput,
   Tooltip,
 } from '@mantine/core';
-import { modals } from '@mantine/modals';
 import {
   IconDots,
   IconDownload,
@@ -38,7 +37,7 @@ import { useDeleteKey,useKeys, useSetDefaultKey } from '../../lib/queries/settin
 import { Can, useRBAC } from '../../lib/rbac';
 import type { License } from '../../lib/validator/license';
 import { Icons } from '../icons';
-import { TableLoading } from '../ui';
+import { ConfirmationDialog,TableLoading } from '../ui';
 
 interface LicenseTableProps {
   onEditLicense?: (license: License) => void;
@@ -59,6 +58,8 @@ export function LicenseTable({ onEditLicense, isLoading: externalIsLoading }: Li
     pageIndex: 0,
     pageSize: 10,
   });
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [licenseToDelete, setLicenseToDelete] = useState<License | null>(null);
 
   const { data, isLoading: queryIsLoading } = useKeys({ page, size });
   const setDefaultMutation = useSetDefaultKey();
@@ -69,20 +70,16 @@ export function LicenseTable({ onEditLicense, isLoading: externalIsLoading }: Li
 
 
   const handleDelete = (license: License) => {
-    modals.openConfirmModal({
-      children: (
-        <Text size="sm">
-          {t('licenses:delete.message', { name: license.name })}
-        </Text>
-      ),
-      confirmProps: { color: 'red' },
-      labels: { 
-        cancel: t('common:button.cancel'), 
-        confirm: t('common:button.delete') 
-      },
-      onConfirm: () => deleteMutation.mutate(license.id),
-      title: t('licenses:delete.title'),
-    });
+    setLicenseToDelete(license);
+    setDeleteModalOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (licenseToDelete) {
+      deleteMutation.mutate(licenseToDelete.id);
+      setDeleteModalOpen(false);
+      setLicenseToDelete(null);
+    }
   };
 
   const formatFileSize = (bytes: number) => {
@@ -422,6 +419,22 @@ export function LicenseTable({ onEditLicense, isLoading: externalIsLoading }: Li
           withEdges
         />
       </Group>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmationDialog
+        opened={deleteModalOpen}
+        onClose={() => {
+          setDeleteModalOpen(false);
+          setLicenseToDelete(null);
+        }}
+        onConfirm={confirmDelete}
+        title={t('licenses:delete.title')}
+        message={licenseToDelete ? t('licenses:delete.message', { name: licenseToDelete.name }) : ''}
+        confirmText={t('licenses:delete.confirm')}
+        cancelText={t('licenses:delete.cancel')}
+        confirmColor="red"
+        loading={deleteMutation.isPending}
+      />
     </Paper>
   );
 }

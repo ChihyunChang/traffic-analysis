@@ -1,12 +1,12 @@
-import { Button, Group, Modal, Stack, Switch,TextInput } from "@mantine/core";
+import { Button, Divider, Group, Modal, Stack, Switch, Text, TextInput, useComputedColorScheme, useMantineTheme } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { notifications } from '@mantine/notifications';
 import { useTranslation } from "react-i18next";
 
 import { Icons } from "@/components/icons";
+import { handleError } from '@/lib/errors/error-handler';
 import { useUpdateLicense } from "@/lib/queries/license";
 import type { License } from "@/lib/validator/license";
-import { handleError } from '@/lib/errors/error-handler';
 
 interface LicenseEditProps {
   license: License;
@@ -18,6 +18,9 @@ interface LicenseEditProps {
 export function LicenseEdit({ license, opened, onClose, onSuccess }: LicenseEditProps) {
   const { t } = useTranslation(["licenses", "common"]);
   const updateMutation = useUpdateLicense();
+  const theme = useMantineTheme();
+  const computedColorScheme = useComputedColorScheme();
+  const isDark = computedColorScheme === 'dark';
 
   const form = useForm({
     initialValues: {
@@ -44,8 +47,8 @@ export function LicenseEdit({ license, opened, onClose, onSuccess }: LicenseEdit
         action: 'update',
         resource: 'license',
       }, {
-        t,
         showNotification: true,
+        t,
       });
     }
   };
@@ -54,11 +57,26 @@ export function LicenseEdit({ license, opened, onClose, onSuccess }: LicenseEdit
     <Modal
       opened={opened}
       onClose={onClose}
-      title={t("licenses:form.editLicense")}
+      title={
+        <Text size="xl" fw={700} c={isDark ? 'gray.0' : 'gray.9'} ta="center" style={{ width: '100%' }}>
+          {t("licenses:form.editLicense")}
+        </Text>
+      }
       size="md"
       centered
       withinPortal
+      styles={{
+        content: {
+          backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+        },
+        header: {
+          backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+          borderBottom: 'none',
+          paddingBottom: theme.spacing.md,
+        },
+      }}
     >
+      <Divider mb="lg" />
       <form onSubmit={form.onSubmit(handleSubmit)}>
         <Stack gap="md">
           <TextInput

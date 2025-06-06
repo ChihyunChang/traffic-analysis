@@ -110,7 +110,8 @@
     "taskTypeRequired": "任務類型為必填項",
     "invalidFileType": "無效的檔案類型。請選擇有效的模型檔案。",
     "fileTooLarge": "檔案太大。最大大小為 {{maxSize}}MB。",
-    "modelLoadedMessage": "模型配置已載入 {{count}} 個標籤。您現在可以自訂下方設定。"
+    "modelLoadedMessage": "模型配置已載入 {{count}} 個標籤。您現在可以自訂下方設定。",
+    "fileName": "檔案名稱"
   },
 
   "// ========== NOTIFICATIONS ==========": "",
@@ -169,7 +170,8 @@
     "noLabelsConfigured": "尚未配置標籤",
     "modelConfigurationDescription": "定義模型屬性和任務類型",
     "labelConfigurationDescription": "配置檢測標籤和閾值",
-    "modelNamePlaceholder": "輸入模型名稱"
+    "modelNamePlaceholder": "輸入模型名稱",
+    "fileName": "檔案名稱"
   },
 
   "// ========== RECIPE CREATION ==========": "",

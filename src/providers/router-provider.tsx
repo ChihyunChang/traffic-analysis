@@ -153,26 +153,6 @@ const router = createBrowserRouter([
       },
       {
         async lazy() {
-          const { ModelDetailsPage } = await import('../pages/models-page/model-details-page');
-          return {
-            Component: ModelDetailsPage,
-            HydrateFallback: LoadingFallback,
-          };
-        },
-        path: 'models/:modelId',
-      },
-      {
-        async lazy() {
-          const { ModelEditPage } = await import('../pages/models-page/model-edit-page');
-          return {
-            Component: ModelEditPage,
-            HydrateFallback: LoadingFallback,
-          };
-        },
-        path: 'models/:modelId/edit',
-      },
-      {
-        async lazy() {
           const { ProfilePage } = await import('../pages/profile-page');
           return {
             Component: ProfilePage,

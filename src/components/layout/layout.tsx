@@ -29,6 +29,7 @@ import { useRBAC } from '@/lib/rbac';
 import type { User } from '@/lib/validator/user';
 
 import { Icons } from '../icons';
+import { ConfirmationDialog } from '../ui/confirmation-dialog';
 import LanguageMenu from './language-menu';
 import { ThemeToggle } from './theme-toggle';
 
@@ -45,6 +46,7 @@ export function Layout({ children }: LayoutProps) {
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
   const { permissions } = useRBAC();
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   // Theme color utility function
   const getThemeColor = (colorPath: string): string => {
@@ -128,7 +130,11 @@ export function Layout({ children }: LayoutProps) {
     }
   }, [location.pathname, location.hash]);
 
-  async function onLogout() {
+  const handleLogout = () => {
+    setShowLogoutModal(true);
+  };
+
+  async function confirmLogout() {
     try {
       localStorage.removeItem('token');
       localStorage.removeItem('mock_user');
@@ -161,6 +167,8 @@ export function Layout({ children }: LayoutProps) {
         message: t('auth:notification.logout_error.message'),
         title: t('auth:notification.logout_error.title'),
       });
+    } finally {
+      setShowLogoutModal(false);
     }
   }
 
@@ -309,7 +317,7 @@ export function Layout({ children }: LayoutProps) {
                       <Icons.Logout className="h-4 w-4" />
                     )
                   }
-                  onClick={onLogout}
+                  onClick={handleLogout}
                   color="red"
                 >
                   {t('auth:button.logout')}
@@ -436,6 +444,19 @@ export function Layout({ children }: LayoutProps) {
       >
         <Box style={{ height: '100%' }}>{children}</Box>
       </AppShell.Main>
+
+      {/* Logout Confirmation Dialog */}
+      <ConfirmationDialog
+        opened={showLogoutModal}
+        onClose={() => setShowLogoutModal(false)}
+        onConfirm={confirmLogout}
+        title={t('auth:logout.title')}
+        message={t('auth:logout.confirmation')}
+        confirmText={t('common:action.logout')}
+        cancelText={t('common:action.cancel')}
+        confirmColor="red"
+        loading={isLoggingOut}
+      />
     </AppShell>
   );
 }

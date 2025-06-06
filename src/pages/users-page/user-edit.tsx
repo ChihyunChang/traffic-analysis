@@ -1,9 +1,9 @@
-import { Modal } from "@mantine/core";
+import { Divider, Modal, Text, useComputedColorScheme, useMantineTheme } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 
+import { handleError } from '@/lib/errors/error-handler';
 import { useUpdateUser } from "@/lib/queries/user";
 import type { User, UserGroups } from "@/lib/validator/user";
-import { handleError } from '@/lib/errors/error-handler';
 
 import { UserForm } from "./user-form";
 
@@ -17,6 +17,9 @@ interface UserEditProps {
 export function UserEdit({ user, opened, onClose, onSuccess }: UserEditProps) {
   const { t } = useTranslation(["users"]);
   const updateMutation = useUpdateUser();
+  const theme = useMantineTheme();
+  const computedColorScheme = useComputedColorScheme();
+  const isDark = computedColorScheme === 'dark';
 
   const handleSubmit = async (values: { groups: UserGroups }) => {
     try {
@@ -38,8 +41,8 @@ export function UserEdit({ user, opened, onClose, onSuccess }: UserEditProps) {
         action: 'update',
         resource: 'user',
       }, {
-        t,
         showNotification: true,
+        t,
       });
     }
   };
@@ -48,11 +51,26 @@ export function UserEdit({ user, opened, onClose, onSuccess }: UserEditProps) {
     <Modal
       opened={opened}
       onClose={onClose}
-      title={t("users:form.editUser")}
+      title={
+        <Text size="xl" fw={700} c={isDark ? 'gray.0' : 'gray.9'} ta="center" style={{ width: '100%' }}>
+          {t("users:form.editUser")}
+        </Text>
+      }
       size="md"
       centered
       withinPortal
+      styles={{
+        content: {
+          backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+        },
+        header: {
+          backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+          borderBottom: 'none',
+          paddingBottom: theme.spacing.md,
+        },
+      }}
     >
+      <Divider mb="lg" />
       <UserForm
         initialValues={{
           email: user.email,

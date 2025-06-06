@@ -41,12 +41,12 @@ export default defineConfig(({ mode }) => {
     host: '0.0.0.0',
     proxy: {
       '/api/v1': {
-        target: env.VITE_BACKEND_URL + '/winedge-v/api/v1',
         changeOrigin: true,
         rewrite: (path) => {
           console.log(`[${apiCount++}] ${path}`);
           return path.replace('/api/v1', '');
         },
+        target: env.VITE_BACKEND_URL + '/winedge-v/api/v1',
       },
     },
   },

@@ -28,7 +28,7 @@ import { useNavigate,useParams } from "react-router-dom";
 import useImage from "use-image";
 
 import { Icons } from "@/components/icons";
-import { confirmDelete } from "@/lib/confirmation";
+import { ConfirmationDialog } from "@/components/ui";
 import { MOCK_RECIPES,useExportRecipe } from "@/lib/queries/recipe";
 import { Can } from "@/lib/rbac";
 import { useRecipeStore } from "@/lib/store/recipe-store";
@@ -173,6 +173,7 @@ export function RecipeDetailsPage() {
   const isDark = computedColorScheme === 'dark';
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<string | null>("regions");
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   
   // Export recipe hook
   const exportRecipe = useExportRecipe();
@@ -203,14 +204,17 @@ export function RecipeDetailsPage() {
   };
 
   const handleDelete = () => {
-    confirmDelete(recipe.name, t("recipes:common.recipe"), () => {
-      notifications.show({
-        color: "green",
-        message: t("recipes:notifications.deleteSuccessMessage"),
-        title: t("recipes:notifications.deleteSuccess"),
-      });
-      navigate("/recipes");
+    setShowDeleteModal(true);
+  };
+
+  const confirmDeleteRecipe = () => {
+    notifications.show({
+      color: "green",
+      message: t("recipes:notifications.deleteSuccessMessage"),
+      title: t("recipes:notifications.deleteSuccess"),
     });
+    navigate("/recipes");
+    setShowDeleteModal(false);
   };
 
   const handleCreateTask = () => {
@@ -768,5 +772,21 @@ export function RecipeDetailsPage() {
     );
   }
 
-  return <Container size="xl" py="xl">{renderContent()}</Container>;
+  return (
+    <>
+      <Container size="xl" py="xl">{renderContent()}</Container>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmationDialog
+        opened={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={confirmDeleteRecipe}
+        title={t('recipes:modals.deleteRecipe.title')}
+        message={t('recipes:modals.deleteRecipe.message', { name: recipe.name })}
+        confirmText={t('recipes:modals.deleteRecipe.confirm')}
+        cancelText={t('common:button.cancel')}
+        confirmColor="red"
+      />
+    </>
+  );
 }

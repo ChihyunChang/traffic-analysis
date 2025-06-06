@@ -3,7 +3,6 @@ import { notifications } from "@mantine/notifications";
 import { useCallback, useEffect,useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { confirmDelete } from "../lib/confirmation";
 import { useModelStore } from "../lib/store/model-store";
 import { validateModelFile } from "../lib/validator/model";
 
@@ -135,19 +134,24 @@ export function useModelUpload() {
 
   // Handle delete model
   const handleDelete = useCallback(
-    (id: string) => {
+    (id: string, onConfirm?: () => void) => {
       const model = models.find((m) => m.id === id);
-      if (!model) return;
+      if (!model) return model;
 
-      confirmDelete(model.name, t("models:common.model"), () => {
-        removeModel(id);
+      // Call the onConfirm callback if provided (for new confirmation dialog)
+      if (onConfirm) {
+        onConfirm();
+        return model;
+      }
 
-        notifications.show({
-          color: "green",
-          message: t("models:notification.delete_success_message"),
-          title: t("models:notification.delete_success"),
-        });
+      // Otherwise, just remove the model directly
+      removeModel(id);
+      notifications.show({
+        color: "green",
+        message: t("models:notification.delete_success_message"),
+        title: t("models:notification.delete_success"),
       });
+      return model;
     },
     [models, removeModel, t]
   );

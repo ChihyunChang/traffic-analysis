@@ -12,15 +12,15 @@ import {
 } from "@mantine/core";
 import { useComputedColorScheme,useMantineTheme } from '@mantine/core';
 import { notifications } from "@mantine/notifications";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate,useParams } from "react-router-dom";
 
 import { Icons } from "@/components/icons";
 import { TaskControlPanel } from "@/components/task-control";
 import { TaskStatusBadge } from "@/components/task-dashboard/task-status-badge";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { taskService } from "@/lib/api/task-service";
-import { modals } from "@/lib/modal";
 import {
   useDeleteTask,
   useStartTask,
@@ -43,6 +43,8 @@ export function TaskDetailsPage() {
   const { mutate: stopTask, isPending: isStoppingTask } = useStopTask();
   const { mutate: deleteTask, isPending: isDeletingTask } = useDeleteTask();
   const { isPending: isStartingTask } = useStartTask();
+  const [showStopModal, setShowStopModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   useEffect(() => {
     if (task) {
@@ -105,85 +107,67 @@ export function TaskDetailsPage() {
 
   const handleStopTask = () => {
     if (!task) return;
+    setShowStopModal(true);
+  };
 
-    modals.openConfirmModal({
-      children: (
-        <Text size="sm">
-          {t("tasks:modals.stopTask.message", { name: task.name })}
-        </Text>
-      ),
-      confirmProps: { color: "yellow" },
-      labels: {
-        cancel: t("common:cancel"),
-        confirm: t("tasks:modals.stopTask.confirm"),
-      },
-      onConfirm: () => {
-        stopTask(task.id, {
-          onError: (error) => {
-            notifications.show({
-              color: "red",
-              message:
-                error instanceof Error
-                  ? error.message
-                  : t("common:errorOccurred"),
-              title: t("tasks:notifications.taskStopError"),
-            });
-          },
-          onSuccess: () => {
-            notifications.show({
-              color: "yellow",
-              message: t("tasks:notifications.taskStoppedMessage", {
-                name: task.name,
-              }),
-              title: t("tasks:notifications.taskStopped"),
-            });
-          },
+  const confirmStopTask = () => {
+    if (!task) return;
+    
+    stopTask(task.id, {
+      onError: (error) => {
+        notifications.show({
+          color: "red",
+          message:
+            error instanceof Error
+              ? error.message
+              : t("common:errorOccurred"),
+          title: t("tasks:notifications.taskStopError"),
         });
       },
-      title: t("tasks:modals.stopTask.title"),
+      onSuccess: () => {
+        notifications.show({
+          color: "yellow",
+          message: t("tasks:notifications.taskStoppedMessage", {
+            name: task.name,
+          }),
+          title: t("tasks:notifications.taskStopped"),
+        });
+      },
     });
+    setShowStopModal(false);
   };
 
   const handleDeleteTask = () => {
     if (!task) return;
+    setShowDeleteModal(true);
+  };
 
-    modals.openConfirmModal({
-      children: (
-        <Text size="sm">
-          {t("tasks:modals.deleteTask.message", { name: task.name })}
-        </Text>
-      ),
-      confirmProps: { color: "red" },
-      labels: {
-        cancel: t("common:cancel"),
-        confirm: t("tasks:modals.deleteTask.confirm"),
-      },
-      onConfirm: () => {
-        deleteTask(task.id, {
-          onError: (error) => {
-            notifications.show({
-              color: "red",
-              message:
-                error instanceof Error
-                  ? error.message
-                  : t("common:errorOccurred"),
-              title: t("tasks:notifications.taskDeleteError"),
-            });
-          },
-          onSuccess: () => {
-            notifications.show({
-              color: "green",
-              message: t("tasks:notifications.taskDeletedMessage", {
-                name: task.name,
-              }),
-              title: t("tasks:notifications.taskDeleted"),
-            });
-            navigate("/tasks");
-          },
+  const confirmDeleteTask = () => {
+    if (!task) return;
+    
+    deleteTask(task.id, {
+      onError: (error) => {
+        notifications.show({
+          color: "red",
+          message:
+            error instanceof Error
+              ? error.message
+              : t("common:errorOccurred"),
+          title: t("tasks:notifications.taskDeleteError"),
         });
       },
-      title: t("tasks:modals.deleteTask.title"),
+      onSuccess: () => {
+        notifications.show({
+          color: "green",
+          message: t("tasks:notifications.taskDeletedMessage", {
+            name: task.name,
+          }),
+          title: t("tasks:notifications.taskDeleted"),
+        });
+        navigate("/tasks");
+      },
     });
+    setShowDeleteModal(false);
   };
 
   if (isLoading) {
@@ -337,6 +321,32 @@ export function TaskDetailsPage() {
         isRestarting={isStartingTask}
         websocketUrl={task.videoStreamUrl || undefined}
         demoMode={!task.videoStreamUrl} // Enable demo mode when no websocket URL
+      />
+
+      {/* Stop Task Confirmation Dialog */}
+      <ConfirmationDialog
+        opened={showStopModal}
+        onClose={() => setShowStopModal(false)}
+        onConfirm={confirmStopTask}
+        title={t("tasks:modals.stopTask.title")}
+        message={t("tasks:modals.stopTask.message", { name: task.name })}
+        confirmText={t("tasks:modals.stopTask.confirm")}
+        cancelText={t("common:cancel")}
+        confirmColor="orange"
+        loading={isStoppingTask}
+      />
+
+      {/* Delete Task Confirmation Dialog */}
+      <ConfirmationDialog
+        opened={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={confirmDeleteTask}
+        title={t("tasks:modals.deleteTask.title")}
+        message={t("tasks:modals.deleteTask.message", { name: task.name })}
+        confirmText={t("tasks:modals.deleteTask.confirm")}
+        cancelText={t("common:cancel")}
+        confirmColor="red"
+        loading={isDeletingTask}
       />
     </div>
   );

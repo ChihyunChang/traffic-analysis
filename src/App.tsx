@@ -8,7 +8,6 @@ import { ModalsProvider } from '@mantine/modals';
 import { Notifications } from '@mantine/notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-import { ModalProvider } from '@/components/modal-provider';
 import { RouterProvider } from '@/providers/router-provider';
 import { ThemeProvider } from '@/providers/theme-provider';
 
@@ -27,7 +26,6 @@ function MantineWrapper() {
     <>
       <Notifications position="top-right" />
       <ModalsProvider>
-        <ModalProvider />
         <RouterProvider />
       </ModalsProvider>
     </>

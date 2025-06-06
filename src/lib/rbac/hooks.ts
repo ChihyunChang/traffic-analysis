@@ -69,13 +69,13 @@ export function useRBAC(): RBACContext {
   );
 
   return {
-    user,
+    hasAnyRole,
+    hasPermission,
+    hasRole,
     isAdmin,
     isOperator,
     isSuperuser,
     permissions,
-    hasPermission,
-    hasRole,
-    hasAnyRole,
+    user,
   };
 }

@@ -28,6 +28,7 @@ export interface ModelConfig {
     vendor: string;
   };
   labels: ModelLabel[];
+  fileName?: string; // The uploaded file name
 }
 
 export interface ModelParseResult {

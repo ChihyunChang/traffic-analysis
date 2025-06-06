@@ -85,9 +85,10 @@ export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadPr
 
   return (
     <form onSubmit={form.onSubmit(handleSubmit)}>
-      <Stack gap="lg">
-        {/* License Details Section */}
-        <Paper withBorder radius="md" p="lg">
+      <Box px="1rem">
+        <Stack gap="lg">
+          {/* License Details Section */}
+          <Paper withBorder radius="md" p="lg">
           <Stack gap="md">
             <div>
               <Title order={5} mb={4}>{t('licenses:upload.licenseDetails')}</Title>
@@ -247,7 +248,8 @@ export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadPr
             {t('licenses:form.uploadLicense')}
           </Button>
         </Group>
-      </Stack>
+        </Stack>
+      </Box>
     </form>
   );
 }

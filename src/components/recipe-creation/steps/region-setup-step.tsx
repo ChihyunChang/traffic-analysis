@@ -1500,10 +1500,10 @@ export function RegionSetupStep() {
                               style={{ flex: 1 }}
                               styles={{
                                 dropdown: {
-                                  '&::-webkit-scrollbar': {
+                                  '&::WebkitScrollbar': {
                                     width: '6px',
                                   },
-                                  '&::-webkit-scrollbar-thumb': {
+                                  '&::WebkitScrollbarThumb': {
                                     backgroundColor: isDark
                                       ? theme.colors.dark[4]
                                       : theme.colors.gray[4],
@@ -1511,13 +1511,13 @@ export function RegionSetupStep() {
                                     opacity: 0,
                                     transition: 'opacity 0.2s ease',
                                   },
-                                  '&::-webkit-scrollbar-track': {
+                                  '&::WebkitScrollbarTrack': {
                                     backgroundColor: 'transparent',
                                   },
-                                  '&:focus-within::-webkit-scrollbar-thumb': {
+                                  '&:focusWithin::WebkitScrollbarThumb': {
                                     opacity: 1,
                                   },
-                                  '&:hover::-webkit-scrollbar-thumb': {
+                                  '&:hover::WebkitScrollbarThumb': {
                                     opacity: 1,
                                   },
                                   maxHeight: '300px',
@@ -1564,10 +1564,10 @@ export function RegionSetupStep() {
                               style={{ flex: 1 }}
                               styles={{
                                 dropdown: {
-                                  '&::-webkit-scrollbar': {
+                                  '&::WebkitScrollbar': {
                                     width: '6px',
                                   },
-                                  '&::-webkit-scrollbar-thumb': {
+                                  '&::WebkitScrollbarThumb': {
                                     backgroundColor: isDark
                                       ? theme.colors.dark[4]
                                       : theme.colors.gray[4],
@@ -1575,13 +1575,13 @@ export function RegionSetupStep() {
                                     opacity: 0,
                                     transition: 'opacity 0.2s ease',
                                   },
-                                  '&::-webkit-scrollbar-track': {
+                                  '&::WebkitScrollbarTrack': {
                                     backgroundColor: 'transparent',
                                   },
-                                  '&:focus-within::-webkit-scrollbar-thumb': {
+                                  '&:focusWithin::WebkitScrollbarThumb': {
                                     opacity: 1,
                                   },
-                                  '&:hover::-webkit-scrollbar-thumb': {
+                                  '&:hover::WebkitScrollbarThumb': {
                                     opacity: 1,
                                   },
                                   maxHeight: '300px',

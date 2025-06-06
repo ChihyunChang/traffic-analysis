@@ -12,21 +12,21 @@ import {
   Title,
   useComputedColorScheme,
   useMantineTheme,
-} from "@mantine/core";
-import { Dropzone, type FileRejection } from "@mantine/dropzone";
-import { IconCheck, IconFileZip, IconUpload, IconX } from "@tabler/icons-react";
-import { useCallback, useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
+} from '@mantine/core';
+import { Dropzone, type FileRejection } from '@mantine/dropzone';
+import { IconCheck, IconFileZip, IconUpload, IconX } from '@tabler/icons-react';
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import { ModelParser } from "@/lib/model-parser";
-import type { ModelConfig } from "@/types/model";
+import { ModelParser } from '@/lib/model-parser';
+import type { ModelConfig } from '@/types/model';
 
-import { ModelConfigEditor } from "./model-config-editor";
+import { ModelConfigEditor } from './model-config-editor';
 
 interface ModelUploadDialogProps {
   opened: boolean;
   onClose: () => void;
-  onModelConfigured?: (config: ModelConfig) => void;
+  onModelConfigured?: (config: ModelConfig, fileName?: string) => void;
   title?: string;
   isEditMode?: boolean;
   initialConfig?: ModelConfig;
@@ -40,7 +40,7 @@ export function ModelUploadDialog({
   isEditMode = false,
   initialConfig,
 }: ModelUploadDialogProps) {
-  const { t } = useTranslation("models");
+  const { t } = useTranslation('models');
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
@@ -50,23 +50,26 @@ export function ModelUploadDialog({
     isEditMode && initialConfig ? initialConfig : null
   );
   const [error, setError] = useState<string | null>(null);
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
 
   const surfaceBg = isDark ? theme.colors.dark?.[6] || theme.colors.gray[7] : theme.colors.gray[0];
-  
+
   // If in edit mode with initial config, we should show the editor directly
   const shouldShowUploadScreen = !isEditMode || !initialConfig;
-  
+
   // Update modelConfig when modal opens or props change
   useEffect(() => {
     if (opened) {
       if (isEditMode && initialConfig) {
         setModelConfig(initialConfig);
+        setUploadedFileName(initialConfig.fileName || null);
       } else if (!isEditMode) {
         // Reset to null for create mode
         setModelConfig(null);
         setError(null);
         setUploadProgress(0);
         setIsUploading(false);
+        setUploadedFileName(null);
       }
     }
   }, [isEditMode, initialConfig, opened]);
@@ -78,6 +81,7 @@ export function ModelUploadDialog({
     setIsUploading(true);
     setUploadProgress(0);
     setError(null);
+    setUploadedFileName(file.name);
 
     try {
       // Simulate upload progress
@@ -98,28 +102,28 @@ export function ModelUploadDialog({
       setUploadProgress(100);
 
       if (result.success && result.config) {
-        setModelConfig(result.config);
+        setModelConfig({ ...result.config, fileName: file.name });
         setTimeout(() => setUploadProgress(0), 500);
       } else {
-        setError(result.error || t("upload.uploadError"));
+        setError(result.error || t('upload.uploadError'));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("upload.uploadError"));
+      setError(err instanceof Error ? err.message : t('upload.uploadError'));
     } finally {
       setIsUploading(false);
     }
   }, []);
 
   const handleFileReject = useCallback((rejectedFiles: FileRejection[]) => {
-    console.log("Rejected files:", rejectedFiles);
+    console.log('Rejected files:', rejectedFiles);
     if (rejectedFiles.length > 0) {
       const file = rejectedFiles[0];
       const errors = file.errors || [];
       if (errors.length > 0) {
-        const errorMessages = errors.map((error) => error.message).join(", ");
+        const errorMessages = errors.map((error) => error.message).join(', ');
         setError(`File rejected: ${errorMessages}`);
       } else {
-        setError(t("upload.invalidFileType"));
+        setError(t('upload.invalidFileType'));
       }
     }
   }, []);
@@ -130,15 +134,16 @@ export function ModelUploadDialog({
     setError(null);
     setUploadProgress(0);
     setIsUploading(false);
+    setUploadedFileName(null);
     onClose();
   }, [onClose]);
 
   const handleSaveConfig = useCallback(() => {
     if (modelConfig && onModelConfigured) {
-      onModelConfigured(modelConfig);
+      onModelConfigured(modelConfig, uploadedFileName || undefined);
       handleClose();
     }
-  }, [modelConfig, onModelConfigured, handleClose]);
+  }, [modelConfig, onModelConfigured, handleClose, uploadedFileName]);
 
   return (
     <Modal
@@ -146,74 +151,77 @@ export function ModelUploadDialog({
       onClose={handleClose}
       title={
         <Text size="xl" fw={700}>
-          {title || t("upload.uploadAndConfigure")}
+          {title || t('upload.uploadAndConfigure')}
         </Text>
       }
       size="xl"
       centered
-      withinPortal
       overlayProps={{
         backgroundOpacity: 0.5,
         blur: 3,
       }}
-      zIndex={9999}
+      withinPortal
       styles={{
+        body: {
+          overflow: 'visible',
+        },
         content: {
           backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[8] : theme.white,
           border: `1px solid ${isDark ? theme.colors.dark?.[4] || theme.colors.gray[6] : theme.colors.gray[3]}`,
-          zIndex: 9999,
+          overflow: 'visible',
         },
         header: {
           backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[8] : theme.white,
           borderBottom: `1px solid ${isDark ? theme.colors.dark?.[4] || theme.colors.gray[6] : theme.colors.gray[3]}`,
-        },
-        root: {
-          zIndex: 9999,
         },
       }}
     >
       <Stack gap="lg">
         {!modelConfig && shouldShowUploadScreen ? (
           <>
-
             {/* Upload Section - Dropzone */}
-            <Paper p={0} radius="lg" withBorder style={{ overflow: 'hidden' }}>
+            <Paper
+              p={0}
+              radius="lg"
+              withBorder
+              style={{ marginTop: theme.spacing.md, overflow: 'hidden' }}
+            >
               <Dropzone
                 onDrop={handleFileUpload}
                 onReject={handleFileReject}
                 maxSize={100 * 1024 * 1024} // 100MB
                 accept={{
-                  "application/x-zip-compressed": [".zip"],
-                  "application/zip": [".zip"],
+                  'application/x-zip-compressed': ['.zip'],
+                  'application/zip': ['.zip'],
                 }}
                 disabled={isUploading}
                 styles={{
                   inner: {
-                    pointerEvents: "all",
+                    pointerEvents: 'all',
                   },
                   root: {
-                    "&:hover": {
-                      "& .dropzone-icon": {
+                    '&:hover': {
+                      '& .dropzone-icon': {
                         backgroundColor: theme.colors.blue[6],
-                        transform: "scale(1.05)",
+                        transform: 'scale(1.05)',
                       },
-                      "& .dropzone-icon svg": {
+                      '& .dropzone-icon svg': {
                         color: theme.white,
                       },
-                      backgroundColor: isDark 
+                      backgroundColor: isDark
                         ? theme.colors.dark?.[5] || theme.colors.gray[6]
                         : theme.colors.blue[0],
                       borderColor: theme.colors.blue[6],
                     },
                     backgroundColor: surfaceBg,
-                    border: "none",
+                    border: 'none',
                     borderRadius: 0,
-                    cursor: isUploading ? "not-allowed" : "pointer",
+                    cursor: isUploading ? 'not-allowed' : 'pointer',
                     minHeight: 240,
                     opacity: isUploading ? 0.7 : 1,
                     padding: `${theme.spacing.xl} ${theme.spacing.lg}`,
-                    textAlign: "center",
-                    transition: "all 0.2s ease",
+                    textAlign: 'center',
+                    transition: 'all 0.2s ease',
                   },
                 }}
               >
@@ -221,15 +229,15 @@ export function ModelUploadDialog({
                   <Box
                     className="dropzone-icon"
                     style={{
-                      alignItems: "center",
+                      alignItems: 'center',
                       backgroundColor: isDark
                         ? theme.colors.dark?.[4] || theme.colors.gray[6]
                         : theme.colors.gray[2],
-                      borderRadius: "50%",
-                      display: "flex",
+                      borderRadius: '50%',
+                      display: 'flex',
                       height: 80,
-                      justifyContent: "center",
-                      transition: "all 0.2s ease",
+                      justifyContent: 'center',
+                      transition: 'all 0.2s ease',
                       width: 80,
                     }}
                   >
@@ -238,13 +246,13 @@ export function ModelUploadDialog({
 
                   <Stack gap="xs" align="center">
                     <Title order={3} fw={600}>
-                      {t("upload.title")}
+                      {t('upload.title')}
                     </Title>
                     <Text size="md" c="dimmed">
-                      {t("upload.dropzone_text")}
+                      {t('upload.dropzone_text')}
                     </Text>
                     <Text size="sm" c="dimmed" style={{ opacity: 0.7 }}>
-                      {t("upload.dropzone_hint")}
+                      {t('upload.dropzone_hint')}
                     </Text>
                   </Stack>
 
@@ -254,12 +262,12 @@ export function ModelUploadDialog({
                     size="md"
                     loading={isUploading}
                     disabled={isUploading}
-                    style={{ 
+                    style={{
                       marginTop: theme.spacing.xs,
-                      pointerEvents: "none",
+                      pointerEvents: 'none',
                     }}
                   >
-                    {isUploading ? t("upload.processing") : t("upload.selectFile", "Select File")}
+                    {isUploading ? t('upload.processing') : t('upload.selectFile', 'Select File')}
                   </Button>
                 </Stack>
               </Dropzone>
@@ -267,12 +275,12 @@ export function ModelUploadDialog({
 
             {/* Upload Progress */}
             {uploadProgress > 0 && (
-              <Paper 
-                p="lg" 
-                radius="md" 
+              <Paper
+                p="lg"
+                radius="md"
                 withBorder
-                style={{ 
-                  backgroundColor: isDark 
+                style={{
+                  backgroundColor: isDark
                     ? theme.colors.dark?.[8] || theme.colors.gray[9]
                     : theme.white,
                   borderColor: theme.colors.blue[6],
@@ -284,14 +292,14 @@ export function ModelUploadDialog({
                     <Group gap="xs">
                       <Box
                         style={{
-                          animation: "spin 1s linear infinite",
-                          display: "inline-block",
+                          animation: 'spin 1s linear infinite',
+                          display: 'inline-block',
                         }}
                       >
                         <IconUpload size={20} color={theme.colors.blue[6]} />
                       </Box>
                       <Text size="md" fw={600}>
-                        {t("upload.validating")}
+                        {t('upload.validating')}
                       </Text>
                     </Group>
                     <Badge color="blue" variant="light" size="lg">
@@ -322,16 +330,14 @@ export function ModelUploadDialog({
                 color="red"
                 title={
                   <Text size="md" fw={600}>
-                    {t("upload.uploadFailed")}
+                    {t('upload.uploadFailed')}
                   </Text>
                 }
                 icon={<IconX size={20} />}
                 radius="md"
                 styles={{
                   root: {
-                    backgroundColor: isDark
-                      ? theme.colors.red[9] + '20'
-                      : theme.colors.red[0],
+                    backgroundColor: isDark ? theme.colors.red[9] + '20' : theme.colors.red[0],
                     border: `1px solid ${theme.colors.red[6]}`,
                   },
                   title: {
@@ -344,7 +350,7 @@ export function ModelUploadDialog({
             )}
           </>
         ) : (
-          <Stack gap="xl">
+          <Stack gap="md" style={{ marginTop: theme.spacing.md }}>
             {/* Success Message - only show for upload mode */}
             {!isEditMode && modelConfig && (
               <Paper
@@ -352,21 +358,19 @@ export function ModelUploadDialog({
                 radius="md"
                 withBorder
                 style={{
-                  backgroundColor: isDark
-                    ? theme.colors.green[9] + '20'
-                    : theme.colors.green[0],
+                  backgroundColor: isDark ? theme.colors.green[9] + '20' : theme.colors.green[0],
                   borderColor: theme.colors.green[6],
                 }}
               >
                 <Group gap="sm">
                   <Box
                     style={{
-                      alignItems: "center",
+                      alignItems: 'center',
                       backgroundColor: theme.colors.green[6],
-                      borderRadius: "50%",
-                      display: "flex",
+                      borderRadius: '50%',
+                      display: 'flex',
                       height: 32,
-                      justifyContent: "center",
+                      justifyContent: 'center',
                       width: 32,
                     }}
                   >
@@ -374,11 +378,16 @@ export function ModelUploadDialog({
                   </Box>
                   <div style={{ flex: 1 }}>
                     <Text size="md" fw={600} c={theme.colors.green[7]}>
-                      {t("upload.uploadComplete")}
+                      {t('upload.uploadComplete')}
                     </Text>
                     <Text size="sm" c="dimmed" mt={2}>
-                      {t("upload.modelLoadedMessage", { count: modelConfig.labels?.length || 0 })}
+                      {t('upload.modelLoadedMessage', { count: modelConfig.labels?.length || 0 })}
                     </Text>
+                    {uploadedFileName && (
+                      <Text size="xs" c="dimmed" mt={4}>
+                        {t('upload.fileName')}: {uploadedFileName}
+                      </Text>
+                    )}
                   </div>
                 </Group>
               </Paper>
@@ -387,47 +396,30 @@ export function ModelUploadDialog({
             {/* Model Configuration Section */}
             {modelConfig && (
               <Box>
-                <ModelConfigEditor
-                  config={modelConfig}
-                  onConfigChange={setModelConfig}
+                <ModelConfigEditor 
+                  key={`model-config-${opened ? 'open' : 'closed'}`}
+                  config={modelConfig} 
+                  onConfigChange={setModelConfig} 
+                  readOnly={true} 
                 />
               </Box>
             )}
 
             {/* Action Buttons */}
-            <Paper
-              p="lg"
-              radius="md"
-              style={{
-                backgroundColor: isDark
-                  ? theme.colors.dark?.[6] || theme.colors.gray[7]
-                  : theme.colors.gray[0],
-                borderTop: `2px solid ${isDark ? theme.colors.dark?.[4] || theme.colors.gray[6] : theme.colors.gray[2]}`,
-                marginBottom: -theme.spacing.lg,
-                marginLeft: -theme.spacing.lg,
-                marginRight: -theme.spacing.lg,
-                marginTop: theme.spacing.md,
-              }}
-            >
-              <Group justify="flex-end" gap="md">
-                <Button 
-                  variant="subtle" 
-                  size="md"
-                  onClick={handleClose}
-                >
-                  {t("form.cancel")}
-                </Button>
-                <Button 
-                  variant="filled" 
-                  color="blue" 
-                  size="md"
-                  leftSection={isEditMode ? <IconCheck size={18} /> : <IconUpload size={18} />}
-                  onClick={handleSaveConfig}
-                >
-                  {isEditMode ? t("form.save") : t("upload.uploadAndConfigure")}
-                </Button>
-              </Group>
-            </Paper>
+            <Group justify="flex-end" gap="md">
+              <Button variant="subtle" size="md" onClick={handleClose}>
+                {t('form.cancel')}
+              </Button>
+              <Button
+                variant="filled"
+                color="blue"
+                size="md"
+                leftSection={isEditMode ? <IconCheck size={18} /> : <IconUpload size={18} />}
+                onClick={handleSaveConfig}
+              >
+                {isEditMode ? t('form.save') : t('upload.uploadAndConfigure')}
+              </Button>
+            </Group>
           </Stack>
         )}
       </Stack>

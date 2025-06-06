@@ -27,6 +27,8 @@ interface LabelEditorProps {
   onToggleEnabled: (id: string) => void;
   isNew?: boolean;
   showReorderControls?: boolean;
+  readOnly?: boolean;
+  readOnlyName?: boolean;
 }
 
 export function LabelEditor({
@@ -34,7 +36,9 @@ export function LabelEditor({
   onUpdate,
   onToggleEnabled,
   isNew = false,
-  showReorderControls = true
+  showReorderControls = true,
+  readOnly = false,
+  readOnlyName = false
 }: LabelEditorProps) {
   const { t } = useTranslation('models');
   const theme = useMantineTheme();
@@ -129,27 +133,29 @@ export function LabelEditor({
           </Group>
           
           <Group gap="xs" wrap="nowrap">
-            <Tooltip label={label.enabled ? t('labelEditor.disableLabel') : t('labelEditor.enableLabel')}>
-              <Switch
-                checked={label.enabled}
-                onChange={(e) => {
-                  e.stopPropagation();
-                  onToggleEnabled(label.id);
-                  // Collapse when disabling
-                  if (label.enabled) {
-                    setIsExpanded(false);
-                  }
-                }}
-                size="sm"
-                color="blue"
-                styles={{
-                  track: {
-                    cursor: 'pointer'
-                  }
-                }}
-                onClick={(e) => e.stopPropagation()}
-              />
-            </Tooltip>
+            {!readOnly && (
+              <Tooltip label={label.enabled ? t('labelEditor.disableLabel') : t('labelEditor.enableLabel')}>
+                <Switch
+                  checked={label.enabled}
+                  onChange={(e) => {
+                    e.stopPropagation();
+                    onToggleEnabled(label.id);
+                    // Collapse when disabling
+                    if (label.enabled) {
+                      setIsExpanded(false);
+                    }
+                  }}
+                  size="sm"
+                  color="blue"
+                  styles={{
+                    track: {
+                      cursor: 'pointer'
+                    }
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </Tooltip>
+            )}
             
             {label.enabled && (
               <ActionIcon
@@ -173,27 +179,75 @@ export function LabelEditor({
           <Stack gap="md">
             {/* Name and Color on same row */}
             <Grid gutter="md" align="flex-end">
-              <Grid.Col span={8}>
-                <TextInput
-                  label={t('labelEditor.labelName')}
-                  value={label.name}
-                  onChange={(e) => handleUpdate('name', e.target.value)}
-                  size="sm"
-                  placeholder={t('labelEditor.labelNamePlaceholder')}
-                  styles={{
-                    input: {
-                      backgroundColor: isDark ? theme.colors.dark?.[6] || theme.colors.gray[7] : theme.colors.gray[0]
-                    }
-                  }}
-                />
+              <Grid.Col span={{ base: 12, sm: 8 }}>
+                {readOnly || readOnlyName ? (
+                  <div>
+                    <Text size="sm" fw={500} mb={5}>
+                      {t('labelEditor.labelName')}
+                    </Text>
+                    <Paper
+                      p="sm"
+                      withBorder
+                      style={{
+                        backgroundColor: surfaceBg,
+                        borderColor: isDark ? theme.colors.dark?.[4] || theme.colors.gray[6] : theme.colors.gray[3],
+                      }}
+                    >
+                      <Text size="sm">{label.name}</Text>
+                    </Paper>
+                  </div>
+                ) : (
+                  <TextInput
+                    label={t('labelEditor.labelName')}
+                    value={label.name}
+                    onChange={(e) => handleUpdate('name', e.target.value)}
+                    size="sm"
+                    placeholder={t('labelEditor.labelNamePlaceholder')}
+                    styles={{
+                      input: {
+                        backgroundColor: isDark ? theme.colors.dark?.[6] || theme.colors.gray[7] : theme.colors.gray[0]
+                      }
+                    }}
+                  />
+                )}
               </Grid.Col>
-              <Grid.Col span={4}>
-                <ColorPicker
-                  label={t('labelEditor.color')}
-                  value={label.color || '#1890ff'}
-                  onChange={(color) => handleUpdate('color', color)}
-                  disabled={!label.enabled}
-                />
+              <Grid.Col span={{ base: 12, sm: 4 }}>
+                {readOnly ? (
+                  <div>
+                    <Text size="sm" fw={500} mb={5}>
+                      {t('labelEditor.color')}
+                    </Text>
+                    <Paper
+                      p="sm"
+                      withBorder
+                      style={{
+                        backgroundColor: surfaceBg,
+                        borderColor: isDark ? theme.colors.dark?.[4] || theme.colors.gray[6] : theme.colors.gray[3],
+                      }}
+                    >
+                      <Group gap="xs">
+                        <Box
+                          style={{
+                            backgroundColor: label.color,
+                            border: `2px solid ${borderColor}`,
+                            borderRadius: theme.radius.sm,
+                            flexShrink: 0,
+                            height: 20,
+                            width: 20
+                          }}
+                        />
+                        <Text size="sm">{label.color}</Text>
+                      </Group>
+                    </Paper>
+                  </div>
+                ) : (
+                  <ColorPicker
+                    label={t('labelEditor.color')}
+                    value={label.color || '#1890ff'}
+                    onChange={(color) => handleUpdate('color', color)}
+                    disabled={!label.enabled}
+                  />
+                )}
               </Grid.Col>
             </Grid>
             
@@ -214,7 +268,7 @@ export function LabelEditor({
               </Group>
               
               <Grid gutter="md">
-                <Grid.Col span={3}>
+                <Grid.Col span={{ base: 12, sm: 3, xs: 6 }}>
                   <NumberInput
                     label={t('labelEditor.confidence')}
                     description={t('labelEditor.confidenceDescription')}
@@ -240,7 +294,7 @@ export function LabelEditor({
                   />
                 </Grid.Col>
                 
-                <Grid.Col span={3}>
+                <Grid.Col span={{ base: 12, sm: 3, xs: 6 }}>
                   <NumberInput
                     label={t('labelEditor.minWidth')}
                     description={t('labelEditor.pixels')}
@@ -257,7 +311,7 @@ export function LabelEditor({
                   />
                 </Grid.Col>
                 
-                <Grid.Col span={3}>
+                <Grid.Col span={{ base: 12, sm: 3, xs: 6 }}>
                   <NumberInput
                     label={t('labelEditor.minHeight')}
                     description={t('labelEditor.pixels')}
@@ -274,7 +328,7 @@ export function LabelEditor({
                   />
                 </Grid.Col>
                 
-                <Grid.Col span={3}>
+                <Grid.Col span={{ base: 12, sm: 3, xs: 6 }}>
                   <NumberInput
                     label={t('labelEditor.minArea')}
                     description={t('labelEditor.squarePixels')}

@@ -2,7 +2,6 @@ import {
   ActionIcon,
   Alert,
   Badge,
-  Box,
   Button,
   Divider,
   Group,
@@ -12,36 +11,33 @@ import {
   Stack,
   Text,
   Textarea,
-  TextInput,
   Title,
   Tooltip,
   useComputedColorScheme,
   useMantineTheme,
-} from "@mantine/core";
-import {
-  IconSettings,
-} from "@tabler/icons-react";
-import { useCallback } from "react";
-import { useTranslation } from "react-i18next";
+} from '@mantine/core';
+import { IconSettings } from '@tabler/icons-react';
+import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import type { ModelConfig, ModelLabel } from "@/types/model";
+import type { ModelConfig, ModelLabel } from '@/types/model';
 
-import { LabelEditor } from "./label-editor";
+import { LabelEditor } from './label-editor';
 
 interface ModelConfigEditorProps {
   config: ModelConfig | null;
   onConfigChange: (config: ModelConfig) => void;
   onSave?: () => void;
-  disableTaskType?: boolean;
+  readOnly?: boolean;
 }
 
 export function ModelConfigEditor({
   config,
   onConfigChange,
   onSave,
-  disableTaskType = false,
+  readOnly = false,
 }: ModelConfigEditorProps) {
-  const { t } = useTranslation(["models", "common"]);
+  const { t } = useTranslation(['models', 'common']);
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
@@ -88,162 +84,165 @@ export function ModelConfigEditor({
     return null;
   }
 
-  const enabledLabels = config.labels.filter(
-    (label) => label.enabled !== false
-  );
-  const disabledLabels = config.labels.filter(
-    (label) => label.enabled === false
-  );
+  const disabledLabels = config.labels.filter((label) => label.enabled === false);
 
   return (
-    <Stack gap="xl" style={{ marginTop: theme.spacing.md }}>
-      {/* Model Information */}
-      <Paper 
-        p="lg" 
-        radius="md" 
-        withBorder 
-        style={{ 
-          backgroundColor: cardBg
-        }}
-      >
-        <Stack gap="md">
-          <Group justify="space-between" align="center">
-            <Title order={4}>
-              {t("form.modelConfiguration")}
-            </Title>
-            
-            <Group gap="xs">
-              <Badge 
-                variant="light" 
-                color={
-                  config.task === 'trafficStatistics' ? 'blue' : 
-                  config.task === 'trainDetection' ? 'green' : 
-                  'gray'
-                } 
-                size="lg"
-              >
-                {config.task === 'trafficStatistics' ? t('common:taskType.trafficStatistics') : 
-                 config.task === 'trainDetection' ? t('common:taskType.trainDetection') : 
-                 config.task || "object_detection"}
-              </Badge>
-              <Badge variant="outline" color="gray">
-                {config.labels.length} {t("form.labels")}
-              </Badge>
-              <Badge variant="outline" color="green">
-                {enabledLabels.length} {t("form.enabled")}
-              </Badge>
-              {onSave && (
-                <Button 
-                  variant="light" 
-                  color="blue" 
-                  onClick={onSave}
-                  size="sm"
-                  style={{
-                    boxShadow: theme.shadows.xs,
-                    fontWeight: 600
-                  }}
-                >
-                  {t("form.save")}
-                </Button>
-              )}
-            </Group>
-          </Group>
+    <ScrollArea.Autosize mah={440}>
+      <Stack gap="sm">
+        {/* Model Information */}
+        <Paper
+          p="lg"
+          radius="md"
+          withBorder
+          style={{
+            backgroundColor: cardBg,
+          }}
+        >
+          <Stack gap="md">
+            <Group justify="space-between" align="center">
+              <Title order={4}>{t('form.modelConfiguration')}</Title>
 
-          <Stack gap="md" mt="xs">
-            <Group grow align="flex-start">
-              <TextInput
-                label={t("form.modelName")}
-                value={config.name}
-                onChange={(e) =>
-                  onConfigChange({ ...config, name: e.target.value })
-                }
-              />
-
-              <Select
-                label={t("form.taskType")}
-                value={config.task}
-                onChange={(value) =>
-                  onConfigChange({ ...config, task: value || '' })
-                }
-                data={[
-                  { label: t('common:taskType.trafficStatistics'), value: 'trafficStatistics' },
-                  { label: t('common:taskType.trainDetection'), value: 'trainDetection' },
-                ]}
-                placeholder={t("form.selectTaskType")}
-                allowDeselect={false}
-                disabled={disableTaskType}
-              />
+              <Group gap="xs">
+                <Badge variant="outline" color="gray">
+                  {config.labels.length} {t('form.labels')}
+                </Badge>
+                {onSave && (
+                  <Button
+                    variant="light"
+                    color="blue"
+                    onClick={onSave}
+                    size="sm"
+                    style={{
+                      boxShadow: theme.shadows.xs,
+                      fontWeight: 600,
+                    }}
+                  >
+                    {t('form.save')}
+                  </Button>
+                )}
+              </Group>
             </Group>
 
-            <Textarea
-              label={t("form.description")}
-              value={config.description || ""}
-              onChange={(e) =>
-                onConfigChange({ ...config, description: e.target.value })
-              }
-              placeholder={t("form.descriptionPlaceholder")}
-              minRows={2}
-            />
-          </Stack>
-        </Stack>
-      </Paper>
-
-      {/* Label Management */}
-      <Paper p="lg" radius="md" withBorder style={{ backgroundColor: cardBg }}>
-        <Stack gap="md">
-          <Group justify="space-between" align="center">
-            <Title order={4}>{t("form.labelConfiguration")}</Title>
-
-            <Tooltip label={t("form.toggleAllLabels")}>
-              <ActionIcon
-                variant="light"
-                color="orange"
-                onClick={handleToggleAllEnabled}
-              >
-                <IconSettings size={16} />
-              </ActionIcon>
-            </Tooltip>
-          </Group>
-
-          {disabledLabels.length > 0 && (
-            <Alert variant="light" color="orange">
-              <Text size="sm">
-                {t("form.labelsDisabledMessage", { count: disabledLabels.length })}
-              </Text>
-            </Alert>
-          )}
-
-          <Divider />
-
-          <ScrollArea.Autosize mah={500}>
-            <Stack gap="sm">
-              {config.labels.length === 0 ? (
-                <Paper
-                  p="xl"
-                  radius="md"
-                  style={{ backgroundColor: surfaceBg }}
-                >
-                  <Text ta="center" c="dimmed">
-                    {t("form.noLabelsConfigured")}
+            <Stack gap="md" mt="xs">
+              <Group grow align="flex-start">
+                <div style={{ flex: 1 }}>
+                  <Text size="sm" fw={300} mb={5}>
+                    {t('form.modelName')}
                   </Text>
-                </Paper>
-              ) : (
-                config.labels.map((label, index) => (
-                  <LabelEditor
-                    key={label.id}
-                    label={label}
-                    index={index}
-                    onUpdate={handleUpdateLabel}
-                    onToggleEnabled={handleToggleEnabled}
-                    isNew={false}
-                    showReorderControls={false}
-                  />
-                ))
+                  <Paper
+                    p="sm"
+                    withBorder
+                    style={{
+                      backgroundColor: surfaceBg,
+                      borderColor: isDark
+                        ? theme.colors.dark?.[4] || theme.colors.gray[6]
+                        : theme.colors.gray[3],
+                    }}
+                  >
+                    <Text size="sm">{config.name}</Text>
+                  </Paper>
+                </div>
+
+                <Select
+                  label={t('form.taskType')}
+                  value={config.task || ''}
+                  onChange={(value) => onConfigChange({ ...config, task: value || '' })}
+                  data={[
+                    { label: t('common:taskType.trafficStatistics'), value: 'trafficStatistics' },
+                    { label: t('common:taskType.trainDetection'), value: 'trainDetection' },
+                  ]}
+                  placeholder={t('form.selectTaskType')}
+                  clearable={false}
+                  searchable={false}
+                  comboboxProps={{
+                    withinPortal: true,
+                  }}
+                />
+              </Group>
+
+              {config.fileName && (
+                <div>
+                  <Text size="sm" fw={500} mb={5}>
+                    {t('form.fileName')}
+                  </Text>
+                  <Paper
+                    p="sm"
+                    withBorder
+                    style={{
+                      backgroundColor: surfaceBg,
+                      borderColor: isDark
+                        ? theme.colors.dark?.[4] || theme.colors.gray[6]
+                        : theme.colors.gray[3],
+                    }}
+                  >
+                    <Text size="sm">{config.fileName}</Text>
+                  </Paper>
+                </div>
               )}
+
+              <Textarea
+                label={t('form.description')}
+                value={config.description || ''}
+                onChange={(e) => onConfigChange({ ...config, description: e.target.value })}
+                placeholder={t('form.descriptionPlaceholder')}
+                minRows={2}
+              />
             </Stack>
-          </ScrollArea.Autosize>
-        </Stack>
-      </Paper>
-    </Stack>
+          </Stack>
+        </Paper>
+
+        {/* Label Management */}
+        <Paper p="lg" radius="md" withBorder style={{ backgroundColor: cardBg }}>
+          <Stack gap="md">
+            <Group justify="space-between" align="center">
+              <Title order={4}>{t('form.labelConfiguration')}</Title>
+
+              {!readOnly && (
+                <Tooltip label={t('form.toggleAllLabels')}>
+                  <ActionIcon variant="light" color="orange" onClick={handleToggleAllEnabled}>
+                    <IconSettings size={16} />
+                  </ActionIcon>
+                </Tooltip>
+              )}
+            </Group>
+
+            {disabledLabels.length > 0 && (
+              <Alert variant="light" color="orange">
+                <Text size="sm">
+                  {t('form.labelsDisabledMessage', { count: disabledLabels.length })}
+                </Text>
+              </Alert>
+            )}
+
+            <Divider />
+
+            <ScrollArea.Autosize mah={300}>
+              <Stack gap="sm">
+                {config.labels.length === 0 ? (
+                  <Paper p="xl" radius="md" style={{ backgroundColor: surfaceBg }}>
+                    <Text ta="center" c="dimmed">
+                      {t('form.noLabelsConfigured')}
+                    </Text>
+                  </Paper>
+                ) : (
+                  config.labels.map((label, index) => (
+                    <LabelEditor
+                      key={`${label.id}-${readOnly ? 'readonly' : 'editable'}`}
+                      label={label}
+                      index={index}
+                      onUpdate={handleUpdateLabel}
+                      onToggleEnabled={handleToggleEnabled}
+                      isNew={false}
+                      showReorderControls={false}
+                      readOnly={readOnly}
+                    />
+                  ))
+                )}
+              </Stack>
+            </ScrollArea.Autosize>
+          </Stack>
+        </Paper>
+      </Stack>
+    </ScrollArea.Autosize>
   );
 }

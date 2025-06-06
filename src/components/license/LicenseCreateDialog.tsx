@@ -1,11 +1,12 @@
-import { Modal, useComputedColorScheme,useMantineTheme } from '@mantine/core';
+import { Box, Divider, Modal, Text, useComputedColorScheme,useMantineTheme } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useTranslation } from 'react-i18next';
+
+import { handleError } from '@/lib/errors/error-handler';
 
 import { useCreateKey } from '../../lib/queries/settings';
 import type { CreateLicenseRequest } from '../../lib/validator/license';
 import { LicenseUpload } from './LicenseUpload';
-import { handleError } from '@/lib/errors/error-handler';
 
 interface LicenseCreateDialogProps {
   opened: boolean;
@@ -17,6 +18,7 @@ export function LicenseCreateDialog({ opened, onClose, onSuccess }: LicenseCreat
   const { t } = useTranslation(['licenses']);
   const theme = useMantineTheme();
   const colorScheme = useComputedColorScheme();
+  const isDark = colorScheme === 'dark';
   const uploadLicense = useCreateKey();
 
   const handleSubmit = async (values: CreateLicenseRequest & { file: File }) => {
@@ -34,8 +36,8 @@ export function LicenseCreateDialog({ opened, onClose, onSuccess }: LicenseCreat
         action: 'upload',
         resource: 'license',
       }, {
-        t,
         showNotification: true,
+        t,
       });
     }
   };
@@ -44,7 +46,11 @@ export function LicenseCreateDialog({ opened, onClose, onSuccess }: LicenseCreat
     <Modal
       opened={opened}
       onClose={onClose}
-      title={t('licenses:createDialog.title')}
+      title={
+        <Text size="xl" fw={700} c={isDark ? 'gray.0' : 'gray.9'} ta="center" style={{ width: '100%' }}>
+          {t('licenses:createDialog.title')}
+        </Text>
+      }
       size="lg"
       centered
       radius="md"
@@ -61,13 +67,15 @@ export function LicenseCreateDialog({ opened, onClose, onSuccess }: LicenseCreat
           maxHeight: 'calc(100vh - 120px)',
         },
         header: {
-          borderBottom: `1px solid ${colorScheme === 'dark' ? theme.colors.gray[6] : theme.colors.gray[3]}`,
+          borderBottom: 'none',
           flexShrink: 0,
           padding: '1rem',
+          paddingBottom: theme.spacing.md,
         }
       }}
       scrollAreaComponent={undefined}
     >
+      <Divider mb="lg" mx="1rem" />
       <LicenseUpload 
         onSubmit={handleSubmit} 
         isLoading={uploadLicense.isPending}

@@ -9,17 +9,17 @@ export const userRoleSchema = z.enum(['admin', 'operator']);
 export type UserRole = z.infer<typeof userRoleSchema>;
 
 export const selfSchema = z.object({
-  id: z.string(),
-  username: z.string(),
-  email: z.string(),
-  groups: userGroupsSchema.optional(),
   date_joined: z.string().nullish(),
-  is_superuser: z.boolean().nullish(),
-  is_owner: z.boolean().nullish(),
-  is_active: z.boolean().nullish(),
-  first_name: z.string().nullish(),
-  last_name: z.string().nullish(),
+  email: z.string(),
   expiry_time: z.string().nullish(),
+  first_name: z.string().nullish(),
+  groups: userGroupsSchema.optional(),
+  id: z.string(),
+  is_active: z.boolean().nullish(),
+  is_owner: z.boolean().nullish(),
+  is_superuser: z.boolean().nullish(),
+  last_name: z.string().nullish(),
+  username: z.string(),
 });
 export type Self = z.infer<typeof selfSchema>;
 
@@ -55,17 +55,17 @@ export type UpdateUserRequest = z.infer<typeof updateUserSchema>;
 
 // User response schema - matching API structure
 export const userSchema = z.object({
-  id: z.string(),
-  username: z.string(),
-  email: z.string(),
-  groups: userGroupsSchema,
-  is_superuser: z.boolean().optional(),
-  first_name: z.string().optional(),
-  last_name: z.string().optional(),
-  is_active: z.boolean().optional(),
   date_joined: z.string().optional(),
-  is_owner: z.boolean().optional(),
+  email: z.string(),
   expiry_time: z.string().nullable().optional(),
+  first_name: z.string().optional(),
+  groups: userGroupsSchema,
+  id: z.string(),
+  is_active: z.boolean().optional(),
+  is_owner: z.boolean().optional(),
+  is_superuser: z.boolean().optional(),
+  last_name: z.string().optional(),
+  username: z.string(),
 });
 
 export type User = z.infer<typeof userSchema>;

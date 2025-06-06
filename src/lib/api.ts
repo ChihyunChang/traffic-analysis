@@ -131,12 +131,12 @@ export const userService = {
 };
 
 // Export services from their modules
-export { modelService } from "./api/model-service";
-export { settingsService } from "./api/settings-service";
-export { userService as userManagementService } from "./api/user-service";
-export { taskService } from "./api/task-service";
 export { licenseService } from "./api/license-service";
+export { modelService } from "./api/model-service";
 export { recipeService } from "./api/recipe-service";
+export { settingsService } from "./api/settings-service";
+export { taskService } from "./api/task-service";
+export { userService as userManagementService } from "./api/user-service";
 
 // Export ApiError and api from the api module
-export { ApiError, api } from "./api/index";
+export { api,ApiError } from "./api/index";

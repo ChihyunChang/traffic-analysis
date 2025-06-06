@@ -1,13 +1,12 @@
 import { ActionIcon, Badge, Box, Button, Menu, Progress,Stack, Text } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import { Icons } from "@/components/icons";
 import { PageLayout } from "@/components/page-layout/page-layout";
-import { DataTable, type DataTableColumn } from "@/components/ui";
-import { confirmDelete } from "@/lib/confirmation";
+import { ConfirmationDialog,DataTable, type DataTableColumn } from "@/components/ui";
 import { useDeleteTask,useTasks } from "@/lib/queries/task";
 import { Can, useRBAC } from "@/lib/rbac";
 import { getTaskTypeColor, highlightSearchTerm } from "@/lib/utils";
@@ -19,6 +18,8 @@ export function TasksPage() {
   const { data: tasks = [], isLoading } = useTasks();
   const deleteTaskMutation = useDeleteTask();
   const { permissions } = useRBAC();
+  const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const handleCreateTask = useCallback(() => {
     navigate("/tasks/create");
@@ -33,22 +34,29 @@ export function TasksPage() {
   };
 
   const handleDeleteTask = (task: Task) => {
-    confirmDelete(task.name, t("tasks:common.task"), async () => {
-      try {
-        await deleteTaskMutation.mutateAsync(task.id);
-        notifications.show({
-          color: "green",
-          message: t("tasks:notifications.deleteSuccessMessage"),
-          title: t("tasks:notifications.deleteSuccess"),
-        });
-      } catch {
-        notifications.show({
-          color: "red",
-          message: t("tasks:notifications.deleteError"),
-          title: t("common:error"),
-        });
-      }
-    });
+    setTaskToDelete(task);
+    setShowDeleteModal(true);
+  };
+
+  const confirmDeleteTask = async () => {
+    if (!taskToDelete) return;
+
+    try {
+      await deleteTaskMutation.mutateAsync(taskToDelete.id);
+      notifications.show({
+        color: "green",
+        message: t("tasks:notifications.deleteSuccessMessage"),
+        title: t("tasks:notifications.deleteSuccess"),
+      });
+      setShowDeleteModal(false);
+      setTaskToDelete(null);
+    } catch {
+      notifications.show({
+        color: "red",
+        message: t("tasks:notifications.deleteError"),
+        title: t("common:error"),
+      });
+    }
   };
 
   const getStatusColor = (status: string) => {
@@ -221,6 +229,22 @@ export function TasksPage() {
           enableGlobalFilter={true}
         />
       </Stack>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmationDialog
+        opened={showDeleteModal}
+        onClose={() => {
+          setShowDeleteModal(false);
+          setTaskToDelete(null);
+        }}
+        onConfirm={confirmDeleteTask}
+        title={t('tasks:modals.deleteTask.title')}
+        message={taskToDelete ? t('tasks:modals.deleteTask.message', { name: taskToDelete.name }) : ''}
+        confirmText={t('tasks:modals.deleteTask.confirm')}
+        cancelText={t('common:button.cancel')}
+        confirmColor="red"
+        loading={deleteTaskMutation.isPending}
+      />
     </PageLayout>
   );
 }

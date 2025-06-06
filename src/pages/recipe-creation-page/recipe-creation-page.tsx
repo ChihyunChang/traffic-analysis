@@ -3,9 +3,9 @@ import { useNavigate } from "react-router-dom";
 
 import { RecipeStepper } from "../../components/recipe-creation";
 import { RecipeNavigationGuard } from "../../components/recipe-creation/navigation-guard";
+import { PageLoader } from "../../components/ui";
 import { useRBAC } from "../../lib/rbac";
 import { useRecipeStore } from "../../lib/store/recipe-store";
-import { PageLoader } from "../../components/ui";
 
 export function RecipeCreationPage() {
   const { resetForm, isDirty } = useRecipeStore();
@@ -18,16 +18,6 @@ export function RecipeCreationPage() {
       navigate('/recipes');
     }
   }, [permissions, navigate, user]);
-
-  // Show loader while checking permissions
-  if (!user) {
-    return <PageLoader />;
-  }
-
-  // Prevent access if no permission
-  if (!permissions.recipes.create) {
-    return null;
-  }
 
   // Handle browser navigation (back/forward buttons)
   useEffect(() => {
@@ -55,6 +45,16 @@ export function RecipeCreationPage() {
       }
     };
   }, [resetForm]);
+
+  // Show loader while checking permissions
+  if (!user) {
+    return <PageLoader />;
+  }
+
+  // Prevent access if no permission
+  if (!permissions.recipes.create) {
+    return null;
+  }
 
   return (
     <>

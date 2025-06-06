@@ -61,9 +61,10 @@ export const modelSchema = z.object({
   createdAt: z.string().datetime(),
   description: z.string().optional(),
   error: z.string().optional(),
+  fileName: z.string().optional(),
   format: z.string().optional(),
   id: z.string(),
-  name: z.string().min(1, 'Model name is required'),
+  name: z.string().min(1, 'Model name is required'), // The uploaded file name
   parameters: z.record(z.string()).optional(),
   size: z.number().positive('Size must be positive'),
   status: z.enum(['active', 'available', 'pending', 'failed', 'processing', 'error']),

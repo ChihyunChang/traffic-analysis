@@ -292,12 +292,12 @@ modelConfig: {
       id: "model_traffic_1",
       labels: [
         {
+          areaThreshold: 1024,
           area_threshold: 1024,
           color: "#FF6B6B",
           confidence: 0.75,
-          areaThreshold: 1024,
-          heightThreshold: 32,
           enabled: true,
+          heightThreshold: 32,
           height_threshold: 32,
           id: "1",
           name: "vehicle",
@@ -386,12 +386,12 @@ totalUsedTasksCount: 15
       id: "model_traffic_2",
       labels: [
         {
+          areaThreshold: 1024,
           area_threshold: 1024,
           color: "#FF6B6B",
           confidence: 0.8,
-          areaThreshold: 1024,
-          heightThreshold: 32,
           enabled: true,
+          heightThreshold: 32,
           height_threshold: 32,
           id: "1",
           name: "vehicle",
@@ -399,12 +399,12 @@ totalUsedTasksCount: 15
           width_threshold: 32
         },
         {
+          areaThreshold: 2304,
           area_threshold: 2304,
           color: "#4ECDC4",
           confidence: 0.75,
-          areaThreshold: 2304,
-          heightThreshold: 48,
           enabled: true,
+          heightThreshold: 48,
           height_threshold: 48,
           id: "2",
           name: "truck",
@@ -412,12 +412,12 @@ totalUsedTasksCount: 15
           width_threshold: 48
         },
         {
+          areaThreshold: 2304,
           area_threshold: 2304,
           color: "#95E1D3",
           confidence: 0.75,
-          areaThreshold: 2304,
-          heightThreshold: 48,
           enabled: true,
+          heightThreshold: 48,
           height_threshold: 48,
           id: "3",
           name: "bus",
@@ -688,12 +688,12 @@ totalUsedTasksCount: 15
       id: "model_train_1",
       labels: [
         {
+          areaThreshold: 8000,
           area_threshold: 8000,
           color: "#FF6B6B",
           confidence: 0.85,
-          areaThreshold: 8000,
-          heightThreshold: 80,
           enabled: false,
+          heightThreshold: 80,
           height_threshold: 80,
           id: "1",
           name: "train",
@@ -701,12 +701,12 @@ totalUsedTasksCount: 15
           width_threshold: 100
         },
         {
+          areaThreshold: 6300,
           area_threshold: 6300,
           color: "#4ECDC4",
           confidence: 0.8,
-          areaThreshold: 6300,
-          heightThreshold: 70,
           enabled: true,
+          heightThreshold: 70,
           height_threshold: 70,
           id: "2",
           name: "subway",
@@ -714,12 +714,12 @@ totalUsedTasksCount: 15
           width_threshold: 90
         },
         {
+          areaThreshold: 10800,
           area_threshold: 10800,
           color: "#45B7D1",
           confidence: 0.9,
-          areaThreshold: 10800,
-          heightThreshold: 90,
           enabled: false,
+          heightThreshold: 90,
           height_threshold: 90,
           id: "3",
           name: "high_speed_rail",

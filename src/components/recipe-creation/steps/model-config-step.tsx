@@ -25,7 +25,7 @@ import { useDisclosure } from '@mantine/hooks';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { confirmDelete } from '@/lib/confirmation';
+import { ConfirmationDialog } from '@/components/ui';
 import { highlightSearchTerm } from '@/lib/utils';
 
 import { useDeleteModel, useModels } from '../../../lib/queries/model';
@@ -50,7 +50,6 @@ interface ModelTableRowProps {
   model: Model;
   isSelected: boolean;
   onSelect: (model: Model) => void;
-  onEdit: (model: Model) => void;
   onDelete: (model: Model) => void;
   searchQuery: string;
   theme: MantineTheme;
@@ -68,7 +67,7 @@ interface PaginationControlsProps {
 
 // Sub-components
 const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
-  ({ model, isSelected, onSelect, onEdit, onDelete, searchQuery, theme, isDark }) => {
+  ({ model, isSelected, onSelect, onDelete, searchQuery, theme, isDark }) => {
     const { t } = useTranslation(['models', 'common']);
 
     const handleRowClick = useCallback(() => {
@@ -78,14 +77,6 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
     const handleCheckboxClick = useCallback((e: React.MouseEvent) => {
       e.stopPropagation();
     }, []);
-
-    const handleEdit = useCallback(
-      (e: React.MouseEvent) => {
-        e.stopPropagation();
-        onEdit(model);
-      },
-      [model, onEdit]
-    );
 
     const handleDelete = useCallback(
       (e: React.MouseEvent) => {
@@ -149,18 +140,22 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
             verticalAlign: 'middle',
           }}
         >
-          <Badge 
+          <Badge
             color={
-              model.type === 'trafficStatistics' || (model as any).task === 'trafficStatistics' ? 'blue' : 
-              model.type === 'trainDetection' || (model as any).task === 'trainDetection' ? 'green' : 
-              'gray'
-            } 
-            variant="light" 
+              model.type === 'trafficStatistics' || (model as any).task === 'trafficStatistics'
+                ? 'blue'
+                : model.type === 'trainDetection' || (model as any).task === 'trainDetection'
+                  ? 'green'
+                  : 'gray'
+            }
+            variant="light"
             size="md"
           >
-            {model.type === 'trafficStatistics' || (model as any).task === 'trafficStatistics' ? t('common:taskType.trafficStatistics') : 
-             model.type === 'trainDetection' || (model as any).task === 'trainDetection' ? t('common:taskType.trainDetection') : 
-             model.type}
+            {model.type === 'trafficStatistics' || (model as any).task === 'trafficStatistics'
+              ? t('common:taskType.trafficStatistics')
+              : model.type === 'trainDetection' || (model as any).task === 'trainDetection'
+                ? t('common:taskType.trainDetection')
+                : model.type}
           </Badge>
         </Table.Td>
         <Table.Td
@@ -202,11 +197,6 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
           }}
         >
           <Group gap="xs" justify="center">
-            <Tooltip label={t('common:action.edit')} withArrow>
-              <ActionIcon size="sm" variant="subtle" color="blue" onClick={handleEdit}>
-                <Icons.Edit size={16} />
-              </ActionIcon>
-            </Tooltip>
             <Tooltip label={t('common:action.delete')} withArrow>
               <ActionIcon size="sm" variant="subtle" color="red" onClick={handleDelete}>
                 <Icons.Trash size={16} />
@@ -313,10 +303,12 @@ export function ModelConfigStep() {
   // State
   const [searchQuery, setSearchQuery] = useState('');
   const [searchInput, setSearchInput] = useState('');
+  const [modelToDelete, setModelToDelete] = useState<Model | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [labels, setLabels] = useState<ModelLabel[]>(() => {
     // In edit mode, use existing model config labels if available
     if (formValues.modelConfig?.labels) {
-      return formValues.modelConfig.labels.map(label => ({
+      return formValues.modelConfig.labels.map((label) => ({
         area_threshold: label.area_threshold || label.areaThreshold || 1024,
         color: label.color,
         confidence: label.confidence || 0.75,
@@ -324,18 +316,18 @@ export function ModelConfigStep() {
         height_threshold: label.height_threshold || label.heightThreshold || 32,
         id: label.id,
         name: label.name,
-        width_threshold: label.width_threshold || label.widthThreshold || 32 // Default to true if not specified
+        width_threshold: label.width_threshold || label.widthThreshold || 32, // Default to true if not specified
       }));
     }
     // Otherwise start with empty array and load based on model and task type
     return [];
   });
   const [opened, { open, close }] = useDisclosure(false);
-  const [activeTab, setActiveTab] = useState<string | null>(formValues.modelId ? 'labels' : 'models');
+  const [activeTab, setActiveTab] = useState<string | null>(
+    formValues.modelId ? 'labels' : 'models'
+  );
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [editModelOpened, { open: openEditModel, close: closeEditModel }] = useDisclosure(false);
-  const [editingModel, setEditingModel] = useState<Model | null>(null);
 
   // Data fetching
   const { data: models = [], isLoading, refetch } = useModels();
@@ -346,7 +338,7 @@ export function ModelConfigStep() {
   // Memoized values
   const filteredModels = useMemo(() => {
     let filtered = models;
-    
+
     // Filter by task type first
     if (formValues.taskType) {
       filtered = filtered.filter((model) => {
@@ -354,13 +346,13 @@ export function ModelConfigStep() {
         return model.task === formValues.taskType || model.type === formValues.taskType;
       });
     }
-    
+
     // Then filter by search query
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       filtered = filtered.filter((model) => model.name.toLowerCase().includes(query));
     }
-    
+
     return filtered;
   }, [models, searchQuery, formValues.taskType]);
 
@@ -373,64 +365,67 @@ export function ModelConfigStep() {
   }, [filteredModels, currentPage, pageSize]);
 
   // Load labels when model or task type changes
-  const loadModelLabels = useCallback(async (modelId: string, taskType: string) => {
-    console.log("=== Loading Model Labels ===");
-    console.log("Model ID:", modelId);
-    console.log("Task Type:", taskType);
-    
-    if (!modelId || !taskType) {
-      console.log("Missing modelId or taskType, skipping label load");
-      return;
-    }
-    
-    try {
-      // Find the model in our models list
-      let selectedModel = models.find(m => m.id === modelId);
-      console.log("Found model in list:", selectedModel);
-      
-      // If not found in current models, check if it's one of our new models
-      if (!selectedModel) {
-        // Create a temporary model object for mock config lookup
-        selectedModel = {
-          description: '',
-          id: modelId,
-          name: formValues.modelName || modelId,
-          type: taskType,
-        } as any;
-        console.log("Created temporary model object:", selectedModel);
+  const loadModelLabels = useCallback(
+    async (modelId: string, taskType: string) => {
+      console.log('=== Loading Model Labels ===');
+      console.log('Model ID:', modelId);
+      console.log('Task Type:', taskType);
+
+      if (!modelId || !taskType) {
+        console.log('Missing modelId or taskType, skipping label load');
+        return;
       }
-      
-      const { getMockModelConfig } = await import('@/lib/config/mock-model-config');
-      const modelConfig = getMockModelConfig(
-        { 
-          description: selectedModel?.description || '', 
-          id: selectedModel?.id || modelId, 
-          name: selectedModel?.name || formValues.modelName || modelId, 
-          type: taskType // Use the task type from form values, not the model's type
-        },
-        taskType
-      );
-      
-      console.log("Retrieved model config:", modelConfig);
-      
-      if (modelConfig && modelConfig.labels) {
-        console.log("Setting labels:", modelConfig.labels);
-        setLabels(modelConfig.labels);
-        
-        const newModelConfig = {
-          confidence: formValues.confidenceThreshold || 0.7,
-          labels: modelConfig.labels,
-          modelId: modelId,
-        };
-        console.log("Setting model config in store:", newModelConfig);
-        setModelConfig(newModelConfig);
-      } else {
-        console.log("No model config or labels found");
+
+      try {
+        // Find the model in our models list
+        let selectedModel = models.find((m) => m.id === modelId);
+        console.log('Found model in list:', selectedModel);
+
+        // If not found in current models, check if it's one of our new models
+        if (!selectedModel) {
+          // Create a temporary model object for mock config lookup
+          selectedModel = {
+            description: '',
+            id: modelId,
+            name: formValues.modelName || modelId,
+            type: taskType,
+          } as any;
+          console.log('Created temporary model object:', selectedModel);
+        }
+
+        const { getMockModelConfig } = await import('@/lib/config/mock-model-config');
+        const modelConfig = getMockModelConfig(
+          {
+            description: selectedModel?.description || '',
+            id: selectedModel?.id || modelId,
+            name: selectedModel?.name || formValues.modelName || modelId,
+            type: taskType, // Use the task type from form values, not the model's type
+          },
+          taskType
+        );
+
+        console.log('Retrieved model config:', modelConfig);
+
+        if (modelConfig && modelConfig.labels) {
+          console.log('Setting labels:', modelConfig.labels);
+          setLabels(modelConfig.labels);
+
+          const newModelConfig = {
+            confidence: formValues.confidenceThreshold || 0.7,
+            labels: modelConfig.labels,
+            modelId: modelId,
+          };
+          console.log('Setting model config in store:', newModelConfig);
+          setModelConfig(newModelConfig);
+        } else {
+          console.log('No model config or labels found');
+        }
+      } catch (error) {
+        console.error('Error loading model config:', error);
       }
-    } catch (error) {
-      console.error('Error loading model config:', error);
-    }
-  }, [models, formValues.modelName, formValues.confidenceThreshold, setModelConfig]);
+    },
+    [models, formValues.modelName, formValues.confidenceThreshold, setModelConfig]
+  );
 
   // Effects - Load labels when component mounts or when model/task changes
   useEffect(() => {
@@ -438,10 +433,15 @@ export function ModelConfigStep() {
       loadModelLabels(formValues.modelId, formValues.taskType);
     }
   }, [formValues.modelId, formValues.taskType, loadModelLabels]);
-  
+
   // Force reload labels when switching to labels tab in edit mode
   useEffect(() => {
-    if (activeTab === 'labels' && formValues.modelId && formValues.taskType && labels.length === 0) {
+    if (
+      activeTab === 'labels' &&
+      formValues.modelId &&
+      formValues.taskType &&
+      labels.length === 0
+    ) {
       loadModelLabels(formValues.modelId, formValues.taskType);
     }
   }, [activeTab, formValues.modelId, formValues.taskType, labels.length, loadModelLabels]);
@@ -483,7 +483,7 @@ export function ModelConfigStep() {
   }, []);
 
   const handleModelConfigured = useCallback(
-    (config: ModelConfig) => {
+    (config: ModelConfig, fileName?: string) => {
       if (config.labels) {
         setLabels(config.labels);
       }
@@ -495,20 +495,20 @@ export function ModelConfigStep() {
 
   const handleModelSelect = useCallback(
     (model: Model) => {
-      console.log("=== Model Selected ===");
-      console.log("Model ID:", model.id);
-      console.log("Model Name:", model.name);
-      console.log("Model Type:", model.type);
-      console.log("Current Task Type:", formValues.taskType);
-      
+      console.log('=== Model Selected ===');
+      console.log('Model ID:', model.id);
+      console.log('Model Name:', model.name);
+      console.log('Model Type:', model.type);
+      console.log('Current Task Type:', formValues.taskType);
+
       setModel(model.id, model.name);
-      
+
       // Load model labels using the same logic as the effect
       if (formValues.taskType) {
-        console.log("Loading model labels for task type:", formValues.taskType);
+        console.log('Loading model labels for task type:', formValues.taskType);
         loadModelLabels(model.id, formValues.taskType);
       }
-      
+
       setActiveTab('labels');
     },
     [setModel, formValues.taskType, loadModelLabels]
@@ -519,69 +519,38 @@ export function ModelConfigStep() {
     setCurrentPage(1);
   }, []);
 
-  const handleEditModel = useCallback(
-    async (model: Model) => {
-      setEditingModel(model);
-      
-      // Load the model configuration
-      try {
-        const { getMockModelConfig } = await import('@/lib/config/mock-model-config');
-        
-        // Use the recipe's task type if available, otherwise use model's task/type
-        const taskType = formValues.taskType || (model as any).task || model.type;
-        
-        const modelConfig = getMockModelConfig(
-          { 
-            description: model.description, 
-            id: model.id, 
-            name: model.name, 
-            type: model.type
-          },
-          taskType
-        );
-        
-        // Store the config for the dialog
-        setEditingModel({ 
-          ...model, 
-          ...(modelConfig ? { modelConfig } : {})
-        } as any);
-      } catch (error) {
-        console.error('Error loading model config for edit:', error);
-      }
-      
-      openEditModel();
-    },
-    [openEditModel, formValues.taskType]
-  );
 
   const handleDeleteModel = useCallback(
     (model: Model) => {
-      confirmDelete(model.name, t('models:delete.itemType'), async () => {
-        try {
-          await deleteModelMutation.mutateAsync(model.id);
-          refetch();
+      setModelToDelete(model);
+      setShowDeleteModal(true);
+    },
+    []
+  );
 
-          // If the deleted model was selected, clear the selection
-          if (formValues.modelId === model.id) {
-            setModel('', '');
-            setActiveTab('models');
-          }
-        } catch {
-          // Error is handled by the mutation
+  const confirmDeleteModel = useCallback(
+    async () => {
+      if (!modelToDelete) return;
+      
+      try {
+        await deleteModelMutation.mutateAsync(modelToDelete.id);
+        refetch();
+
+        // If the deleted model was selected, clear the selection
+        if (formValues.modelId === modelToDelete.id) {
+          setModel('', '');
+          setActiveTab('models');
         }
-      });
+      } catch {
+        // Error is handled by the mutation
+      } finally {
+        setShowDeleteModal(false);
+        setModelToDelete(null);
+      }
     },
-    [deleteModelMutation, refetch, formValues.modelId, setModel, t]
+    [deleteModelMutation, refetch, formValues.modelId, setModel, modelToDelete]
   );
 
-  const handleModelEdited = useCallback(
-    () => {
-      closeEditModel();
-      setEditingModel(null);
-      refetch();
-    },
-    [closeEditModel, refetch]
-  );
 
   // Styles
   const styles = useMemo(
@@ -715,7 +684,7 @@ export function ModelConfigStep() {
                 border: 'none',
                 borderBottom: 'none',
               },
-              panel: { 
+              panel: {
                 border: 'none',
                 borderTop: 'none',
                 padding: 0,
@@ -725,7 +694,7 @@ export function ModelConfigStep() {
                 '--tabs-list-border-width': '0px',
                 border: 'none',
                 borderBottom: 'none',
-              }
+              },
             }}
           >
             {/* Tabs Header with Search Controls */}
@@ -1017,7 +986,6 @@ export function ModelConfigStep() {
                                 model={model}
                                 isSelected={formValues.modelId === model.id}
                                 onSelect={handleModelSelect}
-                                onEdit={handleEditModel}
                                 onDelete={handleDeleteModel}
                                 searchQuery={searchQuery}
                                 theme={theme}
@@ -1067,13 +1035,15 @@ export function ModelConfigStep() {
                       </div>
                     </Group>
 
-                    <Box style={{ 
-                      display: 'flex', 
-                      flex: 1,
-                      flexDirection: 'column',
-                      minHeight: 0,
-                      position: 'relative'
-                    }}>
+                    <Box
+                      style={{
+                        display: 'flex',
+                        flex: 1,
+                        flexDirection: 'column',
+                        minHeight: 0,
+                        position: 'relative',
+                      }}
+                    >
                       {labels.length > 0 ? (
                         <ScrollArea style={{ flex: 1 }} offsetScrollbars>
                           <Stack gap="sm" pb="md">
@@ -1085,6 +1055,7 @@ export function ModelConfigStep() {
                                 onUpdate={handleLabelUpdate}
                                 onToggleEnabled={handleToggleEnabled}
                                 showReorderControls={false}
+                                readOnlyName={true}
                               />
                             ))}
                           </Stack>
@@ -1122,36 +1093,21 @@ export function ModelConfigStep() {
         title={t('models:recipeCreation.createConfigureModel')}
       />
 
-      {/* Edit Model Dialog */}
-      {editingModel && (
-        <ModelUploadDialog
-          opened={editModelOpened}
-          onClose={() => {
-            closeEditModel();
-            setEditingModel(null);
-          }}
-          title={t('models:actions.editTitle')}
-          isEditMode={true}
-          initialConfig={{
-            description: editingModel.description || '',
-            id: (editingModel as any).modelConfig?.id || 1,
-            labels: (editingModel as any).modelConfig?.labels || [
-              {
-                color: '#FF6B6B',
-                confidence: 0.7,
-                enabled: true,
-                height_threshold: 32,
-                id: '1',
-                name: 'Vehicle',
-                width_threshold: 32,
-              },
-            ],
-            name: editingModel.name,
-            task: (editingModel as any).modelConfig?.task || (editingModel as any).task || editingModel.type,
-          }}
-          onModelConfigured={handleModelEdited}
-        />
-      )}
+      {/* Delete Confirmation Dialog */}
+      <ConfirmationDialog
+        opened={showDeleteModal}
+        onClose={() => {
+          setShowDeleteModal(false);
+          setModelToDelete(null);
+        }}
+        onConfirm={confirmDeleteModel}
+        title={t('models:delete.title')}
+        message={modelToDelete ? t('models:delete.message', { name: modelToDelete.name }) : ''}
+        confirmText={t('models:details.delete.confirm')}
+        cancelText={t('models:details.delete.cancel')}
+        confirmColor="red"
+        loading={deleteModelMutation.isPending}
+      />
     </>
   );
 }

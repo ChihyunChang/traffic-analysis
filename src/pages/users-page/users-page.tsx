@@ -6,8 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Icons } from '@/components/icons';
 import { PageLayout } from '@/components/page-layout/page-layout';
-import { DataTable } from '@/components/ui';
-import { confirmDelete } from '@/lib/confirmation';
+import { ConfirmationDialog,DataTable } from '@/components/ui';
 import { handleError } from '@/lib/errors/error-handler';
 import { useDeleteUser, useToggleUserStatus, useUsers } from '@/lib/queries/user';
 import { Can, useRBAC } from '@/lib/rbac';
@@ -21,6 +20,8 @@ export function UsersPage() {
   const { t } = useTranslation(['users', 'common']);
   const [opened, { open, close }] = useDisclosure(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [userToDelete, setUserToDelete] = useState<User | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const { data, isLoading } = useUsers();
   const toggleStatusMutation = useToggleUserStatus();
   const deleteUserMutation = useDeleteUser();
@@ -31,28 +32,35 @@ export function UsersPage() {
   };
 
   const handleDeleteUser = (user: User) => {
-    confirmDelete(user.username, t('users:common.user'), async () => {
-      try {
-        await deleteUserMutation.mutateAsync(user.id);
-        notifications.show({
-          color: 'green',
-          message: t('users:notifications.deleteSuccessMessage'),
-          title: t('users:notifications.deleteSuccess'),
-        });
-      } catch (error) {
-        handleError(
-          error,
-          {
-            action: 'delete',
-            resource: 'user',
-          },
-          {
-            showNotification: true,
-            t,
-          }
-        );
-      }
-    });
+    setUserToDelete(user);
+    setShowDeleteModal(true);
+  };
+
+  const confirmDeleteUser = async () => {
+    if (!userToDelete) return;
+
+    try {
+      await deleteUserMutation.mutateAsync(userToDelete.id);
+      notifications.show({
+        color: 'green',
+        message: t('users:notifications.deleteSuccessMessage'),
+        title: t('users:notifications.deleteSuccess'),
+      });
+      setShowDeleteModal(false);
+      setUserToDelete(null);
+    } catch (error) {
+      handleError(
+        error,
+        {
+          action: 'delete',
+          resource: 'user',
+        },
+        {
+          showNotification: true,
+          t,
+        }
+      );
+    }
   };
 
   const handleToggleStatus = async (user: User) => {
@@ -279,6 +287,22 @@ export function UsersPage() {
           onSuccess={() => setEditingUser(null)}
         />
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmationDialog
+        opened={showDeleteModal}
+        onClose={() => {
+          setShowDeleteModal(false);
+          setUserToDelete(null);
+        }}
+        onConfirm={confirmDeleteUser}
+        title={t('users:confirmDelete.title')}
+        message={userToDelete ? t('users:confirmDelete.message', { name: userToDelete.username }) : ''}
+        confirmText={t('users:confirmDelete.confirm')}
+        cancelText={t('users:confirmDelete.cancel')}
+        confirmColor="red"
+        loading={deleteUserMutation.isPending}
+      />
     </>
   );
 }

@@ -6,14 +6,17 @@ import {
   Container,
   Grid,
   Group,
+  Modal,
   Paper,
   Stack,
   Text,
   ThemeIcon,
   Title,
+  useComputedColorScheme,
+  useMantineTheme,
 } from '@mantine/core';
-import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
@@ -27,37 +30,38 @@ import { formatDistanceToNow } from '@/lib/utils';
 import type { Self } from '@/lib/validator/user';
 
 export function ProfilePage() {
-  const { t } = useTranslation(['users', 'common']);
+  const { t } = useTranslation(['users', 'common', 'auth']);
   const navigate = useNavigate();
+  const theme = useMantineTheme();
+  const computedColorScheme = useComputedColorScheme();
+  const isDark = computedColorScheme === 'dark';
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   // Get current user data
   const { data: user, isLoading, error, refetch } = useSelf();
   const { mutate: logout, isPending: isLoggingOut } = useLogout();
 
   const handleLogout = () => {
-    modals.openConfirmModal({
-      children: <Text size="sm">{t('auth:logout.confirmation')}</Text>,
-      confirmProps: { color: 'red' },
-      labels: { cancel: t('common:action.cancel'), confirm: t('common:action.logout') },
-      onConfirm: () => {
-        logout(undefined, {
-          onSettled: () => {
-            // Always navigate to login, even if logout fails
-            // This handles cases where the token is already invalid
-            navigate('/login');
-          },
-          onSuccess: () => {
-            notifications.show({
-              color: 'green',
-              message: t('auth:logout.successMessage'),
-              title: t('auth:logout.success'),
-            });
-            navigate('/login');
-          },
-        });
+    setShowLogoutModal(true);
+  };
+
+  const confirmLogout = () => {
+    logout(undefined, {
+      onSettled: () => {
+        // Always navigate to login, even if logout fails
+        // This handles cases where the token is already invalid
+        navigate('/login');
       },
-      title: t('auth:logout.title'),
+      onSuccess: () => {
+        notifications.show({
+          color: 'green',
+          message: t('auth:logout.successMessage'),
+          title: t('auth:logout.success'),
+        });
+        navigate('/login');
+      },
     });
+    setShowLogoutModal(false);
   };
 
   const getInitials = (user: Self) => {
@@ -224,145 +228,114 @@ export function ProfilePage() {
             </Grid>
           </Paper>
 
-          {/* Account Information */}
-          {/* <Paper p="lg" radius="md" withBorder>
-            <Title order={4} mb="md">{t("users:profile.accountInformation")}</Title>
-            <Grid>
-              <Grid.Col span={{ base: 12, md: 6 }}>
-                <Stack gap="md">
-                  <Group>
-                    <Text fw={500} size="sm" w={120}>{t("users:profile.username")}:</Text>
-                    <Text size="sm">{user.username}</Text>
-                  </Group>
-                  
-                  <Group>
-                    <Text fw={500} size="sm" w={120}>{t("users:profile.email")}:</Text>
-                    <Text size="sm">{user.email}</Text>
-                  </Group>
-                  
-
-                  {user.first_name && (
-                    <Group>
-                      <Text fw={500} size="sm" w={120}>{t("users:profile.firstName")}:</Text>
-                      <Text size="sm">{user.first_name}</Text>
-                    </Group>
-                  )}
-
-                  {user.last_name && (
-                    <Group>
-                      <Text fw={500} size="sm" w={120}>{t("users:profile.lastName")}:</Text>
-                      <Text size="sm">{user.last_name}</Text>
-                    </Group>
-                  )}
-                </Stack>
-              </Grid.Col>
-              
-              <Grid.Col span={{ base: 12, md: 6 }}>
-                <Stack gap="md">
-                  <Group>
-                    <Text fw={500} size="sm" w={120}>{t("users:profile.status")}:</Text>
-                    <Badge variant="light" color={user.is_active !== false ? "green" : "red"}>
-                      {user.is_active !== false ? t("users:profile.active") : t("users:profile.inactive")}
-                    </Badge>
-                  </Group>
-                  
-                  <Group>
-                    <Text fw={500} size="sm" w={120}>{t("users:profile.role")}:</Text>
-                    <Group gap="xs">
-                      {user.is_superuser ? (
-                        <Badge variant="filled" color="red" size="sm">
-                          {t("users:role.superuser")}
-                        </Badge>
-                      ) : user.groups && user.groups.length > 0 ? (
-                        user.groups.map((group) => (
-                          <Badge key={group} variant="light" color={getGroupBadgeColor(group)} size="sm">
-                            {t(`users:role.${group}`)}
-                          </Badge>
-                        ))
-                      ) : (
-                        <Badge variant="light" color="gray" size="sm">
-                          {t("users:profile.noRole")}
-                        </Badge>
-                      )}
-                    </Group>
-                  </Group>
-                  
-                  {user.date_joined && (
-                    <Group>
-                      <Text fw={500} size="sm" w={120}>{t("users:profile.joined")}:</Text>
-                      <Text size="sm">
-                        {new Date(user.date_joined).toLocaleDateString()}
-                      </Text>
-                    </Group>
-                  )}
-                  
-                  {user.expiry_time && (
-                    <Group>
-                      <Text fw={500} size="sm" w={120}>{t("users:profile.expires")}:</Text>
-                      <Text size="sm">
-                        {new Date(user.expiry_time).toLocaleDateString()}
-                      </Text>
-                    </Group>
-                  )}
-
-                  <Group>
-                    <Text fw={500} size="sm" w={120}>{t("users:profile.userId")}:</Text>
-                    <Text size="sm" ff="monospace" c="dimmed">{user.id}</Text>
-                  </Group>
-                </Stack>
-              </Grid.Col>
-            </Grid>
-          </Paper> */}
-
           {/* Quick Actions */}
           <Paper p="lg" radius="md" withBorder>
             <Title order={4} mb="md">
               {t('users:profile.quickActions')}
             </Title>
             <Group gap="md">
-              <Can perform="create" on="tasks" yes={
-                <Button
-                  variant="light"
-                  leftSection={<Icons.Plus size={16} />}
-                  onClick={() => navigate('/tasks/create')}
-                >
-                  {t('users:profile.createTask')}
-                </Button>
-              } />
+              <Can
+                perform="create"
+                on="tasks"
+                yes={
+                  <Button
+                    variant="light"
+                    leftSection={<Icons.Plus size={16} />}
+                    onClick={() => navigate('/tasks/create')}
+                  >
+                    {t('users:profile.createTask')}
+                  </Button>
+                }
+              />
 
-              <Can perform="create" on="recipes" yes={
-                <Button
-                  variant="light"
-                  leftSection={<Icons.FileText size={16} />}
-                  onClick={() => navigate('/recipes/create')}
-                >
-                  {t('users:profile.createRecipe')}
-                </Button>
-              } />
+              <Can
+                perform="create"
+                on="recipes"
+                yes={
+                  <Button
+                    variant="light"
+                    leftSection={<Icons.FileText size={16} />}
+                    onClick={() => navigate('/recipes/create')}
+                  >
+                    {t('users:profile.createRecipe')}
+                  </Button>
+                }
+              />
 
-              <Can perform="create" on="models" yes={
-                <Button
-                  variant="light"
-                  leftSection={<Icons.Upload size={16} />}
-                  onClick={() => navigate('/models')}
-                >
-                  {t('users:profile.uploadModel')}
-                </Button>
-              } />
+              <Can
+                perform="create"
+                on="models"
+                yes={
+                  <Button
+                    variant="light"
+                    leftSection={<Icons.Upload size={16} />}
+                    onClick={() => navigate('/models')}
+                  >
+                    {t('users:profile.uploadModel')}
+                  </Button>
+                }
+              />
 
-              <Can perform="view" on="users" yes={
-                <Button
-                  variant="light"
-                  leftSection={<Icons.Users size={16} />}
-                  onClick={() => navigate('/users')}
-                >
-                  {t('users:profile.manageUsers')}
-                </Button>
-              } />
+              <Can
+                perform="view"
+                on="users"
+                yes={
+                  <Button
+                    variant="light"
+                    leftSection={<Icons.Users size={16} />}
+                    onClick={() => navigate('/users')}
+                  >
+                    {t('users:profile.manageUsers')}
+                  </Button>
+                }
+              />
             </Group>
           </Paper>
         </Stack>
       </Container>
+
+      {/* Logout Confirmation Modal */}
+      <Modal
+        opened={showLogoutModal}
+        onClose={() => setShowLogoutModal(false)}
+        title={t('auth:logout.title')}
+        centered
+        size="sm"
+      >
+        <Stack gap="md">
+          <Text size="sm">
+            {t('auth:logout.confirmation')}
+          </Text>
+          <Group justify="space-between">
+            <Button
+              variant="outline"
+              onClick={() => setShowLogoutModal(false)}
+              style={{
+                borderColor: isDark
+                  ? theme.colors.dark[4]
+                  : theme.colors.gray[4],
+                color: isDark
+                  ? theme.colors.gray[3]
+                  : theme.colors.gray[7],
+              }}
+            >
+              {t('common:action.cancel')}
+            </Button>
+            <Button
+              onClick={confirmLogout}
+              loading={isLoggingOut}
+              style={{
+                '&:hover': {
+                  backgroundColor: theme.colors.red[7],
+                },
+                backgroundColor: theme.colors.red[6],
+              }}
+            >
+              {t('common:action.logout')}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </PageLayout>
   );
 }

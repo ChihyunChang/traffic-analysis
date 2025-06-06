@@ -110,7 +110,8 @@
     "taskTypeRequired": "Task type is required",
     "invalidFileType": "Invalid file type. Please select a valid model file.",
     "fileTooLarge": "File is too large. Maximum size is {{maxSize}}MB.",
-    "modelLoadedMessage": "Model configuration loaded with {{count}} labels. You can now customize the settings below."
+    "modelLoadedMessage": "Model configuration loaded with {{count}} labels. You can now customize the settings below.",
+    "fileName": "File Name"
   },
 
   "// ========== NOTIFICATIONS ==========": "",
@@ -169,7 +170,8 @@
     "noLabelsConfigured": "No labels configured",
     "modelConfigurationDescription": "Define model properties and task type",
     "labelConfigurationDescription": "Configure detection labels and thresholds",
-    "modelNamePlaceholder": "Enter model name"
+    "modelNamePlaceholder": "Enter model name",
+    "fileName": "File Name"
   },
 
   "// ========== RECIPE CREATION ==========": "",

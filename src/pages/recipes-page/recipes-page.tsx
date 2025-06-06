@@ -6,8 +6,7 @@ import { useNavigate } from "react-router-dom";
 
 import { Icons } from "@/components/icons";
 import { PageLayout } from "@/components/page-layout/page-layout";
-import { DataTable } from "@/components/ui";
-import { confirmDelete } from "@/lib/confirmation";
+import { ConfirmationDialog,DataTable } from "@/components/ui";
 import { useDeleteRecipe, useExportRecipe, useImportRecipe, useRecipes } from "@/lib/queries/recipe";
 import { Can, useRBAC } from "@/lib/rbac";
 import { useRecipeStore } from "@/lib/store/recipe-store";
@@ -26,6 +25,8 @@ export function RecipesPage() {
   const resetRef = useRef<() => void>(null);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [recipeToDelete, setRecipeToDelete] = useState<Recipe | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
   const { permissions } = useRBAC();
   
   // Use the query data if store is empty
@@ -117,22 +118,29 @@ export function RecipesPage() {
   };
 
   const handleDeleteRecipe = (recipe: Recipe) => {
-    confirmDelete(recipe.name, t("recipes:common.recipe"), async () => {
-      try {
-        await deleteRecipeMutation.mutateAsync(recipe.id);
-        notifications.show({
-          color: "green",
-          message: t("recipes:notifications.deleteSuccessMessage"),
-          title: t("recipes:notifications.deleteSuccess"),
-        });
-      } catch {
-        notifications.show({
-          color: "red",
-          message: t("recipes:notifications.deleteError"),
-          title: t("common:error"),
-        });
-      }
-    });
+    setRecipeToDelete(recipe);
+    setShowDeleteModal(true);
+  };
+
+  const confirmDeleteRecipe = async () => {
+    if (!recipeToDelete) return;
+
+    try {
+      await deleteRecipeMutation.mutateAsync(recipeToDelete.id);
+      notifications.show({
+        color: "green",
+        message: t("recipes:notifications.deleteSuccessMessage"),
+        title: t("recipes:notifications.deleteSuccess"),
+      });
+      setShowDeleteModal(false);
+      setRecipeToDelete(null);
+    } catch {
+      notifications.show({
+        color: "red",
+        message: t("recipes:notifications.deleteError"),
+        title: t("common:error"),
+      });
+    }
   };
 
   const columns = [
@@ -356,6 +364,22 @@ export function RecipesPage() {
           </Group>
         </Stack>
       </Modal>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmationDialog
+        opened={showDeleteModal}
+        onClose={() => {
+          setShowDeleteModal(false);
+          setRecipeToDelete(null);
+        }}
+        onConfirm={confirmDeleteRecipe}
+        title={t('recipes:modals.deleteRecipe.title')}
+        message={recipeToDelete ? t('recipes:modals.deleteRecipe.message', { name: recipeToDelete.name }) : ''}
+        confirmText={t('recipes:modals.deleteRecipe.confirm')}
+        cancelText={t('common:button.cancel')}
+        confirmColor="red"
+        loading={deleteRecipeMutation.isPending}
+      />
     </PageLayout>
   );
 }

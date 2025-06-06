@@ -9,6 +9,7 @@ interface CreateModelRequest {
   size: number;
   description: string;
   parameters?: Record<string, string>;
+  fileName?: string;
 }
 
 interface UpdateModelRequest {
@@ -29,6 +30,7 @@ export const modelService = {
     const newModel = {
       createdAt: new Date().toISOString(),
       description: data.description,
+      fileName: data.fileName,
       format: "onnx",
       id: `model_${Date.now()}`,
       name: data.name,
@@ -123,6 +125,7 @@ export const modelService = {
     const newModel = {
       createdAt: new Date().toISOString(),
       description: "Uploaded model",
+      fileName: file.name,
       format: file.name.split(".").pop() || "onnx",
       id: `model_${Date.now()}`,
       name: file.name.split(".")[0],
@@ -151,6 +154,7 @@ export const MOCK_MODELS = [
   {
     createdAt: "2024-06-10T09:30:00Z",
     description: "Basic vehicle detection model for traffic monitoring",
+    fileName: "traffic_vehicle_detector_v1.onnx",
     format: "onnx",
     id: "model_traffic_1",
     name: "Traffic Vehicle Detector v1.0",
@@ -170,6 +174,7 @@ export const MOCK_MODELS = [
   {
     createdAt: "2024-06-11T10:00:00Z",
     description: "Enhanced vehicle detection with improved accuracy",
+    fileName: "traffic_vehicle_detector_v2.onnx",
     format: "onnx",
     id: "model_traffic_2",
     name: "Traffic Vehicle Detector v2.0",
@@ -189,6 +194,7 @@ export const MOCK_MODELS = [
   {
     createdAt: "2024-06-12T11:30:00Z",
     description: "High-speed vehicle detection for highway monitoring",
+    fileName: "highway_vehicle_detector_v1.5.onnx",
     format: "onnx",
     id: "model_traffic_3",
     name: "Highway Vehicle Detector v1.5",
@@ -208,6 +214,7 @@ export const MOCK_MODELS = [
   {
     createdAt: "2024-06-13T12:00:00Z",
     description: "All-weather vehicle detection with night vision",
+    fileName: "all_weather_vehicle_detector_v3.pt",
     format: "pt",
     id: "model_traffic_4",
     name: "All-Weather Vehicle Detector v3.0",
@@ -229,6 +236,7 @@ export const MOCK_MODELS = [
   {
     createdAt: "2024-06-14T13:00:00Z",
     description: "Basic rail transit detection for urban transport",
+    fileName: "urban_rail_detector_v1.onnx",
     format: "onnx",
     id: "model_train_1",
     name: "Urban Rail Detector v1.0",
@@ -248,6 +256,7 @@ export const MOCK_MODELS = [
   {
     createdAt: "2024-06-15T14:00:00Z",
     description: "Advanced rail transit with multi-class support",
+    fileName: "multi_rail_detector_v2.pt",
     format: "pt",
     id: "model_train_2",
     name: "Multi-Rail Detector v2.0",
@@ -267,6 +276,7 @@ export const MOCK_MODELS = [
   {
     createdAt: "2024-06-16T15:00:00Z",
     description: "High-precision rail detection for safety monitoring",
+    fileName: "rail_safety_monitor_v1.5.onnx",
     format: "onnx",
     id: "model_train_3",
     name: "Rail Safety Monitor v1.5",
@@ -286,6 +296,7 @@ export const MOCK_MODELS = [
   {
     createdAt: "2024-06-17T16:00:00Z",
     description: "Real-time rail transit tracking system",
+    fileName: "rail_transit_tracker_v3.pt",
     format: "pt",
     id: "model_train_4",
     name: "Rail Transit Tracker v3.0",

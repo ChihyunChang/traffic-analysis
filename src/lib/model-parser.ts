@@ -9,38 +9,178 @@ export class ModelParser {
       const zip = new JSZip();
       const zipContent = await zip.loadAsync(file);
       
-      // Extract model.label file
-      const labelFile = zipContent.file('cfg/model.label');
-      const configFile = zipContent.file('cfg/model_info.json');
+      // Try multiple patterns to find the required files
+      let labelFile: JSZip.JSZipObject | null = null;
+      let configFile: JSZip.JSZipObject | null = null;
       
+      // Common patterns to search for
+      const labelPatterns = [
+        'cfg/model.label',
+        'model.label',
+        'labels.txt',
+        'classes.txt',
+        'cfg/labels.txt',
+        'cfg/classes.txt'
+      ];
+      
+      const configPatterns = [
+        'cfg/model_info.json',
+        'model_info.json',
+        'config.json',
+        'model.json',
+        'cfg/config.json',
+        'cfg/model.json'
+      ];
+      
+      // Search for label file
+      for (const pattern of labelPatterns) {
+        labelFile = zipContent.file(pattern);
+        if (labelFile) break;
+      }
+      
+      // Search for config file
+      for (const pattern of configPatterns) {
+        configFile = zipContent.file(pattern);
+        if (configFile) break;
+      }
+      
+      // If not found, search in nested folders
       if (!labelFile || !configFile) {
+        const files = Object.keys(zipContent.files);
+        
+        for (const fileName of files) {
+          const lowerName = fileName.toLowerCase();
+          
+          // Check for label files
+          if (!labelFile && (
+            lowerName.endsWith('model.label') ||
+            lowerName.endsWith('labels.txt') ||
+            lowerName.endsWith('classes.txt') ||
+            lowerName === 'names.txt'
+          )) {
+            labelFile = zipContent.file(fileName);
+          }
+          
+          // Check for config files
+          if (!configFile && (
+            lowerName.endsWith('model_info.json') ||
+            lowerName.endsWith('config.json') ||
+            lowerName.endsWith('model.json') ||
+            lowerName.endsWith('metadata.json')
+          )) {
+            configFile = zipContent.file(fileName);
+          }
+        }
+      }
+      
+      // If still no files found, create a basic config from the model file itself
+      if (!labelFile && !configFile) {
+        // Look for any model files to infer task type
+        const modelFiles = Object.keys(zipContent.files).filter(name => 
+          name.endsWith('.onnx') || 
+          name.endsWith('.pt') || 
+          name.endsWith('.pth') ||
+          name.endsWith('.pb') ||
+          name.endsWith('.tflite')
+        );
+        
+        if (modelFiles.length > 0) {
+          // Create a basic config based on file name
+          const modelFileName = modelFiles[0];
+          const baseName = modelFileName.split('/').pop()?.split('.')[0] || 'model';
+          
+          // Infer task type from filename
+          let taskType = 'trafficStatistics';
+          if (baseName.toLowerCase().includes('train') || baseName.toLowerCase().includes('rail')) {
+            taskType = 'trainDetection';
+          }
+          
+          // Create default labels based on task type
+          const defaultLabels = taskType === 'trainDetection' 
+            ? ['train', 'rail', 'platform']
+            : ['vehicle'];
+          
+          // Create a minimal config
+          const modelConfig: ModelConfig = {
+            description: `Imported from ${file.name}`,
+            labels: defaultLabels.map((name, index) => ({
+              color: this.generateDefaultColor(index),
+              confidence: 0.5,
+              enabled: true,
+              height_threshold: 32,
+              id: uuidv4(),
+              name,
+              width_threshold: 32
+            })),
+            name: baseName.replace(/_/g, ' '),
+            task: taskType
+          };
+          
+          return {
+            config: modelConfig,
+            labelFile: defaultLabels,
+            success: true
+          };
+        }
+        
         return {
-          error: 'Missing required files (model.label or model_info.json) in zip archive',
+          error: 'No model configuration found in the zip file. Expected files: cfg/model.label and cfg/model_info.json, or similar configuration files.',
           success: false
         };
       }
       
-      // Parse label file
-      const labelContent = await labelFile.async('text');
-      const labels = labelContent
-        .split('\n')
-        .map(line => line.trim())
-        .filter(line => line.length > 0);
+      // Parse available files
+      let labels: string[] = [];
+      let configJson: any = {};
       
-      // Parse config file
-      const configContent = await configFile.async('text');
-      const configJson = JSON.parse(configContent);
+      // Parse label file if available
+      if (labelFile) {
+        const labelContent = await labelFile.async('text');
+        labels = labelContent
+          .split('\n')
+          .map(line => line.trim())
+          .filter(line => line.length > 0);
+      }
+      
+      // Parse config file if available
+      if (configFile) {
+        try {
+          const configContent = await configFile.async('text');
+          configJson = JSON.parse(configContent);
+        } catch (e) {
+          // If JSON parsing fails, continue with empty config
+          console.warn('Failed to parse config file:', e);
+        }
+      }
+      
+      // If no labels found in label file, try to extract from config
+      if (labels.length === 0 && configJson.labels) {
+        if (Array.isArray(configJson.labels)) {
+          // If labels is an array of objects, extract names
+          labels = configJson.labels.map((label: any) => 
+            typeof label === 'string' ? label : label.name || 'Unknown'
+          );
+        }
+      }
+      
+      // If still no labels, create defaults based on task type
+      if (labels.length === 0) {
+        const taskType = configJson.task || 'trafficStatistics';
+        labels = taskType === 'trainDetection' 
+          ? ['train', 'rail', 'platform']
+          : ['vehicle'];
+      }
       
       // Create model config with defaults
       const modelConfig: ModelConfig = {
         algorithm: configJson.algorithm,
         created_time: configJson.created_time,
         deployment: configJson.deployment,
-        description: configJson.description || '',
+        description: configJson.description || `Imported from ${file.name}`,
         id: configJson.id,
         labels: this.mergeLabelsWithConfig(labels, configJson.labels),
-        name: configJson.name || 'Imported Model',
-        task: configJson.task || 'object_detection',
+        name: configJson.name || file.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' '),
+        task: configJson.task || 'trafficStatistics',
         updated_time: configJson.updated_time
       };
       
