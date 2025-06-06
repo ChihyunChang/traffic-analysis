@@ -78,7 +78,14 @@ export function RegionSetupStep() {
   // State management
   const [, setSelectedRegion] = useState<Region | null>(null);
   const [regionName, setRegionName] = useState('');
-  const [roadType, setRoadType] = useState<RoadType>(formValues.roadType || 'straight');
+  const [roadType, setRoadType] = useState<RoadType>(() => {
+    // Always use formValues.roadType if available
+    if (formValues.roadType) {
+      return formValues.roadType;
+    }
+    // Default to 'straight' for new recipes
+    return 'straight';
+  });
   const [editingRegion, setEditingRegion] = useState<string | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [currentPoints, setCurrentPoints] = useState<RegionPoint[]>([]);
@@ -140,16 +147,20 @@ export function RegionSetupStep() {
     }
   }, [formValues.connections]); // Include formValues.connections in dependencies
 
-  // Sync roadType with store on mount
+  // Sync roadType with store
   useEffect(() => {
+    // When formValues.roadType changes (e.g., when loading a recipe for editing)
     if (formValues.roadType && formValues.roadType !== roadType) {
       setRoadType(formValues.roadType);
     }
-    // Also update store with current roadType if not set
-    if (!formValues.roadType) {
+  }, [formValues.roadType]); // Re-run when formValues.roadType changes
+
+  // Update store with current roadType if not set
+  useEffect(() => {
+    if (!formValues.roadType && roadType) {
       setStoreRoadType(roadType);
     }
-  }, []); // Run only on mount
+  }, [roadType, formValues.roadType, setStoreRoadType]);
   // Define 20 distinct colors for regions
   const REGION_PALETTE = [
     theme.colors.blue[5],

@@ -69,14 +69,13 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
     loadRecipeForEdit(recipeId);
   }, [recipeId, loadRecipeForEdit]);
 
-  // Set initial step based on task type after recipe is loaded
+  // Always start with region setup step (step 0) when editing
   useEffect(() => {
-    if (formValues.taskType === 'trainDetection') {
-      setCurrentStep(1); // Start with model config for train detection
-    } else {
-      setCurrentStep(0); // Start with regions for other task types
-    }
-  }, [formValues.taskType]);
+    // For train detection, regions define the ROI (bounding box)
+    // For traffic statistics, regions define the counting areas
+    // Both need region setup, so always start at step 0
+    setCurrentStep(0);
+  }, []);
 
   const handleNext = () => {
     // Mark current step as completed
