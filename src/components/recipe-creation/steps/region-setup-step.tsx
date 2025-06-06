@@ -143,7 +143,7 @@ export function RegionSetupStep() {
   // Sync roadType with store on mount
   useEffect(() => {
     if (formValues.roadType && formValues.roadType !== roadType) {
-      setRoadType(formValues.roadType as RoadType);
+      setRoadType(formValues.roadType);
     }
     // Also update store with current roadType if not set
     if (!formValues.roadType) {

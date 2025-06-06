@@ -85,7 +85,13 @@ export function UnifiedVideoPlayer({
         const ffmpeg = new FFmpeg();
         ffmpegRef.current = ffmpeg;
 
-        const baseURL = 'https://unpkg.com/@ffmpeg/core-mt@0.12.6/dist/esm';
+        // Check if SharedArrayBuffer is available
+        const supportsSharedArrayBuffer = typeof SharedArrayBuffer !== 'undefined';
+        
+        // Use single-threaded version if SharedArrayBuffer is not available
+        const baseURL = supportsSharedArrayBuffer 
+          ? 'https://unpkg.com/@ffmpeg/core-mt@0.12.6/dist/esm'
+          : 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm';
 
         // Set up event listeners
         ffmpeg.on('log', () => {});
@@ -97,16 +103,38 @@ export function UnifiedVideoPlayer({
           }));
         });
 
-        // Load FFmpeg
-        await ffmpeg.load({
-          coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
-          wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
-          workerURL: await toBlobURL(`${baseURL}/ffmpeg-core.worker.js`, 'text/javascript'),
-        });
+        // Load FFmpeg with appropriate configuration
+        if (supportsSharedArrayBuffer) {
+          // Multi-threaded version
+          await ffmpeg.load({
+            coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
+            wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
+            workerURL: await toBlobURL(`${baseURL}/ffmpeg-core.worker.js`, 'text/javascript'),
+          });
+        } else {
+          // Single-threaded version (no worker needed)
+          await ffmpeg.load({
+            coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
+            wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
+          });
+        }
 
         ffmpegLoadedRef.current = true;
+        console.log(`FFmpeg loaded successfully (${supportsSharedArrayBuffer ? 'multi-threaded' : 'single-threaded'})`);
       } catch (error) {
         console.error('Failed to initialize FFmpeg:', error);
+        
+        // Provide helpful error message based on the error type
+        let errorMessage = 'Failed to load video processor. Please refresh the page and try again.';
+        if (error instanceof Error && error.message.includes('SharedArrayBuffer')) {
+          errorMessage = 'Video processor requires secure context. Please use HTTPS or contact your administrator.';
+        }
+        
+        setLoadingStatus({
+          message: errorMessage,
+          progress: 0,
+          state: 'error',
+        });
       }
     };
 

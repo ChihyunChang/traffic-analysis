@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import type { ModelLabel } from '../../types/model';
-import type { Region, RegionConnection, TaskType } from '../../types/recipe';
+import type { Region, RegionConnection, RoadType, TaskType } from '../../types/recipe';
 import type { RecipeResponse } from '../validator/recipe';
 
 // API payload types
@@ -53,7 +53,7 @@ export interface RecipeFormValues {
   // Task type
   taskType: TaskType | '';
   sceneType?: string;
-  roadType?: string; // For intersection subtype (e.g., "Cross")
+  roadType?: RoadType; // For intersection subtype (e.g., "crossroads")
 
   // Video
   videoId?: string;
@@ -121,7 +121,7 @@ const initialFormState: RecipeFormValues = {
   // Regions
   regions: [] as Region[],
 
-  roadType: '',
+  roadType: undefined,
 
   // ROI for train detection
   roi: undefined,
@@ -183,7 +183,7 @@ interface RecipeState {
 
   // Task type
   setTaskType: (taskType: TaskType | '') => void;
-  setRoadType: (roadType: string) => void;
+  setRoadType: (roadType: RoadType) => void;
 
   // Video
   setVideo: (videoId: string, file?: File | null) => void;
@@ -366,7 +366,7 @@ export const useRecipeStore = create<RecipeState>((set) => ({
             from: conn.sourceId,
             to: conn.destinationId,
           })) || [],
-        subtype: formValues.roadType || 'Cross',
+        subtype: formValues.roadType || 'crossroads',
         type: 'trafficStatistics',
       };
 
@@ -470,7 +470,7 @@ export const useRecipeStore = create<RecipeState>((set) => ({
           // Regions and connections
           regions: existingRecipe.regions || [],
 
-          roadType: existingRecipe.roadType || '',
+          roadType: existingRecipe.roadType,
 
           roi: existingRecipe.roi,
 

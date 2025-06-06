@@ -64,8 +64,14 @@ export function FFmpegVideoPlayer({
     setLoadingMessage(t('components:video.processingVideo'));
     
     try {
-      // Use the latest multi-threaded core for better performance
-      const baseURL = "https://unpkg.com/@ffmpeg/core-mt@0.12.6/dist/esm";
+      // Check if SharedArrayBuffer is available
+      const supportsSharedArrayBuffer = typeof SharedArrayBuffer !== 'undefined';
+      
+      // Use single-threaded version if SharedArrayBuffer is not available
+      const baseURL = supportsSharedArrayBuffer 
+        ? "https://unpkg.com/@ffmpeg/core-mt@0.12.6/dist/esm"
+        : "https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm";
+      
       const ffmpeg = ffmpegRef.current;
       
       // Listen to log event like in the example
@@ -80,14 +86,24 @@ export function FFmpegVideoPlayer({
       
       setLoadingMessage(t('components:video.loadingFFmpeg'));
       
-      // Load with multi-threaded core and worker for maximum performance
-      await ffmpeg.load({
-        coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, "text/javascript"),
-        wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, "application/wasm"),
-        workerURL: await toBlobURL(`${baseURL}/ffmpeg-core.worker.js`, "text/javascript"),
-      });
+      // Load FFmpeg with appropriate configuration
+      if (supportsSharedArrayBuffer) {
+        // Multi-threaded version
+        await ffmpeg.load({
+          coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, "text/javascript"),
+          wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, "application/wasm"),
+          workerURL: await toBlobURL(`${baseURL}/ffmpeg-core.worker.js`, "text/javascript"),
+        });
+      } else {
+        // Single-threaded version (no worker needed)
+        await ffmpeg.load({
+          coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, "text/javascript"),
+          wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, "application/wasm"),
+        });
+      }
       
       setLoaded(true);
+      console.log(`FFmpeg loaded successfully (${supportsSharedArrayBuffer ? 'multi-threaded' : 'single-threaded'})`);
     } catch (error) {
       console.error('Failed to load FFmpeg:', error);
       setLoadingMessage(t('components:video.failedToLoadFFmpeg'));

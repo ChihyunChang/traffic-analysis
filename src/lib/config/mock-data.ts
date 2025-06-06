@@ -7,7 +7,7 @@ export const USE_MOCK_DATA = {
   models: true,
   recipes: true,
   tasks: true,
-  users: false,
+  users: true,
 } as const;
 
 // You can also use an environment variable to control this globally
