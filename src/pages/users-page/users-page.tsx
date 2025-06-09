@@ -263,7 +263,7 @@ export function UsersPage() {
         }
       >
         <Stack gap="lg">
-          <DataTable
+          <DataTable<User>
             data={data?.results || []}
             columns={columns}
             loading={isLoading}

@@ -295,7 +295,7 @@ export function RecipesPage() {
       }
     >
       <Stack gap="lg">
-        <DataTable
+        <DataTable<Recipe>
           data={displayRecipes}
           columns={columns}
           loading={isLoading}

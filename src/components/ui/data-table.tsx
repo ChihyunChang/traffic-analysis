@@ -23,6 +23,7 @@ import {
 import type {
   ColumnDef,
   ColumnFiltersState,
+  RowData,
   RowSelectionState,
   SortingState,
   VisibilityState,
@@ -79,14 +80,20 @@ interface DataTableProps<T> {
   globalFilter?: string;
 }
 
-export function DataTable<T extends Record<string, unknown>>({
+export function DataTable<T extends RowData>({
   data,
   columns,
   loading = false,
   pageSize: initialPageSize = 10,
   onRowClick,
   selectedRowId,
-  getRowId = (item) => (item as Record<string, unknown>).id as string | number,
+  getRowId = (item) => {
+    const record = item as Record<string, unknown>;
+    if ('id' in record && (typeof record.id === 'string' || typeof record.id === 'number')) {
+      return record.id;
+    }
+    throw new Error('Item must have an id property');
+  },
   stickyHeader = true,
   height = 600,
   showPagination = true,
@@ -212,13 +219,14 @@ export function DataTable<T extends Record<string, unknown>>({
     columns.forEach((column) => {
       cols.push({
         accessorKey: column.key,
-        cell: ({ row }) => {
-          const value = row.original[column.key];
-
+        cell: ({ getValue, row }) => {
           // If there's a custom render function, use it with the global filter
           if (column.render) {
             return column.render(row.original, globalFilter);
           }
+
+          // Get the value using React Table's getValue() method
+          const value = getValue();
 
           // If there's a global filter and the value is a string, highlight matches
           if (globalFilter && typeof value === "string") {

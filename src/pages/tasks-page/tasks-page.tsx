@@ -215,7 +215,7 @@ export function TasksPage() {
       }
     >
       <Stack gap="lg">
-        <DataTable
+        <DataTable<Task>
           data={tasks || []}
           columns={columns}
           loading={isLoading}

@@ -32,13 +32,13 @@ export function ModelsTable({
   const { permissions } = useRBAC();
 
   // Format file size to human readable
-  const formatSize = (bytes: number) => {
-    if (bytes === 0) return "0 Bytes";
-    const k = 1024;
-    const sizes = ["Bytes", "KB", "MB", "GB"];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
-  };
+  // const formatSize = (bytes: number) => {
+  //   if (bytes === 0) return "0 Bytes";
+  //   const k = 1024;
+  //   const sizes = ["Bytes", "KB", "MB", "GB"];
+  //   const i = Math.floor(Math.log(bytes) / Math.log(k));
+  //   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+  // };
 
   // Format date
   const formatDate = (dateString: string | undefined) => {
@@ -54,24 +54,24 @@ export function ModelsTable({
   };
 
   // Get badge color based on model status
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "active":
-        return "green";
-      case "pending":
-        return "yellow";
-      case "failed":
-        return "red";
-      case "processing":
-        return "blue";
-      case "available":
-        return "green";
-      case "error":
-        return "red";
-      default:
-        return "gray";
-    }
-  };
+  // const getStatusColor = (status: string) => {
+  //   switch (status) {
+  //     case "active":
+  //       return "green";
+  //     case "pending":
+  //       return "yellow";
+  //     case "failed":
+  //       return "red";
+  //     case "processing":
+  //       return "blue";
+  //     case "available":
+  //       return "green";
+  //     case "error":
+  //       return "red";
+  //     default:
+  //       return "gray";
+  //   }
+  // };
 
   // Get task type color and label
   const getTaskTypeInfo = (type: string) => {
@@ -127,16 +127,17 @@ export function ModelsTable({
       label: t("models:list.columns.type"),
       render: (model) => {
         // Show task type if available, otherwise show model type
-        const taskType = (model as Model & { task?: string }).task || model.type;
+        const extendedModel = model as Model & { task?: string; format?: string };
+        const taskType = extendedModel.task || model.type;
         const typeInfo = getTaskTypeInfo(taskType);
         return (
           <Group gap="xs">
             <Badge color={typeInfo.color} variant="light" size="md">
               {typeInfo.label}
             </Badge>
-            {(model as Model & { format?: string }).format && (
+            {extendedModel.format && (
               <Badge color="gray" variant="outline" size="sm">
-                {(model as Model & { format?: string }).format.toUpperCase()}
+                {extendedModel.format?.toUpperCase()}
               </Badge>
             )}
           </Group>
@@ -202,7 +203,7 @@ export function ModelsTable({
   };
 
   return (
-    <DataTable
+    <DataTable<Model>
       data={models}
       columns={columns}
       loading={isLoading}

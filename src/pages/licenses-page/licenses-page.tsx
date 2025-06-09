@@ -222,7 +222,7 @@ export function LicensesPage() {
         }
       >
         <Stack gap="lg">
-          <DataTable
+          <DataTable<License>
             data={data?.results || []}
             columns={columns}
             loading={isLoading}
