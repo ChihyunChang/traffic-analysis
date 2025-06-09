@@ -1,114 +1,106 @@
 import {
   Box,
   Button,
-  Card,
-  Group,
-  Progress,
   rem,
   Stack,
   Text,
-} from "@mantine/core";
-import { useComputedColorScheme,useMantineTheme } from '@mantine/core';
-import { Dropzone } from "@mantine/dropzone";
-import { notifications } from "@mantine/notifications";
-import { IconCheck,IconCloudUpload, IconPlus } from "@tabler/icons-react";
-import { useEffect,useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+  useComputedColorScheme,
+  useMantineTheme,
+} from '@mantine/core';
+import { Dropzone } from '@mantine/dropzone';
+import { notifications } from '@mantine/notifications';
+import { IconCloudUpload, IconPlus } from '@tabler/icons-react';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import { ModelUploadDialog } from "@/components/model-config-editor";
-import { PageLayout } from "@/components/page-layout/page-layout";
-import { ConfirmationDialog } from "@/components/ui";
-import { getMockModelConfig } from "@/lib/config/mock-model-config";
-import { Can } from "@/lib/rbac";
-import { getOverlayColor } from "@/lib/theme-utils";
+import { ModelUploadDialog } from '@/components/model-config-editor';
+import { PageLayout } from '@/components/page-layout/page-layout';
+import { ConfirmationDialog } from '@/components/ui';
+import { useCreateModel, useDeleteModel, useModels, useUpdateModel } from '@/lib/queries/model';
+import { Can } from '@/lib/rbac';
+import type { Model as UIModel } from '@/lib/store/model-store';
+import { getOverlayColor } from '@/lib/theme-utils';
 
-import { useModelUpload } from "../../hooks/use-model-upload";
-import type { Model } from "../../lib/store/model-store";
-import { ModelsTable } from "../../pages/models-page/models-table";
+import { ModelsTable } from '../../pages/models-page/models-table';
 
 // Create custom styles for the full-page dropzone
 const useStyles = () => {
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const colorScheme = computedColorScheme;
-  
+
   // Theme color utility function
   const getThemeColor = (colorPath: string): string => {
     // Parse the color path (e.g., "blue.5" -> theme.colors.blue[5])
     const [colorName, index] = colorPath.split('.');
-    
+
     // Special handling for theme's other properties
     if (colorName === 'ui') {
       return theme.other?.ui?.[index] || colorPath;
     }
-    
+
     if (colorName === 'backgrounds') {
       return theme.other?.backgrounds?.[index] || colorPath;
     }
-    
+
     // Standard color from theme colors
     return theme.colors?.[colorName]?.[Number(index)] || colorPath;
   };
-  
-  return ({
-  container: {
-    height: "100%",
-    position: "relative" as const,
-  },
-  dropzoneContent: {
-    backgroundColor: colorScheme === "dark" ? getThemeColor("gray.9") : "white",
-    border: `2px dashed ${colorScheme === "dark" ? getThemeColor("gray.6") : getThemeColor("gray.3")}`,
-    borderRadius: "12px",
-    boxShadow: `0 8px 24px ${getThemeColor("ui.shadow")}`,
-    padding: rem(40),
-    textAlign: "center" as const,
-    transition: "all 0.2s ease",
-    width: rem(320),
-  },
-  fullPageDropzone: {
-    alignItems: "center",
-    backgroundColor: getOverlayColor(theme, "backdrop", colorScheme === "dark"),
-    bottom: 0,
-    display: "flex",
-    justifyContent: "center",
-    left: 0,
-    pointerEvents: "all" as const,
-    position: "absolute" as const,
-    right: 0,
-    top: 0,
-    zIndex: 999,
-  },
-  uploadIcon: {
-    color: colorScheme === "dark" ? getThemeColor("gray.5") : getThemeColor("gray.5"),
-    height: rem(48),
-    marginBottom: rem(12),
-    width: rem(48),
-  },
-});
+
+  return {
+    container: {
+      height: '100%',
+      position: 'relative' as const,
+    },
+    dropzoneContent: {
+      backgroundColor: colorScheme === 'dark' ? getThemeColor('gray.9') : 'white',
+      border: `2px dashed ${colorScheme === 'dark' ? getThemeColor('gray.6') : getThemeColor('gray.3')}`,
+      borderRadius: '12px',
+      boxShadow: `0 8px 24px ${getThemeColor('ui.shadow')}`,
+      padding: rem(40),
+      textAlign: 'center' as const,
+      transition: 'all 0.2s ease',
+      width: rem(320),
+    },
+    fullPageDropzone: {
+      alignItems: 'center',
+      backgroundColor: getOverlayColor(theme, 'backdrop', colorScheme === 'dark'),
+      bottom: 0,
+      display: 'flex',
+      justifyContent: 'center',
+      left: 0,
+      pointerEvents: 'all' as const,
+      position: 'absolute' as const,
+      right: 0,
+      top: 0,
+      zIndex: 999,
+    },
+    uploadIcon: {
+      color: colorScheme === 'dark' ? getThemeColor('gray.5') : getThemeColor('gray.5'),
+      height: rem(48),
+      marginBottom: rem(12),
+      width: rem(48),
+    },
+  };
 };
 
 export function ModelsPage() {
   const [createModalOpened, setCreateModalOpened] = useState(false);
-  const [editingModel, setEditingModel] = useState<Model | null>(null);
-  const [modelToDelete, setModelToDelete] = useState<Model | null>(null);
+  const [editingModel, setEditingModel] = useState<UIModel | null>(null);
+  const [modelToDelete, setModelToDelete] = useState<UIModel | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const { t } = useTranslation(["models", "common"]);
-  const computedColorScheme = useComputedColorScheme();
-  const colorScheme = computedColorScheme;
-  
+  const { t } = useTranslation(['models', 'common']);
+
   const styles = useStyles();
   const openRef = useRef<() => void>(null);
   const [isDragActive, setIsDragActive] = useState(false);
+  const [uploadingFile, setUploadingFile] = useState<File | null>(null);
 
-  const {
-    models,
-    isLoading,
-    uploadProgress,
-    isUploading,
-    handleDrop,
-    handleDelete,
-    resetUpload,
-  } = useModelUpload();
+  // Use real API queries
+  const { data: models = [], isLoading } = useModels();
+  const createModelMutation = useCreateModel();
+  const updateModelMutation = useUpdateModel();
+  const deleteModelMutation = useDeleteModel();
 
   // Handle drag events on the entire page
   useEffect(() => {
@@ -118,7 +110,7 @@ export function ModelsPage() {
       e.preventDefault();
       dragCounter++;
 
-      if (dragCounter === 1 && e.dataTransfer?.types?.includes("Files")) {
+      if (dragCounter === 1 && e.dataTransfer?.types?.includes('Files')) {
         setIsDragActive(true);
       }
     };
@@ -143,16 +135,16 @@ export function ModelsPage() {
       setIsDragActive(false);
     };
 
-    document.addEventListener("dragenter", handleDragEnter);
-    document.addEventListener("dragleave", handleDragLeave);
-    document.addEventListener("dragover", handleDragOver);
-    document.addEventListener("drop", handleDrop);
+    document.addEventListener('dragenter', handleDragEnter);
+    document.addEventListener('dragleave', handleDragLeave);
+    document.addEventListener('dragover', handleDragOver);
+    document.addEventListener('drop', handleDrop);
 
     return () => {
-      document.removeEventListener("dragenter", handleDragEnter);
-      document.removeEventListener("dragleave", handleDragLeave);
-      document.removeEventListener("dragover", handleDragOver);
-      document.removeEventListener("drop", handleDrop);
+      document.removeEventListener('dragenter', handleDragEnter);
+      document.removeEventListener('dragleave', handleDragLeave);
+      document.removeEventListener('dragover', handleDragOver);
+      document.removeEventListener('drop', handleDrop);
     };
   }, []);
 
@@ -162,44 +154,51 @@ export function ModelsPage() {
     setCreateModalOpened(true);
   };
 
-  const handleEdit = (model: Model) => {
+  const handleEdit = (model: UIModel) => {
     setEditingModel(model);
     setCreateModalOpened(true);
   };
 
   const handleDeleteClick = (modelId: string) => {
-    const model = handleDelete(modelId, () => {
-      // This will be called after confirmation
-    });
+    const model = models.find((m: UIModel) => m.id === modelId);
     if (model) {
       setModelToDelete(model);
       setShowDeleteModal(true);
     }
   };
 
-  const confirmDeleteModel = () => {
+  const confirmDeleteModel = async () => {
     if (modelToDelete) {
-      handleDelete(modelToDelete.id);
-      setShowDeleteModal(false);
-      setModelToDelete(null);
+      try {
+        await deleteModelMutation.mutateAsync(modelToDelete.id);
+        setShowDeleteModal(false);
+        setModelToDelete(null);
+      } catch (error) {
+        // Error is handled by the mutation
+        console.error('Failed to delete model:', error);
+      }
     }
   };
 
   return (
     <PageLayout
-      title={t("models:page.title")}
-      description={t("models:page.description")}
+      title={t('models:page.title')}
+      description={t('models:page.description')}
       actions={
-        <Can perform="create" on="models" yes={
-          <Button
-            leftSection={<IconPlus size={16} />}
-            onClick={handleManualUpload}
-            disabled={isUploading}
-            color="blue"
-          >
-            {t("models:actions.create")}
-          </Button>
-        } />
+        <Can
+          perform="create"
+          on="models"
+          yes={
+            <Button
+              leftSection={<IconPlus size={16} />}
+              onClick={handleManualUpload}
+              disabled={createModelMutation.isPending}
+              color="blue"
+            >
+              {t('models:actions.create')}
+            </Button>
+          }
+        />
       }
     >
       <Box style={styles.container}>
@@ -208,26 +207,28 @@ export function ModelsPage() {
           openRef={openRef}
           onDrop={(files) => {
             setIsDragActive(false);
-            handleDrop(files);
+            if (files.length > 0) {
+              setUploadingFile(files[0]);
+              setCreateModalOpened(true);
+            }
           }}
           onReject={(files) => {
-            console.log("rejected files", files);
+            console.log('rejected files', files);
             setIsDragActive(false);
+            notifications.show({
+              color: 'red',
+              message: t('models:upload.invalidFileType'),
+              title: t('models:upload.uploadFailed'),
+            });
           }}
-          style={{ display: "none" }}
+          style={{ display: 'none' }}
           maxSize={500 * 1024 * 1024}
           accept={{
-            "application/octet-stream": [
-              ".pt",
-              ".pth",
-              ".bin",
-              ".onnx",
-              ".tflite",
-            ],
-            "application/x-zip-compressed": [".zip"],
-            "application/zip": [".zip", ".onnx"],
+            'application/octet-stream': ['.pt', '.pth', '.bin', '.onnx', '.tflite'],
+            'application/x-zip-compressed': ['.zip'],
+            'application/zip': ['.zip', '.onnx'],
           }}
-          disabled={isUploading}
+          disabled={createModelMutation.isPending}
         />
 
         {/* Full-page dropzone overlay */}
@@ -235,24 +236,26 @@ export function ModelsPage() {
           <Dropzone
             onDrop={(files) => {
               setIsDragActive(false);
-              handleDrop(files);
+              if (files.length > 0) {
+                setUploadingFile(files[0]);
+                setCreateModalOpened(true);
+              }
             }}
             onReject={(files) => {
-              console.log("rejected files", files);
+              console.log('rejected files', files);
               setIsDragActive(false);
+              notifications.show({
+                color: 'red',
+                message: t('models:upload.invalidFileType'),
+                title: t('models:upload.uploadFailed'),
+              });
             }}
-            multiple
+            multiple={false}
             maxSize={500 * 1024 * 1024}
             accept={{
-              "application/octet-stream": [
-                ".pt",
-                ".pth",
-                ".bin",
-                ".onnx",
-                ".tflite",
-              ],
-              "application/x-zip-compressed": [".zip"],
-              "application/zip": [".zip", ".onnx"],
+              'application/octet-stream': ['.pt', '.pth', '.bin', '.onnx', '.tflite'],
+              'application/x-zip-compressed': ['.zip'],
+              'application/zip': ['.zip', '.onnx'],
             }}
             style={styles.fullPageDropzone}
           >
@@ -260,14 +263,14 @@ export function ModelsPage() {
               <IconCloudUpload style={styles.uploadIcon} stroke={1.5} />
               <Stack align="center" gap={10} mt="md">
                 <Text size="xl" fw={700}>
-                  {t("models:upload.dropzone_text")}
+                  {t('models:upload.dropzone_text')}
                 </Text>
                 <Text size="sm" c="dimmed">
-                  {t("models:upload.dropzone_hint")}
+                  {t('models:upload.dropzone_hint')}
                 </Text>
                 <Text size="xs" c="dimmed" mt="xs">
-                  {t("models:upload.supported_formats", {
-                    formats: ".pt, .pth, .onnx, .bin, .tflite, .zip",
+                  {t('models:upload.supported_formats', {
+                    formats: '.pt, .pth, .onnx, .bin, .tflite, .zip',
                   })}
                 </Text>
               </Stack>
@@ -276,45 +279,6 @@ export function ModelsPage() {
         )}
 
         <Stack gap="lg">
-          {/* Upload Progress Section */}
-          {isUploading && (
-            <Card withBorder shadow="sm" p="md">
-              <Group justify="space-between" mb={5}>
-                <Text size="sm" fw={500}>
-                  {uploadProgress.fileName}
-                </Text>
-                <Text size="sm" c="dimmed">
-                  {Math.round(uploadProgress.progress)}%
-                </Text>
-              </Group>
-              <Progress
-                value={uploadProgress.progress}
-                size="md"
-                radius="xl"
-                color={uploadProgress.progress < 100 ? "blue" : "green"}
-              />
-              {uploadProgress.progress === 100 && !uploadProgress.error && (
-                <Text size="sm" c={colorScheme === "dark" ? "teal.4" : "teal.7"} mt={5}>
-                  {t("models:upload.processing")}
-                </Text>
-              )}
-              {uploadProgress.error && (
-                <Text size="sm" c={colorScheme === "dark" ? "red.4" : "red.7"} mt={5}>
-                  {uploadProgress.error}
-                </Text>
-              )}
-              <Button
-                variant="subtle"
-                color="red"
-                size="xs"
-                mt="xs"
-                onClick={resetUpload}
-              >
-                {t("common:action.cancel")}
-              </Button>
-            </Card>
-          )}
-
           {/* Models Table */}
           <ModelsTable
             models={models}
@@ -324,37 +288,55 @@ export function ModelsPage() {
           />
         </Stack>
       </Box>
-      
+
       {/* Create/Edit Model Modal */}
-      <ModelUploadDialog 
-        opened={createModalOpened} 
+      <ModelUploadDialog
+        opened={createModalOpened}
         onClose={() => {
           setCreateModalOpened(false);
           setEditingModel(null);
         }}
-        title={editingModel ? t("models:actions.editTitle") : t("models:actions.createTitle")}
+        title={editingModel ? t('models:actions.editTitle') : t('models:actions.createTitle')}
         isEditMode={!!editingModel}
-        initialConfig={editingModel ? getMockModelConfig(editingModel, editingModel.type) : undefined}
-        onModelConfigured={(config, fileName) => {
-          console.log(editingModel ? 'Model updated:' : 'Model created:', config);
-          // Show success notification
-          notifications.show({
-            color: 'green',
-            icon: <IconCheck size={16} />,
-            message: editingModel 
-              ? `${config.name} configuration has been updated`
-              : `${config.name} with ${config.labels.length} labels has been configured`,
-            title: editingModel ? 'Model Updated Successfully' : 'Model Created Successfully'
-          });
-          // Here you can integrate with your model storage system
-          // For example: 
-          // if (editingModel) {
-          //   updateModelInBackend(editingModel.id, config);
-          // } else {
-          //   saveModelToBackend({...config, fileName});
-          // }
-          setCreateModalOpened(false);
-          setEditingModel(null);
+        initialConfig={
+          editingModel
+            ? {
+                description: editingModel.description || '',
+                fileName: editingModel.fileName,
+                id: editingModel.id,
+                labels: editingModel.labels || [],
+                name: editingModel.name,
+                task: editingModel.task || editingModel.type,
+              }
+            : undefined
+        }
+        initialFile={uploadingFile}
+        onModelConfigured={async (config, fileName) => {
+          try {
+            if (editingModel) {
+              // Update existing model
+              await updateModelMutation.mutateAsync({
+                id: editingModel.id,
+                labels: config.labels,
+              });
+            } else if (uploadingFile || fileName) {
+              // Create new model
+              const file = uploadingFile || new File([], fileName || 'model.zip');
+              await createModelMutation.mutateAsync({
+                file,
+                labels: config.labels,
+                modelId: typeof config.id === 'number' ? config.id : undefined,
+                name: config.name, // Extract model ID from parsed config
+              });
+            }
+
+            setCreateModalOpened(false);
+            setEditingModel(null);
+            setUploadingFile(null);
+          } catch (error) {
+            // Error is handled by the mutations
+            console.error('Failed to save model:', error);
+          }
         }}
       />
 

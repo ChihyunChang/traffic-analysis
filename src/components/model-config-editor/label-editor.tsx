@@ -29,6 +29,7 @@ interface LabelEditorProps {
   showReorderControls?: boolean;
   readOnly?: boolean;
   readOnlyName?: boolean;
+  hideEnabledToggle?: boolean;
 }
 
 export function LabelEditor({
@@ -39,12 +40,13 @@ export function LabelEditor({
   showReorderControls = true,
   readOnly = false,
   readOnlyName = false,
+  hideEnabledToggle = false,
 }: LabelEditorProps) {
   const { t } = useTranslation('models');
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
-  const [isExpanded, setIsExpanded] = useState(isNew && label.enabled);
+  const [isExpanded, setIsExpanded] = useState(isNew && label.enabled === true);
 
   const surfaceBg = isDark ? theme.colors.dark?.[7] || theme.colors.gray[8] : theme.white;
   const borderColor = isDark
@@ -62,8 +64,8 @@ export function LabelEditor({
   };
 
   const handleHeaderClick = () => {
-    // Only allow expansion if label is enabled
-    if (label.enabled) {
+    // Only allow expansion if label is enabled or if toggle is hidden (treat as always enabled)
+    if (label.enabled === true || hideEnabledToggle) {
       setIsExpanded(!isExpanded);
     }
   };
@@ -74,10 +76,10 @@ export function LabelEditor({
       withBorder
       style={{
         backgroundColor: surfaceBg,
-        borderColor: label.enabled ? (isNew ? highlightBorder : borderColor) : theme.colors.gray[5],
+        borderColor: (label.enabled === true || hideEnabledToggle) ? (isNew ? highlightBorder : borderColor) : theme.colors.gray[5],
         borderWidth: isNew ? '2px' : '1px',
         boxShadow: isNew ? theme.other?.shadows?.md : theme.other?.shadows?.xs,
-        opacity: label.enabled ? 1 : 0.7,
+        opacity: (label.enabled === true || hideEnabledToggle) ? 1 : 0.7,
         overflow: 'hidden',
         transition: 'all 0.2s ease',
       }}
@@ -90,7 +92,7 @@ export function LabelEditor({
             ? theme.colors.dark?.[6] || theme.colors.gray[7]
             : theme.colors.gray[0],
           borderBottom: isExpanded ? `1px solid ${borderColor}` : 'none',
-          cursor: label.enabled ? 'pointer' : 'default',
+          cursor: (label.enabled === true || hideEnabledToggle) ? 'pointer' : 'default',
         }}
         onClick={handleHeaderClick}
       >
@@ -123,8 +125,8 @@ export function LabelEditor({
               fw={600}
               size="sm"
               style={{
-                color: label.enabled ? (isDark ? theme.white : theme.black) : mutedTextColor,
-                textDecoration: label.enabled ? 'none' : 'line-through',
+                color: (label.enabled === true || hideEnabledToggle) ? (isDark ? theme.white : theme.black) : mutedTextColor,
+                textDecoration: (label.enabled === true || hideEnabledToggle) ? 'none' : 'line-through',
               }}
             >
               {label.name}
@@ -132,12 +134,12 @@ export function LabelEditor({
           </Group>
 
           <Group gap="xs" wrap="nowrap">
-            {!readOnly && (
+            {!readOnly && !hideEnabledToggle && (
               <Tooltip
                 label={label.enabled ? t('labelEditor.disableLabel') : t('labelEditor.enableLabel')}
               >
                 <Switch
-                  checked={label.enabled}
+                  checked={label.enabled === true}
                   onChange={(e) => {
                     e.stopPropagation();
                     onToggleEnabled(label.id || '');
@@ -158,7 +160,7 @@ export function LabelEditor({
               </Tooltip>
             )}
 
-            {label.enabled && (
+            {(label.enabled === true || hideEnabledToggle) && (
               <ActionIcon
                 variant="subtle"
                 size="sm"
@@ -174,8 +176,8 @@ export function LabelEditor({
         </Group>
       </Box>
 
-      {/* Expanded Details - Only show if enabled */}
-      {isExpanded && label.enabled && (
+      {/* Expanded Details - Only show if enabled or toggle is hidden */}
+      {isExpanded && (label.enabled === true || hideEnabledToggle) && (
         <Box p="md">
           <Stack gap="md">
             {/* Name and Color on same row */}
@@ -217,7 +219,7 @@ export function LabelEditor({
                 )}
               </Grid.Col>
               <Grid.Col span={{ base: 12, sm: 4 }}>
-                {readOnly ? (
+                {readOnly || readOnlyName ? (
                   <div>
                     <Text size="sm" fw={500} mb={5}>
                       {t('labelEditor.color')}
@@ -252,7 +254,7 @@ export function LabelEditor({
                     label={t('labelEditor.color')}
                     value={label.color || '#1890ff'}
                     onChange={(color) => handleUpdate('color', color)}
-                    disabled={!label.enabled}
+                    disabled={label.enabled !== true}
                   />
                 )}
               </Grid.Col>
@@ -308,9 +310,9 @@ export function LabelEditor({
                   <NumberInput
                     label={t('labelEditor.minWidth')}
                     description={t('labelEditor.pixels')}
-                    value={label.widthThreshold !== undefined ? label.widthThreshold : 0}
+                    value={label.widthThreshold !== undefined ? label.widthThreshold : 32}
                     onChange={(value) =>
-                      handleUpdate('widthThreshold', value !== undefined ? value : 0)
+                      handleUpdate('widthThreshold', value !== undefined ? value : 32)
                     }
                     min={0}
                     max={1000}
@@ -329,9 +331,9 @@ export function LabelEditor({
                   <NumberInput
                     label={t('labelEditor.minHeight')}
                     description={t('labelEditor.pixels')}
-                    value={label.heightThreshold !== undefined ? label.heightThreshold : 0}
+                    value={label.heightThreshold !== undefined ? label.heightThreshold : 32}
                     onChange={(value) =>
-                      handleUpdate('heightThreshold', value !== undefined ? value : 0)
+                      handleUpdate('heightThreshold', value !== undefined ? value : 32)
                     }
                     min={0}
                     max={1000}

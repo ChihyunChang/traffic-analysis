@@ -1,24 +1,22 @@
 import { create } from "zustand";
 
+import type { UIModelLabel } from '../validator/model';
+
 export interface Model {
   id: string;
   name: string;
   fileName?: string;
   type: string;
   size: number;
-  status:
-    | "active"
-    | "pending"
-    | "failed"
-    | "processing"
-    | "available"
-    | "error";
   createdAt?: string;
+  updatedAt?: string;
+  creator?: string; // Username of the model creator
   description?: string;
   error?: string;
   uploadedAt?: string;
   parameters?: Record<string, string>;
   task?: string; // Optional task property for compatibility
+  labels?: UIModelLabel[]; // Optional labels array for models that have them
 }
 
 interface ModelState {

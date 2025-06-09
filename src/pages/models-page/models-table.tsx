@@ -1,19 +1,13 @@
-import {
-  ActionIcon,
-  Badge,
-  Box,
-  Group,
-  Menu,
-  Text,
-} from "@mantine/core";
-import { useTranslation } from "react-i18next";
+import { ActionIcon, Badge, Box, Group, Menu, Text, Tooltip } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 
-import { Icons } from "../../components/icons";
-import type { DataTableColumn } from "../../components/ui/data-table";
-import { DataTable } from "../../components/ui/data-table";
-import { Can, useRBAC } from "../../lib/rbac";
-import type { Model } from "../../lib/store/model-store";
-import { highlightSearchTerm } from "../../lib/utils";
+import { Icons } from '../../components/icons';
+import type { DataTableColumn } from '../../components/ui/data-table';
+import { DataTable } from '../../components/ui/data-table';
+import { formatRelativeTime, formatTableTimestamp } from '../../lib/display-utils';
+import { Can, useRBAC } from '../../lib/rbac';
+import type { Model } from '../../lib/store/model-store';
+import { highlightSearchTerm } from '../../lib/utils';
 
 interface ModelTableProps {
   models: Model[];
@@ -22,73 +16,27 @@ interface ModelTableProps {
   onEdit?: (model: Model) => void;
 }
 
-export function ModelsTable({
-  models,
-  isLoading,
-  onDelete,
-  onEdit,
-}: ModelTableProps) {
-  const { t } = useTranslation(["models", "common"]);
+export function ModelsTable({ models, isLoading, onDelete, onEdit }: ModelTableProps) {
+  const { t, i18n } = useTranslation(['models', 'common']);
   const { permissions } = useRBAC();
 
-  // Format file size to human readable
-  // const formatSize = (bytes: number) => {
-  //   if (bytes === 0) return "0 Bytes";
-  //   const k = 1024;
-  //   const sizes = ["Bytes", "KB", "MB", "GB"];
-  //   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  //   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
-  // };
-
-  // Format date
-  const formatDate = (dateString: string | undefined) => {
-    if (!dateString) return "";
-    const date = new Date(dateString);
-    return new Intl.DateTimeFormat("en-US", {
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      month: "short",
-      year: "numeric",
-    }).format(date);
-  };
-
-  // Get badge color based on model status
-  // const getStatusColor = (status: string) => {
-  //   switch (status) {
-  //     case "active":
-  //       return "green";
-  //     case "pending":
-  //       return "yellow";
-  //     case "failed":
-  //       return "red";
-  //     case "processing":
-  //       return "blue";
-  //     case "available":
-  //       return "green";
-  //     case "error":
-  //       return "red";
-  //     default:
-  //       return "gray";
-  //   }
-  // };
 
   // Get task type color and label
   const getTaskTypeInfo = (type: string) => {
     switch (type) {
-      case "trafficStatistics":
+      case 'trafficStatistics':
         return {
-          color: "blue",
-          label: t("common:taskType.trafficStatistics"),
+          color: 'blue',
+          label: t('common:taskType.trafficStatistics'),
         };
-      case "trainDetection":
+      case 'trainDetection':
         return {
-          color: "green", 
-          label: t("common:taskType.trainDetection"),
+          color: 'green',
+          label: t('common:taskType.trainDetection'),
         };
       default:
         return {
-          color: "gray",
+          color: 'gray',
           label: type,
         };
     }
@@ -96,8 +44,8 @@ export function ModelsTable({
 
   const columns: DataTableColumn<Model>[] = [
     {
-      key: "name",
-      label: t("models:list.columns.name"),
+      key: 'name',
+      label: t('models:list.columns.name'),
       render: (model, globalFilter) => {
         if (globalFilter) {
           return (
@@ -113,7 +61,9 @@ export function ModelsTable({
         }
         return (
           <Box>
-            <Text fw={500} size="sm">{model.name}</Text>
+            <Text fw={500} size="sm">
+              {model.name}
+            </Text>
             <Text size="xs" c="dimmed">
               {model.id}
             </Text>
@@ -123,8 +73,8 @@ export function ModelsTable({
       sortable: true,
     },
     {
-      key: "type",
-      label: t("models:list.columns.type"),
+      key: 'type',
+      label: t('models:list.columns.type'),
       render: (model) => {
         // Show task type if available, otherwise show model type
         const extendedModel = model as Model & { task?: string; format?: string };
@@ -147,19 +97,60 @@ export function ModelsTable({
       width: 180,
     },
     {
-      key: "createdAt",
-      label: t("models:list.columns.date"),
-      render: (model) => <Text size="sm" c="dimmed">{formatDate(model.createdAt)}</Text>,
+      key: 'createdAt',
+      label: t('models:list.columns.created'),
+      render: (model) => {
+        const locale = i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US';
+        const relativeTime = formatRelativeTime(model.createdAt, locale);
+        const absoluteTime = formatTableTimestamp(model.createdAt, true, locale);
+        
+        return (
+          <Tooltip label={absoluteTime} withArrow>
+            <Text size="sm" c="dimmed">
+              {relativeTime}
+            </Text>
+          </Tooltip>
+        );
+      },
       sortable: true,
-      width: 180,
+      width: 140,
+    },
+    {
+      key: 'updatedAt',
+      label: t('models:list.columns.updated'),
+      render: (model) => {
+        if (!model.updatedAt) {
+          return <Text size="sm" c="dimmed">—</Text>;
+        }
+        const locale = i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US';
+        const relativeTime = formatRelativeTime(model.updatedAt, locale);
+        const absoluteTime = formatTableTimestamp(model.updatedAt, true, locale);
+        
+        return (
+          <Tooltip label={absoluteTime} withArrow>
+            <Text size="sm" c="dimmed">
+              {relativeTime}
+            </Text>
+          </Tooltip>
+        );
+      },
+      sortable: true,
+      width: 140,
+    },
+    {
+      key: 'creator',
+      label: t('models:list.columns.creator'),
+      render: (model) => {
+        return <Text size="sm" c="dimmed">{model.creator || '—'}</Text>;
+      },
+      width: 120,
     },
   ];
-
 
   // Actions for each row
   const renderActions = (model: Model) => {
     const hasAnyAction = permissions.models.update || permissions.models.delete;
-    
+
     if (!hasAnyAction) {
       return null;
     }
@@ -172,31 +163,35 @@ export function ModelsTable({
           </ActionIcon>
         </Menu.Target>
         <Menu.Dropdown>
-          <Can perform="update" on="models" yes={
-            <Menu.Item
-              leftSection={<Icons.Edit size={16} />}
-              disabled={
-                model.status !== "active" &&
-                model.status !== "available"
-              }
-              onClick={() => onEdit?.(model)}
-            >
-              {t("models:actions.edit")}
-            </Menu.Item>
-          } />
-          
-          <Can perform="delete" on="models" yes={
-            <>
-              <Menu.Divider />
+          <Can
+            perform="update"
+            on="models"
+            yes={
               <Menu.Item
-                leftSection={<Icons.Trash size={16} />}
-                color="red"
-                onClick={() => onDelete?.(model.id)}
+                leftSection={<Icons.Edit size={16} />}
+                onClick={() => onEdit?.(model)}
               >
-                {t("models:actions.delete")}
+                {t('models:actions.edit')}
               </Menu.Item>
-            </>
-          } />
+            }
+          />
+
+          <Can
+            perform="delete"
+            on="models"
+            yes={
+              <>
+                <Menu.Divider />
+                <Menu.Item
+                  leftSection={<Icons.Trash size={16} />}
+                  color="red"
+                  onClick={() => onDelete?.(model.id)}
+                >
+                  {t('models:actions.delete')}
+                </Menu.Item>
+              </>
+            }
+          />
         </Menu.Dropdown>
       </Menu>
     );
@@ -210,8 +205,8 @@ export function ModelsTable({
       pageSize={10}
       showPagination={true}
       actions={renderActions}
-      emptyMessage={t("models:list.empty")}
-      defaultSort={{ direction: "desc", key: "createdAt" }}
+      emptyMessage={t('models:list.empty')}
+      defaultSort={{ direction: 'desc', key: 'createdAt' }}
       stickyHeader={true}
       height={700}
       enableGlobalFilter={true}

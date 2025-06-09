@@ -54,52 +54,63 @@ export function validateModelFile(file: File): void {
   }
 }
 
-// API Label schema (snake_case) - matches API structure
+// API Label schema (snake_case) - matches API structure from OpenAPI spec
 export const apiLabelSchema = z.object({
-  label: z.string(),
+  area_threshold: z.number().optional(),
   color: z.string(),
   confidence: z.number().min(0).max(1),
+  // Optional based on API spec - not shown in PATCH example
+enabled: z.boolean().optional(),
+  
+height_threshold: z.number(),
+  
+label: z.string(), 
   width_threshold: z.number(),
-  height_threshold: z.number(),
-  area_threshold: z.number(),
-  enabled: z.boolean().optional(),
 });
 
 // UI Label schema (camelCase) - for UI components
 export const uiLabelSchema = z.object({
-  id: z.string().optional(),
-  name: z.string(),
+  areaThreshold: z.number(),
   color: z.string(),
   confidence: z.number().min(0).max(1),
-  widthThreshold: z.number(),
-  heightThreshold: z.number(),
-  areaThreshold: z.number(),
   enabled: z.boolean().optional(),
+  heightThreshold: z.number(),
+  id: z.string().optional(),
+  name: z.string(),
+  widthThreshold: z.number(),
 });
 
 // For backward compatibility during migration
 export const labelSchema = apiLabelSchema.extend({
-  // UI compatibility fields
-  id: z.string().optional(),
-  name: z.string().optional(),
-  // Legacy camelCase fields for backward compatibility
-  widthThreshold: z.number().optional(),
-  heightThreshold: z.number().optional(),
+  
   areaThreshold: z.number().optional(),
+  
+heightThreshold: z.number().optional(),
+  
+  // UI compatibility fields
+id: z.string().optional(),
+  
+name: z.string().optional(),
+  // Legacy camelCase fields for backward compatibility
+widthThreshold: z.number().optional(),
 });
 
 // Model schema based on API
 export const modelSchema = z.object({
   // Additional fields for UI compatibility
   created_time: z.string().optional(),
+  created_user: z.object({
+    id: z.string(),
+    username: z.string(),
+  }).optional(),
 
   description: z.string().optional(),
 
   file_name: z.string(),
 
-  labels: z.array(labelSchema),
+  id: z.number(),
 
-  model_id: z.number(),
+  labels: z.array(labelSchema),
   model_name: z.string().min(1, 'Model name is required'),
   size: z.number().optional(),
   status: z.enum(['active', 'available', 'pending', 'failed', 'processing', 'error']).optional(),
@@ -137,17 +148,18 @@ export type Model = z.infer<typeof modelSchema>;
 export const modelsListSchema = z.array(modelSchema);
 export type ModelsListSchema = z.infer<typeof modelsListSchema>;
 
-// Request/Response types for API
+// Request/Response types for API - based on OpenAPI spec
 export interface CreateModelRequest {
   model_file: File;
-  model_id: number;
-  model_name: string;
-  file_name: string;
-  labels: string; // JSON string of labels array
+  model_id: number; // Required per OpenAPI spec
+  model_name: string; // Required per OpenAPI spec
+  file_name: string; // Required per OpenAPI spec
+  labels: string; // Required per OpenAPI spec - JSON string of labels array
 }
 
+// Update request for PATCH /models/{id} - based on OpenAPI spec
 export interface UpdateModelRequest {
-  labels: ModelLabel[];
+  labels: APIModelLabel[]; // Must be API format for PATCH request
 }
 
 // UI Model Config (for compatibility with existing components)
@@ -180,26 +192,29 @@ export interface ModelParseResult {
 // Conversion functions between UI and API formats
 export function toAPILabel(uiLabel: UIModelLabel): APIModelLabel {
   return {
-    label: uiLabel.name,
+    area_threshold: uiLabel.areaThreshold,
     color: uiLabel.color,
     confidence: uiLabel.confidence,
+    // Include area_threshold even if not in OpenAPI PATCH example
+enabled: uiLabel.enabled,
+    
+height_threshold: uiLabel.heightThreshold,
+    
+label: uiLabel.name, 
     width_threshold: uiLabel.widthThreshold,
-    height_threshold: uiLabel.heightThreshold,
-    area_threshold: uiLabel.areaThreshold,
-    enabled: uiLabel.enabled,
   };
 }
 
 export function toUILabel(apiLabel: APIModelLabel, index?: number): UIModelLabel {
   return {
-    id: `label_${index ?? Date.now()}`,
-    name: apiLabel.label,
+    areaThreshold: apiLabel.area_threshold,
     color: apiLabel.color,
     confidence: apiLabel.confidence,
-    widthThreshold: apiLabel.width_threshold,
+    enabled: apiLabel.enabled ?? false,
     heightThreshold: apiLabel.height_threshold,
-    areaThreshold: apiLabel.area_threshold,
-    enabled: apiLabel.enabled,
+    id: `label_${index ?? Date.now()}`,
+    name: apiLabel.label,
+    widthThreshold: apiLabel.width_threshold, // Default to true if not specified
   };
 }
 

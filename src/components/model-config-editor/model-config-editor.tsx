@@ -1,8 +1,5 @@
 import {
-  ActionIcon,
-  Alert,
   Badge,
-  Button,
   Divider,
   Group,
   Paper,
@@ -12,79 +9,55 @@ import {
   Text,
   Textarea,
   Title,
-  Tooltip,
   useComputedColorScheme,
   useMantineTheme,
 } from '@mantine/core';
-import { IconSettings } from '@tabler/icons-react';
 import { useCallback } from 'react';
+import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import type { ModelConfig, UIModelLabel } from '@/lib/validator/model';
+import type { UIModelLabel } from '@/lib/validator/model';
 
 import { LabelEditor } from './label-editor';
 
 interface ModelConfigEditorProps {
-  config: ModelConfig | null;
-  onConfigChange: (config: ModelConfig) => void;
-  onSave?: () => void;
   readOnly?: boolean;
 }
 
-export function ModelConfigEditor({
-  config,
-  onConfigChange,
-  onSave,
-  readOnly = false,
-}: ModelConfigEditorProps) {
+export function ModelConfigEditor({ readOnly = false }: ModelConfigEditorProps) {
   const { t } = useTranslation(['models', 'common']);
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
+  
+  // Get form context from parent FormProvider
+  const { control, watch, setValue, getValues } = useFormContext();
+  
+  // Watch form fields
+  const labels = watch('labels') || [];
+  const fileName = watch('fileName');
 
   const handleUpdateLabel = useCallback(
     (id: string, updates: Partial<UIModelLabel>) => {
-      if (!config) return;
-      const updatedLabels = config.labels.map((label) =>
+      const currentLabels = getValues('labels') || [];
+      const updatedLabels = currentLabels.map((label: UIModelLabel) =>
         label.id === id ? { ...label, ...updates } : label
       );
-      onConfigChange({ ...config, labels: updatedLabels });
+      setValue('labels', updatedLabels, { shouldDirty: true });
     },
-    [config, onConfigChange]
+    [getValues, setValue]
   );
 
+  // Toggling is disabled in model configuration - labels are always treated as enabled
   const handleToggleEnabled = useCallback(
-    (id: string) => {
-      if (!config) return;
-      const updatedLabels = config.labels.map((label) =>
-        label.id === id ? { ...label, enabled: !label.enabled } : label
-      );
-      onConfigChange({ ...config, labels: updatedLabels });
+    () => {
+      // No-op - toggling is disabled in this context
     },
-    [config, onConfigChange]
+    []
   );
-
-  // Delete functionality removed
-
-  const handleToggleAllEnabled = useCallback(() => {
-    if (!config) return;
-    const allEnabled = config.labels.every((label) => label.enabled !== false);
-    const updatedLabels = config.labels.map((label) => ({
-      ...label,
-      enabled: !allEnabled,
-    }));
-    onConfigChange({ ...config, labels: updatedLabels });
-  }, [config, onConfigChange]);
 
   const cardBg = isDark ? theme.colors.dark?.[7] || theme.colors.gray[8] : theme.white;
   const surfaceBg = isDark ? theme.colors.dark?.[6] || theme.colors.gray[7] : theme.colors.gray[0];
-
-  // Guard against null config
-  if (!config || !config.labels) {
-    return null;
-  }
-
-  const disabledLabels = config.labels.filter((label) => label.enabled === false);
 
   return (
     <ScrollArea.Autosize mah={440}>
@@ -104,63 +77,70 @@ export function ModelConfigEditor({
 
               <Group gap="xs">
                 <Badge variant="outline" color="gray">
-                  {config.labels.length} {t('form.labels')}
+                  {labels.length} {t('form.labels')}
                 </Badge>
-                {onSave && (
-                  <Button
-                    variant="light"
-                    color="blue"
-                    onClick={onSave}
-                    size="sm"
-                    style={{
-                      boxShadow: theme.shadows.xs,
-                      fontWeight: 600,
-                    }}
-                  >
-                    {t('form.save')}
-                  </Button>
-                )}
               </Group>
             </Group>
 
             <Stack gap="md" mt="xs">
               <Group grow align="flex-start">
-                <div style={{ flex: 1 }}>
-                  <Text size="sm" fw={300} mb={5}>
-                    {t('form.modelName')}
-                  </Text>
-                  <Paper
-                    p="sm"
-                    withBorder
-                    style={{
-                      backgroundColor: surfaceBg,
-                      borderColor: isDark
-                        ? theme.colors.dark?.[4] || theme.colors.gray[6]
-                        : theme.colors.gray[3],
-                    }}
-                  >
-                    <Text size="sm">{config.name}</Text>
-                  </Paper>
-                </div>
+                <Controller
+                  name="name"
+                  control={control}
+                  render={({ field }) => (
+                    <div>
+                      <Text size="sm" fw={500} mb={5}>
+                        {t('form.modelName')}
+                      </Text>
+                      <Paper
+                        p="sm"
+                        withBorder
+                        style={{
+                          backgroundColor: surfaceBg,
+                          borderColor: isDark
+                            ? theme.colors.dark?.[4] || theme.colors.gray[6]
+                            : theme.colors.gray[3],
+                        }}
+                      >
+                        <Text size="sm">{field.value || t('form.modelNamePlaceholder')}</Text>
+                      </Paper>
+                    </div>
+                  )}
+                />
 
-                <Select
-                  label={t('form.taskType')}
-                  value={config.task || ''}
-                  onChange={(value) => onConfigChange({ ...config, task: value || '' })}
-                  data={[
-                    { label: t('common:taskType.trafficStatistics'), value: 'trafficStatistics' },
-                    { label: t('common:taskType.trainDetection'), value: 'trainDetection' },
-                  ]}
-                  placeholder={t('form.selectTaskType')}
-                  clearable={false}
-                  searchable={false}
-                  comboboxProps={{
-                    withinPortal: true,
-                  }}
+                <Controller
+                  name="task"
+                  control={control}
+                  rules={{ required: t('validation.taskRequired') }}
+                  render={({ field, fieldState }) => (
+                    <Select
+                      {...field}
+                      label={
+                        <>
+                          {t('form.taskType')}
+                          <Text component="span" c="red" ml={2}>*</Text>
+                        </>
+                      }
+                      value={field.value || null}
+                      onChange={(value) => field.onChange(value || '')}
+                      data={[
+                        { label: t('common:taskType.trafficStatistics'), value: 'trafficStatistics' },
+                        { label: t('common:taskType.trainDetection'), value: 'trainDetection' },
+                      ]}
+                      placeholder={t('form.selectTaskType')}
+                      clearable={false}
+                      searchable={false}
+                      comboboxProps={{
+                        withinPortal: true,
+                      }}
+                      error={fieldState.error?.message}
+                      readOnly={readOnly}
+                    />
+                  )}
                 />
               </Group>
 
-              {config.fileName && (
+              {fileName && (
                 <div>
                   <Text size="sm" fw={500} mb={5}>
                     {t('form.fileName')}
@@ -175,57 +155,48 @@ export function ModelConfigEditor({
                         : theme.colors.gray[3],
                     }}
                   >
-                    <Text size="sm">{config.fileName}</Text>
+                    <Text size="sm">{fileName}</Text>
                   </Paper>
                 </div>
               )}
 
-              <Textarea
-                label={t('form.description')}
-                value={config.description || ''}
-                onChange={(e) => onConfigChange({ ...config, description: e.target.value })}
-                placeholder={t('form.descriptionPlaceholder')}
-                minRows={2}
+              <Controller
+                name="description"
+                control={control}
+                rules={{
+                  maxLength: {
+                    message: t('validation.descriptionTooLong'),
+                    value: 500
+                  }
+                }}
+                render={({ field, fieldState }) => (
+                  <Textarea
+                    {...field}
+                    label={t('form.description')}
+                    placeholder={t('form.descriptionPlaceholder')}
+                    minRows={2}
+                    error={fieldState.error?.message}
+                    readOnly={readOnly}
+                  />
+                )}
               />
             </Stack>
           </Stack>
         </Paper>
 
-        {/* Label Management */}
-        <Paper p="lg" radius="md" withBorder style={{ backgroundColor: cardBg }}>
-          <Stack gap="md">
-            <Group justify="space-between" align="center">
-              <Title order={4}>{t('form.labelConfiguration')}</Title>
+        {/* Label Management - Only show if labels exist */}
+        {labels && labels.length > 0 && (
+          <Paper p="lg" radius="md" withBorder style={{ backgroundColor: cardBg }}>
+            <Stack gap="md">
+              <Group justify="space-between" align="center">
+                <Title order={4}>{t('form.labelConfiguration')}</Title>
+              </Group>
 
-              {!readOnly && (
-                <Tooltip label={t('form.toggleAllLabels')}>
-                  <ActionIcon variant="light" color="orange" onClick={handleToggleAllEnabled}>
-                    <IconSettings size={16} />
-                  </ActionIcon>
-                </Tooltip>
-              )}
-            </Group>
+              <Divider />
 
-            {disabledLabels.length > 0 && (
-              <Alert variant="light" color="orange">
-                <Text size="sm">
-                  {t('form.labelsDisabledMessage', { count: disabledLabels.length })}
-                </Text>
-              </Alert>
-            )}
-
-            <Divider />
-
-            <ScrollArea.Autosize mah={300}>
-              <Stack gap="sm">
-                {config.labels.length === 0 ? (
-                  <Paper p="xl" radius="md" style={{ backgroundColor: surfaceBg }}>
-                    <Text ta="center" c="dimmed">
-                      {t('form.noLabelsConfigured')}
-                    </Text>
-                  </Paper>
-                ) : (
-                  config.labels.map((label) => (
+              <ScrollArea.Autosize mah={300}>
+                <Stack gap="sm">
+                  {labels.map((label: UIModelLabel) => (
                     <LabelEditor
                       key={`${label.id}-${readOnly ? 'readonly' : 'editable'}`}
                       label={label}
@@ -234,13 +205,30 @@ export function ModelConfigEditor({
                       isNew={false}
                       showReorderControls={false}
                       readOnly={readOnly}
+                      readOnlyName={!readOnly}
+                      hideEnabledToggle={true}
                     />
-                  ))
-                )}
-              </Stack>
-            </ScrollArea.Autosize>
-          </Stack>
-        </Paper>
+                  ))}
+                </Stack>
+              </ScrollArea.Autosize>
+            </Stack>
+          </Paper>
+        )}
+
+        {/* Show message when no labels are configured */}
+        {(!labels || labels.length === 0) && (
+          <Paper p="lg" radius="md" withBorder style={{ backgroundColor: cardBg }}>
+            <Stack gap="md" align="center">
+              <Title order={4}>{t('form.labelConfiguration')}</Title>
+              <Text ta="center" c="dimmed" size="sm">
+                {t('form.noLabelsConfigured')}
+              </Text>
+              <Text ta="center" c="dimmed" size="xs">
+                {t('configuration.labelsWillAppearAfterTaskSelection')}
+              </Text>
+            </Stack>
+          </Paper>
+        )}
       </Stack>
     </ScrollArea.Autosize>
   );

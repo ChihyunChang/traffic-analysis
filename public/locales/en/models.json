@@ -59,11 +59,14 @@
   "// ========== LIST ==========": "",
   "list": {
     "columns": {
+      "created": "Created",
+      "creator": "Creator",
       "date": "Date",
       "name": "Name",
       "size": "Size",
       "status": "Status",
-      "type": "Type"
+      "type": "Type",
+      "updated": "Updated"
     },
     "empty": "No models available. Upload your first model above."
   },
@@ -116,7 +119,9 @@
     "invalidFileType": "Invalid file type. Please select a valid model file.",
     "fileTooLarge": "File is too large. Maximum size is {{maxSize}}MB.",
     "modelLoadedMessage": "Model configuration loaded with {{count}} labels. You can now customize the settings below.",
-    "fileName": "File Name"
+    "fileName": "File Name",
+    "taskSelectionRequired": "Task Type Selection Required",
+    "pleaseSelectTaskType": "Please select a task type to specify what this model is designed to detect."
   },
 
   "// ========== NOTIFICATIONS ==========": "",
@@ -126,6 +131,34 @@
     "upload_error": "Upload Failed",
     "upload_success": "Model Uploaded",
     "upload_success_message": "Model '{{name}}' has been uploaded successfully"
+  },
+
+  "// ========== FORM ==========": "",
+  "form": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "name": "Model Name",
+    "description": "Description",
+    "task": "Task Type",
+    "labels": "Labels",
+    "configuration": "Configuration"
+  },
+
+  "// ========== VALIDATION ==========": "",
+  "validation": {
+    "errorsFound": "Validation Errors Found",
+    "fixErrorsBeforeSaving": "Please fix the following errors before saving:",
+    "nameRequired": "Model name is required",
+    "nameTooLong": "Model name cannot exceed 100 characters",
+    "taskRequired": "Task type is required",
+    "labelsRequired": "At least one label is required to create a model",
+    "labelNameRequired": "Label {{index}} name is required",
+    "labelColorInvalid": "Label {{index}} has an invalid color format",
+    "labelConfidenceInvalid": "Label {{index}} confidence must be between 0 and 1",
+    "labelThresholdInvalid": "Label {{index}} thresholds must be greater than 0",
+    "duplicateLabelNames": "Label names must be unique",
+    "descriptionTooLong": "Description cannot exceed 500 characters",
+    "configRequired": "Model configuration is required"
   },
 
   "// ========== CONFIGURATION ==========": "",
@@ -139,7 +172,8 @@
     "createModelButton": "Create & Configure Model",
     "detectionLabels": "Detection Labels",
     "detectionLabelsDescription": "Configure which objects the model should detect and their confidence thresholds",
-    "noLabelsConfigured": "No labels configured. Add labels to define what objects the model should detect.",
+    "noLabelsConfigured": "No labels configured.",
+    "labelsWillAppearAfterTaskSelection": "Labels will appear after selecting a task type.",
     "selectModelFirst": "Please select a model first to configure its labels.",
     "modelName": "Model Name",
     "type": "Type",

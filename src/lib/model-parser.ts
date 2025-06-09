@@ -100,30 +100,36 @@ export class ModelParser {
           const baseName = modelFileName.split('/').pop()?.split('.')[0] || 'model';
 
           // Infer task type from filename
-          let taskType = 'trafficStatistics';
+          let taskType: string | undefined;
           if (baseName.toLowerCase().includes('train') || baseName.toLowerCase().includes('rail')) {
             taskType = 'trainDetection';
+          } else if (baseName.toLowerCase().includes('traffic') || baseName.toLowerCase().includes('vehicle')) {
+            taskType = 'trafficStatistics';
           }
+          // If we can't infer, leave taskType undefined so user must select
 
-          // Create default labels based on task type
-          const defaultLabels =
-            taskType === 'trainDetection' ? ['train', 'rail', 'platform'] : ['vehicle'];
+          // Create default labels based on task type (only if task type is determined)
+          const defaultLabels = taskType === 'trainDetection' 
+            ? ['train', 'rail', 'platform'] 
+            : taskType === 'trafficStatistics' 
+            ? ['vehicle']
+            : []; // No labels when task type is unknown - user must select task first
 
           // Create a minimal config
           const modelConfig: ModelConfig = {
-            description: `Imported from ${file.name}`,
+            // No default description - let user decide
             labels: defaultLabels.map((name, index) => ({
               areaThreshold: 1024,
               color: this.generateDefaultColor(index),
               confidence: 0.5,
-              enabled: true,
+              enabled: false,
               heightThreshold: 32,
               id: uuidv4(),
               name,
               widthThreshold: 32,
             })),
             name: baseName.replace(/_/g, ' '),
-            task: taskType,
+            task: taskType || '', // Empty string if undefined - user must select
           };
 
           return {
@@ -176,21 +182,23 @@ export class ModelParser {
       }
 
       // If still no labels, create defaults based on task type
-      if (labels.length === 0) {
-        const taskType = configJson.task || 'trafficStatistics';
+      if (labels.length === 0 && configJson.task) {
+        // Only create default labels if task is explicitly specified in config
+        const taskType = configJson.task;
         labels = taskType === 'trainDetection' ? ['train', 'rail', 'platform'] : ['vehicle'];
       }
+      // If no task is specified, leave labels empty - user must select task type first
 
       // Create model config with defaults
       const modelConfig: ModelConfig = {
         algorithm: configJson.algorithm,
         created_time: configJson.created_time,
         deployment: configJson.deployment,
-        description: configJson.description || `Imported from ${file.name}`,
+        description: configJson.description, // Only use description if provided in config
         id: configJson.id,
         labels: this.mergeLabelsWithConfig(labels, configJson.labels),
         name: configJson.name || file.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' '),
-        task: configJson.task || 'trafficStatistics',
+        task: configJson.task || '', // Empty string if not in config - user must select
         updated_time: configJson.updated_time,
       };
 
@@ -273,9 +281,9 @@ export class ModelParser {
 
     // Helper to safely get enabled status
     const getEnabled = (label: LabelConfig | undefined): boolean => {
-      if (!label) return true;
+      if (!label) return false;
       if ('enabled' in label && typeof label.enabled === 'boolean') return label.enabled;
-      return true;
+      return false;
     };
 
     // Merge label names with config data

@@ -174,17 +174,6 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
             verticalAlign: 'middle',
           }}
         >
-          <Badge size="sm" color={model.status === 'active' ? 'green' : 'yellow'} variant="dot">
-            {t(`models:status.${model.status}`)}
-          </Badge>
-        </Table.Td>
-        <Table.Td
-          style={{
-            borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] || theme.colors.gray[6] : theme.colors.gray[2]}`,
-            padding: '0.75rem 0.5rem',
-            verticalAlign: 'middle',
-          }}
-        >
           <Text size="sm" c="dimmed">
             {model.createdAt ? new Date(model.createdAt).toLocaleDateString() : ''}
           </Text>
@@ -397,32 +386,37 @@ export function ModelConfigStep() {
           console.log('Created temporary model object:', selectedModel);
         }
 
-        const { getMockModelConfig } = await import('@/lib/config/mock-model-config');
-        const modelConfig = getMockModelConfig(
-          {
-            description: selectedModel?.description || '',
-            id: selectedModel?.id || modelId,
-            name: selectedModel?.name || formValues.modelName || modelId,
-            type: taskType, // Use the task type from form values, not the model's type
-          },
-          taskType
-        );
-
-        console.log('Retrieved model config:', modelConfig);
-
-        if (modelConfig && modelConfig.labels) {
-          console.log('Setting labels:', modelConfig.labels);
-          setLabels(modelConfig.labels);
+        // Use the actual model labels if available
+        if (selectedModel && selectedModel.labels && selectedModel.labels.length > 0) {
+          console.log('Using model labels from API:', selectedModel.labels);
+          setLabels(selectedModel.labels);
 
           const newModelConfig = {
-            modelId: modelId,
             confidence: formValues.confidenceThreshold || 0.7,
-            labels: modelConfig.labels,
+            labels: selectedModel.labels,
+            modelId: modelId,
           };
           console.log('Setting model config in store:', newModelConfig);
           setModelConfig(newModelConfig);
         } else {
-          console.log('No model config or labels found');
+          // Fallback to default labels based on task type if model doesn't have labels
+          console.log('No labels found in model, using defaults for task type:', taskType);
+          const defaultLabels: UIModelLabel[] = taskType === 'trainDetection' 
+            ? [
+                { areaThreshold: 8000, color: '#FF6B6B', confidence: 0.85, enabled: true, heightThreshold: 80, id: '1', name: 'train', widthThreshold: 100 },
+                { areaThreshold: 6000, color: '#4ECDC4', confidence: 0.8, enabled: true, heightThreshold: 70, id: '2', name: 'subway', widthThreshold: 90 },
+                { areaThreshold: 10000, color: '#45B7D1', confidence: 0.9, enabled: true, heightThreshold: 90, id: '3', name: 'high_speed_rail', widthThreshold: 120 },
+              ]
+            : [
+                { areaThreshold: 1024, color: '#FF6B6B', confidence: 0.75, enabled: true, heightThreshold: 32, id: '1', name: 'vehicle', widthThreshold: 32 },
+              ];
+          
+          setLabels(defaultLabels);
+          setModelConfig({
+            confidence: formValues.confidenceThreshold || 0.7,
+            labels: defaultLabels,
+            modelId: modelId,
+          });
         }
       } catch (error) {
         console.error('Error loading model config:', error);
@@ -925,25 +919,6 @@ export function ModelConfigStep() {
                                   }}
                                 >
                                   {t('models:recipeCreation.tableHeaders.size')}
-                                </Text>
-                              </Table.Th>
-                              <Table.Th
-                                style={{
-                                  backgroundColor: 'transparent',
-                                  borderBottom: 'none',
-                                  padding: '0.75rem 0.5rem',
-                                }}
-                              >
-                                <Text
-                                  size="xs"
-                                  fw={700}
-                                  c={isDark ? theme.colors.gray[2] : theme.colors.gray[7]}
-                                  style={{
-                                    letterSpacing: '0.5px',
-                                    textTransform: 'uppercase',
-                                  }}
-                                >
-                                  {t('models:recipeCreation.tableHeaders.status')}
                                 </Text>
                               </Table.Th>
                               <Table.Th

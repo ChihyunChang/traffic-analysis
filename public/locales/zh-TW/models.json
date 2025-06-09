@@ -59,11 +59,14 @@
   "// ========== LIST ==========": "",
   "list": {
     "columns": {
+      "created": "建立時間",
+      "creator": "建立者",
       "date": "日期",
       "name": "名稱",
       "size": "大小",
       "status": "狀態",
-      "type": "類型"
+      "type": "類型",
+      "updated": "更新時間"
     },
     "empty": "沒有可用的模型。請在上方上傳您的第一個模型。"
   },
@@ -116,7 +119,9 @@
     "invalidFileType": "無效的檔案類型。請選擇有效的模型檔案。",
     "fileTooLarge": "檔案太大。最大大小為 {{maxSize}}MB。",
     "modelLoadedMessage": "模型配置已載入 {{count}} 個標籤。您現在可以自訂下方設定。",
-    "fileName": "檔案名稱"
+    "fileName": "檔案名稱",
+    "taskSelectionRequired": "需要選擇任務類型",
+    "pleaseSelectTaskType": "請選擇任務類型以指定此模型設計要檢測的對象。"
   },
 
   "// ========== NOTIFICATIONS ==========": "",
@@ -126,6 +131,34 @@
     "upload_error": "上傳失敗",
     "upload_success": "模型已上傳",
     "upload_success_message": "模型 '{{name}}' 已成功上傳"
+  },
+
+  "// ========== FORM ==========": "",
+  "form": {
+    "cancel": "取消",
+    "save": "儲存",
+    "name": "模型名稱",
+    "description": "描述",
+    "task": "任務類型",
+    "labels": "標籤",
+    "configuration": "配置"
+  },
+
+  "// ========== VALIDATION ==========": "",
+  "validation": {
+    "errorsFound": "發現驗證錯誤",
+    "fixErrorsBeforeSaving": "請在儲存前修正以下錯誤：",
+    "nameRequired": "模型名稱為必填項目",
+    "nameTooLong": "模型名稱不能超過100個字元",
+    "taskRequired": "任務類型為必填項目",
+    "labelsRequired": "創建模型至少需要一個標籤",
+    "labelNameRequired": "標籤 {{index}} 名稱為必填項目",
+    "labelColorInvalid": "標籤 {{index}} 的顏色格式無效",
+    "labelConfidenceInvalid": "標籤 {{index}} 的信心度必須在0到1之間",
+    "labelThresholdInvalid": "標籤 {{index}} 的闾值必須大於0",
+    "duplicateLabelNames": "標籤名稱必須是唯一的",
+    "descriptionTooLong": "描述不能超過500個字元",
+    "configRequired": "模型配置為必填項目"
   },
 
   "// ========== CONFIGURATION ==========": "",
@@ -139,7 +172,8 @@
     "createModelButton": "創建與配置模型",
     "detectionLabels": "偵測標籤",
     "detectionLabelsDescription": "配置模型應偵測哪些物件及其信心閾值",
-    "noLabelsConfigured": "未配置標籤。添加標籤以定義模型應偵測的物件。",
+    "noLabelsConfigured": "未配置標籤。",
+    "labelsWillAppearAfterTaskSelection": "選擇任務類型後將顯示標籤。",
     "selectModelFirst": "請先選擇模型以配置其標籤。",
     "modelName": "模型名稱",
     "type": "類型",

@@ -1,4 +1,4 @@
-import { ActionIcon, Badge, Button, Group, Menu, Stack, Text } from '@mantine/core';
+import { ActionIcon, Badge, Button, Group, Menu, Stack, Text, Tooltip } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { useState } from 'react';
@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Icons } from '@/components/icons';
 import { PageLayout } from '@/components/page-layout/page-layout';
 import { ConfirmationDialog,DataTable } from '@/components/ui';
+import { formatRelativeTime, formatTableTimestamp, formatUserDisplayName } from '@/lib/display-utils';
 import { handleError } from '@/lib/errors/error-handler';
 import { useDeleteUser, useToggleUserStatus, useUsers } from '@/lib/queries/user';
 import { Can, useRBAC } from '@/lib/rbac';
@@ -17,7 +18,7 @@ import { UserCreateDialog } from './user-create-dialog';
 import { UserEdit } from './user-edit';
 
 export function UsersPage() {
-  const { t } = useTranslation(['users', 'common']);
+  const { t, i18n } = useTranslation(['users', 'common']);
   const [opened, { open, close }] = useDisclosure(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
@@ -97,17 +98,20 @@ export function UsersPage() {
       key: 'username',
       label: t('users:table.username'),
       render: (user: User, globalFilter?: string) => {
-        if (globalFilter) {
-          return (
-            <div style={{ fontSize: '14px', fontWeight: 500 }}>
-              {highlightSearchTerm(user.username, globalFilter)}
-            </div>
-          );
-        }
+        const displayName = formatUserDisplayName(user);
+        const showFullName = displayName !== user.username;
+        
         return (
-          <Text fw={500} size="sm">
-            {user.username}
-          </Text>
+          <Stack gap={2}>
+            <Text fw={500} size="sm">
+              {globalFilter ? highlightSearchTerm(user.username, globalFilter) : user.username}
+            </Text>
+            {showFullName && (
+              <Text size="xs" c="dimmed">
+                {displayName}
+              </Text>
+            )}
+          </Stack>
         );
       },
     },
@@ -183,10 +187,17 @@ export function UsersPage() {
       key: 'date_joined',
       label: t('users:table.created'),
       render: (user: User) => {
-        const date = user.date_joined;
-        return <Text size="sm">{date ? new Date(date).toLocaleDateString() : '—'}</Text>;
+        const locale = i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US';
+        const relativeTime = formatRelativeTime(user.date_joined, locale);
+        const absoluteTime = formatTableTimestamp(user.date_joined, true, locale);
+        
+        return (
+          <Tooltip label={absoluteTime} withArrow>
+            <Text size="sm">{relativeTime}</Text>
+          </Tooltip>
+        );
       },
-      width: 120,
+      width: 140,
     },
   ];
 

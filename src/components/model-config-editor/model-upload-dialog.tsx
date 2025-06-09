@@ -1,8 +1,10 @@
 import {
+  Alert,
   Badge,
   Box,
   Button,
   Group,
+  List,
   Modal,
   Paper,
   Progress,
@@ -13,8 +15,9 @@ import {
   useMantineTheme,
 } from '@mantine/core';
 import { Dropzone, type FileRejection } from '@mantine/dropzone';
-import { IconCheck, IconFileZip, IconUpload, IconX } from '@tabler/icons-react';
+import { IconAlertTriangle, IconCheck, IconFileZip, IconUpload, IconX } from '@tabler/icons-react';
 import { useCallback, useEffect, useState } from 'react';
+import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { ModelParser } from '@/lib/model-parser';
@@ -29,7 +32,50 @@ interface ModelUploadDialogProps {
   title?: string;
   isEditMode?: boolean;
   initialConfig?: ModelConfig;
+  initialFile?: File | null;
 }
+
+// Form validation schema
+interface ModelFormData {
+  name: string;
+  task: string;
+  description: string;
+  labels: ModelConfig['labels'];
+  fileName?: string;
+  id?: number | string;
+}
+
+// Convert ModelConfig to form data
+const configToFormData = (config: ModelConfig | null): ModelFormData => {
+  if (!config) {
+    return {
+      description: '',
+      labels: [],
+      name: '',
+      task: '',
+    };
+  }
+  return {
+    description: config.description || '',
+    fileName: config.fileName,
+    id: config.id,
+    labels: config.labels || [],
+    name: config.name || '',
+    task: config.task || '',
+  };
+};
+
+// Convert form data to ModelConfig
+const formDataToConfig = (data: ModelFormData): ModelConfig => {
+  return {
+    description: data.description,
+    fileName: data.fileName,
+    id: data.id,
+    labels: data.labels,
+    name: data.name,
+    task: data.task,
+  };
+};
 
 export function ModelUploadDialog({
   opened,
@@ -38,40 +84,60 @@ export function ModelUploadDialog({
   title,
   isEditMode = false,
   initialConfig,
+  initialFile,
 }: ModelUploadDialogProps) {
   const { t } = useTranslation('models');
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
+  
+  // UI state - separate from form state
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
-  const [modelConfig, setModelConfig] = useState<ModelConfig | null>(
-    isEditMode && initialConfig ? initialConfig : null
-  );
-  const [error, setError] = useState<string | null>(null);
-  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [hasUploadedFile, setHasUploadedFile] = useState(false);
+  
+  // React Hook Form setup
+  const methods = useForm<ModelFormData>({
+    defaultValues: configToFormData(isEditMode && initialConfig ? initialConfig : null),
+    mode: 'onBlur',
+  });
+  
+  const {
+    handleSubmit,
+    formState: { isSubmitting, isSubmitted },
+    getValues,
+    reset,
+    watch,
+  } = methods;
+  
+  // Watch all form fields for real-time updates
+  const formData = watch();
 
   const surfaceBg = isDark ? theme.colors.dark?.[6] || theme.colors.gray[7] : theme.colors.gray[0];
 
-  // If in edit mode with initial config, we should show the editor directly
-  const shouldShowUploadScreen = !isEditMode || !initialConfig;
+  // Determine if we should show upload screen
+  const shouldShowUploadScreen = !isEditMode && !hasUploadedFile;
 
-  // Update modelConfig when modal opens or props change
+  // Reset form when modal opens/closes
   useEffect(() => {
     if (opened) {
       if (isEditMode && initialConfig) {
-        setModelConfig(initialConfig);
-        setUploadedFileName(initialConfig.fileName || null);
+        reset(configToFormData(initialConfig));
+        setHasUploadedFile(true);
+      } else if (!isEditMode && initialFile) {
+        // Process initial file
+        handleFileUpload([initialFile]);
       } else if (!isEditMode) {
-        // Reset to null for create mode
-        setModelConfig(null);
-        setError(null);
+        // Reset for new upload
+        reset(configToFormData(null));
+        setHasUploadedFile(false);
+        setUploadError(null);
         setUploadProgress(0);
         setIsUploading(false);
-        setUploadedFileName(null);
       }
     }
-  }, [isEditMode, initialConfig, opened]);
+  }, [opened, isEditMode, initialConfig, initialFile, reset]);
 
   const handleFileUpload = useCallback(
     async (files: File[]) => {
@@ -80,10 +146,9 @@ export function ModelUploadDialog({
 
       setIsUploading(true);
       setUploadProgress(0);
-      setError(null);
-      setUploadedFileName(file.name);
+      setUploadError(null);
 
-      // Handle upload with better progress
+      // Handle upload with progress simulation
       let progressInterval: number | null = null;
 
       try {
@@ -107,7 +172,15 @@ export function ModelUploadDialog({
 
         if (result.success && result.config) {
           setUploadProgress(100);
-          setModelConfig({ ...result.config, fileName: file.name });
+          
+          // Update form with parsed config
+          const formData = configToFormData(result.config);
+          formData.fileName = file.name;
+          
+          // Reset form with new data
+          reset(formData);
+          setHasUploadedFile(true);
+          
           // Clear progress after success
           setTimeout(() => {
             setUploadProgress(0);
@@ -117,9 +190,7 @@ export function ModelUploadDialog({
           // On error, don't show 100% progress
           setUploadProgress(0);
           setIsUploading(false);
-
-          // Set error - the error might be a translation key or actual message
-          setError(result.error || 'uploadError');
+          setUploadError(result.error || 'uploadError');
         }
       } catch (err) {
         if (progressInterval) {
@@ -127,23 +198,22 @@ export function ModelUploadDialog({
         }
         setUploadProgress(0);
         setIsUploading(false);
-        setError(err instanceof Error ? err.message : t('upload.uploadError'));
+        setUploadError(err instanceof Error ? err.message : t('upload.uploadError'));
       }
     },
-    [t]
+    [reset, t]
   );
 
   const handleFileReject = useCallback(
     (rejectedFiles: FileRejection[]) => {
-      console.log('Rejected files:', rejectedFiles);
       if (rejectedFiles.length > 0) {
         const file = rejectedFiles[0];
         const errors = file.errors || [];
         if (errors.length > 0) {
           const errorMessages = errors.map((error) => error.message).join(', ');
-          setError(`File rejected: ${errorMessages}`);
+          setUploadError(`File rejected: ${errorMessages}`);
         } else {
-          setError(t('upload.invalidFileType'));
+          setUploadError(t('upload.invalidFileType'));
         }
       }
     },
@@ -152,20 +222,93 @@ export function ModelUploadDialog({
 
   const handleClose = useCallback(() => {
     // Reset all state when closing
-    setModelConfig(null);
-    setError(null);
+    reset(configToFormData(null));
+    setUploadError(null);
     setUploadProgress(0);
     setIsUploading(false);
-    setUploadedFileName(null);
+    setHasUploadedFile(false);
     onClose();
-  }, [onClose]);
+  }, [onClose, reset]);
 
-  const handleSaveConfig = useCallback(() => {
-    if (modelConfig && onModelConfigured) {
-      onModelConfigured(modelConfig, uploadedFileName || undefined);
-      handleClose();
+  const onSubmit = handleSubmit(async (data: ModelFormData) => {
+    try {
+      const config = formDataToConfig(data);
+      // Convert id to modelId for parent component compatibility
+      const configWithModelId = {
+        ...config,
+        modelId: typeof config.id === 'number' ? config.id : undefined
+      };
+      if (onModelConfigured) {
+        onModelConfigured(configWithModelId as ModelConfig, data.fileName);
+        handleClose();
+      }
+    } catch (error) {
+      console.error('Form submission error:', error);
     }
-  }, [modelConfig, onModelConfigured, handleClose, uploadedFileName]);
+  });
+
+  // Helper to validate the form
+  const validateForm = (): Record<string, string> => {
+    const errors: Record<string, string> = {};
+    const data = getValues();
+    
+    // Validate model name
+    if (!data.name || data.name.trim().length === 0) {
+      errors.name = t('validation.nameRequired');
+    } else if (data.name.length > 100) {
+      errors.name = t('validation.nameTooLong');
+    }
+    
+    // Validate task
+    if (!data.task || data.task.trim().length === 0) {
+      errors.task = t('validation.taskRequired');
+    }
+    
+    // Validate labels
+    if (!data.labels || data.labels.length === 0) {
+      errors.labels = t('validation.labelsRequired');
+    } else {
+      // Validate individual labels
+      for (let i = 0; i < data.labels.length; i++) {
+        const label = data.labels[i];
+        if (!label.name || label.name.trim().length === 0) {
+          errors.labels = t('validation.labelNameRequired', { index: i + 1 });
+          break;
+        }
+        if (!label.color || !/^#[0-9A-F]{6}$/i.test(label.color)) {
+          errors.labels = t('validation.labelColorInvalid', { index: i + 1 });
+          break;
+        }
+        if (label.confidence < 0 || label.confidence > 1) {
+          errors.labels = t('validation.labelConfidenceInvalid', { index: i + 1 });
+          break;
+        }
+        if (label.widthThreshold <= 0 || label.heightThreshold <= 0 || label.areaThreshold <= 0) {
+          errors.labels = t('validation.labelThresholdInvalid', { index: i + 1 });
+          break;
+        }
+      }
+      
+      // Check for duplicate label names
+      if (!errors.labels) {
+        const labelNames = data.labels.map(l => l.name.toLowerCase());
+        const duplicates = labelNames.filter((name, index) => labelNames.indexOf(name) !== index);
+        if (duplicates.length > 0) {
+          errors.labels = t('validation.duplicateLabelNames');
+        }
+      }
+    }
+    
+    // Validate description
+    if (data.description && data.description.length > 500) {
+      errors.description = t('validation.descriptionTooLong');
+    }
+    
+    return errors;
+  };
+  
+  // Get validation errors for display
+  const validationErrors = isSubmitted ? validateForm() : {};
 
   return (
     <Modal
@@ -199,7 +342,7 @@ export function ModelUploadDialog({
       }}
     >
       <Stack gap="lg">
-        {!modelConfig && shouldShowUploadScreen ? (
+        {shouldShowUploadScreen ? (
           <>
             {/* Upload Section - Dropzone */}
             <Paper
@@ -347,7 +490,7 @@ export function ModelUploadDialog({
             )}
 
             {/* Error Display with better UX */}
-            {error && !isUploading && (
+            {uploadError && !isUploading && (
               <Paper
                 p="lg"
                 radius="md"
@@ -381,7 +524,7 @@ export function ModelUploadDialog({
                       >
                         {t('upload.uploadFailed')}
                       </Text>
-                      {error === 'noConfigurationFound' ? (
+                      {uploadError === 'noConfigurationFound' ? (
                         <>
                           <Text size="sm" c="dimmed">
                             {t('upload.noConfigurationFound')}
@@ -393,9 +536,9 @@ export function ModelUploadDialog({
                       ) : (
                         <Text size="sm" c="dimmed">
                           {/* Check if error is a translation key from our known keys */}
-                          {['uploadError', 'invalidFileType', 'fileTooLarge'].includes(error)
-                            ? t(`upload.${error}`)
-                            : error}
+                          {['uploadError', 'invalidFileType', 'fileTooLarge'].includes(uploadError)
+                            ? t(`upload.${uploadError}`)
+                            : uploadError}
                         </Text>
                       )}
                     </Stack>
@@ -407,7 +550,7 @@ export function ModelUploadDialog({
         ) : (
           <Stack gap="md" style={{ marginTop: theme.spacing.md }}>
             {/* Success Message - only show for upload mode */}
-            {!isEditMode && modelConfig && (
+            {!isEditMode && hasUploadedFile && formData.labels && (
               <Paper
                 p="md"
                 radius="md"
@@ -436,11 +579,11 @@ export function ModelUploadDialog({
                       {t('upload.uploadComplete')}
                     </Text>
                     <Text size="sm" c="dimmed" mt={2}>
-                      {t('upload.modelLoadedMessage', { count: modelConfig.labels?.length || 0 })}
+                      {t('upload.modelLoadedMessage', { count: formData.labels?.length || 0 })}
                     </Text>
-                    {uploadedFileName && (
+                    {formData.fileName && (
                       <Text size="xs" c="dimmed" mt={4}>
-                        {t('upload.fileName')}: {uploadedFileName}
+                        {t('upload.fileName')}: {formData.fileName}
                       </Text>
                     )}
                   </div>
@@ -448,33 +591,81 @@ export function ModelUploadDialog({
               </Paper>
             )}
 
-            {/* Model Configuration Section */}
-            {modelConfig && (
-              <Box>
-                <ModelConfigEditor
-                  key={`model-config-${opened ? 'open' : 'closed'}`}
-                  config={modelConfig}
-                  onConfigChange={setModelConfig}
-                  readOnly={true}
-                />
-              </Box>
+            {/* Task Selection Info - Show when task is not selected */}
+            {hasUploadedFile && !formData.task && (
+              <Alert
+                variant="light"
+                color="blue"
+                icon={<IconAlertTriangle size={16} />}
+                title={t('upload.taskSelectionRequired')}
+              >
+                <Text size="sm">{t('upload.pleaseSelectTaskType')}</Text>
+              </Alert>
             )}
 
-            {/* Action Buttons */}
-            <Group justify="flex-end" gap="md">
-              <Button variant="subtle" size="md" onClick={handleClose}>
-                {t('form.cancel')}
-              </Button>
-              <Button
-                variant="filled"
-                color="blue"
-                size="md"
-                leftSection={isEditMode ? <IconCheck size={18} /> : <IconUpload size={18} />}
-                onClick={handleSaveConfig}
+            {/* Validation Errors Display - Only show after submit attempt */}
+            {Object.keys(validationErrors).length > 0 && (
+              <Alert
+                variant="light"
+                color="red"
+                icon={<IconAlertTriangle size={16} />}
+                title={t('validation.errorsFound')}
               >
-                {isEditMode ? t('form.save') : t('upload.uploadAndConfigure')}
-              </Button>
-            </Group>
+                <Stack gap="xs">
+                  <Text size="sm">{t('validation.fixErrorsBeforeSaving')}</Text>
+                  <List size="sm" spacing="xs">
+                    {Object.entries(validationErrors).map(([field, error]) => (
+                      <List.Item key={field}>
+                        <Text size="sm" c="red.7">
+                          <strong>{t(`form.${field}`)}:</strong> {error}
+                        </Text>
+                      </List.Item>
+                    ))}
+                  </List>
+                </Stack>
+              </Alert>
+            )}
+
+            {/* Model Configuration Form */}
+            {hasUploadedFile && (
+              <FormProvider {...methods}>
+                <form onSubmit={onSubmit}>
+                  <Stack gap="lg">
+                    <ModelConfigEditor
+                      key={`model-config-${opened ? 'open' : 'closed'}`}
+                      readOnly={false}
+                    />
+
+                    {/* Action Buttons */}
+                    <Group justify="flex-end" gap="md">
+                      <Button variant="subtle" size="md" onClick={handleClose} type="button">
+                        {t('form.cancel')}
+                      </Button>
+                      <Button
+                        variant="filled"
+                        color={Object.keys(validationErrors).length > 0 ? 'gray' : 'blue'}
+                        size="md"
+                        leftSection={isEditMode ? <IconCheck size={18} /> : <IconUpload size={18} />}
+                        type="submit"
+                        disabled={isSubmitting}
+                        loading={isSubmitting}
+                        title={
+                          Object.keys(validationErrors).length > 0
+                            ? t('validation.fixErrorsBeforeSaving')
+                            : undefined
+                        }
+                      >
+                        {isSubmitting
+                          ? t('form.saving')
+                          : isEditMode
+                            ? t('form.save')
+                            : t('upload.uploadAndConfigure')}
+                      </Button>
+                    </Group>
+                  </Stack>
+                </form>
+              </FormProvider>
+            )}
           </Stack>
         )}
       </Stack>
