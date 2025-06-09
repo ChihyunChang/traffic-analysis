@@ -1,185 +1,185 @@
-import type { ModelConfig, ModelLabel } from "@/types/model";
+import type { ModelConfig, UIModelLabel } from "@/lib/validator/model";
 
 // Mock labels for different task types
-const trafficLabels: ModelLabel[] = [
+const trafficLabels: UIModelLabel[] = [
   {
-    area_threshold: 1024,
+    name: "car",
+    id: "1",
     color: "#FF6B6B",
     confidence: 0.75,
+    widthThreshold: 32,
+    heightThreshold: 32,
+    areaThreshold: 1024,
     enabled: true,
-    height_threshold: 32,
-    id: "1",
-    name: "car",
-    width_threshold: 32,
   },
   {
-    area_threshold: 2304,
+    name: "truck",
+    id: "2",
     color: "#4ECDC4",
     confidence: 0.8,
+    widthThreshold: 48,
+    heightThreshold: 48,
+    areaThreshold: 2304,
     enabled: true,
-    height_threshold: 48,
-    id: "2",
-    name: "truck",
-    width_threshold: 48,
   },
   {
-    area_threshold: 4096,
+    name: "bus",
+    id: "3",
     color: "#45B7D1",
     confidence: 0.7,
+    widthThreshold: 64,
+    heightThreshold: 64,
+    areaThreshold: 4096,
     enabled: true,
-    height_threshold: 64,
-    id: "3",
-    name: "bus",
-    width_threshold: 64,
   },
   {
-    area_threshold: 576,
+    name: "motorcycle",
+    id: "4",
     color: "#FFA07A",
     confidence: 0.65,
+    widthThreshold: 24,
+    heightThreshold: 24,
+    areaThreshold: 576,
     enabled: true,
-    height_threshold: 24,
-    id: "4",
-    name: "motorcycle",
-    width_threshold: 24,
   },
   {
-    area_threshold: 400,
+    name: "bicycle",
+    id: "5",
     color: "#98D8C8",
     confidence: 0.6,
+    widthThreshold: 20,
+    heightThreshold: 20,
+    areaThreshold: 400,
     enabled: true,
-    height_threshold: 20,
-    id: "5",
-    name: "bicycle",
-    width_threshold: 20,
   },
   {
-    area_threshold: 512,
+    name: "person",
+    id: "6",
     color: "#DDA0DD",
     confidence: 0.7,
+    widthThreshold: 16,
+    heightThreshold: 32,
+    areaThreshold: 512,
     enabled: true,
-    height_threshold: 32,
-    id: "6",
-    name: "person",
-    width_threshold: 16,
   },
   {
-    area_threshold: 288,
+    name: "traffic_light",
+    id: "7",
     color: "#F7DC6F",
     confidence: 0.85,
+    widthThreshold: 12,
+    heightThreshold: 24,
+    areaThreshold: 288,
     enabled: false,
-    height_threshold: 24,
-    id: "7",
-    name: "traffic_light",
-    width_threshold: 12,
   },
   {
-    area_threshold: 400,
+    name: "stop_sign",
+    id: "8",
     color: "#BB8FCE",
     confidence: 0.9,
+    widthThreshold: 20,
+    heightThreshold: 20,
+    areaThreshold: 400,
     enabled: false,
-    height_threshold: 20,
-    id: "8",
-    name: "stop_sign",
-    width_threshold: 20,
   },
 ];
 
-const trainLabels: ModelLabel[] = [
+const trainLabels: UIModelLabel[] = [
   {
-    area_threshold: 8000,
+    name: "locomotive",
+    id: "1",
     color: "#FF6B6B",
     confidence: 0.85,
+    widthThreshold: 100,
+    heightThreshold: 80,
+    areaThreshold: 8000,
     enabled: true,
-    height_threshold: 80,
-    id: "1",
-    name: "locomotive",
-    width_threshold: 100,
   },
   {
-    area_threshold: 4800,
+    name: "passenger_car",
+    id: "2",
     color: "#4ECDC4",
     confidence: 0.8,
+    widthThreshold: 80,
+    heightThreshold: 60,
+    areaThreshold: 4800,
     enabled: true,
-    height_threshold: 60,
-    id: "2",
-    name: "passenger_car",
-    width_threshold: 80,
   },
   {
-    area_threshold: 4800,
+    name: "freight_car",
+    id: "3",
     color: "#45B7D1",
     confidence: 0.8,
+    widthThreshold: 80,
+    heightThreshold: 60,
+    areaThreshold: 4800,
     enabled: true,
-    height_threshold: 60,
-    id: "3",
-    name: "freight_car",
-    width_threshold: 80,
   },
   {
-    area_threshold: 800,
+    name: "track",
+    id: "4",
     color: "#FFA07A",
     confidence: 0.75,
+    widthThreshold: 40,
+    heightThreshold: 20,
+    areaThreshold: 800,
     enabled: true,
-    height_threshold: 20,
-    id: "4",
-    name: "track",
-    width_threshold: 40,
   },
   {
-    area_threshold: 450,
+    name: "signal",
+    id: "5",
     color: "#98D8C8",
     confidence: 0.9,
+    widthThreshold: 15,
+    heightThreshold: 30,
+    areaThreshold: 450,
     enabled: true,
-    height_threshold: 30,
-    id: "5",
-    name: "signal",
-    width_threshold: 15,
   },
 ];
 
-const vehicleLabels: ModelLabel[] = [
+const vehicleLabels: UIModelLabel[] = [
   {
-    area_threshold: 1024,
+    name: "vehicle",
+    id: "1",
     color: "#FF6B6B",
     confidence: 0.75,
+    widthThreshold: 32,
+    heightThreshold: 32,
+    areaThreshold: 1024,
     enabled: true,
-    height_threshold: 32,
-    id: "1",
-    name: "vehicle",
-    width_threshold: 32,
   },
 ];
 
-const railTransitLabels: ModelLabel[] = [
+const railTransitLabels: UIModelLabel[] = [
   {
-    area_threshold: 8000,
+    name: "train",
+    id: "1",
     color: "#FF6B6B",
     confidence: 0.85,
+    widthThreshold: 100,
+    heightThreshold: 80,
+    areaThreshold: 8000,
     enabled: true,
-    height_threshold: 80,
-    id: "1",
-    name: "train",
-    width_threshold: 100,
   },
   {
-    area_threshold: 6000,
+    name: "subway",
+    id: "2",
     color: "#4ECDC4",
     confidence: 0.8,
+    widthThreshold: 90,
+    heightThreshold: 70,
+    areaThreshold: 6000,
     enabled: true,
-    height_threshold: 70,
-    id: "2",
-    name: "subway",
-    width_threshold: 90,
   },
   {
-    area_threshold: 10000,
+    name: "high_speed_rail",
+    id: "3",
     color: "#45B7D1",
     confidence: 0.9,
+    widthThreshold: 120,
+    heightThreshold: 90,
+    areaThreshold: 10000,
     enabled: true,
-    height_threshold: 90,
-    id: "3",
-    name: "high_speed_rail",
-    width_threshold: 120,
   },
 ];
 
@@ -326,25 +326,24 @@ export function getMockModelConfig(
   // Try to determine the type of model from its name, id or type
   const modelName = model?.name?.toLowerCase() || "";
   const modelId = model?.id || "";
-  const modelType = model?.type?.toLowerCase() || "";
   const task = taskType?.toLowerCase() || "";
 
   // PRIORITY 1: Check task type first (most reliable)
   if (task === "traindetection" || task === "trainDetection") {
     // Check for specific train model IDs
-    if (modelId === "model_train_1") {
+    if (modelId === "model_train_1" || modelId === "model_5") {
       const config = { ...mockModelConfigs.railTransit1, ...model };
       return { ...config, id: modelId }; // Preserve original model ID
     }
-    if (modelId === "model_train_2") {
+    if (modelId === "model_train_2" || modelId === "model_6") {
       const config = { ...mockModelConfigs.railTransit2, ...model };
       return { ...config, id: modelId };
     }
-    if (modelId === "model_train_3") {
+    if (modelId === "model_train_3" || modelId === "model_7") {
       const config = { ...mockModelConfigs.railTransit3, ...model };
       return { ...config, id: modelId };
     }
-    if (modelId === "model_train_4") {
+    if (modelId === "model_train_4" || modelId === "model_8") {
       const config = { ...mockModelConfigs.railTransit4, ...model };
       return { ...config, id: modelId };
     }
@@ -366,19 +365,19 @@ export function getMockModelConfig(
   
   if (task === "trafficstatistics" || task === "trafficStatistics") {
     // Check for specific traffic model IDs
-    if (modelId === "model_traffic_1") {
+    if (modelId === "model_traffic_1" || modelId === "model_1") {
       const config = { ...mockModelConfigs.trafficVehicle1, ...model };
       return { ...config, id: modelId }; // Preserve original model ID
     }
-    if (modelId === "model_traffic_2") {
+    if (modelId === "model_traffic_2" || modelId === "model_2") {
       const config = { ...mockModelConfigs.trafficVehicle2, ...model };
       return { ...config, id: modelId };
     }
-    if (modelId === "model_traffic_3") {
+    if (modelId === "model_traffic_3" || modelId === "model_3") {
       const config = { ...mockModelConfigs.trafficVehicle3, ...model };
       return { ...config, id: modelId };
     }
-    if (modelId === "model_traffic_4") {
+    if (modelId === "model_traffic_4" || modelId === "model_4") {
       const config = { ...mockModelConfigs.trafficVehicle4, ...model };
       return { ...config, id: modelId };
     }
@@ -403,37 +402,37 @@ export function getMockModelConfig(
   // PRIORITY 2: Check for specific model IDs (in case task type is missing)
   if (modelId) {
     // Traffic Vehicle Models
-    if (modelId === "model_traffic_1") {
+    if (modelId === "model_traffic_1" || modelId === "model_1") {
       const config = { ...mockModelConfigs.trafficVehicle1, ...model };
       return { ...config, id: modelId }; // Preserve original model ID
     }
-    if (modelId === "model_traffic_2") {
+    if (modelId === "model_traffic_2" || modelId === "model_2") {
       const config = { ...mockModelConfigs.trafficVehicle2, ...model };
       return { ...config, id: modelId };
     }
-    if (modelId === "model_traffic_3") {
+    if (modelId === "model_traffic_3" || modelId === "model_3") {
       const config = { ...mockModelConfigs.trafficVehicle3, ...model };
       return { ...config, id: modelId };
     }
-    if (modelId === "model_traffic_4") {
+    if (modelId === "model_traffic_4" || modelId === "model_4") {
       const config = { ...mockModelConfigs.trafficVehicle4, ...model };
       return { ...config, id: modelId };
     }
     
     // Rail Transit Models
-    if (modelId === "model_train_1") {
+    if (modelId === "model_train_1" || modelId === "model_5") {
       const config = { ...mockModelConfigs.railTransit1, ...model };
       return { ...config, id: modelId }; // Preserve original model ID
     }
-    if (modelId === "model_train_2") {
+    if (modelId === "model_train_2" || modelId === "model_6") {
       const config = { ...mockModelConfigs.railTransit2, ...model };
       return { ...config, id: modelId };
     }
-    if (modelId === "model_train_3") {
+    if (modelId === "model_train_3" || modelId === "model_7") {
       const config = { ...mockModelConfigs.railTransit3, ...model };
       return { ...config, id: modelId };
     }
-    if (modelId === "model_train_4") {
+    if (modelId === "model_train_4" || modelId === "model_8") {
       const config = { ...mockModelConfigs.railTransit4, ...model };
       return { ...config, id: modelId };
     }

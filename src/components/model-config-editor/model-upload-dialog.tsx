@@ -19,7 +19,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ModelParser } from '@/lib/model-parser';
-import type { ModelConfig } from '@/types/model';
+import type { ModelConfig } from '@/lib/validator/model';
 
 import { ModelConfigEditor } from './model-config-editor';
 
@@ -74,59 +74,65 @@ export function ModelUploadDialog({
     }
   }, [isEditMode, initialConfig, opened]);
 
-  const handleFileUpload = useCallback(async (files: File[]) => {
-    const file = files[0];
-    if (!file) return;
+  const handleFileUpload = useCallback(
+    async (files: File[]) => {
+      const file = files[0];
+      if (!file) return;
 
-    setIsUploading(true);
-    setUploadProgress(0);
-    setError(null);
-    setUploadedFileName(file.name);
+      setIsUploading(true);
+      setUploadProgress(0);
+      setError(null);
+      setUploadedFileName(file.name);
 
-    try {
-      // Simulate upload progress
-      const progressInterval = setInterval(() => {
-        setUploadProgress((prev) => {
-          if (prev >= 80) {
-            clearInterval(progressInterval);
-            return 80;
-          }
-          return prev + 10;
-        });
-      }, 100);
+      try {
+        // Simulate upload progress
+        const progressInterval = setInterval(() => {
+          setUploadProgress((prev) => {
+            if (prev >= 80) {
+              clearInterval(progressInterval);
+              return 80;
+            }
+            return prev + 10;
+          });
+        }, 100);
 
-      // Parse the model file
-      const result = await ModelParser.parseModelZip(file);
+        // Parse the model file
+        const result = await ModelParser.parseModelZip(file);
 
-      clearInterval(progressInterval);
-      setUploadProgress(100);
+        clearInterval(progressInterval);
+        setUploadProgress(100);
 
-      if (result.success && result.config) {
-        setModelConfig({ ...result.config, fileName: file.name });
-        setTimeout(() => setUploadProgress(0), 500);
-      } else {
-        setError(result.error || t('upload.uploadError'));
+        if (result.success && result.config) {
+          setModelConfig({ ...result.config, fileName: file.name });
+          setTimeout(() => setUploadProgress(0), 500);
+        } else {
+          setError(result.error || t('upload.uploadError'));
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : t('upload.uploadError'));
+      } finally {
+        setIsUploading(false);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('upload.uploadError'));
-    } finally {
-      setIsUploading(false);
-    }
-  }, []);
+    },
+    [t]
+  );
 
-  const handleFileReject = useCallback((rejectedFiles: FileRejection[]) => {
-    console.log('Rejected files:', rejectedFiles);
-    if (rejectedFiles.length > 0) {
-      const file = rejectedFiles[0];
-      const errors = file.errors || [];
-      if (errors.length > 0) {
-        const errorMessages = errors.map((error) => error.message).join(', ');
-        setError(`File rejected: ${errorMessages}`);
-      } else {
-        setError(t('upload.invalidFileType'));
+  const handleFileReject = useCallback(
+    (rejectedFiles: FileRejection[]) => {
+      console.log('Rejected files:', rejectedFiles);
+      if (rejectedFiles.length > 0) {
+        const file = rejectedFiles[0];
+        const errors = file.errors || [];
+        if (errors.length > 0) {
+          const errorMessages = errors.map((error) => error.message).join(', ');
+          setError(`File rejected: ${errorMessages}`);
+        } else {
+          setError(t('upload.invalidFileType'));
+        }
       }
-    }
-  }, []);
+    },
+    [t]
+  );
 
   const handleClose = useCallback(() => {
     // Reset all state when closing
@@ -396,11 +402,11 @@ export function ModelUploadDialog({
             {/* Model Configuration Section */}
             {modelConfig && (
               <Box>
-                <ModelConfigEditor 
+                <ModelConfigEditor
                   key={`model-config-${opened ? 'open' : 'closed'}`}
-                  config={modelConfig} 
-                  onConfigChange={setModelConfig} 
-                  readOnly={true} 
+                  config={modelConfig}
+                  onConfigChange={setModelConfig}
+                  readOnly={true}
                 />
               </Box>
             )}

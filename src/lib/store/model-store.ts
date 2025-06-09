@@ -18,6 +18,7 @@ export interface Model {
   error?: string;
   uploadedAt?: string;
   parameters?: Record<string, string>;
+  task?: string; // Optional task property for compatibility
 }
 
 interface ModelState {

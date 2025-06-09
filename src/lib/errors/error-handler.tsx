@@ -16,13 +16,6 @@ export function ErrorHandler({ children }: ErrorHandlerProps) {
     
     queryClient.setDefaultOptions({
       ...defaultOptions,
-      mutations: {
-        ...defaultOptions.mutations,
-        onError: (error) => {
-          // Automatically show error notifications for mutations
-          ErrorService.showError(error);
-        },
-      },
       queries: {
         ...defaultOptions.queries,
         retry: (failureCount, error) => {

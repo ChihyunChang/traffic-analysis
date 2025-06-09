@@ -1,18 +1,25 @@
 import JSZip from 'jszip';
 import { v4 as uuidv4 } from 'uuid';
 
-import type { ModelConfig, ModelLabel, ModelParseResult } from '@/types/model';
+import type {
+  APIModelLabel,
+  ModelConfig,
+  ModelLabel,
+  ModelParseResult,
+  UIModelLabel,
+} from '@/lib/validator/model';
+import { toAPILabels } from '@/lib/validator/model';
 
 export class ModelParser {
   static async parseModelZip(file: File): Promise<ModelParseResult> {
     try {
       const zip = new JSZip();
       const zipContent = await zip.loadAsync(file);
-      
+
       // Try multiple patterns to find the required files
       let labelFile: JSZip.JSZipObject | null = null;
       let configFile: JSZip.JSZipObject | null = null;
-      
+
       // Common patterns to search for
       const labelPatterns = [
         'cfg/model.label',
@@ -20,128 +27,132 @@ export class ModelParser {
         'labels.txt',
         'classes.txt',
         'cfg/labels.txt',
-        'cfg/classes.txt'
+        'cfg/classes.txt',
       ];
-      
+
       const configPatterns = [
         'cfg/model_info.json',
         'model_info.json',
         'config.json',
         'model.json',
         'cfg/config.json',
-        'cfg/model.json'
+        'cfg/model.json',
       ];
-      
+
       // Search for label file
       for (const pattern of labelPatterns) {
         labelFile = zipContent.file(pattern);
         if (labelFile) break;
       }
-      
+
       // Search for config file
       for (const pattern of configPatterns) {
         configFile = zipContent.file(pattern);
         if (configFile) break;
       }
-      
+
       // If not found, search in nested folders
       if (!labelFile || !configFile) {
         const files = Object.keys(zipContent.files);
-        
+
         for (const fileName of files) {
           const lowerName = fileName.toLowerCase();
-          
+
           // Check for label files
-          if (!labelFile && (
-            lowerName.endsWith('model.label') ||
-            lowerName.endsWith('labels.txt') ||
-            lowerName.endsWith('classes.txt') ||
-            lowerName === 'names.txt'
-          )) {
+          if (
+            !labelFile &&
+            (lowerName.endsWith('model.label') ||
+              lowerName.endsWith('labels.txt') ||
+              lowerName.endsWith('classes.txt') ||
+              lowerName === 'names.txt')
+          ) {
             labelFile = zipContent.file(fileName);
           }
-          
+
           // Check for config files
-          if (!configFile && (
-            lowerName.endsWith('model_info.json') ||
-            lowerName.endsWith('config.json') ||
-            lowerName.endsWith('model.json') ||
-            lowerName.endsWith('metadata.json')
-          )) {
+          if (
+            !configFile &&
+            (lowerName.endsWith('model_info.json') ||
+              lowerName.endsWith('config.json') ||
+              lowerName.endsWith('model.json') ||
+              lowerName.endsWith('metadata.json'))
+          ) {
             configFile = zipContent.file(fileName);
           }
         }
       }
-      
+
       // If still no files found, create a basic config from the model file itself
       if (!labelFile && !configFile) {
         // Look for any model files to infer task type
-        const modelFiles = Object.keys(zipContent.files).filter(name => 
-          name.endsWith('.onnx') || 
-          name.endsWith('.pt') || 
-          name.endsWith('.pth') ||
-          name.endsWith('.pb') ||
-          name.endsWith('.tflite')
+        const modelFiles = Object.keys(zipContent.files).filter(
+          (name) =>
+            name.endsWith('.onnx') ||
+            name.endsWith('.pt') ||
+            name.endsWith('.pth') ||
+            name.endsWith('.pb') ||
+            name.endsWith('.tflite')
         );
-        
+
         if (modelFiles.length > 0) {
           // Create a basic config based on file name
           const modelFileName = modelFiles[0];
           const baseName = modelFileName.split('/').pop()?.split('.')[0] || 'model';
-          
+
           // Infer task type from filename
           let taskType = 'trafficStatistics';
           if (baseName.toLowerCase().includes('train') || baseName.toLowerCase().includes('rail')) {
             taskType = 'trainDetection';
           }
-          
+
           // Create default labels based on task type
-          const defaultLabels = taskType === 'trainDetection' 
-            ? ['train', 'rail', 'platform']
-            : ['vehicle'];
-          
+          const defaultLabels =
+            taskType === 'trainDetection' ? ['train', 'rail', 'platform'] : ['vehicle'];
+
           // Create a minimal config
           const modelConfig: ModelConfig = {
             description: `Imported from ${file.name}`,
             labels: defaultLabels.map((name, index) => ({
+              areaThreshold: 1024,
               color: this.generateDefaultColor(index),
               confidence: 0.5,
               enabled: true,
-              height_threshold: 32,
+              heightThreshold: 32,
               id: uuidv4(),
               name,
-              width_threshold: 32
+              widthThreshold: 32,
             })),
             name: baseName.replace(/_/g, ' '),
-            task: taskType
+            task: taskType,
           };
-          
+
           return {
             config: modelConfig,
             labelFile: defaultLabels,
-            success: true
+            success: true,
           };
         }
-        
+
         return {
-          error: 'No model configuration found in the zip file. Expected files: cfg/model.label and cfg/model_info.json, or similar configuration files.',
-          success: false
+          error:
+            'No model configuration found in the zip file. Expected files: cfg/model.label and cfg/model_info.json, or similar configuration files.',
+          success: false,
         };
       }
-      
+
       // Parse available files
       let labels: string[] = [];
-      let configJson: any = {};
-      
+      let configJson: Partial<ModelConfig> & { labels?: (string | ModelLabel)[] } = {};
+
       // Parse label file if available
       if (labelFile) {
         const labelContent = await labelFile.async('text');
         labels = labelContent
           .split('\n')
-          .map(line => line.trim())
-          .filter(line => line.length > 0);
+          .map((line) => line.trim())
+          .filter((line) => line.length > 0);
       }
-      
+
       // Parse config file if available
       if (configFile) {
         try {
@@ -152,25 +163,25 @@ export class ModelParser {
           console.warn('Failed to parse config file:', e);
         }
       }
-      
+
       // If no labels found in label file, try to extract from config
       if (labels.length === 0 && configJson.labels) {
         if (Array.isArray(configJson.labels)) {
           // If labels is an array of objects, extract names
-          labels = configJson.labels.map((label: any) => 
-            typeof label === 'string' ? label : label.name || 'Unknown'
+          labels = configJson.labels.map((label) =>
+            typeof label === 'string'
+              ? label
+              : (label as ModelLabel).name || (label as ModelLabel).label || 'Unknown'
           );
         }
       }
-      
+
       // If still no labels, create defaults based on task type
       if (labels.length === 0) {
         const taskType = configJson.task || 'trafficStatistics';
-        labels = taskType === 'trainDetection' 
-          ? ['train', 'rail', 'platform']
-          : ['vehicle'];
+        labels = taskType === 'trainDetection' ? ['train', 'rail', 'platform'] : ['vehicle'];
       }
-      
+
       // Create model config with defaults
       const modelConfig: ModelConfig = {
         algorithm: configJson.algorithm,
@@ -181,89 +192,129 @@ export class ModelParser {
         labels: this.mergeLabelsWithConfig(labels, configJson.labels),
         name: configJson.name || file.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' '),
         task: configJson.task || 'trafficStatistics',
-        updated_time: configJson.updated_time
+        updated_time: configJson.updated_time,
       };
-      
+
       return {
         config: modelConfig,
         labelFile: labels,
-        success: true
+        success: true,
       };
-      
     } catch (error) {
       return {
         error: `Failed to parse model zip: ${error instanceof Error ? error.message : 'Unknown error'}`,
-        success: false
+        success: false,
       };
     }
   }
-  
-  private static mergeLabelsWithConfig(labelNames: string[], configLabels?: ModelLabel[]): ModelLabel[] {
-    const labelMap = new Map<string, ModelLabel>();
-    
+
+  private static mergeLabelsWithConfig(
+    labelNames: string[],
+    configLabels?: (
+      | Partial<UIModelLabel>
+      | Partial<APIModelLabel>
+      | { name?: string; label?: string }
+    )[]
+  ): UIModelLabel[] {
+    type LabelConfig = Partial<UIModelLabel> | Partial<APIModelLabel> | { name?: string; label?: string };
+    const labelMap = new Map<string, LabelConfig>();
+
+    // Helper to get name from various label formats
+    const getLabelName = (label: LabelConfig): string | undefined => {
+      if ('name' in label && label.name) return label.name;
+      if ('label' in label && label.label) return label.label;
+      return undefined;
+    };
+
+    // Helper to get threshold values with proper type checking
+    const getThresholdValue = (
+      label: LabelConfig | undefined,
+      uiKey: keyof UIModelLabel,
+      apiKey: keyof APIModelLabel,
+      defaultValue: number
+    ): number => {
+      if (!label) return defaultValue;
+      
+      // Check UI format first
+      if (uiKey in label) {
+        const value = (label as Partial<UIModelLabel>)[uiKey];
+        return typeof value === 'number' ? value : defaultValue;
+      }
+      
+      // Check API format
+      if (apiKey in label) {
+        const value = (label as Partial<APIModelLabel>)[apiKey];
+        return typeof value === 'number' ? value : defaultValue;
+      }
+      
+      return defaultValue;
+    };
+
     // Create map from config labels if they exist
     if (configLabels) {
-      configLabels.forEach(label => {
-        labelMap.set(label.name, label);
+      configLabels.forEach((label) => {
+        const name = getLabelName(label);
+        if (name) labelMap.set(name, label);
       });
     }
-    
+
     // Merge label names with config data
     return labelNames.map((name, index) => {
       const configLabel = labelMap.get(name);
-      
+
       return {
+        areaThreshold: getThresholdValue(configLabel, 'areaThreshold', 'area_threshold', 1024),
         color: configLabel?.color || this.generateDefaultColor(index),
         confidence: configLabel?.confidence || 0.5,
         enabled: configLabel?.enabled !== false,
-        height_threshold: configLabel?.height_threshold || 32,
+        heightThreshold: getThresholdValue(configLabel, 'heightThreshold', 'height_threshold', 32),
         id: uuidv4(),
         name,
-        width_threshold: configLabel?.width_threshold || 32
+        widthThreshold: getThresholdValue(configLabel, 'widthThreshold', 'width_threshold', 32),
       };
     });
   }
-  
+
   private static generateDefaultColor(index: number): string {
     // Generate a diverse set of colors using HSL
     const hue = (index * 137.508) % 360; // Golden angle approximation
     const saturation = 70 + (index % 3) * 10; // 70%, 80%, 90%
     const lightness = 45 + (index % 2) * 10; // 45%, 55%
-    
+
     return this.hslToHex(hue, saturation, lightness);
   }
-  
+
   private static hslToHex(h: number, s: number, l: number): string {
     l /= 100;
-    const a = s * Math.min(l, 1 - l) / 100;
+    const a = (s * Math.min(l, 1 - l)) / 100;
     const f = (n: number) => {
       const k = (n + h / 30) % 12;
       const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
-      return Math.round(255 * color).toString(16).padStart(2, '0');
+      return Math.round(255 * color)
+        .toString(16)
+        .padStart(2, '0');
     };
     return `#${f(0)}${f(8)}${f(4)}`;
   }
-  
+
   static exportModelConfig(config: ModelConfig): { labelFile: string; configFile: string } {
     // Generate label file content
-    const labelFile = config.labels
-      .filter(label => label.enabled !== false)
-      .map(label => label.name)
-      .join('\n') + '\n';
-    
+    const labelFile =
+      config.labels
+        .filter((label) => label.enabled !== false)
+        .map((label) => label.name)
+        .join('\n') + '\n';
+
     // Generate config file content
-    const configFile = JSON.stringify({
-      ...config,
-      labels: config.labels.map(label => ({
-        color: label.color,
-        confidence: label.confidence,
-        enabled: label.enabled,
-        height_threshold: label.height_threshold,
-        name: label.name,
-        width_threshold: label.width_threshold
-      }))
-    }, null, 2);
-    
+    const configFile = JSON.stringify(
+      {
+        ...config,
+        labels: toAPILabels(config.labels),
+      },
+      null,
+      2
+    );
+
     return { configFile, labelFile };
   }
 }

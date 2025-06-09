@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 
-import type { ModelLabel } from '../../types/model';
 import type { Region, RegionConnection, RoadType, TaskType } from '../../types/recipe';
+import type { UIModelLabel } from '../validator/model';
+import { toAPILabel } from '../validator/model';
 import type { RecipeResponse } from '../validator/recipe';
 
 // API payload types
@@ -86,7 +87,7 @@ export interface RecipeFormValues {
   modelConfig?: {
     modelId: string;
     confidence: number;
-    labels: ModelLabel[];
+    labels: UIModelLabel[];
   };
 }
 
@@ -316,13 +317,16 @@ export const useRecipeStore = create<RecipeState>((set) => ({
     }
 
     // Prepare models array from modelConfig labels
-    const models = formValues.modelConfig.labels.map((label) => ({
-      color: label.color || '#FF0000',
-      confidence: label.confidence || formValues.modelConfig!.confidence,
-      height_threshold: label.height_threshold || label.heightThreshold || 200,
-      label: label.name,
-      width_threshold: label.width_threshold || label.widthThreshold || 100,
-    }));
+    const models = formValues.modelConfig.labels.map((label) => {
+      const apiLabel = toAPILabel(label);
+      return {
+        color: apiLabel.color,
+        confidence: apiLabel.confidence,
+        height_threshold: apiLabel.height_threshold,
+        label: apiLabel.label,
+        width_threshold: apiLabel.width_threshold,
+      };
+    });
 
     console.log('Prepared models array:', models);
 
@@ -417,7 +421,7 @@ export const useRecipeStore = create<RecipeState>((set) => ({
     if (existingRecipe) {
       // Handle frameImageUrl for demo recipes
       let extractedFrameData = null;
-      const existingRecipeWithFrame = existingRecipe as any;
+      const existingRecipeWithFrame = existingRecipe as RecipeResponse & { frameImageUrl?: string };
       if (existingRecipeWithFrame.frameImageUrl) {
         // Use the frameImageUrl as the extracted frame
         extractedFrameData = JSON.stringify({
@@ -457,7 +461,22 @@ export const useRecipeStore = create<RecipeState>((set) => ({
 
           inferenceStep: existingRecipe.inferenceStep || 5,
 
-          modelConfig: existingRecipe.modelConfig,
+          modelConfig: existingRecipe.modelConfig
+            ? {
+                confidence: existingRecipe.confidenceThreshold || 0.7,
+                labels: existingRecipe.modelConfig.labels.map((label, index) => ({
+                  areaThreshold: label.areaThreshold || label.area_threshold || 1024,
+                  color: label.color,
+                  confidence: label.confidence || 0.75,
+                  enabled: label.enabled !== false,
+                  heightThreshold: label.heightThreshold || label.height_threshold || 32,
+                  id: label.id || `label_${index}`,
+                  name: label.name,
+                  widthThreshold: label.widthThreshold || label.width_threshold || 32,
+                })),
+                modelId: existingRecipe.modelId,
+              }
+            : undefined,
 
           // Model configuration - Load the full model config including labels
           modelId: existingRecipe.modelId,

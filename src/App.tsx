@@ -1,13 +1,14 @@
+import '@/lib/i18n';
 import '@mantine/core/styles.css'; // Import Mantine styles
-import '@mantine/notifications/styles.css'; // Import Notifications styles
 import '@mantine/dates/styles.css'; // Import Dates styles (includes ColorPicker)
 import '@mantine/dropzone/styles.css'; // Import Dropzone styles
-import '@/lib/i18n';
+import '@mantine/notifications/styles.css'; // Import Notifications styles
 
 import { ModalsProvider } from '@mantine/modals';
 import { Notifications } from '@mantine/notifications';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+import { ErrorHandler } from '@/lib/errors/error-handler.tsx';
 import { RouterProvider } from '@/providers/router-provider';
 import { ThemeProvider } from '@/providers/theme-provider';
 
@@ -35,9 +36,11 @@ function MantineWrapper() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <MantineWrapper />
-      </ThemeProvider>
+      <ErrorHandler>
+        <ThemeProvider>
+          <MantineWrapper />
+        </ThemeProvider>
+      </ErrorHandler>
     </QueryClientProvider>
   );
 }

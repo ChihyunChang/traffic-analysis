@@ -4,7 +4,7 @@
 
 export const USE_MOCK_DATA = {
   licenses: true,
-  models: true,
+  models: false,
   recipes: true,
   tasks: true,
   users: true,

@@ -1,32 +1,36 @@
 import { notifications } from '@mantine/notifications';
 import { AxiosError } from 'axios';
-import type { TFunction } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { z } from 'zod';
 
-import type { ApiError } from '@/lib/api';
+import { ApiError } from '@/lib/api';
 
-// Error types enum for categorization
-export enum ErrorType {
-  NETWORK = 'NETWORK',
-  VALIDATION = 'VALIDATION',
-  AUTHENTICATION = 'AUTHENTICATION',
-  AUTHORIZATION = 'AUTHORIZATION',
-  NOT_FOUND = 'NOT_FOUND',
-  SERVER_ERROR = 'SERVER_ERROR',
-  TIMEOUT = 'TIMEOUT',
-  UNKNOWN = 'UNKNOWN',
-  BUSINESS_LOGIC = 'BUSINESS_LOGIC',
-  FILE_UPLOAD = 'FILE_UPLOAD',
-  WEBSOCKET = 'WEBSOCKET',
-}
+// Error types for categorization
+export const ErrorType = {
+  AUTHENTICATION: 'AUTHENTICATION',
+  AUTHORIZATION: 'AUTHORIZATION',
+  BUSINESS_LOGIC: 'BUSINESS_LOGIC',
+  FILE_UPLOAD: 'FILE_UPLOAD',
+  NETWORK: 'NETWORK',
+  NOT_FOUND: 'NOT_FOUND',
+  SERVER_ERROR: 'SERVER_ERROR',
+  TIMEOUT: 'TIMEOUT',
+  UNKNOWN: 'UNKNOWN',
+  VALIDATION: 'VALIDATION',
+  WEBSOCKET: 'WEBSOCKET',
+} as const;
+
+export type ErrorType = typeof ErrorType[keyof typeof ErrorType];
 
 // Error severity levels
-export enum ErrorSeverity {
-  INFO = 'info',
-  WARNING = 'warning',
-  ERROR = 'error',
-  CRITICAL = 'critical',
-}
+export const ErrorSeverity = {
+  CRITICAL: 'critical',
+  ERROR: 'error',
+  INFO: 'info',
+  WARNING: 'warning',
+} as const;
+
+export type ErrorSeverity = typeof ErrorSeverity[keyof typeof ErrorSeverity];
 
 // Error context interface
 export interface ErrorContext {
@@ -76,7 +80,7 @@ export function extractErrorDetails(error: unknown): {
   if (error instanceof AxiosError) {
     const status = error.response?.status || 0;
     const data = error.response?.data;
-    
+
     // Network error (no response)
     if (!error.response) {
       return {
@@ -116,7 +120,7 @@ export function extractErrorDetails(error: unknown): {
 
   // Handle Zod validation errors
   if (error instanceof z.ZodError) {
-    const issues = error.errors.map(e => `${e.path.join('.')}: ${e.message}`);
+    const issues = error.errors.map((e) => `${e.path.join('.')}: ${e.message}`);
     return {
       code: 'VALIDATION_ERROR',
       details: { issues },
@@ -163,11 +167,16 @@ export function getUserFriendlyMessage(
   // Define message patterns for each error type
   const messagePatterns: Record<ErrorType, { title: string; message: string }> = {
     [ErrorType.NETWORK]: {
-      message: t(`${namespace}:network.message`, 'Unable to connect to the server. Please check your internet connection and try again.'),
+      message: t(
+        `${namespace}:network.message`,
+        'Unable to connect to the server. Please check your internet connection and try again.'
+      ),
       title: t(`${namespace}:network.title`, 'Connection Error'),
     },
     [ErrorType.VALIDATION]: {
-      message: error.message || t(`${namespace}:validation.message`, 'Please check your input and try again.'),
+      message:
+        error.message ||
+        t(`${namespace}:validation.message`, 'Please check your input and try again.'),
       title: t(`${namespace}:validation.title`, 'Validation Error'),
     },
     [ErrorType.AUTHENTICATION]: {
@@ -175,35 +184,58 @@ export function getUserFriendlyMessage(
       title: t(`${namespace}:authentication.title`, 'Authentication Required'),
     },
     [ErrorType.AUTHORIZATION]: {
-      message: t(`${namespace}:authorization.message`, 'You do not have permission to {{action}} this {{resource}}.', { action, resource }),
+      message: t(
+        `${namespace}:authorization.message`,
+        'You do not have permission to {{action}} this {{resource}}.',
+        { action, resource }
+      ),
       title: t(`${namespace}:authorization.title`, 'Access Denied'),
     },
     [ErrorType.NOT_FOUND]: {
-      message: t(`${namespace}:notFound.message`, 'The {{resource}} you are looking for could not be found.', { resource }),
+      message: t(
+        `${namespace}:notFound.message`,
+        'The {{resource}} you are looking for could not be found.',
+        { resource }
+      ),
       title: t(`${namespace}:notFound.title`, 'Not Found'),
     },
     [ErrorType.SERVER_ERROR]: {
-      message: t(`${namespace}:serverError.message`, 'An error occurred on the server. Please try again later.'),
+      message: t(
+        `${namespace}:serverError.message`,
+        'An error occurred on the server. Please try again later.'
+      ),
       title: t(`${namespace}:serverError.title`, 'Server Error'),
     },
     [ErrorType.TIMEOUT]: {
-      message: t(`${namespace}:timeout.message`, 'The request took too long to complete. Please try again.'),
+      message: t(
+        `${namespace}:timeout.message`,
+        'The request took too long to complete. Please try again.'
+      ),
       title: t(`${namespace}:timeout.title`, 'Request Timeout'),
     },
     [ErrorType.FILE_UPLOAD]: {
-      message: error.message || t(`${namespace}:fileUpload.message`, 'Failed to upload the file. Please try again.'),
+      message:
+        error.message ||
+        t(`${namespace}:fileUpload.message`, 'Failed to upload the file. Please try again.'),
       title: t(`${namespace}:fileUpload.title`, 'Upload Error'),
     },
     [ErrorType.WEBSOCKET]: {
-      message: t(`${namespace}:websocket.message`, 'Real-time connection lost. Some features may not update automatically.'),
+      message: t(
+        `${namespace}:websocket.message`,
+        'Real-time connection lost. Some features may not update automatically.'
+      ),
       title: t(`${namespace}:websocket.title`, 'Connection Error'),
     },
     [ErrorType.BUSINESS_LOGIC]: {
-      message: error.message || t(`${namespace}:businessLogic.message`, 'The operation could not be completed.'),
+      message:
+        error.message ||
+        t(`${namespace}:businessLogic.message`, 'The operation could not be completed.'),
       title: t(`${namespace}:businessLogic.title`, 'Operation Failed'),
     },
     [ErrorType.UNKNOWN]: {
-      message: error.message || t(`${namespace}:unknown.message`, 'An unexpected error occurred. Please try again.'),
+      message:
+        error.message ||
+        t(`${namespace}:unknown.message`, 'An unexpected error occurred. Please try again.'),
       title: t(`${namespace}:unknown.title`, 'Error'),
     },
   };
@@ -223,13 +255,7 @@ export function handleError(
     onRetry?: () => void;
   }
 ): StandardError {
-  const {
-    showNotification = true,
-    severity,
-    t,
-    namespace = 'errors',
-    onRetry,
-  } = options || {};
+  const { showNotification = true, severity, t, namespace = 'errors', onRetry } = options || {};
 
   // Extract error details
   const errorDetails = extractErrorDetails(error);
@@ -348,14 +374,15 @@ export function handleFormValidationError(
   t?: TFunction
 ): void {
   const errorCount = Object.keys(errors).length;
-  const message = errorCount === 1
-    ? Object.values(errors)[0]
-    : t
-      ? t('errors:validation.multiple', {
-          count: errorCount,
-          defaultValue: `Please fix {{count}} validation errors`,
-        })
-      : `Please fix ${errorCount} validation errors`;
+  const message =
+    errorCount === 1
+      ? Object.values(errors)[0]
+      : t
+        ? t('errors:validation.multiple', {
+            count: errorCount,
+            defaultValue: `Please fix {{count}} validation errors`,
+          })
+        : `Please fix ${errorCount} validation errors`;
 
   notifications.show({
     autoClose: errorCount > 1 ? 10000 : 5000,

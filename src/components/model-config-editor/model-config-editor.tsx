@@ -20,7 +20,7 @@ import { IconSettings } from '@tabler/icons-react';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { ModelConfig, ModelLabel } from '@/types/model';
+import type { ModelConfig, UIModelLabel } from '@/lib/validator/model';
 
 import { LabelEditor } from './label-editor';
 
@@ -43,7 +43,7 @@ export function ModelConfigEditor({
   const isDark = computedColorScheme === 'dark';
 
   const handleUpdateLabel = useCallback(
-    (id: string, updates: Partial<ModelLabel>) => {
+    (id: string, updates: Partial<UIModelLabel>) => {
       if (!config) return;
       const updatedLabels = config.labels.map((label) =>
         label.id === id ? { ...label, ...updates } : label
@@ -225,11 +225,10 @@ export function ModelConfigEditor({
                     </Text>
                   </Paper>
                 ) : (
-                  config.labels.map((label, index) => (
+                  config.labels.map((label) => (
                     <LabelEditor
                       key={`${label.id}-${readOnly ? 'readonly' : 'editable'}`}
                       label={label}
-                      index={index}
                       onUpdate={handleUpdateLabel}
                       onToggleEnabled={handleToggleEnabled}
                       isNew={false}

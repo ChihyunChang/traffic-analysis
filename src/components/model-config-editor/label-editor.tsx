@@ -1,6 +1,5 @@
 import {
   ActionIcon,
-  Badge,
   Box,
   Divider,
   Grid,
@@ -12,18 +11,19 @@ import {
   Text,
   TextInput,
   Tooltip,
-  useComputedColorScheme,  useMantineTheme} from '@mantine/core';
-import { IconChevronDown, IconChevronUp,IconGripVertical, IconHelp } from '@tabler/icons-react';
+  useComputedColorScheme,
+  useMantineTheme,
+} from '@mantine/core';
+import { IconChevronDown, IconChevronUp, IconGripVertical, IconHelp } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ColorPicker } from '@/components/ui/color-picker';
-import type { ModelLabel } from '@/types/model';
+import type { UIModelLabel } from '@/lib/validator/model';
 
 interface LabelEditorProps {
-  label: ModelLabel;
-  index?: number;
-  onUpdate: (id: string, updates: Partial<ModelLabel>) => void;
+  label: UIModelLabel;
+  onUpdate: (id: string, updates: Partial<UIModelLabel>) => void;
   onToggleEnabled: (id: string) => void;
   isNew?: boolean;
   showReorderControls?: boolean;
@@ -38,21 +38,27 @@ export function LabelEditor({
   isNew = false,
   showReorderControls = true,
   readOnly = false,
-  readOnlyName = false
+  readOnlyName = false,
 }: LabelEditorProps) {
   const { t } = useTranslation('models');
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
   const [isExpanded, setIsExpanded] = useState(isNew && label.enabled);
-  
-  const surfaceBg = isDark ? theme.colors.dark?.[7] || theme.colors.gray[8] : theme.white;
-  const borderColor = isDark ? theme.colors.dark?.[4] || theme.colors.gray[6] : theme.colors.gray[3];
-  const mutedTextColor = isDark ? theme.colors.gray[5] : theme.colors.gray[6];
-  const highlightBorder = isNew ? (isDark ? theme.colors.blue[6] : theme.colors.blue[4]) : borderColor;
 
-  const handleUpdate = (field: keyof ModelLabel, value: string | number | boolean) => {
-    onUpdate(label.id, { [field]: value });
+  const surfaceBg = isDark ? theme.colors.dark?.[7] || theme.colors.gray[8] : theme.white;
+  const borderColor = isDark
+    ? theme.colors.dark?.[4] || theme.colors.gray[6]
+    : theme.colors.gray[3];
+  const mutedTextColor = isDark ? theme.colors.gray[5] : theme.colors.gray[6];
+  const highlightBorder = isNew
+    ? isDark
+      ? theme.colors.blue[6]
+      : theme.colors.blue[4]
+    : borderColor;
+
+  const handleUpdate = (field: keyof UIModelLabel, value: string | number | boolean) => {
+    onUpdate(label.id || '', { [field]: value });
   };
 
   const handleHeaderClick = () => {
@@ -73,16 +79,18 @@ export function LabelEditor({
         boxShadow: isNew ? theme.other?.shadows?.md : theme.other?.shadows?.xs,
         opacity: label.enabled ? 1 : 0.7,
         overflow: 'hidden',
-        transition: 'all 0.2s ease'
+        transition: 'all 0.2s ease',
       }}
     >
       {/* Header Row - Always Visible */}
       <Box
         p="sm"
         style={{
-          backgroundColor: isDark ? theme.colors.dark?.[6] || theme.colors.gray[7] : theme.colors.gray[0],
+          backgroundColor: isDark
+            ? theme.colors.dark?.[6] || theme.colors.gray[7]
+            : theme.colors.gray[0],
           borderBottom: isExpanded ? `1px solid ${borderColor}` : 'none',
-          cursor: label.enabled ? 'pointer' : 'default'
+          cursor: label.enabled ? 'pointer' : 'default',
         }}
         onClick={handleHeaderClick}
       >
@@ -99,7 +107,7 @@ export function LabelEditor({
                 <IconGripVertical size={16} />
               </ActionIcon>
             )}
-            
+
             <Box
               style={{
                 backgroundColor: label.color,
@@ -107,31 +115,32 @@ export function LabelEditor({
                 borderRadius: theme.radius.sm,
                 flexShrink: 0,
                 height: 24,
-                width: 24
+                width: 24,
               }}
             />
-            
+
             <Text
               fw={600}
               size="sm"
               style={{
                 color: label.enabled ? (isDark ? theme.white : theme.black) : mutedTextColor,
-                textDecoration: label.enabled ? 'none' : 'line-through'
+                textDecoration: label.enabled ? 'none' : 'line-through',
               }}
             >
               {label.name}
             </Text>
-            
           </Group>
-          
+
           <Group gap="xs" wrap="nowrap">
             {!readOnly && (
-              <Tooltip label={label.enabled ? t('labelEditor.disableLabel') : t('labelEditor.enableLabel')}>
+              <Tooltip
+                label={label.enabled ? t('labelEditor.disableLabel') : t('labelEditor.enableLabel')}
+              >
                 <Switch
                   checked={label.enabled}
                   onChange={(e) => {
                     e.stopPropagation();
-                    onToggleEnabled(label.id);
+                    onToggleEnabled(label.id || '');
                     // Collapse when disabling
                     if (label.enabled) {
                       setIsExpanded(false);
@@ -141,14 +150,14 @@ export function LabelEditor({
                   color="blue"
                   styles={{
                     track: {
-                      cursor: 'pointer'
-                    }
+                      cursor: 'pointer',
+                    },
                   }}
                   onClick={(e) => e.stopPropagation()}
                 />
               </Tooltip>
             )}
-            
+
             {label.enabled && (
               <ActionIcon
                 variant="subtle"
@@ -182,7 +191,9 @@ export function LabelEditor({
                       withBorder
                       style={{
                         backgroundColor: surfaceBg,
-                        borderColor: isDark ? theme.colors.dark?.[4] || theme.colors.gray[6] : theme.colors.gray[3],
+                        borderColor: isDark
+                          ? theme.colors.dark?.[4] || theme.colors.gray[6]
+                          : theme.colors.gray[3],
                       }}
                     >
                       <Text size="sm">{label.name}</Text>
@@ -197,8 +208,10 @@ export function LabelEditor({
                     placeholder={t('labelEditor.labelNamePlaceholder')}
                     styles={{
                       input: {
-                        backgroundColor: isDark ? theme.colors.dark?.[6] || theme.colors.gray[7] : theme.colors.gray[0]
-                      }
+                        backgroundColor: isDark
+                          ? theme.colors.dark?.[6] || theme.colors.gray[7]
+                          : theme.colors.gray[0],
+                      },
                     }}
                   />
                 )}
@@ -214,7 +227,9 @@ export function LabelEditor({
                       withBorder
                       style={{
                         backgroundColor: surfaceBg,
-                        borderColor: isDark ? theme.colors.dark?.[4] || theme.colors.gray[6] : theme.colors.gray[3],
+                        borderColor: isDark
+                          ? theme.colors.dark?.[4] || theme.colors.gray[6]
+                          : theme.colors.gray[3],
                       }}
                     >
                       <Group gap="xs">
@@ -225,7 +240,7 @@ export function LabelEditor({
                             borderRadius: theme.radius.sm,
                             flexShrink: 0,
                             height: 20,
-                            width: 20
+                            width: 20,
                           }}
                         />
                         <Text size="sm">{label.color}</Text>
@@ -242,30 +257,31 @@ export function LabelEditor({
                 )}
               </Grid.Col>
             </Grid>
-            
+
             <Divider />
-            
+
             {/* Threshold Settings */}
             <Box>
               <Group gap="xs" mb="sm">
-                <Text size="sm" fw={600}>{t('labelEditor.detectionSettings')}</Text>
-                <Tooltip 
-                  label={t('labelEditor.detectionSettingsTooltip')} 
-                  position="top"
-                >
+                <Text size="sm" fw={600}>
+                  {t('labelEditor.detectionSettings')}
+                </Text>
+                <Tooltip label={t('labelEditor.detectionSettingsTooltip')} position="top">
                   <ActionIcon variant="subtle" size="xs" color={mutedTextColor}>
                     <IconHelp size={14} />
                   </ActionIcon>
                 </Tooltip>
               </Group>
-              
+
               <Grid gutter="md">
                 <Grid.Col span={{ base: 12, sm: 3, xs: 6 }}>
                   <NumberInput
                     label={t('labelEditor.confidence')}
                     description={t('labelEditor.confidenceDescription')}
                     value={label.confidence !== undefined ? label.confidence : 0.5}
-                    onChange={(value) => handleUpdate('confidence', value !== undefined ? value : 0.5)}
+                    onChange={(value) =>
+                      handleUpdate('confidence', value !== undefined ? value : 0.5)
+                    }
                     min={0}
                     max={1}
                     step={0.05}
@@ -273,8 +289,10 @@ export function LabelEditor({
                     size="sm"
                     styles={{
                       input: {
-                        backgroundColor: isDark ? theme.colors.dark?.[6] || theme.colors.gray[7] : theme.colors.gray[0]
-                      }
+                        backgroundColor: isDark
+                          ? theme.colors.dark?.[6] || theme.colors.gray[7]
+                          : theme.colors.gray[0],
+                      },
                     }}
                     rightSection={
                       <Tooltip label={t('labelEditor.confidenceTooltip')}>
@@ -285,60 +303,71 @@ export function LabelEditor({
                     }
                   />
                 </Grid.Col>
-                
+
                 <Grid.Col span={{ base: 12, sm: 3, xs: 6 }}>
                   <NumberInput
                     label={t('labelEditor.minWidth')}
                     description={t('labelEditor.pixels')}
-                    value={label.width_threshold !== undefined ? label.width_threshold : 0}
-                    onChange={(value) => handleUpdate('width_threshold', value !== undefined ? value : 0)}
+                    value={label.widthThreshold !== undefined ? label.widthThreshold : 0}
+                    onChange={(value) =>
+                      handleUpdate('widthThreshold', value !== undefined ? value : 0)
+                    }
                     min={0}
                     max={1000}
                     size="sm"
                     styles={{
                       input: {
-                        backgroundColor: isDark ? theme.colors.dark?.[6] || theme.colors.gray[7] : theme.colors.gray[0]
-                      }
+                        backgroundColor: isDark
+                          ? theme.colors.dark?.[6] || theme.colors.gray[7]
+                          : theme.colors.gray[0],
+                      },
                     }}
                   />
                 </Grid.Col>
-                
+
                 <Grid.Col span={{ base: 12, sm: 3, xs: 6 }}>
                   <NumberInput
                     label={t('labelEditor.minHeight')}
                     description={t('labelEditor.pixels')}
-                    value={label.height_threshold !== undefined ? label.height_threshold : 0}
-                    onChange={(value) => handleUpdate('height_threshold', value !== undefined ? value : 0)}
+                    value={label.heightThreshold !== undefined ? label.heightThreshold : 0}
+                    onChange={(value) =>
+                      handleUpdate('heightThreshold', value !== undefined ? value : 0)
+                    }
                     min={0}
                     max={1000}
                     size="sm"
                     styles={{
                       input: {
-                        backgroundColor: isDark ? theme.colors.dark?.[6] || theme.colors.gray[7] : theme.colors.gray[0]
-                      }
+                        backgroundColor: isDark
+                          ? theme.colors.dark?.[6] || theme.colors.gray[7]
+                          : theme.colors.gray[0],
+                      },
                     }}
                   />
                 </Grid.Col>
-                
+
                 <Grid.Col span={{ base: 12, sm: 3, xs: 6 }}>
                   <NumberInput
                     label={t('labelEditor.minArea')}
                     description={t('labelEditor.squarePixels')}
-                    value={label.area_threshold !== undefined ? label.area_threshold : 0}
-                    onChange={(value) => handleUpdate('area_threshold', value !== undefined ? value : 0)}
+                    value={label.areaThreshold !== undefined ? label.areaThreshold : 0}
+                    onChange={(value) =>
+                      handleUpdate('areaThreshold', value !== undefined ? value : 0)
+                    }
                     min={0}
                     max={100000}
                     size="sm"
                     styles={{
                       input: {
-                        backgroundColor: isDark ? theme.colors.dark?.[6] || theme.colors.gray[7] : theme.colors.gray[0]
-                      }
+                        backgroundColor: isDark
+                          ? theme.colors.dark?.[6] || theme.colors.gray[7]
+                          : theme.colors.gray[0],
+                      },
                     }}
                   />
                 </Grid.Col>
               </Grid>
             </Box>
-            
           </Stack>
         </Box>
       )}

@@ -1,11 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { v4 as uuidv4 } from 'uuid';
 
-import { ErrorService } from '@/lib/errors';
-import type { ProgressEvent } from '@/types';
-
 import { modelService } from '../api';
+import { ErrorService } from '../errors';
 import { useModelStore } from '../store/model-store';
+import type { ModelLabel } from '../validator/model';
 
 export const modelKeys = {
   all: ['models'] as const,
@@ -29,7 +28,8 @@ export function useModels() {
         setError(null);
         return data;
       } catch (error) {
-        setError(error instanceof Error ? error.message : 'Failed to fetch models');
+        const errorInfo = ErrorService.parseError(error);
+        setError(errorInfo.message);
         throw error;
       } finally {
         setLoading(false);
@@ -64,7 +64,7 @@ export function useUploadModel() {
     mutationFn: async (file: File) => {
       // Generate a temp ID for tracking upload progress
       const tempId = uuidv4();
-      
+
       // Create a temporary model entry
       const tempModel = {
         id: tempId,
@@ -74,55 +74,45 @@ export function useUploadModel() {
         type: file.type || 'application/octet-stream',
         uploadedAt: new Date().toISOString(),
       };
-      
+
       // Add to store
       addModel(tempModel);
-      
+
       // Initialize progress
       setUploadProgress(tempId, {
         progress: 0,
         status: 'uploading',
       });
-      
+
       try {
-        // Handle upload progress
-        const handleProgress = (progressEvent: ProgressEvent) => {
-          const percentCompleted = Math.round(
-            (progressEvent.loaded * 100) / progressEvent.total
-          );
-          
-          setUploadProgress(tempId, {
-            progress: percentCompleted,
-            status: 'uploading',
-          });
-        };
-        
         // Upload the file
-        const data = await modelService.uploadModel(file, handleProgress);
-        
+        // Note: Progress tracking is currently not implemented in the API
+        const data = await modelService.uploadModel(file);
+
         // Update with real data from server
         updateModel(tempId, {
           id: data.id,
           status: 'available',
         });
-        
+
         // Clear progress tracking
         clearUploadProgress(tempId);
-        
+
         return data;
       } catch (error) {
         // Handle error
+        const errorInfo = ErrorService.parseError(error);
         updateModel(tempId, {
-          error: error instanceof Error ? error.message : 'Upload failed',
+          error: errorInfo.message,
           status: 'error',
         });
-        
+
         setUploadProgress(tempId, {
-          error: error instanceof Error ? error.message : 'Upload failed',
+          error: errorInfo.message,
           progress: 0,
           status: 'error',
         });
-        
+
         throw error;
       }
     },
@@ -144,10 +134,16 @@ export function useDeleteModel() {
       removeModel(id);
       return id;
     },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to delete model',
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: modelKeys.lists(),
       });
+      ErrorService.showSuccess('Model deleted successfully');
     },
   });
 }
@@ -157,21 +153,25 @@ export function useCreateModel() {
   const addModel = useModelStore((state) => state.addModel);
 
   return useMutation({
-    mutationFn: async (data: {
-      name: string;
-      type: string;
-      size: number;
-      description: string;
-      parameters?: Record<string, string>;
-    }) => {
-      const newModel = await modelService.createModel(data);
+    mutationFn: async (data: { file: File; name: string; labels: ModelLabel[] }) => {
+      const newModel = await modelService.createModel(data.file, {
+        file_name: data.file.name,
+        labels: JSON.stringify(data.labels),
+        model_name: data.name,
+      });
       addModel(newModel);
       return newModel;
+    },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to create model',
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: modelKeys.lists(),
       });
+      ErrorService.showSuccess('Model created successfully');
     },
   });
 }
@@ -181,25 +181,21 @@ export function useUpdateModel() {
   const updateModel = useModelStore((state) => state.updateModel);
 
   return useMutation({
-    mutationFn: async ({
-      id,
-      data,
-    }: {
-      id: string;
-      data: {
-        name?: string;
-        description?: string;
-        parameters?: Record<string, string>;
-      };
-    }) => {
-      const updatedModel = await modelService.updateModel(id, data);
+    mutationFn: async ({ id, labels }: { id: string; labels: ModelLabel[] }) => {
+      const updatedModel = await modelService.updateModel(id, { labels });
       updateModel(id, updatedModel);
       return updatedModel;
+    },
+    onError: (error) => {
+      ErrorService.showError(error, {
+        title: 'Failed to update model',
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: modelKeys.lists(),
       });
+      ErrorService.showSuccess('Model updated successfully');
     },
   });
 }

@@ -31,7 +31,7 @@ import { highlightSearchTerm } from '@/lib/utils';
 import { useDeleteModel, useModels } from '../../../lib/queries/model';
 import type { Model } from '../../../lib/store/model-store';
 import { useRecipeStore } from '../../../lib/store/recipe-store';
-import type { ModelConfig, ModelLabel } from '../../../types/model';
+import type { ModelConfig, UIModelLabel } from '../../../lib/validator/model';
 import { Icons } from '../../icons';
 import { LabelEditor } from '../../model-config-editor/label-editor';
 import { ModelUploadDialog } from '../../model-config-editor/model-upload-dialog';
@@ -142,18 +142,18 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
         >
           <Badge
             color={
-              model.type === 'trafficStatistics' || (model as any).task === 'trafficStatistics'
+              model.type === 'trafficStatistics' || model.task === 'trafficStatistics'
                 ? 'blue'
-                : model.type === 'trainDetection' || (model as any).task === 'trainDetection'
+                : model.type === 'trainDetection' || model.task === 'trainDetection'
                   ? 'green'
                   : 'gray'
             }
             variant="light"
             size="md"
           >
-            {model.type === 'trafficStatistics' || (model as any).task === 'trafficStatistics'
+            {model.type === 'trafficStatistics' || model.task === 'trafficStatistics'
               ? t('common:taskType.trafficStatistics')
-              : model.type === 'trainDetection' || (model as any).task === 'trainDetection'
+              : model.type === 'trainDetection' || model.task === 'trainDetection'
                 ? t('common:taskType.trainDetection')
                 : model.type}
           </Badge>
@@ -305,18 +305,18 @@ export function ModelConfigStep() {
   const [searchInput, setSearchInput] = useState('');
   const [modelToDelete, setModelToDelete] = useState<Model | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [labels, setLabels] = useState<ModelLabel[]>(() => {
+  const [labels, setLabels] = useState<UIModelLabel[]>(() => {
     // In edit mode, use existing model config labels if available
     if (formValues.modelConfig?.labels) {
       return formValues.modelConfig.labels.map((label) => ({
-        area_threshold: label.area_threshold || label.areaThreshold || 1024,
+        areaThreshold: label.areaThreshold || 1024,
         color: label.color,
         confidence: label.confidence || 0.75,
         enabled: label.enabled !== false,
-        height_threshold: label.height_threshold || label.heightThreshold || 32,
+        heightThreshold: label.heightThreshold || 32,
         id: label.id,
         name: label.name,
-        width_threshold: label.width_threshold || label.widthThreshold || 32, // Default to true if not specified
+        widthThreshold: label.widthThreshold || 32,
       }));
     }
     // Otherwise start with empty array and load based on model and task type
@@ -330,7 +330,11 @@ export function ModelConfigStep() {
   const [pageSize, setPageSize] = useState(10);
 
   // Data fetching
-  const { data: models = [], isLoading, refetch } = useModels();
+  const {
+    data: models = [],
+    isLoading,
+    refetch,
+  } = useModels() as { data: Model[]; isLoading: boolean; refetch: () => void };
 
   // Mutations
   const deleteModelMutation = useDeleteModel();
@@ -341,7 +345,7 @@ export function ModelConfigStep() {
 
     // Filter by task type first
     if (formValues.taskType) {
-      filtered = filtered.filter((model) => {
+      filtered = filtered.filter((model: Model) => {
         // Match model task/type with recipe task type
         return model.task === formValues.taskType || model.type === formValues.taskType;
       });
@@ -350,7 +354,7 @@ export function ModelConfigStep() {
     // Then filter by search query
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
-      filtered = filtered.filter((model) => model.name.toLowerCase().includes(query));
+      filtered = filtered.filter((model: Model) => model.name.toLowerCase().includes(query));
     }
 
     return filtered;
@@ -378,7 +382,7 @@ export function ModelConfigStep() {
 
       try {
         // Find the model in our models list
-        let selectedModel = models.find((m) => m.id === modelId);
+        let selectedModel = models.find((m: Model) => m.id === modelId);
         console.log('Found model in list:', selectedModel);
 
         // If not found in current models, check if it's one of our new models
@@ -389,7 +393,7 @@ export function ModelConfigStep() {
             id: modelId,
             name: formValues.modelName || modelId,
             type: taskType,
-          } as any;
+          } as Model;
           console.log('Created temporary model object:', selectedModel);
         }
 
@@ -411,9 +415,9 @@ export function ModelConfigStep() {
           setLabels(modelConfig.labels);
 
           const newModelConfig = {
+            modelId: modelId,
             confidence: formValues.confidenceThreshold || 0.7,
             labels: modelConfig.labels,
-            modelId: modelId,
           };
           console.log('Setting model config in store:', newModelConfig);
           setModelConfig(newModelConfig);
@@ -470,7 +474,7 @@ export function ModelConfigStep() {
     setSearchQuery('');
   }, []);
 
-  const handleLabelUpdate = useCallback((labelId: string, updates: Partial<ModelLabel>) => {
+  const handleLabelUpdate = useCallback((labelId: string, updates: Partial<UIModelLabel>) => {
     setLabels((prev) =>
       prev.map((label) => (label.id === labelId ? { ...label, ...updates } : label))
     );
@@ -483,7 +487,7 @@ export function ModelConfigStep() {
   }, []);
 
   const handleModelConfigured = useCallback(
-    (config: ModelConfig, fileName?: string) => {
+    (config: ModelConfig) => {
       if (config.labels) {
         setLabels(config.labels);
       }
@@ -519,38 +523,30 @@ export function ModelConfigStep() {
     setCurrentPage(1);
   }, []);
 
+  const handleDeleteModel = useCallback((model: Model) => {
+    setModelToDelete(model);
+    setShowDeleteModal(true);
+  }, []);
 
-  const handleDeleteModel = useCallback(
-    (model: Model) => {
-      setModelToDelete(model);
-      setShowDeleteModal(true);
-    },
-    []
-  );
+  const confirmDeleteModel = useCallback(async () => {
+    if (!modelToDelete) return;
 
-  const confirmDeleteModel = useCallback(
-    async () => {
-      if (!modelToDelete) return;
-      
-      try {
-        await deleteModelMutation.mutateAsync(modelToDelete.id);
-        refetch();
+    try {
+      await deleteModelMutation.mutateAsync(modelToDelete.id);
+      refetch();
 
-        // If the deleted model was selected, clear the selection
-        if (formValues.modelId === modelToDelete.id) {
-          setModel('', '');
-          setActiveTab('models');
-        }
-      } catch {
-        // Error is handled by the mutation
-      } finally {
-        setShowDeleteModal(false);
-        setModelToDelete(null);
+      // If the deleted model was selected, clear the selection
+      if (formValues.modelId === modelToDelete.id) {
+        setModel('', '');
+        setActiveTab('models');
       }
-    },
-    [deleteModelMutation, refetch, formValues.modelId, setModel, modelToDelete]
-  );
-
+    } catch {
+      // Error is handled by the mutation
+    } finally {
+      setShowDeleteModal(false);
+      setModelToDelete(null);
+    }
+  }, [deleteModelMutation, refetch, formValues.modelId, setModel, modelToDelete]);
 
   // Styles
   const styles = useMemo(
@@ -1047,11 +1043,10 @@ export function ModelConfigStep() {
                       {labels.length > 0 ? (
                         <ScrollArea style={{ flex: 1 }} offsetScrollbars>
                           <Stack gap="sm" pb="md">
-                            {labels.map((label, index) => (
+                            {labels.map((label) => (
                               <LabelEditor
                                 key={label.id}
                                 label={label}
-                                index={index}
                                 onUpdate={handleLabelUpdate}
                                 onToggleEnabled={handleToggleEnabled}
                                 showReorderControls={false}

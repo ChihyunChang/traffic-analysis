@@ -16,7 +16,18 @@ export interface FormSubmitValues<T = Record<string, unknown>> {
 }
 
 // Re-export all types
-export * from './model';
 export * from './recipe';
 export * from './task';
 export type { CreateTaskRequest } from './task-creation';
+// Model types are now in validator/model.ts
+export { toAPILabel, toAPILabels, toUILabel, toUILabels } from '@/lib/validator/model';
+export type {
+  APIModelLabel,
+  CreateModelRequest,
+  Model,
+  ModelConfig,
+  ModelLabel,
+  ModelParseResult,
+  UIModelLabel,
+  UpdateModelRequest,
+} from '@/lib/validator/model';
