@@ -680,7 +680,6 @@ export function RegionSetupStep() {
                 backgroundColor: isDark
                   ? theme.colors.dark?.[7] || theme.colors.gray[8]
                   : theme.white,
-                margin: '0 md',
               }}
             >
               <SimpleGrid cols={{ base: 3 }}>

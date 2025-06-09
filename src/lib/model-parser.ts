@@ -134,8 +134,7 @@ export class ModelParser {
         }
 
         return {
-          error:
-            'No model configuration found in the zip file. Expected files: cfg/model.label and cfg/model_info.json, or similar configuration files.',
+          error: 'noConfigurationFound', // Return translation key instead of hardcoded message
           success: false,
         };
       }
@@ -258,15 +257,36 @@ export class ModelParser {
       });
     }
 
+    // Helper to safely get color
+    const getColor = (label: LabelConfig | undefined, defaultIndex: number): string => {
+      if (!label) return this.generateDefaultColor(defaultIndex);
+      if ('color' in label && typeof label.color === 'string') return label.color;
+      return this.generateDefaultColor(defaultIndex);
+    };
+
+    // Helper to safely get confidence
+    const getConfidence = (label: LabelConfig | undefined, defaultValue: number): number => {
+      if (!label) return defaultValue;
+      if ('confidence' in label && typeof label.confidence === 'number') return label.confidence;
+      return defaultValue;
+    };
+
+    // Helper to safely get enabled status
+    const getEnabled = (label: LabelConfig | undefined): boolean => {
+      if (!label) return true;
+      if ('enabled' in label && typeof label.enabled === 'boolean') return label.enabled;
+      return true;
+    };
+
     // Merge label names with config data
     return labelNames.map((name, index) => {
       const configLabel = labelMap.get(name);
 
       return {
         areaThreshold: getThresholdValue(configLabel, 'areaThreshold', 'area_threshold', 1024),
-        color: configLabel?.color || this.generateDefaultColor(index),
-        confidence: configLabel?.confidence || 0.5,
-        enabled: configLabel?.enabled !== false,
+        color: getColor(configLabel, index),
+        confidence: getConfidence(configLabel, 0.5),
+        enabled: getEnabled(configLabel),
         heightThreshold: getThresholdValue(configLabel, 'heightThreshold', 'height_threshold', 32),
         id: uuidv4(),
         name,

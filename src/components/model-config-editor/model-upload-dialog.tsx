@@ -1,5 +1,4 @@
 import {
-  Alert,
   Badge,
   Box,
   Button,
@@ -84,12 +83,15 @@ export function ModelUploadDialog({
       setError(null);
       setUploadedFileName(file.name);
 
+      // Handle upload with better progress
+      let progressInterval: number | null = null;
+
       try {
         // Simulate upload progress
-        const progressInterval = setInterval(() => {
+        progressInterval = setInterval(() => {
           setUploadProgress((prev) => {
             if (prev >= 80) {
-              clearInterval(progressInterval);
+              if (progressInterval) clearInterval(progressInterval);
               return 80;
             }
             return prev + 10;
@@ -99,19 +101,33 @@ export function ModelUploadDialog({
         // Parse the model file
         const result = await ModelParser.parseModelZip(file);
 
-        clearInterval(progressInterval);
-        setUploadProgress(100);
+        if (progressInterval) {
+          clearInterval(progressInterval);
+        }
 
         if (result.success && result.config) {
+          setUploadProgress(100);
           setModelConfig({ ...result.config, fileName: file.name });
-          setTimeout(() => setUploadProgress(0), 500);
+          // Clear progress after success
+          setTimeout(() => {
+            setUploadProgress(0);
+            setIsUploading(false);
+          }, 500);
         } else {
-          setError(result.error || t('upload.uploadError'));
+          // On error, don't show 100% progress
+          setUploadProgress(0);
+          setIsUploading(false);
+
+          // Set error - the error might be a translation key or actual message
+          setError(result.error || 'uploadError');
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : t('upload.uploadError'));
-      } finally {
+        if (progressInterval) {
+          clearInterval(progressInterval);
+        }
+        setUploadProgress(0);
         setIsUploading(false);
+        setError(err instanceof Error ? err.message : t('upload.uploadError'));
       }
     },
     [t]
@@ -279,8 +295,8 @@ export function ModelUploadDialog({
               </Dropzone>
             </Paper>
 
-            {/* Upload Progress */}
-            {uploadProgress > 0 && (
+            {/* Upload Progress - Only show while uploading */}
+            {isUploading && uploadProgress > 0 && (
               <Paper
                 p="lg"
                 radius="md"
@@ -302,10 +318,10 @@ export function ModelUploadDialog({
                           display: 'inline-block',
                         }}
                       >
-                        <IconUpload size={20} color={theme.colors.blue[6]} />
+                        <IconFileZip size={20} color={theme.colors.blue[6]} />
                       </Box>
                       <Text size="md" fw={600}>
-                        {t('upload.validating')}
+                        {uploadProgress < 80 ? t('upload.uploading') : t('upload.analyzing')}
                       </Text>
                     </Group>
                     <Badge color="blue" variant="light" size="lg">
@@ -330,29 +346,62 @@ export function ModelUploadDialog({
               </Paper>
             )}
 
-            {/* Error Display */}
-            {error && (
-              <Alert
-                color="red"
-                title={
-                  <Text size="md" fw={600}>
-                    {t('upload.uploadFailed')}
-                  </Text>
-                }
-                icon={<IconX size={20} />}
+            {/* Error Display with better UX */}
+            {error && !isUploading && (
+              <Paper
+                p="lg"
                 radius="md"
-                styles={{
-                  root: {
-                    backgroundColor: isDark ? theme.colors.red[9] + '20' : theme.colors.red[0],
-                    border: `1px solid ${theme.colors.red[6]}`,
-                  },
-                  title: {
-                    marginBottom: theme.spacing.xs,
-                  },
+                withBorder
+                style={{
+                  backgroundColor: isDark ? theme.colors.red[9] + '20' : theme.colors.red[0],
+                  borderColor: theme.colors.red[6],
                 }}
               >
-                <Text size="sm">{error}</Text>
-              </Alert>
+                <Stack gap="md">
+                  <Group gap="sm" align="flex-start">
+                    <Box
+                      style={{
+                        alignItems: 'center',
+                        backgroundColor: theme.colors.red[6],
+                        borderRadius: '50%',
+                        display: 'flex',
+                        flexShrink: 0,
+                        height: 32,
+                        justifyContent: 'center',
+                        width: 32,
+                      }}
+                    >
+                      <IconX size={18} color={theme.white} strokeWidth={3} />
+                    </Box>
+                    <Stack gap="xs" style={{ flex: 1 }}>
+                      <Text
+                        size="md"
+                        fw={600}
+                        c={isDark ? theme.colors.red[4] : theme.colors.red[7]}
+                      >
+                        {t('upload.uploadFailed')}
+                      </Text>
+                      {error === 'noConfigurationFound' ? (
+                        <>
+                          <Text size="sm" c="dimmed">
+                            {t('upload.noConfigurationFound')}
+                          </Text>
+                          <Text size="xs" c="dimmed">
+                            {t('upload.expectedFiles')}
+                          </Text>
+                        </>
+                      ) : (
+                        <Text size="sm" c="dimmed">
+                          {/* Check if error is a translation key from our known keys */}
+                          {['uploadError', 'invalidFileType', 'fileTooLarge'].includes(error)
+                            ? t(`upload.${error}`)
+                            : error}
+                        </Text>
+                      )}
+                    </Stack>
+                  </Group>
+                </Stack>
+              </Paper>
             )}
           </>
         ) : (
