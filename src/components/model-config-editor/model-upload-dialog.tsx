@@ -38,7 +38,7 @@ interface ModelUploadDialogProps {
 // Form validation schema
 interface ModelFormData {
   name: string;
-  task: string;
+  kind: string;
   description: string;
   labels: ModelConfig['labels'];
   fileName?: string;
@@ -50,18 +50,18 @@ const configToFormData = (config: ModelConfig | null): ModelFormData => {
   if (!config) {
     return {
       description: '',
+      kind: '',
       labels: [],
       name: '',
-      task: '',
     };
   }
   return {
     description: config.description || '',
     fileName: config.fileName,
     id: config.id,
+    kind: config.kind || '',
     labels: config.labels || [],
     name: config.name || '',
-    task: config.task || '',
   };
 };
 
@@ -71,9 +71,9 @@ const formDataToConfig = (data: ModelFormData): ModelConfig => {
     description: data.description,
     fileName: data.fileName,
     id: data.id,
+    kind: data.kind,
     labels: data.labels,
     name: data.name,
-    task: data.task,
   };
 };
 
@@ -90,19 +90,19 @@ export function ModelUploadDialog({
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
-  
+
   // UI state - separate from form state
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [hasUploadedFile, setHasUploadedFile] = useState(false);
-  
+
   // React Hook Form setup
   const methods = useForm<ModelFormData>({
     defaultValues: configToFormData(isEditMode && initialConfig ? initialConfig : null),
     mode: 'onBlur',
   });
-  
+
   const {
     handleSubmit,
     formState: { isSubmitting, isSubmitted },
@@ -110,7 +110,7 @@ export function ModelUploadDialog({
     reset,
     watch,
   } = methods;
-  
+
   // Watch all form fields for real-time updates
   const formData = watch();
 
@@ -172,15 +172,15 @@ export function ModelUploadDialog({
 
         if (result.success && result.config) {
           setUploadProgress(100);
-          
+
           // Update form with parsed config
           const formData = configToFormData(result.config);
           formData.fileName = file.name;
-          
+
           // Reset form with new data
           reset(formData);
           setHasUploadedFile(true);
-          
+
           // Clear progress after success
           setTimeout(() => {
             setUploadProgress(0);
@@ -236,7 +236,7 @@ export function ModelUploadDialog({
       // Convert id to modelId for parent component compatibility
       const configWithModelId = {
         ...config,
-        modelId: typeof config.id === 'number' ? config.id : undefined
+        modelId: typeof config.id === 'number' ? config.id : undefined,
       };
       if (onModelConfigured) {
         onModelConfigured(configWithModelId as ModelConfig, data.fileName);
@@ -251,19 +251,19 @@ export function ModelUploadDialog({
   const validateForm = (): Record<string, string> => {
     const errors: Record<string, string> = {};
     const data = getValues();
-    
+
     // Validate model name
     if (!data.name || data.name.trim().length === 0) {
       errors.name = t('validation.nameRequired');
     } else if (data.name.length > 100) {
       errors.name = t('validation.nameTooLong');
     }
-    
-    // Validate task
-    if (!data.task || data.task.trim().length === 0) {
-      errors.task = t('validation.taskRequired');
+
+    // Validate kind
+    if (!data.kind || data.kind.trim().length === 0) {
+      errors.kind = t('validation.kindRequired');
     }
-    
+
     // Validate labels
     if (!data.labels || data.labels.length === 0) {
       errors.labels = t('validation.labelsRequired');
@@ -288,25 +288,25 @@ export function ModelUploadDialog({
           break;
         }
       }
-      
+
       // Check for duplicate label names
       if (!errors.labels) {
-        const labelNames = data.labels.map(l => l.name.toLowerCase());
+        const labelNames = data.labels.map((l) => l.name.toLowerCase());
         const duplicates = labelNames.filter((name, index) => labelNames.indexOf(name) !== index);
         if (duplicates.length > 0) {
           errors.labels = t('validation.duplicateLabelNames');
         }
       }
     }
-    
+
     // Validate description
     if (data.description && data.description.length > 500) {
       errors.description = t('validation.descriptionTooLong');
     }
-    
+
     return errors;
   };
-  
+
   // Get validation errors for display
   const validationErrors = isSubmitted ? validateForm() : {};
 
@@ -591,17 +591,6 @@ export function ModelUploadDialog({
               </Paper>
             )}
 
-            {/* Task Selection Info - Show when task is not selected */}
-            {hasUploadedFile && !formData.task && (
-              <Alert
-                variant="light"
-                color="blue"
-                icon={<IconAlertTriangle size={16} />}
-                title={t('upload.taskSelectionRequired')}
-              >
-                <Text size="sm">{t('upload.pleaseSelectTaskType')}</Text>
-              </Alert>
-            )}
 
             {/* Validation Errors Display - Only show after submit attempt */}
             {Object.keys(validationErrors).length > 0 && (
@@ -645,7 +634,9 @@ export function ModelUploadDialog({
                         variant="filled"
                         color={Object.keys(validationErrors).length > 0 ? 'gray' : 'blue'}
                         size="md"
-                        leftSection={isEditMode ? <IconCheck size={18} /> : <IconUpload size={18} />}
+                        leftSection={
+                          isEditMode ? <IconCheck size={18} /> : <IconUpload size={18} />
+                        }
                         type="submit"
                         disabled={isSubmitting}
                         loading={isSubmitting}

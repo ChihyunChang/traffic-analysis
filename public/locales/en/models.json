@@ -7,7 +7,7 @@
     "edit": "Edit Model",
     "editTitle": "Edit Model Configuration"
   },
-  
+
   "// ========== DETAILS ==========": "",
   "details": {
     "activity": "Activity Timeline",
@@ -42,7 +42,7 @@
     "uploaded_date": "Uploaded Date",
     "version": "Version"
   },
-  
+
   "// ========== EDIT ==========": "",
   "edit": {
     "error": {
@@ -55,7 +55,7 @@
     },
     "title": "Edit Model Configuration"
   },
-  
+
   "// ========== LIST ==========": "",
   "list": {
     "columns": {
@@ -70,13 +70,13 @@
     },
     "empty": "No models available. Upload your first model above."
   },
-  
+
   "// ========== PAGE ==========": "",
   "page": {
     "description": "Manage and upload AI models for analysis",
     "title": "Models"
   },
-  
+
   "// ========== UPLOAD ==========": "",
   "upload": {
     "dropzone_hint": "or click to select file",
@@ -119,9 +119,7 @@
     "invalidFileType": "Invalid file type. Please select a valid model file.",
     "fileTooLarge": "File is too large. Maximum size is {{maxSize}}MB.",
     "modelLoadedMessage": "Model configuration loaded with {{count}} labels. You can now customize the settings below.",
-    "fileName": "File Name",
-    "taskSelectionRequired": "Task Type Selection Required",
-    "pleaseSelectTaskType": "Please select a task type to specify what this model is designed to detect."
+    "fileName": "File Name"
   },
 
   "// ========== NOTIFICATIONS ==========": "",
@@ -140,8 +138,27 @@
     "name": "Model Name",
     "description": "Description",
     "task": "Task Type",
+    "kind": "Task Type",
     "labels": "Labels",
-    "configuration": "Configuration"
+    "configuration": "Configuration",
+    "modelConfiguration": "Model Configuration",
+    "modelName": "Model Name",
+    "taskType": "Task Type",
+    "selectTaskType": "Select task type",
+    "descriptionPlaceholder": "Enter model description...",
+    "labelConfiguration": "Label Configuration",
+    "enabled": "enabled",
+    "saving": "Saving...",
+    "createTitle": "Create Model Configuration",
+    "editTitle": "Edit Model Configuration",
+    "toggleAllLabels": "Toggle all labels",
+    "labelsDisabledMessage": "{{count}} label disabled. These won't be included in the detection process.",
+    "labelsDisabledMessage_other": "{{count}} labels disabled. These won't be included in the detection process.",
+    "noLabelsConfigured": "No labels configured",
+    "modelConfigurationDescription": "Define model properties and task type",
+    "labelConfigurationDescription": "Configure detection labels and thresholds",
+    "modelNamePlaceholder": "Enter model name",
+    "fileName": "File Name"
   },
 
   "// ========== VALIDATION ==========": "",
@@ -151,6 +168,7 @@
     "nameRequired": "Model name is required",
     "nameTooLong": "Model name cannot exceed 100 characters",
     "taskRequired": "Task type is required",
+    "kindRequired": "Task type is required",
     "labelsRequired": "At least one label is required to create a model",
     "labelNameRequired": "Label {{index}} name is required",
     "labelColorInvalid": "Label {{index}} has an invalid color format",
@@ -187,32 +205,6 @@
     "showing": "Showing {{from}}-{{to}} of {{total}}"
   },
 
-  "// ========== FORM ==========": "",
-  "form": {
-    "modelConfiguration": "Model Configuration",
-    "modelName": "Model Name",
-    "taskType": "Task Type",
-    "selectTaskType": "Select task type",
-    "description": "Description",
-    "descriptionPlaceholder": "Enter model description...",
-    "labelConfiguration": "Label Configuration",
-    "labels": "labels",
-    "enabled": "enabled",
-    "save": "Save",
-    "cancel": "Cancel",
-    "saving": "Saving...",
-    "createTitle": "Create Model Configuration",
-    "editTitle": "Edit Model Configuration",
-    "toggleAllLabels": "Toggle all labels",
-    "labelsDisabledMessage": "{{count}} label disabled. These won't be included in the detection process.",
-    "labelsDisabledMessage_other": "{{count}} labels disabled. These won't be included in the detection process.",
-    "noLabelsConfigured": "No labels configured",
-    "modelConfigurationDescription": "Define model properties and task type",
-    "labelConfigurationDescription": "Configure detection labels and thresholds",
-    "modelNamePlaceholder": "Enter model name",
-    "fileName": "File Name"
-  },
-
   "// ========== RECIPE CREATION ==========": "",
   "recipeCreation": {
     "createModel": "Create Model",
@@ -223,7 +215,7 @@
     "noModelsAvailable": "No models available. Create your first model to get started.",
     "tableHeaders": {
       "modelName": "Model Name",
-      "type": "Type", 
+      "type": "Type",
       "size": "Size",
       "status": "Status",
       "created": "Created",

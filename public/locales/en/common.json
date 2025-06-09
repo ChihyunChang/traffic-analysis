@@ -30,13 +30,12 @@
     "cancelTask": "Are you sure you want to cancel this task?",
     "deleteTask": "Are you sure you want to delete this task?"
   },
-
-  "// ========== CONFIRMATIONS ==========": "",
   "confirmations": {
     "deleteTitle": "Delete {{itemType}}?",
     "deleteMessage": "Are you sure you want to delete the {{itemType}} '{{itemName}}'?",
     "deleteButton": "Delete {{itemType}}",
-    "undoWarning": "This action cannot be undone."
+    "undoWarning": "This action cannot be undone.",
+    "defaultCancel": "Cancel"
   },
 
   "// ========== ERRORS ==========": "",
@@ -95,6 +94,10 @@
     "stop": "Stop"
   },
 
+  "labels": {
+    "na": "N/A"
+  },
+
   "// ========== MISC ==========": "",
   "cancel": "Cancel",
   "clearSearch": "Clear search",
@@ -144,6 +147,9 @@
 
   "// ========== TASK TYPES ==========": "",
   "taskType": {
+    "placeholder": "Select task type",
+    "intersection": "Intersection Analysis",
+    "train": "Train Detection",
     "trafficStatistics": "Traffic Statistics",
     "trainDetection": "Train Detection"
   },
@@ -164,11 +170,6 @@
     "nextFrame": "Next frame",
     "captureFrame": "Capture Frame",
     "captureCurrentFrame": "Capture current frame"
-  },
-
-  "// ========== CONFIRMATIONS ==========": "",
-  "confirmations": {
-    "defaultCancel": "Cancel"
   },
 
   "// ========== TASK CONTROL ==========": "",
@@ -342,11 +343,6 @@
     "toggleSidebar": "Toggle sidebar"
   },
 
-  "// ========== LABELS ==========": "",
-  "labels": {
-    "na": "N/A"
-  },
-
   "// ========== LAYOUT ==========": "",
   "layout": {
     "account": "Account",
@@ -361,13 +357,6 @@
     "model": "model",
     "user": "user",
     "license": "license"
-  },
-
-  "// ========== TASKS ==========": "",
-  "taskType": {
-    "placeholder": "Select task type",
-    "trafficStatistics": "Traffic Statistics",
-    "trainDetection": "Train Detection"
   },
 
   "// ========== UNITS ==========": "",

@@ -109,9 +109,9 @@ export function ModelConfigEditor({ readOnly = false }: ModelConfigEditorProps) 
                 />
 
                 <Controller
-                  name="task"
+                  name="kind"
                   control={control}
-                  rules={{ required: t('validation.taskRequired') }}
+                  rules={{ required: t('validation.kindRequired') }}
                   render={({ field, fieldState }) => (
                     <Select
                       {...field}
@@ -124,8 +124,8 @@ export function ModelConfigEditor({ readOnly = false }: ModelConfigEditorProps) 
                       value={field.value || null}
                       onChange={(value) => field.onChange(value || '')}
                       data={[
-                        { label: t('common:taskType.trafficStatistics'), value: 'trafficStatistics' },
-                        { label: t('common:taskType.trainDetection'), value: 'trainDetection' },
+                        { label: t('common:taskType.intersection'), value: 'intersection' },
+                        { label: t('common:taskType.train'), value: 'train' },
                       ]}
                       placeholder={t('form.selectTaskType')}
                       clearable={false}

@@ -95,11 +95,12 @@ name: incorrectLabel.name || incorrectLabel.label || `Label ${index + 1}`,
     description: apiModel.description || '',
     fileName: apiModel.file_name,
     id: `model_${apiModel.id}`,
+    kind: apiModel.kind || apiModel.task, // Use kind if available, fallback to task
     labels: uiLabels,
     name: apiModel.model_name,
     size: apiModel.size || 0,
-    task: apiModel.task,
-    type: apiModel.task || 'trafficStatistics',
+    task: apiModel.task, // Keep for backward compatibility
+    type: apiModel.kind || apiModel.task || 'trafficStatistics', // Use kind for type
     updatedAt: apiModel.updated_time,
   };
 }
@@ -324,6 +325,7 @@ export const MOCK_MODELS: Model[] = [
     description: 'Basic vehicle detection model for traffic monitoring',
     file_name: 'traffic_vehicle_detector_v1.onnx',
     id: 1,
+    kind: 'intersection',
     labels: [
       {
         area_threshold: 1024,
@@ -338,7 +340,7 @@ export const MOCK_MODELS: Model[] = [
     model_name: 'Traffic Vehicle Detector v1.0',
     size: 8500000,
     status: 'active',
-    task: 'trafficStatistics',
+    task: 'trafficStatistics', // Deprecated
   },
   {
     created_time: '2024-06-11T10:00:00Z',
@@ -349,6 +351,7 @@ export const MOCK_MODELS: Model[] = [
     description: 'Enhanced vehicle detection with improved accuracy',
     file_name: 'traffic_vehicle_detector_v2.onnx',
     id: 2,
+    kind: 'intersection',
     labels: [
       {
         area_threshold: 1024,
@@ -374,6 +377,7 @@ export const MOCK_MODELS: Model[] = [
     description: 'High-speed vehicle detection for highway monitoring',
     file_name: 'highway_vehicle_detector_v1.5.onnx',
     id: 3,
+    kind: 'intersection',
     labels: [
       {
         area_threshold: 1024,
@@ -395,6 +399,7 @@ export const MOCK_MODELS: Model[] = [
     description: 'All-weather vehicle detection with night vision',
     file_name: 'all_weather_vehicle_detector_v3.pt',
     id: 4,
+    kind: 'intersection',
     labels: [
       {
         area_threshold: 1024,
@@ -422,6 +427,7 @@ export const MOCK_MODELS: Model[] = [
     description: 'Basic rail transit detection for urban transport',
     file_name: 'urban_rail_detector_v1.onnx',
     id: 5,
+    kind: 'train',
     labels: [
       {
         area_threshold: 8000,
@@ -461,6 +467,7 @@ export const MOCK_MODELS: Model[] = [
     description: 'Advanced rail transit with multi-class support',
     file_name: 'multi_rail_detector_v2.pt',
     id: 6,
+    kind: 'train',
     labels: [
       {
         area_threshold: 8000,

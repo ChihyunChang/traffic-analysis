@@ -21,15 +21,25 @@ export function ModelsTable({ models, isLoading, onDelete, onEdit }: ModelTableP
   const { permissions } = useRBAC();
 
 
-  // Get task type color and label
+  // Get task type color and label (supports both kind and legacy task values)
   const getTaskTypeInfo = (type: string) => {
     switch (type) {
-      case 'trafficStatistics':
+      case 'intersection': // New kind value
+        return {
+          color: 'blue',
+          label: t('common:taskType.intersection'),
+        };
+      case 'trafficStatistics': // Legacy task value
         return {
           color: 'blue',
           label: t('common:taskType.trafficStatistics'),
         };
-      case 'trainDetection':
+      case 'train': // New kind value
+        return {
+          color: 'green',
+          label: t('common:taskType.train'),
+        };
+      case 'trainDetection': // Legacy task value
         return {
           color: 'green',
           label: t('common:taskType.trainDetection'),
@@ -76,9 +86,9 @@ export function ModelsTable({ models, isLoading, onDelete, onEdit }: ModelTableP
       key: 'type',
       label: t('models:list.columns.type'),
       render: (model) => {
-        // Show task type if available, otherwise show model type
-        const extendedModel = model as Model & { task?: string; format?: string };
-        const taskType = extendedModel.task || model.type;
+        // Show kind if available, otherwise fall back to task or type
+        const extendedModel = model as Model & { kind?: string; task?: string; format?: string };
+        const taskType = extendedModel.kind || extendedModel.task || model.type;
         const typeInfo = getTaskTypeInfo(taskType);
         return (
           <Group gap="xs">

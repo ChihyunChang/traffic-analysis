@@ -60,11 +60,11 @@ export const apiLabelSchema = z.object({
   color: z.string(),
   confidence: z.number().min(0).max(1),
   // Optional based on API spec - not shown in PATCH example
-enabled: z.boolean().optional(),
-  
-height_threshold: z.number(),
-  
-label: z.string(), 
+  enabled: z.boolean().optional(),
+
+  height_threshold: z.number(),
+
+  label: z.string(),
   width_threshold: z.number(),
 });
 
@@ -82,27 +82,28 @@ export const uiLabelSchema = z.object({
 
 // For backward compatibility during migration
 export const labelSchema = apiLabelSchema.extend({
-  
   areaThreshold: z.number().optional(),
-  
-heightThreshold: z.number().optional(),
-  
+
+  heightThreshold: z.number().optional(),
+
   // UI compatibility fields
-id: z.string().optional(),
-  
-name: z.string().optional(),
+  id: z.string().optional(),
+
+  name: z.string().optional(),
   // Legacy camelCase fields for backward compatibility
-widthThreshold: z.number().optional(),
+  widthThreshold: z.number().optional(),
 });
 
 // Model schema based on API
 export const modelSchema = z.object({
   // Additional fields for UI compatibility
   created_time: z.string().optional(),
-  created_user: z.object({
-    id: z.string(),
-    username: z.string(),
-  }).optional(),
+  created_user: z
+    .object({
+      id: z.string(),
+      username: z.string(),
+    })
+    .optional(),
 
   description: z.string().optional(),
 
@@ -110,11 +111,12 @@ export const modelSchema = z.object({
 
   id: z.number(),
 
+  kind: z.string().optional(), // Task type: 'train', 'intersection', etc.
   labels: z.array(labelSchema),
   model_name: z.string().min(1, 'Model name is required'),
   size: z.number().optional(),
   status: z.enum(['active', 'available', 'pending', 'failed', 'processing', 'error']).optional(),
-  task: z.string().optional(),
+  task: z.string().optional(), // Deprecated - use kind instead
   updated_time: z.string().optional(),
 });
 
@@ -169,7 +171,7 @@ export interface ModelConfig {
   description?: string;
   created_time?: string;
   updated_time?: string;
-  task: string;
+  kind: string;
   algorithm?: {
     id: number;
     hyperparameter: Record<string, unknown>;
@@ -196,25 +198,25 @@ export function toAPILabel(uiLabel: UIModelLabel): APIModelLabel {
     color: uiLabel.color,
     confidence: uiLabel.confidence,
     // Include area_threshold even if not in OpenAPI PATCH example
-enabled: uiLabel.enabled,
-    
-height_threshold: uiLabel.heightThreshold,
-    
-label: uiLabel.name, 
+    enabled: uiLabel.enabled,
+
+    height_threshold: uiLabel.heightThreshold,
+
+    label: uiLabel.name,
     width_threshold: uiLabel.widthThreshold,
   };
 }
 
 export function toUILabel(apiLabel: APIModelLabel, index?: number): UIModelLabel {
   return {
-    areaThreshold: apiLabel.area_threshold,
+    areaThreshold: apiLabel.area_threshold ?? 0, // Default to 0 if not specified
     color: apiLabel.color,
     confidence: apiLabel.confidence,
     enabled: apiLabel.enabled ?? false,
     heightThreshold: apiLabel.height_threshold,
     id: `label_${index ?? Date.now()}`,
     name: apiLabel.label,
-    widthThreshold: apiLabel.width_threshold, // Default to true if not specified
+    widthThreshold: apiLabel.width_threshold,
   };
 }
 

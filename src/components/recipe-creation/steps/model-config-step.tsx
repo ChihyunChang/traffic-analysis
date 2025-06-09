@@ -142,19 +142,19 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
         >
           <Badge
             color={
-              model.type === 'trafficStatistics' || model.task === 'trafficStatistics'
+              model.type === 'trafficStatistics' || model.kind === 'intersection' || model.kind === 'trafficStatistics' || model.task === 'trafficStatistics'
                 ? 'blue'
-                : model.type === 'trainDetection' || model.task === 'trainDetection'
+                : model.type === 'trainDetection' || model.kind === 'train' || model.kind === 'trainDetection' || model.task === 'trainDetection'
                   ? 'green'
                   : 'gray'
             }
             variant="light"
             size="md"
           >
-            {model.type === 'trafficStatistics' || model.task === 'trafficStatistics'
-              ? t('common:taskType.trafficStatistics')
-              : model.type === 'trainDetection' || model.task === 'trainDetection'
-                ? t('common:taskType.trainDetection')
+            {model.type === 'trafficStatistics' || model.kind === 'intersection' || model.kind === 'trafficStatistics' || model.task === 'trafficStatistics'
+              ? model.kind === 'intersection' ? t('common:taskType.intersection') : t('common:taskType.trafficStatistics')
+              : model.type === 'trainDetection' || model.kind === 'train' || model.kind === 'trainDetection' || model.task === 'trainDetection'
+                ? model.kind === 'train' ? t('common:taskType.train') : t('common:taskType.trainDetection')
                 : model.type}
           </Badge>
         </Table.Td>
@@ -335,8 +335,8 @@ export function ModelConfigStep() {
     // Filter by task type first
     if (formValues.taskType) {
       filtered = filtered.filter((model: Model) => {
-        // Match model task/type with recipe task type
-        return model.task === formValues.taskType || model.type === formValues.taskType;
+        // Match model kind/task/type with recipe task type
+        return model.kind === formValues.taskType || model.task === formValues.taskType || model.type === formValues.taskType;
       });
     }
 

@@ -36,7 +36,8 @@
     "deleteTitle": "刪除{{itemType}}？",
     "deleteMessage": "確定要刪除{{itemType}}「{{itemName}}」嗎？",
     "deleteButton": "刪除{{itemType}}",
-    "undoWarning": "此操作無法撤銷。"
+    "undoWarning": "此操作無法撤銷。",
+    "defaultCancel": "取消"
   },
 
   "// ========== ERRORS ==========": "",
@@ -144,6 +145,9 @@
 
   "// ========== TASK TYPES ==========": "",
   "taskType": {
+    "placeholder": "選擇任務類型",
+    "intersection": "路口分析",
+    "train": "列車偵測",
     "trafficStatistics": "交通量統計",
     "trainDetection": "列車偵測"
   },
@@ -164,11 +168,6 @@
     "nextFrame": "下一影格",
     "captureFrame": "擷取影格",
     "captureCurrentFrame": "擷取目前影格"
-  },
-
-  "// ========== CONFIRMATIONS ==========": "",
-  "confirmations": {
-    "defaultCancel": "取消"
   },
 
   "// ========== TASK CONTROL ==========": "",
@@ -361,13 +360,6 @@
     "model": "模型",
     "user": "使用者",
     "license": "授權"
-  },
-
-  "// ========== TASKS ==========": "",
-  "taskType": {
-    "placeholder": "選擇任務類型",
-    "trafficStatistics": "交通量統計",
-    "trainDetection": "列車偵測"
   },
 
   "// ========== UNITS ==========": "",
