@@ -122,14 +122,6 @@ export function LabelEditor({
               {label.name}
             </Text>
             
-            {/* Confidence badge */}
-            <Badge
-              size="xs"
-              variant="light"
-              color={(label.confidence !== undefined ? label.confidence : 0.5) >= 0.8 ? 'green' : (label.confidence !== undefined ? label.confidence : 0.5) >= 0.6 ? 'yellow' : 'orange'}
-            >
-              {((label.confidence !== undefined ? label.confidence : 0.5) * 100).toFixed(0)}%
-            </Badge>
           </Group>
           
           <Group gap="xs" wrap="nowrap">
@@ -347,16 +339,6 @@ export function LabelEditor({
               </Grid>
             </Box>
             
-            {/* Status Badge */}
-            <Group justify="flex-end" align="center">
-              <Badge
-                variant="dot"
-                color={label.enabled ? 'green' : 'gray'}
-                size="sm"
-              >
-                {label.enabled ? t('labelEditor.active') : t('labelEditor.inactive')}
-              </Badge>
-            </Group>
           </Stack>
         </Box>
       )}
