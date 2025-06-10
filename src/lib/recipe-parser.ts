@@ -126,12 +126,23 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
     roadType = 'straight';
   }
 
-  // Ensure frame URL is absolute
+  // Handle frame URL - convert external URLs to use our proxy
   let frameUrl = apiRecipe.frame;
-  if (frameUrl && !frameUrl.startsWith('http')) {
-    // If it's a relative URL, prepend the API base URL
-    const apiBaseUrl = window.location.origin;
-    frameUrl = `${apiBaseUrl}${frameUrl.startsWith('/') ? '' : '/'}${frameUrl}`;
+  if (frameUrl) {
+    // Check if it's an external URL that needs to be proxied
+    if (frameUrl.includes('winedge-v/api/v1/images')) {
+      // Extract the path after winedge-v/api/v1
+      const match = frameUrl.match(/winedge-v\/api\/v1(.+)/);
+      if (match) {
+        // Use our proxy path
+        frameUrl = `/api/v1${match[1]}`;
+        console.log('Converted image URL to proxy:', frameUrl);
+      }
+    } else if (!frameUrl.startsWith('http')) {
+      // If it's a relative URL, prepend the API base URL
+      const apiBaseUrl = window.location.origin;
+      frameUrl = `${apiBaseUrl}${frameUrl.startsWith('/') ? '' : '/'}${frameUrl}`;
+    }
   }
 
   // Generate a name based on task type and ID

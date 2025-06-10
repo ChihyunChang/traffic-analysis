@@ -23,7 +23,7 @@ import {
 import { notifications } from "@mantine/notifications";
 import { useEffect,useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Arrow, Image as KonvaImage, Layer, Line, Stage } from "react-konva";
+import { Arrow, Image as KonvaImage, Layer, Line, Stage, Text as KonvaText } from "react-konva";
 import { useNavigate,useParams } from "react-router-dom";
 import useImage from "use-image";
 
@@ -36,8 +36,17 @@ import { formatDateSimple,getTaskTypeColor } from "@/lib/utils";
 
 // Canvas visualization component
 function RegionVisualization({ recipe, theme }: { recipe: any; theme: any }) {
-  const [image] = useImage(recipe.frameImageUrl || '');
+  const [image, imageStatus] = useImage(recipe.frameImageUrl || '');
   const [hoveredRegion, setHoveredRegion] = useState<string | null>(null);
+  
+  // Log image loading status
+  useEffect(() => {
+    console.log('Image URL:', recipe.frameImageUrl);
+    console.log('Image status:', imageStatus);
+    if (imageStatus === 'failed') {
+      console.error('Failed to load image from:', recipe.frameImageUrl);
+    }
+  }, [recipe.frameImageUrl, imageStatus]);
   
   // Canvas dimensions - exact frame size
   const CANVAS_WIDTH = 600;
@@ -68,11 +77,36 @@ function RegionVisualization({ recipe, theme }: { recipe: any; theme: any }) {
       <Stage width={CANVAS_WIDTH} height={CANVAS_HEIGHT} style={{ 
         borderRadius: '8px',
         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-        overflow: 'hidden'
+        overflow: 'hidden',
+        backgroundColor: imageStatus === 'failed' || !recipe.frameImageUrl ? '#f0f0f0' : 'transparent'
       }}>
       <Layer>
+        {/* Background placeholder when no image or image failed */}
+        {(imageStatus === 'failed' || !recipe.frameImageUrl) && (
+          <>
+            <Line
+              points={[0, 0, CANVAS_WIDTH, 0, CANVAS_WIDTH, CANVAS_HEIGHT, 0, CANVAS_HEIGHT]}
+              closed
+              fill="#f5f5f5"
+              stroke="#e0e0e0"
+              strokeWidth={1}
+            />
+            <KonvaText
+              x={CANVAS_WIDTH / 2}
+              y={CANVAS_HEIGHT / 2}
+              text={imageStatus === 'failed' ? 'Failed to load image' : 'No image available'}
+              fontSize={16}
+              fill="#999"
+              align="center"
+              verticalAlign="middle"
+              offsetX={100}
+              offsetY={8}
+            />
+          </>
+        )}
+        
         {/* Background image - stretch to fill canvas */}
-        {image && (
+        {image && imageStatus === 'loaded' && (
           <KonvaImage
             image={image}
             x={0}
