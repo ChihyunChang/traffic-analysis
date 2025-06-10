@@ -1,4 +1,4 @@
-import { ActionIcon, Badge, Box, Group, Menu, Text, Tooltip } from '@mantine/core';
+import { ActionIcon, Badge, Group, Menu, Text, Tooltip } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 
 import { Icons } from '../../components/icons';
@@ -59,25 +59,15 @@ export function ModelsTable({ models, isLoading, onDelete, onEdit }: ModelTableP
       render: (model, globalFilter) => {
         if (globalFilter) {
           return (
-            <Box>
-              <div style={{ fontSize: '14px', fontWeight: 500 }}>
-                {highlightSearchTerm(model.name, globalFilter)}
-              </div>
-              <div style={{ color: 'var(--mantine-color-dimmed)', fontSize: '12px' }}>
-                {highlightSearchTerm(model.id, globalFilter)}
-              </div>
-            </Box>
+            <Text fw={500} size="sm">
+              {highlightSearchTerm(model.name, globalFilter)}
+            </Text>
           );
         }
         return (
-          <Box>
-            <Text fw={500} size="sm">
-              {model.name}
-            </Text>
-            <Text size="xs" c="dimmed">
-              {model.id}
-            </Text>
-          </Box>
+          <Text fw={500} size="sm">
+            {model.name}
+          </Text>
         );
       },
       sortable: true,

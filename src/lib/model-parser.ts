@@ -94,6 +94,7 @@ export class ModelParser {
             name.endsWith('.tflite')
         );
 
+        // TODO: remove this is for mock
         if (modelFiles.length > 0) {
           // Create a basic config based on file name
           const modelFileName = modelFiles[0];
@@ -103,23 +104,28 @@ export class ModelParser {
           let taskType: string | undefined;
           if (baseName.toLowerCase().includes('train') || baseName.toLowerCase().includes('rail')) {
             taskType = 'trainDetection';
-          } else if (baseName.toLowerCase().includes('traffic') || baseName.toLowerCase().includes('vehicle')) {
+          } else if (
+            baseName.toLowerCase().includes('traffic') ||
+            baseName.toLowerCase().includes('vehicle')
+          ) {
             taskType = 'trafficStatistics';
           }
           // If we can't infer, leave taskType undefined so user must select
 
           // Create default labels based on task type (only if task type is determined)
-          const defaultLabels = taskType === 'trainDetection' 
-            ? ['train', 'rail', 'platform'] 
-            : taskType === 'trafficStatistics' 
-            ? ['vehicle']
-            : []; // No labels when task type is unknown - user must select task first
+          const defaultLabels =
+            taskType === 'trainDetection'
+              ? ['train', 'rail', 'platform']
+              : taskType === 'trafficStatistics'
+                ? ['vehicle']
+                : []; // No labels when task type is unknown - user must select task first
 
           // Create a minimal config
           const modelConfig: ModelConfig = {
+            kind: taskType || '',
             // No default description - let user decide
             labels: defaultLabels.map((name, index) => ({
-              areaThreshold: 1024,
+              areaThreshold: 0,
               color: this.generateDefaultColor(index),
               confidence: 0.5,
               enabled: false,
@@ -128,8 +134,7 @@ export class ModelParser {
               name,
               widthThreshold: 32,
             })),
-            name: baseName.replace(/_/g, ' '),
-            task: taskType || '', // Empty string if undefined - user must select
+            name: baseName.replace(/_/g, ' '), // Empty string if undefined - user must select
           };
 
           return {
@@ -182,9 +187,9 @@ export class ModelParser {
       }
 
       // If still no labels, create defaults based on task type
-      if (labels.length === 0 && configJson.task) {
+      if (labels.length === 0 && configJson.kind) {
         // Only create default labels if task is explicitly specified in config
-        const taskType = configJson.task;
+        const taskType = configJson.kind;
         labels = taskType === 'trainDetection' ? ['train', 'rail', 'platform'] : ['vehicle'];
       }
       // If no task is specified, leave labels empty - user must select task type first
@@ -196,9 +201,9 @@ export class ModelParser {
         deployment: configJson.deployment,
         description: configJson.description, // Only use description if provided in config
         id: configJson.id,
+        kind: configJson.kind || '',
         labels: this.mergeLabelsWithConfig(labels, configJson.labels),
-        name: configJson.name || file.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' '),
-        task: configJson.task || '', // Empty string if not in config - user must select
+        name: configJson.name || file.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' '), // Empty string if not in config - user must select
         updated_time: configJson.updated_time,
       };
 
@@ -223,7 +228,10 @@ export class ModelParser {
       | { name?: string; label?: string }
     )[]
   ): UIModelLabel[] {
-    type LabelConfig = Partial<UIModelLabel> | Partial<APIModelLabel> | { name?: string; label?: string };
+    type LabelConfig =
+      | Partial<UIModelLabel>
+      | Partial<APIModelLabel>
+      | { name?: string; label?: string };
     const labelMap = new Map<string, LabelConfig>();
 
     // Helper to get name from various label formats
@@ -241,19 +249,19 @@ export class ModelParser {
       defaultValue: number
     ): number => {
       if (!label) return defaultValue;
-      
+
       // Check UI format first
       if (uiKey in label) {
         const value = (label as Partial<UIModelLabel>)[uiKey];
         return typeof value === 'number' ? value : defaultValue;
       }
-      
+
       // Check API format
       if (apiKey in label) {
         const value = (label as Partial<APIModelLabel>)[apiKey];
         return typeof value === 'number' ? value : defaultValue;
       }
-      
+
       return defaultValue;
     };
 
@@ -291,7 +299,7 @@ export class ModelParser {
       const configLabel = labelMap.get(name);
 
       return {
-        areaThreshold: getThresholdValue(configLabel, 'areaThreshold', 'area_threshold', 1024),
+        areaThreshold: getThresholdValue(configLabel, 'areaThreshold', 'area_threshold', 0),
         color: getColor(configLabel, index),
         confidence: getConfidence(configLabel, 0.5),
         enabled: getEnabled(configLabel),

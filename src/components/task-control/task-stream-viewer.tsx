@@ -391,7 +391,7 @@ timing: {
                   title: t('tasks:details.demoMode.title'),
                 });
               }
-            }).catch(err => {
+            }).catch(() => {
               // Silently fail - video might not exist
               setIsPlayingDemo(false);
             });

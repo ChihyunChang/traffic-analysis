@@ -1,4 +1,4 @@
-import { Divider, Modal, Text,Title, useComputedColorScheme,useMantineTheme } from '@mantine/core';
+import { Divider, Modal, Text, useComputedColorScheme,useMantineTheme } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 
 import { handleError } from '@/lib/errors/error-handler';

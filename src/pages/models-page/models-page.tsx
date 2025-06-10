@@ -173,9 +173,8 @@ export function ModelsPage() {
         await deleteModelMutation.mutateAsync(modelToDelete.id);
         setShowDeleteModal(false);
         setModelToDelete(null);
-      } catch (error) {
+      } catch {
         // Error is handled by the mutation
-        console.error('Failed to delete model:', error);
       }
     }
   };
@@ -212,8 +211,7 @@ export function ModelsPage() {
               setCreateModalOpened(true);
             }
           }}
-          onReject={(files) => {
-            console.log('rejected files', files);
+          onReject={() => {
             setIsDragActive(false);
             notifications.show({
               color: 'red',
@@ -241,8 +239,7 @@ export function ModelsPage() {
                 setCreateModalOpened(true);
               }
             }}
-            onReject={(files) => {
-              console.log('rejected files', files);
+            onReject={() => {
               setIsDragActive(false);
               notifications.show({
                 color: 'red',
@@ -304,9 +301,9 @@ export function ModelsPage() {
                 description: editingModel.description || '',
                 fileName: editingModel.fileName,
                 id: editingModel.id,
+                kind: editingModel.kind || editingModel.task || editingModel.type,
                 labels: editingModel.labels || [],
                 name: editingModel.name,
-                task: editingModel.task || editingModel.type,
               }
             : undefined
         }
@@ -324,18 +321,18 @@ export function ModelsPage() {
               const file = uploadingFile || new File([], fileName || 'model.zip');
               await createModelMutation.mutateAsync({
                 file,
+                kind: config.kind,
                 labels: config.labels,
                 modelId: typeof config.id === 'number' ? config.id : undefined,
-                name: config.name, // Extract model ID from parsed config
+                name: config.name,
               });
             }
 
             setCreateModalOpened(false);
             setEditingModel(null);
             setUploadingFile(null);
-          } catch (error) {
+          } catch {
             // Error is handled by the mutations
-            console.error('Failed to save model:', error);
           }
         }}
       />

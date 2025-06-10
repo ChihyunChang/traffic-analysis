@@ -243,7 +243,6 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
               {/* Step indicators */}
               <Group gap="lg" align="center" wrap="nowrap" style={{ flexShrink: 0 }}>
                 {steps.map((step, index) => {
-                  const StepIcon = step.icon;
                   const isActive = index === currentStep;
                   const isCompleted = index < currentStep;
                   

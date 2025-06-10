@@ -11,6 +11,7 @@ export interface TrainTypePayload {
     confidence: number;
     width_threshold: number;
     height_threshold: number;
+    area_threshold?: number;
     color: string;
     label: string;
   }>;
@@ -26,12 +27,13 @@ export interface IntersectionTypePayload {
     confidence: number;
     width_threshold: number;
     height_threshold: number;
+    area_threshold?: number;
     color: string;
     label: string;
   }>;
   kind: 'intersection';
   type: 'trafficStatistics';
-  subtype: string; // e.g., "Cross"
+  subtype: string; // e.g., "cross"
   frame: string;
   polygons: Array<{
     id: string;
@@ -311,22 +313,25 @@ export const useRecipeStore = create<RecipeState>((set) => ({
     console.log('Model Config:', formValues.modelConfig);
     console.log('Model ID:', formValues.modelId);
 
-    if (!formValues.modelConfig || !formValues.extractedFrameFilename) {
-      console.log('Missing required data - modelConfig or extractedFrameFilename');
+    if (!formValues.modelConfig || !formValues.extractedFrame) {
+      console.log('Missing required data - modelConfig or extractedFrame');
       return null;
     }
 
     // Prepare models array from modelConfig labels
-    const models = formValues.modelConfig.labels.map((label) => {
-      const apiLabel = toAPILabel(label);
-      return {
-        color: apiLabel.color,
-        confidence: apiLabel.confidence,
-        height_threshold: apiLabel.height_threshold,
-        label: apiLabel.label,
-        width_threshold: apiLabel.width_threshold,
-      };
-    });
+    const models = formValues.modelConfig.labels
+      .filter(label => label.enabled === true)
+      .map((label) => {
+        const apiLabel = toAPILabel(label);
+        return {
+          color: apiLabel.color,
+          confidence: apiLabel.confidence,
+          height_threshold: apiLabel.height_threshold,
+          label: apiLabel.label,
+          width_threshold: apiLabel.width_threshold,
+          area_threshold: apiLabel.area_threshold,
+        };
+      });
 
     console.log('Prepared models array:', models);
 
@@ -338,7 +343,7 @@ export const useRecipeStore = create<RecipeState>((set) => ({
       }
 
       const payload: TrainTypePayload = {
-        frame: formValues.extractedFrameFilename,
+        frame: formValues.extractedFrame, // Pass the full extracted frame data
         kind: 'train',
         model_id: parseInt(formValues.modelId, 10),
         models,
@@ -356,7 +361,7 @@ export const useRecipeStore = create<RecipeState>((set) => ({
       }
 
       const payload: IntersectionTypePayload = {
-        frame: formValues.extractedFrameFilename,
+        frame: formValues.extractedFrame, // Pass the full extracted frame data
         kind: 'intersection',
         model_id: parseInt(formValues.modelId, 10),
         models,
@@ -370,7 +375,8 @@ export const useRecipeStore = create<RecipeState>((set) => ({
             from: conn.sourceId,
             to: conn.destinationId,
           })) || [],
-        subtype: formValues.roadType || 'crossroads',
+        subtype: formValues.roadType === 'crossroads' ? 'cross' : 
+                 formValues.roadType === 'tJunction' ? 't' : 'general',
         type: 'trafficStatistics',
       };
 
@@ -463,9 +469,9 @@ export const useRecipeStore = create<RecipeState>((set) => ({
 
           modelConfig: existingRecipe.modelConfig
             ? {
-                confidence: existingRecipe.confidenceThreshold || 0.7,
+                confidence: existingRecipe.confidenceThreshold || 0.5,
                 labels: existingRecipe.modelConfig.labels.map((label, index) => ({
-                  areaThreshold: label.areaThreshold || label.area_threshold || 1024,
+                  areaThreshold: label.areaThreshold || label.area_threshold || 0,
                   color: label.color,
                   confidence: label.confidence || 0.75,
                   enabled: label.enabled !== false,

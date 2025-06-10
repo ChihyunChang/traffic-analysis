@@ -26,9 +26,10 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConfirmationDialog } from '@/components/ui';
+import { formatRelativeTime, formatTableTimestamp } from '@/lib/display-utils';
 import { highlightSearchTerm } from '@/lib/utils';
 
-import { useDeleteModel, useModels } from '../../../lib/queries/model';
+import { useCreateModel, useDeleteModel, useModels } from '../../../lib/queries/model';
 import type { Model } from '../../../lib/store/model-store';
 import { useRecipeStore } from '../../../lib/store/recipe-store';
 import type { ModelConfig, UIModelLabel } from '../../../lib/validator/model';
@@ -54,6 +55,7 @@ interface ModelTableRowProps {
   searchQuery: string;
   theme: MantineTheme;
   isDark: boolean;
+  i18nLanguage: string;
 }
 
 interface PaginationControlsProps {
@@ -67,7 +69,7 @@ interface PaginationControlsProps {
 
 // Sub-components
 const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
-  ({ model, isSelected, onSelect, onDelete, searchQuery, theme, isDark }) => {
+  ({ model, isSelected, onSelect, onDelete, searchQuery, theme, isDark, i18nLanguage }) => {
     const { t } = useTranslation(['models', 'common']);
 
     const handleRowClick = useCallback(() => {
@@ -124,13 +126,41 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
             verticalAlign: 'middle',
           }}
         >
+          <Text fw={500} size="sm">
+            {searchQuery
+              ? highlightSearchTerm(model.name, searchQuery, { isDark, theme })
+              : model.name}
+          </Text>
+        </Table.Td>
+        <Table.Td
+          style={{
+            borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] || theme.colors.gray[6] : theme.colors.gray[2]}`,
+            padding: '0.75rem 0.5rem',
+            verticalAlign: 'middle',
+          }}
+        >
           <Group gap="xs">
-            <Icons.Brain size={16} />
-            <Text fw={500}>
-              {searchQuery
-                ? highlightSearchTerm(model.name, searchQuery, { isDark, theme })
-                : model.name}
-            </Text>
+            <Badge
+              color={
+                model.kind === 'intersection' || model.task === 'trafficStatistics'
+                  ? 'blue'
+                  : model.kind === 'train' || model.task === 'trainDetection'
+                    ? 'green'
+                    : 'gray'
+              }
+              variant="light"
+              size="md"
+            >
+              {model.kind === 'intersection'
+                ? t('common:taskType.intersection')
+                : model.kind === 'train'
+                  ? t('common:taskType.train')
+                  : model.task === 'trafficStatistics'
+                    ? t('common:taskType.trafficStatistics')
+                    : model.task === 'trainDetection'
+                      ? t('common:taskType.trainDetection')
+                      : model.type}
+            </Badge>
           </Group>
         </Table.Td>
         <Table.Td
@@ -140,23 +170,11 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
             verticalAlign: 'middle',
           }}
         >
-          <Badge
-            color={
-              model.type === 'trafficStatistics' || model.kind === 'intersection' || model.kind === 'trafficStatistics' || model.task === 'trafficStatistics'
-                ? 'blue'
-                : model.type === 'trainDetection' || model.kind === 'train' || model.kind === 'trainDetection' || model.task === 'trainDetection'
-                  ? 'green'
-                  : 'gray'
-            }
-            variant="light"
-            size="md"
-          >
-            {model.type === 'trafficStatistics' || model.kind === 'intersection' || model.kind === 'trafficStatistics' || model.task === 'trafficStatistics'
-              ? model.kind === 'intersection' ? t('common:taskType.intersection') : t('common:taskType.trafficStatistics')
-              : model.type === 'trainDetection' || model.kind === 'train' || model.kind === 'trainDetection' || model.task === 'trainDetection'
-                ? model.kind === 'train' ? t('common:taskType.train') : t('common:taskType.trainDetection')
-                : model.type}
-          </Badge>
+          <Tooltip label={formatTableTimestamp(model.createdAt, true, i18nLanguage)} withArrow>
+            <Text size="sm" c="dimmed">
+              {formatRelativeTime(model.createdAt, i18nLanguage)}
+            </Text>
+          </Tooltip>
         </Table.Td>
         <Table.Td
           style={{
@@ -165,7 +183,17 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
             verticalAlign: 'middle',
           }}
         >
-          {(model.size / (1024 * 1024)).toFixed(1)} {t('common:units.mb')}
+          {model.updatedAt ? (
+            <Tooltip label={formatTableTimestamp(model.updatedAt, true, i18nLanguage)} withArrow>
+              <Text size="sm" c="dimmed">
+                {formatRelativeTime(model.updatedAt, i18nLanguage)}
+              </Text>
+            </Tooltip>
+          ) : (
+            <Text size="sm" c="dimmed">
+              —
+            </Text>
+          )}
         </Table.Td>
         <Table.Td
           style={{
@@ -175,7 +203,7 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
           }}
         >
           <Text size="sm" c="dimmed">
-            {model.createdAt ? new Date(model.createdAt).toLocaleDateString() : ''}
+            {model.creator || '—'}
           </Text>
         </Table.Td>
         <Table.Td
@@ -281,7 +309,7 @@ const PaginationControls: React.FC<PaginationControlsProps> = ({
 
 // Main component
 export function ModelConfigStep() {
-  const { t } = useTranslation(['models', 'common']);
+  const { t, i18n } = useTranslation(['models', 'common']);
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
@@ -298,10 +326,10 @@ export function ModelConfigStep() {
     // In edit mode, use existing model config labels if available
     if (formValues.modelConfig?.labels) {
       return formValues.modelConfig.labels.map((label) => ({
-        areaThreshold: label.areaThreshold || 1024,
+        areaThreshold: label.areaThreshold ?? 0,
         color: label.color,
         confidence: label.confidence || 0.75,
-        enabled: label.enabled !== false,
+        enabled: true, // Always enable labels in recipe creation view
         heightThreshold: label.heightThreshold || 32,
         id: label.id,
         name: label.name,
@@ -312,11 +340,10 @@ export function ModelConfigStep() {
     return [];
   });
   const [opened, { open, close }] = useDisclosure(false);
-  const [activeTab, setActiveTab] = useState<string | null>(
-    formValues.modelId ? 'labels' : 'models'
-  );
+  const [activeTab, setActiveTab] = useState<string | null>('models');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [uploadingFile, setUploadingFile] = useState<File | null>(null);
 
   // Data fetching
   const {
@@ -327,6 +354,7 @@ export function ModelConfigStep() {
 
   // Mutations
   const deleteModelMutation = useDeleteModel();
+  const createModelMutation = useCreateModel();
 
   // Memoized values
   const filteredModels = useMemo(() => {
@@ -335,8 +363,21 @@ export function ModelConfigStep() {
     // Filter by task type first
     if (formValues.taskType) {
       filtered = filtered.filter((model: Model) => {
-        // Match model kind/task/type with recipe task type
-        return model.kind === formValues.taskType || model.task === formValues.taskType || model.type === formValues.taskType;
+        // Match model kind with recipe task type
+        // Map recipe task types to model kinds
+        const taskTypeToKind: Record<string, string[]> = {
+          trafficStatistics: ['intersection'],
+          trainDetection: ['train'],
+        };
+
+        const validKinds = taskTypeToKind[formValues.taskType] || [formValues.taskType];
+
+        // Check if model's kind matches any of the valid kinds for this task type
+        return (
+          validKinds.includes(model.kind || '') ||
+          model.task === formValues.taskType ||
+          model.type === formValues.taskType
+        );
       });
     }
 
@@ -389,28 +430,60 @@ export function ModelConfigStep() {
         // Use the actual model labels if available
         if (selectedModel && selectedModel.labels && selectedModel.labels.length > 0) {
           console.log('Using model labels from API:', selectedModel.labels);
-          setLabels(selectedModel.labels);
+
+          // Ensure labels have proper defaults
+          // For recipe creation, we want labels to be enabled by default
+          const apiLabels = selectedModel.labels.map((label, index) => ({
+            ...label,
+            // Always enable labels in recipe creation
+            areaThreshold: label.areaThreshold ?? 0,
+
+            confidence: label.confidence || 0.75,
+            enabled: true,
+            heightThreshold: label.heightThreshold || 32,
+            id: label.id || `label_${index}`,
+            widthThreshold: label.widthThreshold || 32,
+          }));
+
+          setLabels(apiLabels);
 
           const newModelConfig = {
             confidence: formValues.confidenceThreshold || 0.7,
-            labels: selectedModel.labels,
+            labels: apiLabels,
             modelId: modelId,
           };
           console.log('Setting model config in store:', newModelConfig);
           setModelConfig(newModelConfig);
         } else {
-          // Fallback to default labels based on task type if model doesn't have labels
-          console.log('No labels found in model, using defaults for task type:', taskType);
-          const defaultLabels: UIModelLabel[] = taskType === 'trainDetection' 
-            ? [
-                { areaThreshold: 8000, color: '#FF6B6B', confidence: 0.85, enabled: true, heightThreshold: 80, id: '1', name: 'train', widthThreshold: 100 },
-                { areaThreshold: 6000, color: '#4ECDC4', confidence: 0.8, enabled: true, heightThreshold: 70, id: '2', name: 'subway', widthThreshold: 90 },
-                { areaThreshold: 10000, color: '#45B7D1', confidence: 0.9, enabled: true, heightThreshold: 90, id: '3', name: 'high_speed_rail', widthThreshold: 120 },
-              ]
-            : [
-                { areaThreshold: 1024, color: '#FF6B6B', confidence: 0.75, enabled: true, heightThreshold: 32, id: '1', name: 'vehicle', widthThreshold: 32 },
-              ];
-          
+          // Only use fallback defaults if the model truly has no labels
+          console.log('No labels found in model, using minimal defaults for task type:', taskType);
+          const defaultLabels: UIModelLabel[] = [];
+
+          // Only provide minimal defaults if absolutely no labels exist
+          if (taskType === 'trainDetection' || taskType === 'train') {
+            defaultLabels.push({
+              areaThreshold: 0,
+              color: '#FF6B6B',
+              confidence: 0.75,
+              enabled: true, // Enable by default in recipe creation
+              heightThreshold: 32,
+              id: 'default_1',
+              name: 'object',
+              widthThreshold: 32,
+            });
+          } else {
+            defaultLabels.push({
+              areaThreshold: 0,
+              color: '#FF6B6B',
+              confidence: 0.75,
+              enabled: true, // Enable by default in recipe creation
+              heightThreshold: 32,
+              id: 'default_1',
+              name: 'vehicle',
+              widthThreshold: 32,
+            });
+          }
+
           setLabels(defaultLabels);
           setModelConfig({
             confidence: formValues.confidenceThreshold || 0.7,
@@ -481,14 +554,59 @@ export function ModelConfigStep() {
   }, []);
 
   const handleModelConfigured = useCallback(
-    (config: ModelConfig) => {
-      if (config.labels) {
-        setLabels(config.labels);
+    async (config: ModelConfig, fileName?: string) => {
+      try {
+        if (uploadingFile || fileName) {
+          // Ensure all labels are enabled for newly uploaded models
+          const enabledLabels = config.labels.map((label) => ({
+            ...label,
+            enabled: true,
+          }));
+
+          // Create new model
+          const file = uploadingFile || new File([], fileName || 'model.zip');
+          const newModel = await createModelMutation.mutateAsync({
+            file,
+            kind: config.kind || formValues.taskType || 'intersection',
+            labels: enabledLabels,
+            modelId: typeof config.id === 'number' ? config.id : undefined,
+            name: config.name,
+          });
+
+          // Set the newly created model as selected
+          setModel(newModel.id, newModel.name);
+
+          // Load the labels with enabled state
+          setLabels(enabledLabels);
+
+          // Update model config in store with enabled labels
+          setModelConfig({
+            confidence: formValues.confidenceThreshold || 0.7,
+            labels: enabledLabels,
+            modelId: newModel.id,
+          });
+
+          // Switch to labels tab to show the configuration
+          setActiveTab('labels');
+        }
+
+        close();
+        refetch();
+        setUploadingFile(null);
+      } catch {
+        // Error is handled by the mutation
       }
-      close();
-      refetch();
     },
-    [close, refetch]
+    [
+      close,
+      refetch,
+      uploadingFile,
+      createModelMutation,
+      setModel,
+      formValues.taskType,
+      setModelConfig,
+      formValues.confidenceThreshold,
+    ]
   );
 
   const handleModelSelect = useCallback(
@@ -752,7 +870,10 @@ export function ModelConfigStep() {
                   </Tooltip>
                   <Button
                     leftSection={<Icons.Plus size={16} />}
-                    onClick={open}
+                    onClick={() => {
+                      setUploadingFile(null);
+                      open();
+                    }}
                     size="sm"
                     styles={{
                       root: {
@@ -772,7 +893,10 @@ export function ModelConfigStep() {
                 <div style={styles.createButtonOnly} className="search-controls">
                   <Button
                     leftSection={<Icons.Plus size={16} />}
-                    onClick={open}
+                    onClick={() => {
+                      setUploadingFile(null);
+                      open();
+                    }}
                     size="sm"
                     styles={{
                       root: {
@@ -807,7 +931,13 @@ export function ModelConfigStep() {
                         : t('models:recipeCreation.noModelsAvailable')}
                     </Text>
                     {!searchQuery && (
-                      <Button leftSection={<Icons.Plus size={16} />} onClick={open}>
+                      <Button
+                        leftSection={<Icons.Plus size={16} />}
+                        onClick={() => {
+                          setUploadingFile(null);
+                          open();
+                        }}
+                      >
                         {t('models:recipeCreation.createModel')}
                       </Button>
                     )}
@@ -880,7 +1010,7 @@ export function ModelConfigStep() {
                                     textTransform: 'uppercase',
                                   }}
                                 >
-                                  {t('models:recipeCreation.tableHeaders.modelName')}
+                                  {t('models:list.columns.name')}
                                 </Text>
                               </Table.Th>
                               <Table.Th
@@ -899,7 +1029,7 @@ export function ModelConfigStep() {
                                     textTransform: 'uppercase',
                                   }}
                                 >
-                                  {t('models:recipeCreation.tableHeaders.type')}
+                                  {t('models:list.columns.type')}
                                 </Text>
                               </Table.Th>
                               <Table.Th
@@ -918,7 +1048,7 @@ export function ModelConfigStep() {
                                     textTransform: 'uppercase',
                                   }}
                                 >
-                                  {t('models:recipeCreation.tableHeaders.size')}
+                                  {t('models:list.columns.created')}
                                 </Text>
                               </Table.Th>
                               <Table.Th
@@ -937,7 +1067,26 @@ export function ModelConfigStep() {
                                     textTransform: 'uppercase',
                                   }}
                                 >
-                                  {t('models:recipeCreation.tableHeaders.created')}
+                                  {t('models:list.columns.updated')}
+                                </Text>
+                              </Table.Th>
+                              <Table.Th
+                                style={{
+                                  backgroundColor: 'transparent',
+                                  borderBottom: 'none',
+                                  padding: '0.75rem 0.5rem',
+                                }}
+                              >
+                                <Text
+                                  size="xs"
+                                  fw={700}
+                                  c={isDark ? theme.colors.gray[2] : theme.colors.gray[7]}
+                                  style={{
+                                    letterSpacing: '0.5px',
+                                    textTransform: 'uppercase',
+                                  }}
+                                >
+                                  {t('models:list.columns.creator')}
                                 </Text>
                               </Table.Th>
                               <Table.Th
@@ -961,6 +1110,7 @@ export function ModelConfigStep() {
                                 searchQuery={searchQuery}
                                 theme={theme}
                                 isDark={isDark}
+                                i18nLanguage={i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US'}
                               />
                             ))}
                           </Table.Tbody>
@@ -1058,9 +1208,13 @@ export function ModelConfigStep() {
       {/* Model Upload Dialog */}
       <ModelUploadDialog
         opened={opened}
-        onClose={close}
+        onClose={() => {
+          close();
+          setUploadingFile(null);
+        }}
         onModelConfigured={handleModelConfigured}
         title={t('models:recipeCreation.createConfigureModel')}
+        initialFile={uploadingFile}
       />
 
       {/* Delete Confirmation Dialog */}

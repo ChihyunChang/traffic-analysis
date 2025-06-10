@@ -4,7 +4,7 @@ import { z } from "zod";
 import { ErrorService } from '@/lib/errors';
 import type { Recipe } from "@/types/recipe";
 
-// import { recipeService } from "../api/recipe-service";
+import { recipeService } from "../api/recipe-service";
 import { useRecipeStore } from "../store/recipe-store";
 import type { RecipeFormValues } from "../validator/recipe";
 import { recipeSchema, recipesListSchema } from "../validator/recipe";
@@ -793,12 +793,7 @@ export function useRecipes() {
     queryFn: async () => {
       setLoading(true);
       try {
-        // In production, replace with actual API call
-        // const { data } = await clients.v1.private.get('/recipes');
-        // const result = recipesListSchema.parse(data);
-        
-        // Using mock data for development - temporarily skip validation
-        const result = MOCK_RECIPES as any[]; // Temporarily bypass type checking
+        const result = await recipeService.getRecipes();
         
         // Sort recipes by createdAt date in descending order (newest first)
         const sortedRecipes = [...result].sort((a, b) => {
@@ -834,15 +829,7 @@ export function useRecipe(id: string) {
     queryFn: async () => {
       if (!id) return null;
 
-      // In production, replace with actual API call
-      // const { data } = await clients.v1.private.get(`/recipes/${id}`);
-      // const result = recipeSchema.parse(data);
-
-      // Using mock data for development
-      const recipe = MOCK_RECIPES.find((r) => r.id === id);
-      if (!recipe) throw new Error("Recipe not found");
-      const result = recipeSchema.parse(recipe);
-      
+      const result = await recipeService.getRecipe(id);
       updateRecipe(id, result);
       return result;
     },
@@ -873,39 +860,7 @@ export function useCreateRecipe() {
       console.log("=== Final API Payload to be sent ===");
       console.log(JSON.stringify(payload, null, 2));
 
-      // In production, use the actual API service
-      // return await recipeService.createRecipe(payload);
-
-      // Using mock implementation for development
-      // Simulate API call
-      return new Promise((resolve) => {
-        setTimeout(() => {
-          // Create a proper recipe response based on the payload
-          const mockResponse = {
-            classFilter: payload.models.map(m => m.label),
-            confidenceThreshold: payload.models[0]?.confidence || 0.7,
-            createdAt: new Date().toISOString(),
-            description: formValues.description || `Auto-generated ${payload.kind} recipe`,
-            id: `recipe-${Date.now()}`,
-            inferenceStep: 3,
-            modelId: payload.model_id.toString(),
-            name: formValues.name || `${payload.kind === "train" ? "Train Detection" : "Traffic Statistics"} Recipe`,
-            regions: payload.kind === "intersection" 
-              ? payload.polygons.map(p => ({
-                  id: p.id,
-                  name: `Region ${p.id}`,
-                  points: p.points,
-                  type: "areaOfInterest" as const
-                }))
-              : [],
-            status: "active" as const,
-            taskType: payload.kind === "train" ? "trainDetection" as const : "trafficStatistics" as const,
-            videoId: formValues.videoId || "video-1",
-          };
-          console.log("Mock response created:", mockResponse);
-          resolve(mockResponse);
-        }, 1000);
-      });
+      return await recipeService.createRecipe(payload);
     },
     onSuccess: (data) => {
       // Add the new recipe to the store
@@ -927,17 +882,9 @@ export function useDeleteRecipe() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      // In production, replace with actual API call
-      // await clients.v1.private.delete(`/recipes/${id}`);
-      
-      // Using mock implementation for development
-      // Simulate API call
-      return new Promise<string>((resolve) => {
-        setTimeout(() => {
-          removeRecipe(id);
-          resolve(id);
-        }, 500);
-      });
+      await recipeService.deleteRecipe(id);
+      removeRecipe(id);
+      return id;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -1002,24 +949,12 @@ export function useUpdateRecipe() {
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: RecipeFormValues }) => {
-      // In production, use the actual API service
-      // return await recipeService.updateRecipe(id, data);
-
-      // Using mock implementation for development
-      // Simulate API call
-      return new Promise((resolve) => {
-        setTimeout(() => {
-          const mockResponse = {
-            created_at: new Date().toISOString(),
-            description: data.description,
-            id,
-            name: data.name,
-            status: "active" as const,
-            task_type: data.taskType,
-          };
-          resolve(mockResponse);
-        }, 500);
-      });
+      // TODO: Convert RecipeFormValues to API update format
+      const updates = {
+        description: data.description,
+        // Add other fields as needed
+      };
+      return await recipeService.updateRecipe(id, updates);
     },
     onSuccess: (data, variables) => {
       // Update the recipe in the store

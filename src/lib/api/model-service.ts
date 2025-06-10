@@ -148,6 +148,9 @@ export const modelService = {
     if (!modelData.labels) {
       throw new Error('labels is required');
     }
+    if (!modelData.kind) {
+      throw new Error('kind is required');
+    }
 
     const formData = new FormData();
     formData.append('model_file', file);
@@ -158,13 +161,13 @@ export const modelService = {
       throw new Error('model_id is required and must be extracted from the uploaded model file');
     }
     
-    console.log('Using model_id from uploaded file:', modelId);
     formData.append('model_id', String(modelId));
     
     // All fields are required per OpenAPI spec
     formData.append('model_name', modelData.model_name);
     formData.append('file_name', modelData.file_name);
     formData.append('labels', modelData.labels);
+    formData.append('kind', modelData.kind);
 
     try {
       const { data } = await clients.v1.private.post('/models', formData, {
@@ -172,14 +175,10 @@ export const modelService = {
           'Content-Type': 'multipart/form-data',
         },
       });
-      console.log('Model creation API response:', data);
       return convertModelFromAPI(data);
     } catch (error) {
-      console.error('Model creation error:', error);
-      
       // If we're in mock mode or the API is unavailable, use mock implementation
       if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
-        console.log('Using mock model creation');
         await new Promise((resolve) => setTimeout(resolve, 1000));
 
         // model_id must come from the uploaded file
@@ -195,7 +194,8 @@ export const modelService = {
           model_name: modelData.model_name || file.name,
           size: file.size,
           status: 'active',
-          task: 'trafficStatistics',
+          kind: modelData.kind,
+          task: modelData.kind === 'intersection' ? 'trafficStatistics' : 'trainDetection',
         };
 
         MOCK_MODELS.push(mockModel);
@@ -214,7 +214,6 @@ export const modelService = {
     } catch (error) {
       // If we're in mock mode or the API is unavailable, use mock implementation
       if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
-        console.log('Using mock model deletion');
         const index = MOCK_MODELS.findIndex((model) => model.id === parseInt(modelId, 10));
         if (index !== -1) {
           MOCK_MODELS.splice(index, 1);
@@ -235,7 +234,6 @@ export const modelService = {
     } catch (error) {
       // If we're in mock mode or the API is unavailable, use mock implementation
       if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
-        console.log('Using mock model fetch');
         const model = MOCK_MODELS.find((m) => m.id === parseInt(modelId, 10));
         if (!model) throw new Error('Model not found');
         return convertModelFromAPI(model);
@@ -248,19 +246,15 @@ export const modelService = {
   async getModels() {
     try {
       const { data } = await clients.v1.private.get('/models');
-      console.log('Raw API response:', data);
       
       // Handle paginated response
       const models = data.results || data;
-      console.log('Models array:', models);
       
       const converted = models.map(convertModelFromAPI);
-      console.log('Converted models:', converted);
       return converted;
     } catch (error) {
       // If we're in mock mode or the API is unavailable, use mock implementation
       if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
-        console.log('Using mock models list');
         return getMockModels();
       }
       // Re-throw the error if it's not a network error and we're not in mock mode
@@ -276,12 +270,10 @@ export const modelService = {
       const { data } = await clients.v1.private.patch(`/models/${modelId}`, {
         labels: updateData.labels, // Send labels in API format (snake_case)
       });
-      console.log('Model update API response:', data);
       return convertModelFromAPI(data);
     } catch (error) {
       // If we're in mock mode or the API is unavailable, use mock implementation
       if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
-        console.log('Using mock model update');
         await new Promise((resolve) => setTimeout(resolve, 1000));
 
         const modelIndex = MOCK_MODELS.findIndex((model) => model.id === parseInt(modelId, 10));

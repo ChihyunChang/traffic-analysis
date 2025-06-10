@@ -157,6 +157,7 @@ export interface CreateModelRequest {
   model_name: string; // Required per OpenAPI spec
   file_name: string; // Required per OpenAPI spec
   labels: string; // Required per OpenAPI spec - JSON string of labels array
+  kind: string; // Required per OpenAPI spec - 'train' or 'intersection'
 }
 
 // Update request for PATCH /models/{id} - based on OpenAPI spec

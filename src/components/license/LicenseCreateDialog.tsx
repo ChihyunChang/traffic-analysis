@@ -1,4 +1,4 @@
-import { Box, Divider, Modal, Text, useComputedColorScheme,useMantineTheme } from '@mantine/core';
+import { Divider, Modal, Text, useComputedColorScheme,useMantineTheme } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useTranslation } from 'react-i18next';
 

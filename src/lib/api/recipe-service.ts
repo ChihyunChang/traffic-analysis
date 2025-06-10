@@ -1,5 +1,8 @@
+import { parseAPIRecipeListToUI, parseAPIRecipeToUI } from "../recipe-parser";
 import type { IntersectionTypePayload, TrainTypePayload } from "../store/recipe-store";
-import type { RecipeResponse } from "../validator/recipe";
+import { convertExtractedFrameToFile } from "../utils/image-utils";
+import type { APIRecipeResponse, RecipeResponse } from "../validator/recipe";
+import { apiRecipeSchema } from "../validator/recipe";
 import { api } from "./index";
 
 export const recipeService = {
@@ -9,14 +12,61 @@ export const recipeService = {
 async createRecipe(
     payload: TrainTypePayload | IntersectionTypePayload
   ): Promise<RecipeResponse> {
-    console.log("Recipe creation API request body:", JSON.stringify(payload, null, 2));
-    const response = await api.post("/api/recipes", payload);
-    // Handle type -> taskType transition in response
-    if (response.data && response.data.type && !response.data.taskType) {
-      response.data.taskType = response.data.type;
-      delete response.data.type;
+    const formData = new FormData();
+    
+    // Add common fields
+    formData.append('kind', payload.kind);
+    formData.append('modelops_id', payload.model_id.toString());
+    
+    // Add labels as JSON string
+    const labels = payload.models.map(model => ({
+      area_threshold: model.area_threshold || (model.width_threshold * model.height_threshold),
+      color: model.color,
+      confidence: model.confidence,
+      height_threshold: model.height_threshold,
+      label: model.label,
+      width_threshold: model.width_threshold,
+    }));
+    formData.append('labels', JSON.stringify(labels));
+    
+    // Add frame file
+    if (payload.frame) {
+      // The frame should be the extracted frame data from the store
+      const frameFile = await convertExtractedFrameToFile(payload.frame);
+      if (frameFile) {
+        formData.append('frame', frameFile);
+      } else {
+        // Fallback: create a placeholder file if conversion fails
+        const placeholderFile = new File(["placeholder"], 'frame.jpg', { type: 'image/jpeg' });
+        formData.append('frame', placeholderFile);
+      }
     }
-    return response.data;
+    
+    // Add type-specific fields
+    if (payload.kind === 'train') {
+      const trainPayload = payload as TrainTypePayload;
+      formData.append('roi', JSON.stringify(trainPayload.roi));
+    } else if (payload.kind === 'intersection') {
+      const intersectionPayload = payload as IntersectionTypePayload;
+      formData.append('sub_type', intersectionPayload.subtype);
+      
+      // Prepare polygons with routes
+      const polygonsData = {
+        polygons: intersectionPayload.polygons,
+        routes: intersectionPayload.routes,
+      };
+      formData.append('polygons', JSON.stringify(polygonsData));
+    }
+    
+    const response = await api.post("/api/recipes", formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    
+    // Validate and parse the response
+    const apiRecipe = apiRecipeSchema.parse(response.data);
+    return parseAPIRecipeToUI(apiRecipe);
   },
 
   
@@ -46,12 +96,8 @@ async exportRecipe(id: string): Promise<Blob> {
 // Get single recipe
 async getRecipe(id: string): Promise<RecipeResponse> {
     const response = await api.get(`/api/recipes/${id}`);
-    // Handle type -> taskType transition in response
-    if (response.data && response.data.type && !response.data.taskType) {
-      response.data.taskType = response.data.type;
-      delete response.data.type;
-    }
-    return response.data;
+    const apiRecipe = apiRecipeSchema.parse(response.data);
+    return parseAPIRecipeToUI(apiRecipe);
   },
 
   
@@ -59,18 +105,12 @@ async getRecipe(id: string): Promise<RecipeResponse> {
 
 // Get all recipes
 async getRecipes(): Promise<RecipeResponse[]> {
-    const response = await api.get("/api/recipes");
-    // Handle type -> taskType transition in response
-    if (Array.isArray(response.data)) {
-      response.data = response.data.map(recipe => {
-        if (recipe.type && !recipe.taskType) {
-          recipe.taskType = recipe.type;
-          delete recipe.type;
-        }
-        return recipe;
-      });
-    }
-    return response.data;
+    const response = await api.get("/api/recipes", {
+      params: {
+        page_size: 'all',
+      },
+    });
+    return parseAPIRecipeListToUI(response.data);
   },
 
   
@@ -88,16 +128,11 @@ async getRecommendedModels(
 
   
   
-// Import recipe from file
-async importRecipe(id: string, file: File): Promise<void> {
-    const formData = new FormData();
-    formData.append('file', file);
-
-    await api.post(`/api/v1/recipes/${id}/import`, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
+// Update recipe
+async updateRecipe(id: string, updates: Partial<APIRecipeResponse>): Promise<RecipeResponse> {
+    const response = await api.patch(`/api/recipes/${id}`, updates);
+    const apiRecipe = apiRecipeSchema.parse(response.data);
+    return parseAPIRecipeToUI(apiRecipe);
   },
 
   

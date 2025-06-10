@@ -27,7 +27,6 @@ export function useModels() {
         const data = await modelService.getModels();
         setModels(data);
         setError(null);
-        console.log('data', data);
         return data;
       } catch (error) {
         const errorInfo = ErrorService.parseError(error);
@@ -158,9 +157,8 @@ export function useCreateModel() {
       name: string;
       labels: UIModelLabel[];
       modelId?: number;
+      kind: string;
     }) => {
-      console.log('Creating model with data:', data);
-
       // Validate required fields per OpenAPI spec
       if (!data.name || data.name.trim().length === 0) {
         throw new Error('Model name is required');
@@ -178,30 +176,25 @@ export function useCreateModel() {
       }
 
       const apiLabels = toAPILabels(data.labels);
-      console.log('Converted to API labels:', apiLabels);
 
       const newModel = await modelService.createModel(data.file, {
         file_name: data.file.name,
         labels: JSON.stringify(apiLabels),
         model_id: data.modelId,
-        model_name: data.name, // Use the extracted model ID from the uploaded file
+        model_name: data.name,
+        kind: data.kind,
       });
-
-      console.log('Created model:', newModel);
 
       // Update the store with the new model
       addModel(newModel);
       return newModel;
     },
     onError: (error) => {
-      console.error('Model creation failed:', error);
       ErrorService.showError(error, {
         title: 'Failed to create model',
       });
     },
-    onSuccess: (newModel) => {
-      console.log('Model creation successful:', newModel);
-
+    onSuccess: () => {
       // Invalidate and refetch the models list
       queryClient.invalidateQueries({
         queryKey: modelKeys.lists(),
@@ -218,27 +211,20 @@ export function useUpdateModel() {
 
   return useMutation({
     mutationFn: async ({ id, labels }: { id: string; labels: UIModelLabel[] }) => {
-      console.log('Updating model with ID:', id, 'and labels:', labels);
-
       const apiLabels = toAPILabels(labels);
-      console.log('Converted to API labels:', apiLabels);
 
       const updatedModel = await modelService.updateModel(id, { labels: apiLabels });
-      console.log('Updated model:', updatedModel);
 
       // Update the store with the updated model
       updateModel(id, updatedModel);
       return updatedModel;
     },
     onError: (error) => {
-      console.error('Model update failed:', error);
       ErrorService.showError(error, {
         title: 'Failed to update model',
       });
     },
-    onSuccess: (updatedModel) => {
-      console.log('Model update successful:', updatedModel);
-
+    onSuccess: () => {
       // Invalidate and refetch the models list
       queryClient.invalidateQueries({
         queryKey: modelKeys.lists(),

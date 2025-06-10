@@ -200,137 +200,93 @@ export type RecipeFormValues = z.infer<
   ReturnType<typeof createRecipeValidationSchema>
 >;
 
-// Recipe Response Type - based on API structure
+// API Recipe Schema - matches the actual API response
+export const apiRecipeSchema = z.object({
+  id: z.union([z.string(), z.number()]),
+  kind: z.enum(['train', 'intersection']),
+  sub_type: z.enum(['cross', 't', 'general']).nullable().optional(),
+  description: z.string().nullable().optional(),
+  modelops_id: z.number(),
+  labels: z.array(z.object({
+    color: z.string(),
+    label: z.string(),
+    confidence: z.number(),
+    area_threshold: z.number().optional(),
+    width_threshold: z.number(),
+    height_threshold: z.number(),
+  })),
+  frame: z.string(), // URL to the frame image
+  roi: z.array(z.number()).nullable().optional(), // [x1, y1, x2, y2] for train
+  polygons: z.any().nullable().optional(), // Complex polygon structure for intersection
+  created_user_id: z.string().optional(),
+  created_time: z.string().optional(),
+  updated_time: z.string().optional(),
+  created_user: z.object({
+    id: z.string(),
+    username: z.string(),
+  }).optional(),
+});
+
+// UI Recipe Schema - what we use in the frontend
 export const recipeSchema = z.object({
-  classFilter: z.array(z.string()).optional(),
+  // Basic info
+  id: z.string(),
+  name: z.string(),
+  description: z.string().optional(),
+  status: recipeStatusSchema,
+  taskType: taskTypeSchema,
+  
+  // Model configuration
+  modelId: z.string(),
+  modelName: z.string().optional(),
+  modelConfig: modelConfigSchema.optional(),
+  
   // Detection settings
-confidenceThreshold: z.number(),
+  confidenceThreshold: z.number(),
+  classFilter: z.array(z.string()).optional(),
+  inferenceStep: z.number().optional(),
+  enableTracking: z.boolean().optional(),
   
-connections: z.array(connectionSchema).optional(),
+  // Regions and connections
+  regions: z.array(regionSchema),
+  connections: z.array(connectionSchema).optional(),
   
-createdAt: z.string(),
+  // Road type for intersection
+  roadType: roadTypeSchema.optional(),
   
-description: z.string().optional(),
-  
-enableTracking: z.boolean().optional(),
-  
-
-extractedFrame: z.string().optional(),
-  
-  
-  
-
-
-extractedFrameTime: z.number().optional(),
-  
-
-
-
-id: z.string(),
-  
-
-
-
-inferenceStep: z.number().optional(),
-  
-
-
-
-modelConfig: modelConfigSchema.optional(),
-  
-  
-  
-
-
-// Model configuration
-modelId: z.string(),
-  
-
-
-
-modelName: z.string().optional(),
-  
-  
-  
-
-
-
-name: z.string(),
-  
-  
-  
-
-
-
-// Regions and connections
-regions: z.array(regionSchema),
-  
-
-
-
-
-// Road type for intersection
-roadType: roadTypeSchema.optional(),
-  
-
-
-
-
-
-// ROI for train detection
-roi: z.object({
+  // ROI for train detection
+  roi: z.object({
     x1: z.number(),
     x2: z.number(),
     y1: z.number(),
     y2: z.number(),
   }).optional(),
   
+  // Frame data
+  extractedFrame: z.string().optional(),
+  extractedFrameTime: z.number().optional(),
+  sampleFrame: z.string().optional(),
   
-  
-
-
-
-
-
-
-// Sample frame for visualization
-sampleFrame: z.string().optional(),
-  
-
-
-
-
-
-
-
-status: recipeStatusSchema,
-  
-
-
-
-
-
-taskType: taskTypeSchema,
-  
-
-
-
-
-updatedAt: z.string().optional(),
-  
-  
-  
-
-// Video info
-videoId: z.string().optional(),
-  
-  
+  // Video info
+  videoId: z.string().optional(),
   videoName: z.string().optional(),
+  
+  // Timestamps
+  createdAt: z.string(),
+  updatedAt: z.string().optional(),
+  
+  // Task counts
+  activeUsedTasksCount: z.number(),
+  totalUsedTasksCount: z.number(),
 });
 
+export type APIRecipeResponse = z.infer<typeof apiRecipeSchema>;
 export type RecipeResponse = z.infer<typeof recipeSchema>;
 
+export const apiRecipesListSchema = z.array(apiRecipeSchema);
 export const recipesListSchema = z.array(recipeSchema);
+
+export type APIRecipesListResponse = z.infer<typeof apiRecipesListSchema>;
 export type RecipesListResponse = z.infer<typeof recipesListSchema>;
 
 // Export all type aliases for convenience
