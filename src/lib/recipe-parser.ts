@@ -1,16 +1,45 @@
 import type { APIRecipeResponse, RecipeResponse } from './validator/recipe';
 
 /**
+ * Default region colors
+ */
+const DEFAULT_REGION_COLORS = [
+  '#FF6B6B', // Red
+  '#4ECDC4', // Teal
+  '#95E1D3', // Light teal
+  '#FFE66D', // Yellow
+  '#6C5CE7', // Purple
+  '#A8E6CF', // Light green
+  '#FFD3B6', // Light orange
+  '#FFA8B8', // Light pink
+];
+
+function getDefaultRegionColor(index: number): string {
+  return DEFAULT_REGION_COLORS[index % DEFAULT_REGION_COLORS.length];
+}
+
+/**
  * Convert API recipe response to UI recipe format
  */
 export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse {
-  // Parse polygons if it's a string
+  console.log('=== Parsing API Recipe ===', apiRecipe);
+  
+  // Parse polygons - it might be an array with a JSON string, or a direct object
   let polygonsData: any = null;
   if (apiRecipe.polygons) {
     try {
-      polygonsData = typeof apiRecipe.polygons === 'string' 
-        ? JSON.parse(apiRecipe.polygons)
-        : apiRecipe.polygons;
+      // Handle array format from API
+      if (Array.isArray(apiRecipe.polygons) && apiRecipe.polygons.length > 0) {
+        const firstItem = apiRecipe.polygons[0];
+        polygonsData = typeof firstItem === 'string' 
+          ? JSON.parse(firstItem)
+          : firstItem;
+      } else if (typeof apiRecipe.polygons === 'string') {
+        polygonsData = JSON.parse(apiRecipe.polygons);
+      } else {
+        polygonsData = apiRecipe.polygons;
+      }
+      console.log('Parsed polygons:', polygonsData);
     } catch (error) {
       console.error('Failed to parse polygons:', error);
     }
@@ -21,12 +50,12 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
   const connections = [];
   
   if (polygonsData?.polygons) {
-    regions.push(...polygonsData.polygons.map((polygon: any) => ({
+    regions.push(...polygonsData.polygons.map((polygon: any, index: number) => ({
       id: polygon.id,
       name: polygon.name || '',
       points: polygon.points,
       type: 'areaOfInterest' as const,
-      color: polygon.color,
+      color: polygon.color || getDefaultRegionColor(index),
     })));
   }
   
@@ -40,13 +69,26 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
 
   // Convert ROI array to object
   let roi = undefined;
-  if (apiRecipe.roi && apiRecipe.roi.length === 4) {
-    roi = {
-      x1: apiRecipe.roi[0],
-      y1: apiRecipe.roi[1],
-      x2: apiRecipe.roi[2],
-      y2: apiRecipe.roi[3],
-    };
+  if (apiRecipe.roi) {
+    // Handle array format from API
+    let roiArray = apiRecipe.roi;
+    if (Array.isArray(roiArray) && roiArray.length > 0 && typeof roiArray[0] === 'string') {
+      // If it's an array of string, parse the first item
+      try {
+        roiArray = JSON.parse(roiArray[0]);
+      } catch (error) {
+        console.error('Failed to parse ROI:', error);
+      }
+    }
+    
+    if (Array.isArray(roiArray) && roiArray.length === 4) {
+      roi = {
+        x1: roiArray[0],
+        y1: roiArray[1],
+        x2: roiArray[2],
+        y2: roiArray[3],
+      };
+    }
   }
 
   // Map labels to model config
@@ -84,9 +126,21 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
     roadType = 'straight';
   }
 
+  // Ensure frame URL is absolute
+  let frameUrl = apiRecipe.frame;
+  if (frameUrl && !frameUrl.startsWith('http')) {
+    // If it's a relative URL, prepend the API base URL
+    const apiBaseUrl = window.location.origin;
+    frameUrl = `${apiBaseUrl}${frameUrl.startsWith('/') ? '' : '/'}${frameUrl}`;
+  }
+
+  // Generate a name based on task type and ID
+  const recipeName = apiRecipe.description || 
+    (apiRecipe.kind === 'train' ? `Train Detection Recipe ${apiRecipe.id}` : `Traffic Statistics Recipe ${apiRecipe.id}`);
+
   return {
     id: apiRecipe.id.toString(),
-    name: apiRecipe.description || `Recipe ${apiRecipe.id}`,
+    name: recipeName,
     description: apiRecipe.description || '',
     status: 'active',
     taskType,
@@ -98,7 +152,10 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
     connections: connections.length > 0 ? connections : undefined,
     roadType,
     roi,
-    extractedFrame: apiRecipe.frame,
+    extractedFrame: frameUrl,
+    frameImageUrl: frameUrl, // Use the frame URL directly for display
+    frameWidth: 600, // Default canvas width
+    frameHeight: 400, // Default canvas height
     createdAt: apiRecipe.created_time || new Date().toISOString(),
     updatedAt: apiRecipe.updated_time,
     // Add task count fields for table display

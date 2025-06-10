@@ -58,7 +58,7 @@ async createRecipe(
       formData.append('polygons', JSON.stringify(polygonsData));
     }
     
-    const response = await api.post("/api/recipes", formData, {
+    const response = await api.post("/recipes", formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
@@ -75,7 +75,7 @@ async createRecipe(
 
 // Delete recipe
 async deleteRecipe(id: string): Promise<void> {
-    await api.delete(`/api/recipes/${id}`);
+    await api.delete(`/recipes/${id}`);
   },
 
   
@@ -84,7 +84,7 @@ async deleteRecipe(id: string): Promise<void> {
 
 // Export recipe as JSON
 async exportRecipe(id: string): Promise<Blob> {
-    const response = await api.post(`/api/v1/recipes/${id}/export`, null, {
+    const response = await api.post(`/recipes/${id}/export`, null, {
       responseType: 'blob',
     });
     return response.data;
@@ -95,7 +95,7 @@ async exportRecipe(id: string): Promise<Blob> {
 
 // Get single recipe
 async getRecipe(id: string): Promise<RecipeResponse> {
-    const response = await api.get(`/api/recipes/${id}`);
+    const response = await api.get(`/recipes/${id}`);
     const apiRecipe = apiRecipeSchema.parse(response.data);
     return parseAPIRecipeToUI(apiRecipe);
   },
@@ -105,7 +105,7 @@ async getRecipe(id: string): Promise<RecipeResponse> {
 
 // Get all recipes
 async getRecipes(): Promise<RecipeResponse[]> {
-    const response = await api.get("/api/recipes", {
+    const response = await api.get("/recipes", {
       params: {
         page_size: 'all',
       },
@@ -120,8 +120,8 @@ async getRecipes(): Promise<RecipeResponse[]> {
 async getRecommendedModels(
     taskType: string
   ): Promise<Array<{ id: string; name: string; description: string }>> {
-    const response = await api.get(`/api/models/recommended`, {
-      params: { taskType },
+    const response = await api.get(`/models`, {
+      params: { kind: taskType },
     });
     return response.data;
   },
@@ -130,7 +130,7 @@ async getRecommendedModels(
   
 // Update recipe
 async updateRecipe(id: string, updates: Partial<APIRecipeResponse>): Promise<RecipeResponse> {
-    const response = await api.patch(`/api/recipes/${id}`, updates);
+    const response = await api.patch(`/recipes/${id}`, updates);
     const apiRecipe = apiRecipeSchema.parse(response.data);
     return parseAPIRecipeToUI(apiRecipe);
   },
@@ -141,7 +141,7 @@ async uploadVideo(file: File): Promise<{ id: string; url: string }> {
     const formData = new FormData();
     formData.append("video", file);
 
-    const response = await api.post("/api/videos/upload", formData, {
+    const response = await api.post("/videos/upload", formData, {
       headers: {
         "Content-Type": "multipart/form-data",
       },

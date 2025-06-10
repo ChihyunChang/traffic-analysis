@@ -29,9 +29,8 @@ import useImage from "use-image";
 
 import { Icons } from "@/components/icons";
 import { ConfirmationDialog } from "@/components/ui";
-import { MOCK_RECIPES,useExportRecipe } from "@/lib/queries/recipe";
+import { useExportRecipe, useRecipe } from "@/lib/queries/recipe";
 import { Can } from "@/lib/rbac";
-import { useRecipeStore } from "@/lib/store/recipe-store";
 import { getRegionColor } from "@/lib/theme-utils";
 import { formatDateSimple,getTaskTypeColor } from "@/lib/utils";
 
@@ -171,29 +170,14 @@ export function RecipeDetailsPage() {
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
-  const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<string | null>("regions");
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   
   // Export recipe hook
   const exportRecipe = useExportRecipe();
 
-  // Get recipe from store or mock data
-  const { recipes } = useRecipeStore();
-  
-  // Find recipe in store or use mock data
-  const recipeFromStore = recipes.find(r => r.id === recipeId);
-  const mockRecipe = MOCK_RECIPES.find(r => r.id === recipeId) || MOCK_RECIPES[0];
-  const recipe = recipeFromStore || mockRecipe;
-
-
-  // Simulate loading
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 500);
-    return () => clearTimeout(timer);
-  }, []);
+  // Get recipe from API
+  const { data: recipe, isLoading, error } = useRecipe(recipeId || '');
 
   const handleBack = () => {
     navigate("/recipes");
@@ -754,7 +738,7 @@ export function RecipeDetailsPage() {
     );
   }
 
-  if (!recipe) {
+  if (error || !recipe) {
     return (
       <Container size="sm" mt="xl">
         <Center>
