@@ -9,84 +9,89 @@ import type {
 import { USE_MOCK_API } from '../config/mock-config';
 import { ErrorService } from '../errors';
 import type { Model as UIModel } from '../store/model-store';
-import { toUILabel } from '../validator/model';
 import { clients } from './index';
 
-// Type for incorrect API response that returns camelCase instead of snake_case
-type IncorrectAPILabel = Omit<UIModelLabel, 'id' | 'name'> & {
-  name?: string;
-  label?: string;
-};
-
-// Type for partial API response (missing some fields)
-type PartialAPILabel = Partial<APIModelLabel> & {
+// Type for API response that may have incorrect format or missing fields
+type APILabelVariant = {
+  // Required fields
   label: string;
   color: string;
   confidence: number;
-  width_threshold: number;
-  height_threshold: number;
+  width_threshold?: number;
+  height_threshold?: number;
+  
+  // Optional fields
+  area_threshold?: number;
+  enabled?: boolean;
+  
+  // Incorrect camelCase fields (from buggy API)
+  widthThreshold?: number;
+  heightThreshold?: number;
+  areaThreshold?: number;
+  
+  // Alternative name field
+  name?: string;
 };
+
+// Type guard to check if label has snake_case fields
+function hasSnakeCaseFields(label: APILabelVariant): boolean {
+  return typeof label.width_threshold === 'number' && typeof label.height_threshold === 'number';
+}
+
+// Type guard to check if label has camelCase fields
+function hasCamelCaseFields(label: APILabelVariant): boolean {
+  return typeof label.widthThreshold === 'number' && typeof label.heightThreshold === 'number';
+}
 
 // Helper to convert between legacy and new model formats
 function convertModelFromAPI(
   apiModel: Model
 ): UIModel & { labels?: UIModelLabel[]; task?: string } {
   // Convert labels from ModelLabel[] to UIModelLabel[]
-  const uiLabels = apiModel.labels.map((label, index) => {
-    // Handle partial API response (missing area_threshold)
-    if ('width_threshold' in label && 'height_threshold' in label) {
-      const partialLabel = label as PartialAPILabel;
-      const apiLabel: APIModelLabel = {
-        area_threshold: partialLabel.area_threshold ?? 0,
-        color: partialLabel.color,
-        confidence: partialLabel.confidence,
-        // Default to 0 if missing
-enabled: partialLabel.enabled ?? false,
-        
-height_threshold: partialLabel.height_threshold,
-        
-label: partialLabel.label, 
-        width_threshold: partialLabel.width_threshold, // Default to true if missing
-      };
-      return toUILabel(apiLabel, index);
+  const uiLabels = apiModel.labels.map((label: unknown, index) => {
+    const apiLabel = label as APILabelVariant;
+    
+    // Determine the correct field values based on what's available
+    let widthThreshold: number;
+    let heightThreshold: number;
+    let areaThreshold: number;
+    let labelName: string;
+    
+    // Check which format we have
+    if (hasSnakeCaseFields(apiLabel)) {
+      // Correct snake_case format
+      widthThreshold = apiLabel.width_threshold!;
+      heightThreshold = apiLabel.height_threshold!;
+      areaThreshold = apiLabel.area_threshold ?? (widthThreshold * heightThreshold);
+      labelName = apiLabel.label;
+    } else if (hasCamelCaseFields(apiLabel)) {
+      // Incorrect camelCase format from buggy API
+      widthThreshold = apiLabel.widthThreshold!;
+      heightThreshold = apiLabel.heightThreshold!;
+      areaThreshold = apiLabel.areaThreshold ?? (widthThreshold * heightThreshold);
+      labelName = apiLabel.name || apiLabel.label || `Label ${index + 1}`;
+    } else {
+      // Missing required fields - use defaults
+      console.warn('Label missing required threshold fields:', apiLabel);
+      widthThreshold = 32;
+      heightThreshold = 32;
+      areaThreshold = 1024;
+      labelName = apiLabel.name || apiLabel.label || `Label ${index + 1}`;
     }
     
-    // Handle incorrect API response that has camelCase properties
-    // This shouldn't happen but the API is currently returning wrong format
-    if ('widthThreshold' in label && 'heightThreshold' in label) {
-      const incorrectLabel = label as unknown as IncorrectAPILabel;
-      
-      // Convert from incorrect camelCase API response to UI format
-      const uiLabel: UIModelLabel = {
-        areaThreshold: incorrectLabel.areaThreshold ?? 0,
-        color: incorrectLabel.color,
-        confidence: incorrectLabel.confidence,
-        // Default to 0 if missing
-enabled: incorrectLabel.enabled ?? false,
-        
-heightThreshold: incorrectLabel.heightThreshold,
-        
-id: `label_${index}`,
-        
-name: incorrectLabel.name || incorrectLabel.label || `Label ${index + 1}`, 
-        widthThreshold: incorrectLabel.widthThreshold,
-      };
-      
-      return uiLabel;
-    }
-    
-    // Fallback: try to convert as API format with defaults
-    const partialLabel = label as PartialAPILabel;
-    const apiLabelWithDefaults: APIModelLabel = {
-      area_threshold: partialLabel.area_threshold ?? 0,
-      color: partialLabel.color,
-      confidence: partialLabel.confidence,
-      enabled: partialLabel.enabled ?? false,
-      height_threshold: partialLabel.height_threshold,
-      label: partialLabel.label,
-      width_threshold: partialLabel.width_threshold, // Default to true if missing
+    // Create UI label with normalized data
+    const uiLabel: UIModelLabel = {
+      id: `label_${index}`,
+      name: labelName,
+      color: apiLabel.color || '#FF6B6B',
+      confidence: apiLabel.confidence || 0.75,
+      widthThreshold,
+      heightThreshold,
+      areaThreshold,
+      enabled: apiLabel.enabled ?? true,
     };
-    return toUILabel(apiLabelWithDefaults, index);
+
+    return uiLabel;
   });
 
   return {
@@ -94,11 +99,11 @@ name: incorrectLabel.name || incorrectLabel.label || `Label ${index + 1}`,
     creator: apiModel.created_user?.username,
     description: apiModel.description || '',
     fileName: apiModel.file_name,
-    id: `model_${apiModel.id}`,
+    id: apiModel.id.toString(), // Keep original ID without prefix
     kind: apiModel.kind || apiModel.task, // Use kind if available, fallback to task
     labels: uiLabels,
-    name: apiModel.model_name,
-    size: apiModel.size || 0,
+    name: (apiModel as any).name || apiModel.model_name, // Use API's 'name' field if available, fallback to model_name
+    modelName: apiModel.model_name, // Preserve original model_name as modelName
     task: apiModel.task, // Keep for backward compatibility
     type: apiModel.kind || apiModel.task || 'trafficStatistics', // Use kind for type
     updatedAt: apiModel.updated_time,
@@ -119,7 +124,6 @@ name: incorrectLabel.name || incorrectLabel.label || `Label ${index + 1}`,
 //     labels: model.labels || [],
 //     id: isNaN(modelId) ? Date.now() : modelId,
 //     model_name: model.name,
-//     size: model.size,
 //     status: model.status,
 //     task: model.task || model.type,
 //     updated_time: model.updatedAt || model.updated_time,
@@ -130,7 +134,7 @@ export const modelService = {
   /**
    * Creates a new model by uploading a file and metadata to the API.
    * Based on OpenAPI spec: POST /models requires model_file, model_id, model_name, file_name, labels
-   * 
+   *
    * Flow:
    * 1. ModelParser extracts model_id from uploaded file's config (if available)
    * 2. UI passes the extracted model_id to this function
@@ -154,15 +158,15 @@ export const modelService = {
 
     const formData = new FormData();
     formData.append('model_file', file);
-    
+
     // model_id must come from the uploaded file - it's required
     const modelId = modelData.model_id;
     if (!modelId) {
       throw new Error('model_id is required and must be extracted from the uploaded model file');
     }
-    
+
     formData.append('model_id', String(modelId));
-    
+
     // All fields are required per OpenAPI spec
     formData.append('model_name', modelData.model_name);
     formData.append('file_name', modelData.file_name);
@@ -183,18 +187,19 @@ export const modelService = {
 
         // model_id must come from the uploaded file
         if (!modelData.model_id) {
-          throw new Error('model_id is required and must be extracted from the uploaded model file');
+          throw new Error(
+            'model_id is required and must be extracted from the uploaded model file'
+          );
         }
-        
+
         const mockModel: Model = {
           created_time: new Date().toISOString(),
           file_name: file.name,
           id: modelData.model_id,
+          kind: modelData.kind,
           labels: JSON.parse(modelData.labels || '[]'),
           model_name: modelData.model_name || file.name,
-          size: file.size,
           status: 'active',
-          kind: modelData.kind,
           task: modelData.kind === 'intersection' ? 'trafficStatistics' : 'trainDetection',
         };
 
@@ -207,7 +212,7 @@ export const modelService = {
   },
 
   async deleteModel(id: string) {
-    const modelId = id.replace('model_', '');
+    const modelId = id;
 
     try {
       await clients.v1.private.delete(`/models/${modelId}`);
@@ -226,7 +231,7 @@ export const modelService = {
   },
 
   async getModel(id: string) {
-    const modelId = id.replace('model_', '');
+    const modelId = id;
 
     try {
       const { data } = await clients.v1.private.get(`/models/${modelId}`);
@@ -246,10 +251,10 @@ export const modelService = {
   async getModels() {
     try {
       const { data } = await clients.v1.private.get('/models');
-      
+
       // Handle paginated response
       const models = data.results || data;
-      
+
       const converted = models.map(convertModelFromAPI);
       return converted;
     } catch (error) {
@@ -263,7 +268,7 @@ export const modelService = {
   },
 
   async updateModel(id: string, updateData: { labels: APIModelLabel[] }) {
-    const modelId = id.replace('model_', '');
+    const modelId = id;
 
     try {
       // PATCH /models/{id} endpoint per OpenAPI spec
@@ -330,7 +335,7 @@ export const MOCK_MODELS: Model[] = [
       },
     ],
     model_name: 'Traffic Vehicle Detector v1.0',
-    size: 8500000,
+    name: 'intersection_1_Object Detection (details)', // Inference name
     status: 'active',
     task: 'trafficStatistics', // Deprecated
   },
@@ -356,7 +361,6 @@ export const MOCK_MODELS: Model[] = [
       },
     ],
     model_name: 'Traffic Vehicle Detector v2.0',
-    size: 12000000,
     status: 'active',
     task: 'trafficStatistics',
   },
@@ -382,7 +386,6 @@ export const MOCK_MODELS: Model[] = [
       },
     ],
     model_name: 'Highway Vehicle Detector v1.5',
-    size: 10500000,
     status: 'active',
     task: 'trafficStatistics',
   },
@@ -404,7 +407,6 @@ export const MOCK_MODELS: Model[] = [
       },
     ],
     model_name: 'All-Weather Vehicle Detector v3.0',
-    size: 15000000,
     status: 'active',
     task: 'trafficStatistics',
   },
@@ -450,7 +452,6 @@ export const MOCK_MODELS: Model[] = [
       },
     ],
     model_name: 'Urban Rail Detector v1.0',
-    size: 35000000,
     status: 'active',
     task: 'trainDetection',
   },
@@ -490,7 +491,6 @@ export const MOCK_MODELS: Model[] = [
       },
     ],
     model_name: 'Multi-Rail Detector v2.0',
-    size: 45000000,
     status: 'active',
     task: 'trainDetection',
   },

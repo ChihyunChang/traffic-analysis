@@ -17,9 +17,10 @@ export interface TrainTypePayload {
   }>;
   kind: 'train';
   type: 'trainDetection';
-  frame: string;
+  frame?: string;
   roi: [number, number, number, number]; // [x1, y1, x2, y2]
-  model_id: number;
+  modelops_id: number;
+  description?: string;
 }
 
 export interface IntersectionTypePayload {
@@ -34,7 +35,7 @@ export interface IntersectionTypePayload {
   kind: 'intersection';
   type: 'trafficStatistics';
   subtype: string; // e.g., "cross"
-  frame: string;
+  frame?: string;
   polygons: Array<{
     id: string;
     name?: string;
@@ -44,7 +45,8 @@ export interface IntersectionTypePayload {
     from: string;
     to: string;
   }>;
-  model_id: number;
+  modelops_id: number;
+  description?: string;
 }
 
 // Recipe form values interface
@@ -205,7 +207,7 @@ interface RecipeState {
   setModel: (modelId: string, modelName?: string) => void;
 
   // Edit mode
-  loadRecipeForEdit: (recipeId: string) => void;
+  loadRecipeForEdit: (recipeId: string) => Promise<void>;
   setConfidenceThreshold: (threshold: number) => void;
   setClassFilter: (classes: string[]) => void;
   setModelConfig: (config: RecipeFormValues['modelConfig']) => void;
@@ -308,62 +310,78 @@ export const useRecipeStore = create<RecipeState>((set) => ({
     const state = useRecipeStore.getState();
     const { formValues } = state;
 
-    console.log('=== Recipe Creation API Payload Generation ===');
-    console.log('Form Values:', formValues);
-    console.log('Model Config:', formValues.modelConfig);
-    console.log('Model ID:', formValues.modelId);
 
     if (!formValues.modelConfig || !formValues.extractedFrame) {
-      console.log('Missing required data - modelConfig or extractedFrame');
+      return null;
+    }
+
+    // Parse model ID - it should be a number for the API
+    const modelId = parseInt(formValues.modelId, 10);
+    if (isNaN(modelId) || modelId <= 0) {
       return null;
     }
 
     // Prepare models array from modelConfig labels
     const models = formValues.modelConfig.labels
-      .filter(label => label.enabled === true)
+      .filter((label) => label.enabled === true)
       .map((label) => {
         const apiLabel = toAPILabel(label);
         return {
+          area_threshold: apiLabel.area_threshold,
           color: apiLabel.color,
           confidence: apiLabel.confidence,
           height_threshold: apiLabel.height_threshold,
           label: apiLabel.label,
           width_threshold: apiLabel.width_threshold,
-          area_threshold: apiLabel.area_threshold,
         };
       });
 
-    console.log('Prepared models array:', models);
 
     if (formValues.taskType === 'trainDetection') {
       // Train detection requires ROI
       if (!formValues.roi) {
-        console.log('Missing ROI for train detection');
         return null;
       }
 
+      const shouldIncludeFrame =
+        formValues.extractedFrame &&
+        (formValues.extractedFrame.startsWith('data:') ||
+          (typeof formValues.extractedFrame === 'string' &&
+            formValues.extractedFrame.includes('imageDataUrl')));
+
       const payload: TrainTypePayload = {
-        frame: formValues.extractedFrame, // Pass the full extracted frame data
+        ...(shouldIncludeFrame && { frame: formValues.extractedFrame }),
         kind: 'train',
-        model_id: parseInt(formValues.modelId, 10),
+        modelops_id: modelId,
         models,
-        roi: [formValues.roi.x1, formValues.roi.y1, formValues.roi.x2, formValues.roi.y2],
+        roi: [
+          Math.round(formValues.roi.x1),
+          Math.round(formValues.roi.y1),
+          Math.round(formValues.roi.x2),
+          Math.round(formValues.roi.y2),
+        ],
         type: 'trainDetection',
+        // API only has description field, so we send the name as description
+        ...(formValues.name && { description: formValues.name }),
       };
 
-      console.log('Generated Train Detection Payload:', payload);
       return payload;
     } else if (formValues.taskType === 'trafficStatistics') {
       // Traffic statistics requires polygons and routes
       if (!formValues.regions || formValues.regions.length === 0) {
-        console.log('No regions defined for traffic statistics');
         return null;
       }
 
+      const shouldIncludeFrame =
+        formValues.extractedFrame &&
+        (formValues.extractedFrame.startsWith('data:') ||
+          (typeof formValues.extractedFrame === 'string' &&
+            formValues.extractedFrame.includes('imageDataUrl')));
+
       const payload: IntersectionTypePayload = {
-        frame: formValues.extractedFrame, // Pass the full extracted frame data
+        ...(shouldIncludeFrame && { frame: formValues.extractedFrame }),
         kind: 'intersection',
-        model_id: parseInt(formValues.modelId, 10),
+        modelops_id: modelId,
         models,
         polygons: formValues.regions.map((region) => ({
           id: region.id,
@@ -375,16 +393,20 @@ export const useRecipeStore = create<RecipeState>((set) => ({
             from: conn.sourceId,
             to: conn.destinationId,
           })) || [],
-        subtype: formValues.roadType === 'crossroads' ? 'cross' : 
-                 formValues.roadType === 'tJunction' ? 't' : 'general',
+        subtype:
+          formValues.roadType === 'crossroads'
+            ? 'cross'
+            : formValues.roadType === 'tJunction'
+              ? 't'
+              : 'general',
         type: 'trafficStatistics',
+        // API only has description field, so we send the name as description
+        ...(formValues.name && { description: formValues.name }),
       };
 
-      console.log('Generated Traffic Statistics Payload:', payload);
       return payload;
     }
 
-    console.log('Unknown task type:', formValues.taskType);
     return null;
   },
 
@@ -396,35 +418,19 @@ export const useRecipeStore = create<RecipeState>((set) => ({
   isSaving: false,
 
   // Load recipe data for editing
-  loadRecipeForEdit: (recipeId: string) => {
+  loadRecipeForEdit: async (recipeId: string) => {
     // Set loading state
     set({ error: null, isLoadingEdit: true });
 
-    // In production, this would fetch from API
-    // For now, we'll use mock data or find from existing recipes
-    const state = useRecipeStore.getState();
-    const existingRecipe = state.recipes.find((r) => r.id === recipeId);
+    try {
+      // Fetch recipe from API
+      const { recipeService } = await import('../api/recipe-service');
+      const recipe = await recipeService.getRecipe(recipeId);
 
-    // If not found in store, try to find in MOCK_RECIPES
-    if (!existingRecipe) {
-      // Import MOCK_RECIPES to find the recipe
-      import('../../lib/queries/recipe')
-        .then(({ MOCK_RECIPES }) => {
-          const mockRecipe = MOCK_RECIPES.find((r) => r.id === recipeId);
-          if (mockRecipe) {
-            useRecipeStore.getState().addRecipe(mockRecipe);
-            useRecipeStore.getState().loadRecipeForEdit(recipeId);
-          } else {
-            set({ error: 'Recipe not found', isLoadingEdit: false });
-          }
-        })
-        .catch(() => {
-          set({ error: 'Failed to load recipe', isLoadingEdit: false });
-        });
-      return;
-    }
+      // Add to store
+      useRecipeStore.getState().addRecipe(recipe);
 
-    if (existingRecipe) {
+      const existingRecipe = recipe;
       // Handle frameImageUrl for demo recipes
       let extractedFrameData = null;
       const existingRecipeWithFrame = existingRecipe as RecipeResponse & { frameImageUrl?: string };
@@ -471,14 +477,14 @@ export const useRecipeStore = create<RecipeState>((set) => ({
             ? {
                 confidence: existingRecipe.confidenceThreshold || 0.5,
                 labels: existingRecipe.modelConfig.labels.map((label, index) => ({
-                  areaThreshold: label.areaThreshold || label.area_threshold || 0,
+                  areaThreshold: label.areaThreshold || 0,
                   color: label.color,
                   confidence: label.confidence || 0.75,
                   enabled: label.enabled !== false,
-                  heightThreshold: label.heightThreshold || label.height_threshold || 32,
+                  heightThreshold: label.heightThreshold || 32,
                   id: label.id || `label_${index}`,
                   name: label.name,
-                  widthThreshold: label.widthThreshold || label.width_threshold || 32,
+                  widthThreshold: label.widthThreshold || 32,
                 })),
                 modelId: existingRecipe.modelId,
               }
@@ -518,8 +524,12 @@ export const useRecipeStore = create<RecipeState>((set) => ({
           step2: true, // Model configured
         },
       });
-    } else {
-      set({ error: 'Recipe not found', isLoadingEdit: false });
+    } catch (error) {
+      console.error('Failed to load recipe:', error);
+      set({
+        error: error instanceof Error ? error.message : 'Failed to load recipe',
+        isLoadingEdit: false,
+      });
     }
   },
 

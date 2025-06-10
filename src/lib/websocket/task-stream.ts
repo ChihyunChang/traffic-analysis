@@ -192,7 +192,6 @@ export class MockWebSocket {
 
   send(data: string | ArrayBufferLike | Blob | ArrayBufferView) {
     // Mock send - you can add logic to simulate responses here
-    console.log('Mock WebSocket sent data:', data);
   }
 
   close() {

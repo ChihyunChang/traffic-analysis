@@ -63,6 +63,8 @@
       "creator": "Creator",
       "date": "Date",
       "name": "Name",
+      "sourceName": "Source Name",
+      "inferenceName": "Inference Name",
       "size": "Size",
       "status": "Status",
       "type": "Type",

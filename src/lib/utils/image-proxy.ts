@@ -19,7 +19,6 @@ export function getProxiedImageUrl(imageUrl: string): string {
     if (path.includes('/winedge-v/api/v1/images')) {
       // Convert to proxy path
       const imagePath = path.replace('/winedge-v/api/v1/images', '/api/v1/images');
-      console.log('Proxying image:', imageUrl, '->', imagePath);
       return imagePath;
     }
   }

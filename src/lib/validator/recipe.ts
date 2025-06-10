@@ -79,14 +79,20 @@ export const modelLabelSchema = z.object({
   width_threshold: z.number().optional(),
 });
 
-// Model config schema
+// Model config schema - for UI usage
 export const modelConfigSchema = z.object({
-  id: z.string(),
-  labels: z.array(modelLabelSchema),
-  name: z.string(),
-  size: z.string(),
-  type: z.string(),
-  version: z.string(),
+  confidence: z.number(),
+  labels: z.array(z.object({
+    areaThreshold: z.number(),
+    color: z.string(),
+    confidence: z.number(),
+    enabled: z.boolean().optional(),
+    heightThreshold: z.number(),
+    id: z.string(),
+    name: z.string(),
+    widthThreshold: z.number(),
+  })),
+  modelId: z.string(),
 });
 
 export function createVideoValidationSchema(t: TFunction) {
@@ -275,6 +281,12 @@ export const recipeSchema = z.object({
   createdAt: z.string(),
   updatedAt: z.string().optional(),
   
+  // Creator info
+  createdBy: z.object({
+    id: z.string(),
+    username: z.string(),
+  }).optional(),
+  
   // Task counts
   activeUsedTasksCount: z.number(),
   totalUsedTasksCount: z.number(),
@@ -288,6 +300,33 @@ export const recipesListSchema = z.array(recipeSchema);
 
 export type APIRecipesListResponse = z.infer<typeof apiRecipesListSchema>;
 export type RecipesListResponse = z.infer<typeof recipesListSchema>;
+
+// API Request types based on OpenAPI spec
+export interface CreateRecipeRequest {
+  kind: 'train' | 'intersection';
+  sub_type?: 'cross' | 't' | 'general'; // Only for intersection
+  modelops_id: number; // NOT model_id - matches OpenAPI spec
+  labels: string; // JSON string array of labels
+  frame: File; // Binary file
+  roi?: number[]; // [x1, y1, x2, y2] for train
+  polygons?: string; // JSON string for intersection
+  description?: string;
+}
+
+export interface UpdateRecipeRequest {
+  modelops_id?: number;
+  labels?: Array<{
+    color: string;
+    confidence: number;
+    height_threshold: number;
+    label: string;
+    width_threshold: number;
+    area_threshold?: number;
+  }>;
+  roi?: number[];
+  polygons?: string;
+  description?: string;
+}
 
 // Export all type aliases for convenience
 export type TaskType = z.infer<typeof taskTypeSchema>;

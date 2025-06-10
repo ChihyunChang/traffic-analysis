@@ -705,7 +705,6 @@ startedAt: new Date().toISOString(),
         userName: 'Admin User'
       };
       
-      console.log('Starting task from recipe:', newTask);
       return newTask;
     },
     onSuccess: () => {

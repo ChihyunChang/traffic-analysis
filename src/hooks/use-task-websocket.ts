@@ -75,9 +75,6 @@ export function useTaskWebSocket(config: TaskWebSocketConfig): UseTaskWebSocketR
 
       case "status":
         // Handle status updates
-        if (data.message) {
-          console.log("Status:", data.message);
-        }
         break;
     }
   }, []);

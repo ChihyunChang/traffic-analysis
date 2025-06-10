@@ -114,7 +114,7 @@ export const modelSchema = z.object({
   kind: z.string().optional(), // Task type: 'train', 'intersection', etc.
   labels: z.array(labelSchema),
   model_name: z.string().min(1, 'Model name is required'),
-  size: z.number().optional(),
+  name: z.string().optional(), // Inference name from API
   status: z.enum(['active', 'available', 'pending', 'failed', 'processing', 'error']).optional(),
   task: z.string().optional(), // Deprecated - use kind instead
   updated_time: z.string().optional(),
@@ -131,7 +131,6 @@ export const legacyModelSchema = z
     id: z.string(),
     name: z.string().min(1, 'Model name is required'),
     parameters: z.record(z.string()).optional(),
-    size: z.number().positive('Size must be positive'),
     status: z.enum(['active', 'available', 'pending', 'failed', 'processing', 'error']),
     task: z.string().optional(),
     type: z.string(),

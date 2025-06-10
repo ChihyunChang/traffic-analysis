@@ -63,6 +63,8 @@
       "creator": "建立者",
       "date": "日期",
       "name": "名稱",
+      "sourceName": "來源名稱",
+      "inferenceName": "推論名稱",
       "size": "大小",
       "status": "狀態",
       "type": "類型",

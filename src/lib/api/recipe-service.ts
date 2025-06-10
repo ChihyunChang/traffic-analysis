@@ -1,7 +1,7 @@
 import { parseAPIRecipeListToUI, parseAPIRecipeToUI } from "../recipe-parser";
 import type { IntersectionTypePayload, TrainTypePayload } from "../store/recipe-store";
 import { convertExtractedFrameToFile } from "../utils/image-utils";
-import type { APIRecipeResponse, RecipeResponse } from "../validator/recipe";
+import type { RecipeResponse } from "../validator/recipe";
 import { apiRecipeSchema } from "../validator/recipe";
 import { api } from "./index";
 
@@ -16,46 +16,50 @@ async createRecipe(
     
     // Add common fields
     formData.append('kind', payload.kind);
-    formData.append('modelops_id', payload.model_id.toString());
+    formData.append('modelops_id', payload.modelops_id.toString());
     
-    // Add labels as JSON string
+    // Add labels as JSON string array - matching OpenAPI spec format
     const labels = payload.models.map(model => ({
-      area_threshold: model.area_threshold || (model.width_threshold * model.height_threshold),
       color: model.color,
       confidence: model.confidence,
       height_threshold: model.height_threshold,
       label: model.label,
       width_threshold: model.width_threshold,
+      area_threshold: model.area_threshold || (model.width_threshold * model.height_threshold),
     }));
     formData.append('labels', JSON.stringify(labels));
     
-    // Add frame file
-    if (payload.frame) {
-      // The frame should be the extracted frame data from the store
-      const frameFile = await convertExtractedFrameToFile(payload.frame);
-      if (frameFile) {
-        formData.append('frame', frameFile);
-      } else {
-        // Fallback: create a placeholder file if conversion fails
-        const placeholderFile = new File(["placeholder"], 'frame.jpg', { type: 'image/jpeg' });
-        formData.append('frame', placeholderFile);
-      }
+    // Add frame file - required field
+    if (!payload.frame) {
+      throw new Error('Frame is required for recipe creation');
     }
+    
+    const frameFile = await convertExtractedFrameToFile(payload.frame);
+    if (!frameFile) {
+      throw new Error('Failed to convert frame data to file');
+    }
+    formData.append('frame', frameFile, 'frame.jpg');
     
     // Add type-specific fields
     if (payload.kind === 'train') {
       const trainPayload = payload as TrainTypePayload;
+      // ROI should be JSON string array format: [x1, y1, x2, y2]
       formData.append('roi', JSON.stringify(trainPayload.roi));
     } else if (payload.kind === 'intersection') {
       const intersectionPayload = payload as IntersectionTypePayload;
       formData.append('sub_type', intersectionPayload.subtype);
       
-      // Prepare polygons with routes
+      // Prepare polygons with routes - as JSON string
       const polygonsData = {
         polygons: intersectionPayload.polygons,
         routes: intersectionPayload.routes,
       };
       formData.append('polygons', JSON.stringify(polygonsData));
+    }
+    
+    // Add description if provided
+    if (payload.description) {
+      formData.append('description', payload.description);
     }
     
     const response = await api.post("/recipes", formData, {
@@ -128,9 +132,58 @@ async getRecommendedModels(
 
   
   
-// Update recipe
-async updateRecipe(id: string, updates: Partial<APIRecipeResponse>): Promise<RecipeResponse> {
-    const response = await api.patch(`/recipes/${id}`, updates);
+// Update recipe - uses JSON format, not multipart
+async updateRecipe(id: string, payload: Partial<TrainTypePayload | IntersectionTypePayload>): Promise<RecipeResponse> {
+    const updateData: any = {};
+    
+    // Add model ID if provided
+    if (payload.modelops_id !== undefined) {
+      updateData.modelops_id = payload.modelops_id;
+    }
+    
+    // Convert labels to API format if provided
+    if (payload.models) {
+      updateData.labels = payload.models.map(model => ({
+        color: model.color,
+        confidence: model.confidence,
+        height_threshold: model.height_threshold,
+        label: model.label,
+        width_threshold: model.width_threshold,
+        area_threshold: model.area_threshold || (model.width_threshold * model.height_threshold),
+      }));
+    }
+    
+    // Handle train-specific fields
+    if (payload.kind === 'train' && 'roi' in payload && payload.roi) {
+      updateData.roi = payload.roi;
+    }
+    
+    // Handle intersection-specific fields
+    if (payload.kind === 'intersection' && 'polygons' in payload) {
+      // Note: According to OpenAPI spec, updating sub_type may cause error if changing from train
+      if (payload.subtype) {
+        updateData.sub_type = payload.subtype;
+      }
+      
+      if (payload.polygons) {
+        updateData.polygons = {
+          polygons: payload.polygons,
+          routes: payload.routes || []
+        };
+      }
+    }
+    
+    // Add description if provided
+    if (payload.description !== undefined) {
+      updateData.description = payload.description;
+    }
+    
+    const response = await api.patch(`/recipes/${id}`, updateData, {
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+    
     const apiRecipe = apiRecipeSchema.parse(response.data);
     return parseAPIRecipeToUI(apiRecipe);
   },

@@ -1,20 +1,54 @@
-import { ActionIcon, Badge, Button, FileButton, Group, Menu, Modal, Paper, Stack, Text, useMantineTheme } from "@mantine/core";
-import { notifications } from "@mantine/notifications";
-import { useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import {
+  ActionIcon,
+  Badge,
+  Button,
+  FileButton,
+  Group,
+  Menu,
+  Modal,
+  Paper,
+  Stack,
+  Text,
+  useMantineTheme,
+} from '@mantine/core';
+import { notifications } from '@mantine/notifications';
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 
-import { Icons } from "@/components/icons";
-import { PageLayout } from "@/components/page-layout/page-layout";
-import { ConfirmationDialog,DataTable } from "@/components/ui";
-import { useDeleteRecipe, useExportRecipe, useImportRecipe, useRecipes } from "@/lib/queries/recipe";
-import { Can, useRBAC } from "@/lib/rbac";
-import { useRecipeStore } from "@/lib/store/recipe-store";
-import { getTaskTypeColor, highlightSearchTerm } from "@/lib/utils";
-import type { Recipe } from "@/types/recipe";
+import { Icons } from '@/components/icons';
+import { PageLayout } from '@/components/page-layout/page-layout';
+import { ConfirmationDialog, DataTable } from '@/components/ui';
+import { formatRelativeTime } from '@/lib/display-utils';
+import { useModelDetails } from '@/lib/queries/model';
+import {
+  useDeleteRecipe,
+  useExportRecipe,
+  useImportRecipe,
+  useRecipes,
+} from '@/lib/queries/recipe';
+import { Can, useRBAC } from '@/lib/rbac';
+import { useRecipeStore } from '@/lib/store/recipe-store';
+import { getTaskTypeColor, highlightSearchTerm } from '@/lib/utils';
+import type { Recipe } from '@/types/recipe';
+
+// Component to fetch and display model name
+function ModelNameCell({ modelId }: { modelId: string }) {
+  const { data: model, isLoading } = useModelDetails(modelId);
+
+  if (isLoading) {
+    return (
+      <Text size="sm" c="dimmed">
+        Loading...
+      </Text>
+    );
+  }
+
+  return <Text size="sm">{model?.name || 'Unknown Model'}</Text>;
+}
 
 export function RecipesPage() {
-  const { t } = useTranslation(["recipes", "common"]);
+  const { t } = useTranslation(['recipes', 'common']);
   const navigate = useNavigate();
   const theme = useMantineTheme();
   const { data: recipesData, isLoading, refetch } = useRecipes();
@@ -28,12 +62,12 @@ export function RecipesPage() {
   const [recipeToDelete, setRecipeToDelete] = useState<Recipe | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const { permissions } = useRBAC();
-  
+
   // Use the query data if store is empty
-  const displayRecipes = recipes.length > 0 ? recipes : (recipesData || []);
+  const displayRecipes = recipes.length > 0 ? recipes : recipesData || [];
 
   const handleCreateRecipe = () => {
-    navigate("/recipes/create");
+    navigate('/recipes/create');
   };
 
   const handleFileSelect = (file: File | null) => {
@@ -49,17 +83,17 @@ export function RecipesPage() {
         // Read the file content
         const text = await selectedFile.text();
         const data = JSON.parse(text);
-        
+
         // Validate the imported data structure
         if (!data.metadata || !data.configuration) {
           notifications.show({
-            color: "red",
-            message: t("recipes:importModal.invalidFormat", "Invalid recipe file format"),
-            title: t("recipes:importModal.error", "Import Error"),
+            color: 'red',
+            message: t('recipes:importModal.invalidFormat', 'Invalid recipe file format'),
+            title: t('recipes:importModal.error', 'Import Error'),
           });
           return;
         }
-        
+
         // TODO: Create a new recipe from the imported data
         // const newRecipe = {
         //   classFilter: data.configuration.classFilter || [],
@@ -80,26 +114,29 @@ export function RecipesPage() {
         //   status: "active" as const,
         //   taskType: data.metadata.taskType || "trafficStatistics",
         // };
-        
+
         // Add the new recipe (in production, this would be an API call)
         // For now, we'll show a success message
         notifications.show({
-          color: "green",
-          message: t("recipes:importModal.successMessage", "Recipe has been imported successfully"),
-          title: t("recipes:importModal.success", "Recipe Imported"),
+          color: 'green',
+          message: t('recipes:importModal.successMessage', 'Recipe has been imported successfully'),
+          title: t('recipes:importModal.success', 'Recipe Imported'),
         });
-        
+
         setImportModalOpen(false);
         setSelectedFile(null);
         resetRef.current?.();
-        
+
         // Refresh the recipes list
         refetch();
       } catch (error) {
         notifications.show({
-          color: "red",
-          message: error instanceof Error ? error.message : t("recipes:importModal.errorMessage", "Failed to import recipe"),
-          title: t("recipes:importModal.error", "Import Error"),
+          color: 'red',
+          message:
+            error instanceof Error
+              ? error.message
+              : t('recipes:importModal.errorMessage', 'Failed to import recipe'),
+          title: t('recipes:importModal.error', 'Import Error'),
         });
       }
     }
@@ -128,25 +165,25 @@ export function RecipesPage() {
     try {
       await deleteRecipeMutation.mutateAsync(recipeToDelete.id);
       notifications.show({
-        color: "green",
-        message: t("recipes:notifications.deleteSuccessMessage"),
-        title: t("recipes:notifications.deleteSuccess"),
+        color: 'green',
+        message: t('recipes:notifications.deleteSuccessMessage'),
+        title: t('recipes:notifications.deleteSuccess'),
       });
       setShowDeleteModal(false);
       setRecipeToDelete(null);
     } catch {
       notifications.show({
-        color: "red",
-        message: t("recipes:notifications.deleteError"),
-        title: t("common:error"),
+        color: 'red',
+        message: t('recipes:notifications.deleteError'),
+        title: t('common:error'),
       });
     }
   };
 
   const columns = [
     {
-      key: "name",
-      label: t("recipes:table.name"),
+      key: 'name',
+      label: t('recipes:table.name'),
       render: (recipe: Recipe, globalFilter?: string) => (
         <Text fw={500} size="sm">
           {globalFilter ? highlightSearchTerm(recipe.name, globalFilter) : recipe.name}
@@ -154,61 +191,64 @@ export function RecipesPage() {
       ),
     },
     {
-      key: "description",
-      label: t("recipes:table.description"),
-      render: (recipe: Recipe, globalFilter?: string) => (
-        <Text size="sm" c="dimmed" lineClamp={1}>
-          {globalFilter && recipe.description ? highlightSearchTerm(recipe.description, globalFilter) : (recipe.description || "—")}
+      key: 'description',
+      label: t('recipes:table.description'),
+      render: () => (
+        <Text size="sm" c="dimmed">
+          —
         </Text>
       ),
     },
     {
-      key: "taskType",
-      label: t("recipes:table.taskType"),
+      key: 'taskType',
+      label: t('recipes:table.taskType'),
       render: (recipe: Recipe) => (
-        <Badge
-          color={getTaskTypeColor(recipe.taskType)}
-          variant="light"
-          size="md"
-        >
+        <Badge color={getTaskTypeColor(recipe.taskType)} variant="light" size="md">
           {t(`recipes:taskTypes.${recipe.taskType}`)}
         </Badge>
       ),
       width: 140,
     },
     {
-      key: "usage",
-      label: t("recipes:table.usage"),
+      key: 'usage',
+      label: t('recipes:table.usage'),
       render: (recipe: Recipe) => (
-        <Text size="sm">{recipe.activeUsedTasksCount || 0} / {recipe.totalUsedTasksCount || 0}</Text>
+        <Text size="sm">
+          {recipe.activeUsedTasksCount || 0} / {recipe.totalUsedTasksCount || 0}
+        </Text>
       ),
       width: 100,
     },
     {
-      key: "modelId",
-      label: t("recipes:table.model"),
-      render: (recipe: Recipe) => (
-        <Text size="sm">{recipe.modelName || recipe.modelId || "—"}</Text>
-      ),
+      key: 'modelId',
+      label: t('recipes:table.model'),
+      render: (recipe: Recipe) => <ModelNameCell modelId={recipe.modelId} />,
     },
     {
-      key: "createdAt",
-      label: t("recipes:table.createdAt"),
-      render: (recipe: Recipe) => {
-        if (!recipe.createdAt) return <Text size="sm">—</Text>;
-        const date = new Date(recipe.createdAt);
-        return <Text size="sm">{date.toLocaleDateString()}</Text>;
-      },
+      key: 'createdAt',
+      label: t('recipes:table.created'),
+      render: (recipe: Recipe) => <Text size="sm">{formatRelativeTime(recipe.createdAt)}</Text>,
+      width: 120,
+    },
+    {
+      key: 'updatedAt',
+      label: t('recipes:table.updated'),
+      render: (recipe: Recipe) => <Text size="sm">{formatRelativeTime(recipe.updatedAt)}</Text>,
+      width: 120,
+    },
+    {
+      key: 'creator',
+      label: t('recipes:table.creator'),
+      render: (recipe: Recipe) => <Text size="sm">{recipe.createdBy?.username || '—'}</Text>,
       width: 120,
     },
   ];
 
   const actions = (recipe: Recipe) => {
     // Only show action menu if user has update, delete, or export permissions
-    const hasActionMenuPermissions = permissions.recipes.update || 
-                                   permissions.recipes.delete || 
-                                   permissions.recipes.export;
-    
+    const hasActionMenuPermissions =
+      permissions.recipes.update || permissions.recipes.delete || permissions.recipes.export;
+
     if (!hasActionMenuPermissions) {
       return null;
     }
@@ -221,39 +261,51 @@ export function RecipesPage() {
           </ActionIcon>
         </Menu.Target>
         <Menu.Dropdown>
-          <Can perform="update" on="recipes" yes={
-            <Menu.Item
-              leftSection={<Icons.Edit size={16} />}
-              onClick={() => handleEditRecipe(recipe)}
-            >
-              {t("common:action.edit")}
-            </Menu.Item>
-          } />
-          
-          <Can perform="export" on="recipes" yes={
-            <>
-              {permissions.recipes.update && <Menu.Divider />}
+          <Can
+            perform="update"
+            on="recipes"
+            yes={
               <Menu.Item
-                leftSection={<Icons.Download size={16} />}
-                onClick={() => handleExportRecipe(recipe)}
+                leftSection={<Icons.Edit size={16} />}
+                onClick={() => handleEditRecipe(recipe)}
               >
-                {t("recipes:actions.export")}
+                {t('common:action.edit')}
               </Menu.Item>
-            </>
-          } />
-          
-          <Can perform="delete" on="recipes" yes={
-            <>
-              {(permissions.recipes.update || permissions.recipes.export) && <Menu.Divider />}
-              <Menu.Item
-                leftSection={<Icons.Trash size={16} />}
-                color="red"
-                onClick={() => handleDeleteRecipe(recipe)}
-              >
-                {t("common:action.delete")}
-              </Menu.Item>
-            </>
-          } />
+            }
+          />
+
+          <Can
+            perform="export"
+            on="recipes"
+            yes={
+              <>
+                {permissions.recipes.update && <Menu.Divider />}
+                <Menu.Item
+                  leftSection={<Icons.Download size={16} />}
+                  onClick={() => handleExportRecipe(recipe)}
+                >
+                  {t('recipes:actions.export')}
+                </Menu.Item>
+              </>
+            }
+          />
+
+          <Can
+            perform="delete"
+            on="recipes"
+            yes={
+              <>
+                {(permissions.recipes.update || permissions.recipes.export) && <Menu.Divider />}
+                <Menu.Item
+                  leftSection={<Icons.Trash size={16} />}
+                  color="red"
+                  onClick={() => handleDeleteRecipe(recipe)}
+                >
+                  {t('common:action.delete')}
+                </Menu.Item>
+              </>
+            }
+          />
         </Menu.Dropdown>
       </Menu>
     );
@@ -261,36 +313,40 @@ export function RecipesPage() {
 
   return (
     <PageLayout
-      title={t("recipes:title")}
-      description={t("recipes:description")}
+      title={t('recipes:title')}
+      description={t('recipes:description')}
       actions={
         <Group gap="sm">
-          <Can perform="import" on="recipes" yes={
-            <FileButton
-              resetRef={resetRef}
-              onChange={handleFileSelect}
-              accept="application/json,.json"
-            >
-              {(props) => (
-                <Button
-                  {...props}
-                  variant="light"
-                  leftSection={<Icons.Upload size={16} />}
-                >
-                  {t("recipes:import")}
-                </Button>
-              )}
-            </FileButton>
-          } />
-          <Can perform="create" on="recipes" yes={
-            <Button
-              leftSection={<Icons.Plus size={16} />}
-              onClick={handleCreateRecipe}
-              color="blue"
-            >
-              {t("recipes:create")}
-            </Button>
-          } />
+          <Can
+            perform="import"
+            on="recipes"
+            yes={
+              <FileButton
+                resetRef={resetRef}
+                onChange={handleFileSelect}
+                accept="application/json,.json"
+              >
+                {(props) => (
+                  <Button {...props} variant="light" leftSection={<Icons.Upload size={16} />}>
+                    {t('recipes:import')}
+                  </Button>
+                )}
+              </FileButton>
+            }
+          />
+          <Can
+            perform="create"
+            on="recipes"
+            yes={
+              <Button
+                leftSection={<Icons.Plus size={16} />}
+                onClick={handleCreateRecipe}
+                color="blue"
+              >
+                {t('recipes:create')}
+              </Button>
+            }
+          />
         </Group>
       }
     >
@@ -302,8 +358,8 @@ export function RecipesPage() {
           actions={actions}
           onRowClick={handleViewDetails}
           height={700}
-          emptyMessage={t("recipes:noRecipes")}
-          defaultSort={{ direction: "desc", key: "createdAt" }}
+          emptyMessage={t('recipes:noRecipes')}
+          defaultSort={{ direction: 'desc', key: 'createdAt' }}
           showPagination={true}
           pageSize={10}
           enableGlobalFilter={true}
@@ -317,22 +373,25 @@ export function RecipesPage() {
           setImportModalOpen(false);
           setSelectedFile(null);
         }}
-        title={t("recipes:importModal.title", "Upload Recipe Configuration")}
+        title={t('recipes:importModal.title', 'Upload Recipe Configuration')}
         size="sm"
         centered
       >
         <Stack gap="lg" align="center">
           <Icons.Upload size={48} color={theme.colors.blue[6]} />
-          
+
           <Stack gap="xs" align="center">
             <Text size="lg" fw={600}>
-              {t("recipes:importModal.heading", "Import Recipe File")}
+              {t('recipes:importModal.heading', 'Import Recipe File')}
             </Text>
             <Text size="sm" c="dimmed" ta="center">
-              {t("recipes:importModal.description", "Upload a recipe configuration file to create a new recipe")}
+              {t(
+                'recipes:importModal.description',
+                'Upload a recipe configuration file to create a new recipe'
+              )}
             </Text>
           </Stack>
-          
+
           {selectedFile && (
             <Paper withBorder p="md" w="100%" radius="md">
               <Group gap="xs">
@@ -352,14 +411,14 @@ export function RecipesPage() {
                 setSelectedFile(null);
               }}
             >
-              {t("common:button.cancel")}
+              {t('common:button.cancel')}
             </Button>
             <Button
               onClick={handleConfirmImport}
               loading={importRecipeMutation.isPending}
               leftSection={<Icons.Upload size={16} />}
             >
-              {t("recipes:importModal.upload", "Upload")}
+              {t('recipes:importModal.upload', 'Upload')}
             </Button>
           </Group>
         </Stack>
@@ -374,7 +433,11 @@ export function RecipesPage() {
         }}
         onConfirm={confirmDeleteRecipe}
         title={t('recipes:modals.deleteRecipe.title')}
-        message={recipeToDelete ? t('recipes:modals.deleteRecipe.message', { name: recipeToDelete.name }) : ''}
+        message={
+          recipeToDelete
+            ? t('recipes:modals.deleteRecipe.message', { name: recipeToDelete.name })
+            : ''
+        }
         confirmText={t('recipes:modals.deleteRecipe.confirm')}
         cancelText={t('common:button.cancel')}
         confirmColor="red"

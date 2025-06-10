@@ -29,9 +29,9 @@ import type { Stage as KonvaStage } from 'konva/lib/Stage';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Circle, Image as KonvaImage, Layer, Line, Rect, Stage } from 'react-konva';
-import useImage from 'use-image';
 import { v4 as uuidv4 } from 'uuid';
 
+import { useAuthenticatedImage } from '../../../hooks/use-authenticated-image';
 import { useRecipeStore } from '../../../lib/store/recipe-store';
 import type {
   FrameData,
@@ -200,7 +200,7 @@ export function RegionSetupStep() {
 
   // Load the captured frame image - handle both data URLs and regular paths
   const imageUrl = capturedFrame?.imageDataUrl || '';
-  const [frameImage] = useImage(imageUrl);
+  const [frameImage] = useAuthenticatedImage(imageUrl);
 
   const regions = formValues.regions || [];
 
@@ -629,11 +629,15 @@ export function RegionSetupStep() {
           <Group gap="sm">
             <Icons.Polygon size={20} color={theme.colors[theme.primaryColor][6]} />
             <Title order={4}>{t('recipes:creation.regionSetup.title')}</Title>
-            <Badge size="sm" variant={isDark ? 'filled' : 'light'}>
+            <Badge
+              size="sm"
+              variant={isDark ? 'filled' : 'light'}
+              color={isRectangleMode ? (formValues.roi ? 'green' : 'red') : 'blue'}
+            >
               {isRectangleMode
-                ? regions.length > 0
-                  ? t('recipes:region.roiConfigured', 'ROI configured')
-                  : t('recipes:region.noROI', 'No ROI')
+                ? formValues.roi
+                  ? t('recipes:region.roiConfigured', '1 ROI configured')
+                  : t('recipes:region.noROI', 'No ROI defined')
                 : t('recipes:region.summary', '{{regions}} regions • {{connections}} connections', {
                     connections: connections.length,
                     regions: regions.length,
@@ -815,7 +819,7 @@ export function RegionSetupStep() {
                   {!isDrawing && !isEditMode && (
                     <Button
                       leftSection={
-                        isRectangleMode && regions.length > 0 ? (
+                        isRectangleMode && (regions.length > 0 || formValues.roi) ? (
                           <Icons.Edit size={14} />
                         ) : (
                           <Icons.Plus size={14} />
@@ -825,7 +829,7 @@ export function RegionSetupStep() {
                       size="xs"
                       variant="light"
                     >
-                      {isRectangleMode && regions.length > 0
+                      {isRectangleMode && (regions.length > 0 || formValues.roi)
                         ? t('recipes:region.updateRegion', 'Update Region')
                         : t('recipes:region.addRegion', 'Add Region')}
                     </Button>
@@ -1130,6 +1134,38 @@ export function RegionSetupStep() {
                         strokeDasharray={[8, 4]}
                       />
                     )}
+
+                    {/* Draw ROI rectangle for train detection */}
+                    {isRectangleMode &&
+                      !isDrawing &&
+                      (formValues.roi || (regions.length > 0 && regions[0].points.length >= 4)) && (
+                        <Rect
+                          x={
+                            formValues.roi
+                              ? formValues.roi.x1
+                              : Math.min(regions[0].points[0].x, regions[0].points[2].x)
+                          }
+                          y={
+                            formValues.roi
+                              ? formValues.roi.y1
+                              : Math.min(regions[0].points[0].y, regions[0].points[2].y)
+                          }
+                          width={
+                            formValues.roi
+                              ? Math.abs(formValues.roi.x2 - formValues.roi.x1)
+                              : Math.abs(regions[0].points[2].x - regions[0].points[0].x)
+                          }
+                          height={
+                            formValues.roi
+                              ? Math.abs(formValues.roi.y2 - formValues.roi.y1)
+                              : Math.abs(regions[0].points[2].y - regions[0].points[0].y)
+                          }
+                          fill={theme.colors.orange[5] + '20'}
+                          stroke={theme.colors.orange[6]}
+                          strokeWidth={3}
+                          strokeDasharray={[8, 4]}
+                        />
+                      )}
                   </Layer>
                 </Stage>
 
@@ -1231,7 +1267,7 @@ export function RegionSetupStep() {
           )}
 
           {/* ROI Status Card - Shows for rectangle mode */}
-          {isRectangleMode && (isDrawing || regions.length > 0) && (
+          {isRectangleMode && (
             <Card
               withBorder
               p="sm"
@@ -1249,7 +1285,7 @@ export function RegionSetupStep() {
                   <Text size="sm" fw={600}>
                     {t('recipes:region.detectionArea')}
                   </Text>
-                  {regions.length > 0 && (
+                  {(regions.length > 0 || formValues.roi) && (
                     <Badge color="green" size="sm">
                       {t('recipes:region.configured')}
                     </Badge>
@@ -1264,7 +1300,7 @@ export function RegionSetupStep() {
                         : t('recipes:region.rectangleComplete')}
                   </Text>
                 )}
-                {regions.length > 0 && !isDrawing && formValues.roi && (
+                {!isDrawing && (regions.length > 0 || formValues.roi) && (
                   <>
                     <Divider />
                     <Group gap="xs">
@@ -1273,7 +1309,11 @@ export function RegionSetupStep() {
                           {t('recipes:region.position')}
                         </Text>
                         <Text size="sm" fw={500}>
-                          ({Math.round(formValues.roi.x1)}, {Math.round(formValues.roi.y1)})
+                          {formValues.roi
+                            ? `(${Math.round(formValues.roi.x1)}, ${Math.round(formValues.roi.y1)})`
+                            : regions.length > 0
+                              ? `(${Math.round(regions[0].points[0].x)}, ${Math.round(regions[0].points[0].y)})`
+                              : '—'}
                         </Text>
                       </Box>
                       <Box>
@@ -1281,8 +1321,11 @@ export function RegionSetupStep() {
                           {t('recipes:region.size')}
                         </Text>
                         <Text size="sm" fw={500}>
-                          {Math.round(Math.abs(formValues.roi.x2 - formValues.roi.x1))} ×{' '}
-                          {Math.round(Math.abs(formValues.roi.y2 - formValues.roi.y1))} px
+                          {formValues.roi
+                            ? `${Math.round(Math.abs(formValues.roi.x2 - formValues.roi.x1))} × ${Math.round(Math.abs(formValues.roi.y2 - formValues.roi.y1))} px`
+                            : regions.length > 0 && regions[0].points.length >= 2
+                              ? `${Math.round(Math.abs(regions[0].points[2].x - regions[0].points[0].x))} × ${Math.round(Math.abs(regions[0].points[2].y - regions[0].points[0].y))} px`
+                              : '—'}
                         </Text>
                       </Box>
                     </Group>
@@ -1294,6 +1337,7 @@ export function RegionSetupStep() {
                         color="red"
                         leftSection={<Icons.Trash size={14} />}
                         onClick={() => {
+                          // Clear both regions and ROI for clean state
                           regions.forEach((r) => deleteRegion(r.id));
                           setROI(undefined);
                         }}

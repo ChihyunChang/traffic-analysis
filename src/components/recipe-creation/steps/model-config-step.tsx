@@ -29,7 +29,7 @@ import { ConfirmationDialog } from '@/components/ui';
 import { formatRelativeTime, formatTableTimestamp } from '@/lib/display-utils';
 import { highlightSearchTerm } from '@/lib/utils';
 
-import { useCreateModel, useDeleteModel, useModels } from '../../../lib/queries/model';
+import { useCreateModel, useDeleteModel, useModelLabels, useModels } from '../../../lib/queries/model';
 import type { Model } from '../../../lib/store/model-store';
 import { useRecipeStore } from '../../../lib/store/recipe-store';
 import type { ModelConfig, UIModelLabel } from '../../../lib/validator/model';
@@ -322,23 +322,7 @@ export function ModelConfigStep() {
   const [searchInput, setSearchInput] = useState('');
   const [modelToDelete, setModelToDelete] = useState<Model | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [labels, setLabels] = useState<UIModelLabel[]>(() => {
-    // In edit mode, use existing model config labels if available
-    if (formValues.modelConfig?.labels) {
-      return formValues.modelConfig.labels.map((label) => ({
-        areaThreshold: label.areaThreshold ?? 0,
-        color: label.color,
-        confidence: label.confidence || 0.75,
-        enabled: true, // Always enable labels in recipe creation view
-        heightThreshold: label.heightThreshold || 32,
-        id: label.id,
-        name: label.name,
-        widthThreshold: label.widthThreshold || 32,
-      }));
-    }
-    // Otherwise start with empty array and load based on model and task type
-    return [];
-  });
+  const [labels, setLabels] = useState<UIModelLabel[]>([]);
   const [opened, { open, close }] = useDisclosure(false);
   const [activeTab, setActiveTab] = useState<string | null>('models');
   const [currentPage, setCurrentPage] = useState(1);
@@ -346,11 +330,17 @@ export function ModelConfigStep() {
   const [uploadingFile, setUploadingFile] = useState<File | null>(null);
 
   // Data fetching
+  const modelsQuery = useModels();
+  const models = modelsQuery.data || [];
+  const isLoading = modelsQuery.isLoading;
+  const refetch = modelsQuery.refetch;
+
+  // Fetch model labels using the real API
   const {
-    data: models = [],
-    isLoading,
-    refetch,
-  } = useModels() as { data: Model[]; isLoading: boolean; refetch: () => void };
+    data: apiLabels,
+    isLoading: isLoadingLabels,
+    error: labelsError,
+  } = useModelLabels(formValues.modelId, formValues.taskType);
 
   // Mutations
   const deleteModelMutation = useDeleteModel();
@@ -398,129 +388,48 @@ export function ModelConfigStep() {
     return filteredModels.slice(start, end);
   }, [filteredModels, currentPage, pageSize]);
 
-  // Load labels when model or task type changes
-  const loadModelLabels = useCallback(
-    async (modelId: string, taskType: string) => {
-      console.log('=== Loading Model Labels ===');
-      console.log('Model ID:', modelId);
-      console.log('Task Type:', taskType);
 
-      if (!modelId || !taskType) {
-        console.log('Missing modelId or taskType, skipping label load');
-        return;
-      }
-
-      try {
-        // Find the model in our models list
-        let selectedModel = models.find((m: Model) => m.id === modelId);
-        console.log('Found model in list:', selectedModel);
-
-        // If not found in current models, check if it's one of our new models
-        if (!selectedModel) {
-          // Create a temporary model object for mock config lookup
-          selectedModel = {
-            description: '',
-            id: modelId,
-            name: formValues.modelName || modelId,
-            type: taskType,
-          } as Model;
-          console.log('Created temporary model object:', selectedModel);
-        }
-
-        // Use the actual model labels if available
-        if (selectedModel && selectedModel.labels && selectedModel.labels.length > 0) {
-          console.log('Using model labels from API:', selectedModel.labels);
-
-          // Ensure labels have proper defaults
-          // For recipe creation, we want labels to be enabled by default
-          const apiLabels = selectedModel.labels.map((label, index) => ({
-            ...label,
-            // Always enable labels in recipe creation
-            areaThreshold: label.areaThreshold ?? 0,
-
-            confidence: label.confidence || 0.75,
-            enabled: true,
-            heightThreshold: label.heightThreshold || 32,
-            id: label.id || `label_${index}`,
-            widthThreshold: label.widthThreshold || 32,
-          }));
-
-          setLabels(apiLabels);
-
-          const newModelConfig = {
-            confidence: formValues.confidenceThreshold || 0.7,
-            labels: apiLabels,
-            modelId: modelId,
-          };
-          console.log('Setting model config in store:', newModelConfig);
-          setModelConfig(newModelConfig);
-        } else {
-          // Only use fallback defaults if the model truly has no labels
-          console.log('No labels found in model, using minimal defaults for task type:', taskType);
-          const defaultLabels: UIModelLabel[] = [];
-
-          // Only provide minimal defaults if absolutely no labels exist
-          if (taskType === 'trainDetection' || taskType === 'train') {
-            defaultLabels.push({
-              areaThreshold: 0,
-              color: '#FF6B6B',
-              confidence: 0.75,
-              enabled: true, // Enable by default in recipe creation
-              heightThreshold: 32,
-              id: 'default_1',
-              name: 'object',
-              widthThreshold: 32,
-            });
-          } else {
-            defaultLabels.push({
-              areaThreshold: 0,
-              color: '#FF6B6B',
-              confidence: 0.75,
-              enabled: true, // Enable by default in recipe creation
-              heightThreshold: 32,
-              id: 'default_1',
-              name: 'vehicle',
-              widthThreshold: 32,
-            });
-          }
-
-          setLabels(defaultLabels);
-          setModelConfig({
-            confidence: formValues.confidenceThreshold || 0.7,
-            labels: defaultLabels,
-            modelId: modelId,
-          });
-        }
-      } catch (error) {
-        console.error('Error loading model config:', error);
-      }
-    },
-    [models, formValues.modelName, formValues.confidenceThreshold, setModelConfig]
-  );
-
-  // Effects - Load labels when component mounts or when model/task changes
-  useEffect(() => {
-    if (formValues.modelId && formValues.taskType) {
-      loadModelLabels(formValues.modelId, formValues.taskType);
-    }
-  }, [formValues.modelId, formValues.taskType, loadModelLabels]);
-
-  // Force reload labels when switching to labels tab in edit mode
-  useEffect(() => {
-    if (
-      activeTab === 'labels' &&
-      formValues.modelId &&
-      formValues.taskType &&
-      labels.length === 0
-    ) {
-      loadModelLabels(formValues.modelId, formValues.taskType);
-    }
-  }, [activeTab, formValues.modelId, formValues.taskType, labels.length, loadModelLabels]);
 
   // Reset page when search changes
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery]);
+
+  // Reset labels when model changes
+  useEffect(() => {
+    // Clear labels when model changes to force a fresh load
+    setLabels([]);
+  }, [formValues.modelId]);
+
+  // Sync labels with API data
+  useEffect(() => {
+    // Only sync when we have API labels
+    if (!apiLabels || apiLabels.length === 0) {
+      return;
+    }
+    
+    // Always update labels when API data is available
+    // This ensures labels refresh when switching between models
+    
+    // For new recipes or when there's no existing model config, enable all labels
+    const labelsWithDefaultState = apiLabels.map((label) => ({
+      ...label,
+      enabled: true, // Enable all by default
+    }));
+    
+    setLabels(labelsWithDefaultState);
+  }, [apiLabels, formValues.modelId]); // Add modelId to dependencies to trigger on model change
+
+  // Update model config in store when labels change
+  useEffect(() => {
+    if (labels.length > 0 && formValues.modelId) {
+      setModelConfig({
+        confidence: formValues.confidenceThreshold || 0.7,
+        labels: labels,
+        modelId: formValues.modelId,
+      });
+    }
+  }, [labels, formValues.confidenceThreshold, formValues.modelId, setModelConfig]);
 
   // Handlers
   const handleSearch = useCallback(() => {
@@ -611,23 +520,32 @@ export function ModelConfigStep() {
 
   const handleModelSelect = useCallback(
     (model: Model) => {
-      console.log('=== Model Selected ===');
-      console.log('Model ID:', model.id);
-      console.log('Model Name:', model.name);
-      console.log('Model Type:', model.type);
-      console.log('Current Task Type:', formValues.taskType);
 
+      // Use the model ID directly (no prefix manipulation needed)
       setModel(model.id, model.name);
 
-      // Load model labels using the same logic as the effect
-      if (formValues.taskType) {
-        console.log('Loading model labels for task type:', formValues.taskType);
-        loadModelLabels(model.id, formValues.taskType);
+      // Determine task type from model if not set
+      let taskType = formValues.taskType;
+      if (!taskType) {
+        // Infer task type from model type/kind - be more permissive
+        if (model.kind === 'train' || model.task === 'trainDetection' || model.type === 'trainDetection' || model.type === 'train') {
+          taskType = 'trainDetection';
+        } else if (model.kind === 'intersection' || model.task === 'trafficStatistics' || model.type === 'trafficStatistics' || model.type === 'intersection') {
+          taskType = 'trafficStatistics';
+        } else {
+          // If we can't determine from model, default based on model name or other hints
+          const modelNameLower = model.name.toLowerCase();
+          if (modelNameLower.includes('train') || modelNameLower.includes('rail') || modelNameLower.includes('subway') || modelNameLower.includes('coco')) {
+            taskType = 'trainDetection';
+          } else {
+            taskType = 'trafficStatistics'; // Default fallback
+          }
+        }
       }
 
       setActiveTab('labels');
     },
-    [setModel, formValues.taskType, loadModelLabels]
+    [setModel, formValues.taskType]
   );
 
   const handlePageSizeChange = useCallback((newPageSize: number) => {
@@ -1100,7 +1018,7 @@ export function ModelConfigStep() {
                             </Table.Tr>
                           </Table.Thead>
                           <Table.Tbody>
-                            {paginatedModels.map((model) => (
+                            {paginatedModels.map((model: Model) => (
                               <ModelTableRow
                                 key={model.id}
                                 model={model}
@@ -1165,7 +1083,22 @@ export function ModelConfigStep() {
                         position: 'relative',
                       }}
                     >
-                      {labels.length > 0 ? (
+                      {isLoadingLabels ? (
+                        <Center style={{ height: '100%' }}>
+                          <Stack align="center" gap="md">
+                            <Loader size="lg" />
+                            <Text c="dimmed" size="sm">
+                              {t('models:recipeCreation.loadingLabels')}
+                            </Text>
+                          </Stack>
+                        </Center>
+                      ) : labelsError ? (
+                        <Center style={{ height: '100%' }}>
+                          <Alert variant="light" color="red" icon={<Icons.AlertCircle size={16} />}>
+                            {t('models:recipeCreation.errorLoadingLabels')}
+                          </Alert>
+                        </Center>
+                      ) : labels.length > 0 ? (
                         <ScrollArea style={{ flex: 1 }} offsetScrollbars>
                           <Stack gap="sm" pb="md">
                             {labels.map((label) => (
@@ -1183,9 +1116,9 @@ export function ModelConfigStep() {
                       ) : (
                         <Center style={{ height: '100%' }}>
                           <Stack align="center" gap="md">
-                            <Loader size="lg" />
+                            <Icons.AlertCircle size={48} color="gray" />
                             <Text c="dimmed" size="sm">
-                              {t('models:recipeCreation.loadingLabels')}
+                              {t('models:recipeCreation.noLabelsAvailable')}
                             </Text>
                           </Stack>
                         </Center>

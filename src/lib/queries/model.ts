@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 
 import { modelService } from '../api';
 import { ErrorService } from '../errors';
+import type { Model } from '../store/model-store';
 import { useModelStore } from '../store/model-store';
 import type { UIModelLabel } from '../validator/model';
 import { toAPILabels } from '../validator/model';
@@ -67,11 +68,10 @@ export function useUploadModel() {
       const tempId = uuidv4();
 
       // Create a temporary model entry
-      const tempModel = {
+      const tempModel: Model = {
+        createdAt: new Date().toISOString(),
         id: tempId,
         name: file.name,
-        size: file.size,
-        status: 'processing' as const,
         type: file.type || 'application/octet-stream',
         uploadedAt: new Date().toISOString(),
       };
@@ -179,10 +179,10 @@ export function useCreateModel() {
 
       const newModel = await modelService.createModel(data.file, {
         file_name: data.file.name,
+        kind: data.kind,
         labels: JSON.stringify(apiLabels),
         model_id: data.modelId,
         model_name: data.name,
-        kind: data.kind,
       });
 
       // Update the store with the new model
@@ -232,5 +232,73 @@ export function useUpdateModel() {
 
       ErrorService.showSuccess('Model updated successfully');
     },
+  });
+}
+
+// Query to fetch model labels - uses the model details endpoint
+export function useModelLabels(modelId: string, taskType?: string) {
+  return useQuery({
+    enabled: !!modelId,
+    queryFn: async () => {
+      const model = await modelService.getModel(modelId);
+
+      // Return the labels from the model, converting to UI format
+      if (model.labels && model.labels.length > 0) {
+        return model.labels;
+      }
+
+      // Return fallback labels based on task type if no labels found
+      const fallbackLabels: UIModelLabel[] = [];
+
+      if (taskType === 'trainDetection' || taskType === 'train') {
+        fallbackLabels.push({
+          areaThreshold: 8000,
+          color: '#FF6B6B',
+          confidence: 0.85,
+          enabled: true,
+          heightThreshold: 80,
+          id: 'default_train',
+          name: 'train',
+          widthThreshold: 100,
+        });
+        fallbackLabels.push({
+          areaThreshold: 6000,
+          color: '#4ECDC4',
+          confidence: 0.8,
+          enabled: true,
+          heightThreshold: 70,
+          id: 'default_subway',
+          name: 'subway',
+          widthThreshold: 90,
+        });
+        fallbackLabels.push({
+          areaThreshold: 10000,
+          color: '#45B7D1',
+          confidence: 0.9,
+          enabled: true,
+          heightThreshold: 90,
+          id: 'default_high_speed_rail',
+          name: 'high_speed_rail',
+          widthThreshold: 120,
+        });
+      } else {
+        // Traffic statistics fallback
+        fallbackLabels.push({
+          areaThreshold: 1024,
+          color: '#FF6B6B',
+          confidence: 0.75,
+          enabled: true,
+          heightThreshold: 32,
+          id: 'default_vehicle',
+          name: 'vehicle',
+          widthThreshold: 32,
+        });
+      }
+
+      return fallbackLabels;
+    },
+    queryKey: modelKeys.detail(modelId),
+    // Cache for 5 minutes
+    staleTime: 5 * 60 * 1000,
   });
 }

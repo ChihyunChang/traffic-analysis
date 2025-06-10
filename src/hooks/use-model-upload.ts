@@ -92,8 +92,6 @@ export function useModelUpload() {
           description: "",
           id,
           name: file.name.split(".")[0],
-          size: file.size,
-          status: "active",
           type: file.name.split(".").pop() || "unknown",
         });
 

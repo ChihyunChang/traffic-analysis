@@ -29,6 +29,7 @@ import { useNavigate } from "react-router-dom";
 import { Can, useRBAC } from "@/lib/rbac";
 import { getTaskTypeColor, highlightSearchTerm } from "@/lib/utils";
 import type { Region } from "@/types/recipe";
+import { useModelDetails } from "@/lib/queries/model";
 
 import { Icons } from "../../components/icons";
 import { TableLoading } from "../../components/ui";
@@ -38,6 +39,17 @@ interface RecipesTableProps {
   recipes: RecipeResponse[];
   isLoading: boolean;
   onDelete?: (id: string) => void;
+}
+
+// Component to fetch and display model name
+function ModelNameCell({ modelId }: { modelId: string }) {
+  const { data: model, isLoading } = useModelDetails(modelId);
+  
+  if (isLoading) {
+    return <Text size="sm" c="dimmed">Loading...</Text>;
+  }
+  
+  return <Text size="sm">{model?.name || 'Unknown Model'}</Text>;
 }
 
 export function RecipesTable({
@@ -86,28 +98,32 @@ export function RecipesTable({
     return regions.length;
   };
 
-  // Format date to human readable with localization
-  const formatDate = (dateString: string | undefined) => {
+  // Format date to relative time (same as model list)
+  const formatRelativeTime = (dateString: string | undefined) => {
     if (!dateString) return "";
 
     try {
       const date = new Date(dateString);
-      // Format as relative time
       const now = new Date();
       const diffTime = Math.abs(now.getTime() - date.getTime());
+      const diffMinutes = Math.floor(diffTime / (1000 * 60));
+      const diffHours = Math.floor(diffTime / (1000 * 60 * 60));
       const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
 
-      if (diffDays === 0) {
-        return t("recipes:dateFormat.today");
-      } else if (diffDays === 1) {
-        return t("recipes:dateFormat.yesterday");
-      } else if (diffDays < 7) {
-        return t("recipes:dateFormat.daysAgo", { count: diffDays });
+      if (diffMinutes < 1) {
+        return 'Just now';
+      } else if (diffMinutes < 60) {
+        return `${diffMinutes} minute${diffMinutes > 1 ? 's' : ''} ago`;
+      } else if (diffHours < 24) {
+        return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
       } else if (diffDays < 30) {
-        return t("recipes:dateFormat.weeksAgo", { count: Math.floor(diffDays / 7) });
+        return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
       } else {
-        // Use locale-specific date formatting
-        return date.toLocaleDateString('en-US');
+        return date.toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric'
+        });
       }
     } catch {
       return dateString;
@@ -127,7 +143,7 @@ export function RecipesTable({
                 {globalFilter ? highlightSearchTerm(name, globalFilter, { isDark, theme }) : name}
               </Text>
               <Text size="xs" c="dimmed">
-                {globalFilter ? highlightSearchTerm(id, globalFilter, { isDark, theme }) : id}
+                ID: {globalFilter ? highlightSearchTerm(id, globalFilter, { isDark, theme }) : id}
               </Text>
             </Box>
           );
@@ -144,25 +160,39 @@ export function RecipesTable({
         header: t("recipes:table.taskType"),
       },
       {
-        accessorKey: "status",
-        cell: (info) => (
-          <Badge color={getStatusColor(info.getValue() as string)} variant="light">
-            {t(`recipes:status.${info.getValue()}`)}
-          </Badge>
-        ),
-        header: t("recipes:table.status"),
+        accessorKey: "modelId",
+        cell: (info) => <ModelNameCell modelId={info.getValue() as string} />,
+        header: t("recipes:table.model"),
       },
       {
-        accessorKey: "regions",
-        cell: (info) => (
-          <Text size="sm">{getRegionCount(info.getValue() as Region[])}</Text>
-        ),
-        header: t("recipes:table.regions"),
+        accessorKey: "usage",
+        cell: (info) => {
+          const recipe = info.row.original;
+          return (
+            <Text size="sm">
+              {recipe.totalUsedTasksCount} / {recipe.activeUsedTasksCount}
+            </Text>
+          );
+        },
+        header: t("recipes:table.usage"),
+      },
+      {
+        accessorKey: "createdBy",
+        cell: (info) => {
+          const creator = info.getValue() as { id: string; username: string } | undefined;
+          return <Text size="sm">{creator?.username || 'Unknown'}</Text>;
+        },
+        header: t("recipes:table.creator"),
       },
       {
         accessorKey: "createdAt",
-        cell: (info) => <Text size="sm">{formatDate(info.getValue() as string)}</Text>,
-        header: t("recipes:table.createdAt"),
+        cell: (info) => <Text size="sm">{formatRelativeTime(info.getValue() as string)}</Text>,
+        header: t("recipes:table.created"),
+      },
+      {
+        accessorKey: "updatedAt",
+        cell: (info) => <Text size="sm">{formatRelativeTime(info.getValue() as string)}</Text>,
+        header: t("recipes:table.updated"),
       },
       {
         accessorKey: "id",
@@ -214,7 +244,7 @@ export function RecipesTable({
         header: "",
       },
     ],
-    [t, getTaskTypeLabel, navigate, onDelete, globalFilter, theme, isDark]
+    [t, getTaskTypeLabel, navigate, onDelete, globalFilter, theme, isDark, formatRelativeTime, permissions]
   );
 
   const table = useReactTable({

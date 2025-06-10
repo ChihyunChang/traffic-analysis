@@ -1,5 +1,5 @@
 import { getProxiedImageUrl } from './utils/image-proxy';
-import type { APIRecipeResponse, RecipeResponse } from './validator/recipe';
+import type { APIRecipeResponse, RecipeResponse, RoadType } from './validator/recipe';
 
 /**
  * Default region colors
@@ -19,28 +19,37 @@ function getDefaultRegionColor(index: number): string {
   return DEFAULT_REGION_COLORS[index % DEFAULT_REGION_COLORS.length];
 }
 
+// Type for parsed polygon data
+interface PolygonData {
+  polygons?: Array<{
+    id: string;
+    name: string;
+    points: Array<{ x: number; y: number }>;
+    color?: string;
+  }>;
+  routes?: Array<{
+    from: string;
+    to: string;
+  }>;
+}
+
 /**
  * Convert API recipe response to UI recipe format
  */
 export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse {
-  console.log('=== Parsing API Recipe ===', apiRecipe);
-  
   // Parse polygons - it might be an array with a JSON string, or a direct object
-  let polygonsData: any = null;
+  let polygonsData: PolygonData | null = null;
   if (apiRecipe.polygons) {
     try {
       // Handle array format from API
       if (Array.isArray(apiRecipe.polygons) && apiRecipe.polygons.length > 0) {
         const firstItem = apiRecipe.polygons[0];
-        polygonsData = typeof firstItem === 'string' 
-          ? JSON.parse(firstItem)
-          : firstItem;
+        polygonsData = typeof firstItem === 'string' ? JSON.parse(firstItem) : firstItem;
       } else if (typeof apiRecipe.polygons === 'string') {
         polygonsData = JSON.parse(apiRecipe.polygons);
       } else {
-        polygonsData = apiRecipe.polygons;
+        polygonsData = apiRecipe.polygons as PolygonData;
       }
-      console.log('Parsed polygons:', polygonsData);
     } catch (error) {
       console.error('Failed to parse polygons:', error);
     }
@@ -49,76 +58,66 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
   // Extract regions from polygons
   const regions = [];
   const connections = [];
-  
+
   if (polygonsData?.polygons) {
-    regions.push(...polygonsData.polygons.map((polygon: any, index: number) => ({
-      id: polygon.id,
-      name: polygon.name || '',
-      points: polygon.points,
-      type: 'areaOfInterest' as const,
-      color: polygon.color || getDefaultRegionColor(index),
-    })));
+    regions.push(
+      ...polygonsData.polygons.map((polygon, index) => ({
+        color: polygon.color || getDefaultRegionColor(index),
+        id: polygon.id,
+        name: polygon.name || '',
+        points: polygon.points,
+        type: 'areaOfInterest' as const,
+      }))
+    );
   }
-  
+
   if (polygonsData?.routes) {
-    connections.push(...polygonsData.routes.map((route: any, index: number) => ({
-      id: `conn-${index}`,
-      sourceId: route.from,
-      destinationId: route.to,
-    })));
+    connections.push(
+      ...polygonsData.routes.map((route, index) => ({
+        destinationId: route.to,
+        id: `conn-${index}`,
+        sourceId: route.from,
+      }))
+    );
   }
 
   // Convert ROI array to object
   let roi = undefined;
   if (apiRecipe.roi) {
-    // Handle array format from API
-    let roiArray = apiRecipe.roi;
-    if (Array.isArray(roiArray) && roiArray.length > 0 && typeof roiArray[0] === 'string') {
-      // If it's an array of string, parse the first item
-      try {
-        roiArray = JSON.parse(roiArray[0]);
-      } catch (error) {
-        console.error('Failed to parse ROI:', error);
-      }
-    }
-    
+    // Handle array format from API - it's directly an array of numbers
+    const roiArray = apiRecipe.roi;
+
     if (Array.isArray(roiArray) && roiArray.length === 4) {
       roi = {
         x1: roiArray[0],
-        y1: roiArray[1],
         x2: roiArray[2],
+        y1: roiArray[1],
         y2: roiArray[3],
       };
     }
   }
 
-  // Map labels to model config
+  // Map labels to model config - using new UI-focused structure
   const modelConfig = {
-    id: apiRecipe.modelops_id.toString(),
-    name: `Model ${apiRecipe.modelops_id}`,
-    type: 'object_detection',
-    version: 'v1.0.0',
-    size: '0 MB',
+    confidence: apiRecipe.labels[0]?.confidence || 0.75,
     labels: apiRecipe.labels.map((label, index) => ({
-      id: index.toString(),
-      name: label.label,
+      areaThreshold: label.area_threshold || 0,
       color: label.color,
       confidence: label.confidence,
       enabled: true,
-      areaThreshold: label.area_threshold || 0,
-      area_threshold: label.area_threshold || 0,
-      widthThreshold: label.width_threshold,
-      width_threshold: label.width_threshold,
       heightThreshold: label.height_threshold,
-      height_threshold: label.height_threshold,
+      id: `label_${index}`,
+      name: label.label,
+      widthThreshold: label.width_threshold,
     })),
+    modelId: apiRecipe.modelops_id.toString(),
   };
 
   // Map kind to taskType
   const taskType = apiRecipe.kind === 'train' ? 'trainDetection' : 'trafficStatistics';
 
   // Map sub_type to roadType
-  let roadType = undefined;
+  let roadType: RoadType | undefined = undefined;
   if (apiRecipe.sub_type === 'cross') {
     roadType = 'crossroads';
   } else if (apiRecipe.sub_type === 't') {
@@ -129,51 +128,82 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
 
   // Handle frame URL - use proxy if needed
   const frameUrl = getProxiedImageUrl(apiRecipe.frame);
-  console.log('Frame URL:', apiRecipe.frame, '->', frameUrl);
 
-  // Generate a name based on task type and ID
-  const recipeName = apiRecipe.description || 
-    (apiRecipe.kind === 'train' ? `Train Detection Recipe ${apiRecipe.id}` : `Traffic Statistics Recipe ${apiRecipe.id}`);
+  // For backward compatibility: The API uses description field to store the recipe name
+  // Generate a default name if description is empty
+  const recipeName =
+    apiRecipe.description ||
+    (apiRecipe.kind === 'train'
+      ? `Train Detection Recipe ${apiRecipe.id}`
+      : `Traffic Statistics Recipe ${apiRecipe.id}`);
 
   return {
-    id: apiRecipe.id.toString(),
-    name: recipeName,
-    description: apiRecipe.description || '',
-    status: 'active',
-    taskType,
-    modelId: apiRecipe.modelops_id.toString(),
-    modelConfig,
-    confidenceThreshold: apiRecipe.labels[0]?.confidence || 0.75,
-    classFilter: apiRecipe.labels.map(l => l.label),
-    regions,
-    connections: connections.length > 0 ? connections : undefined,
-    roadType,
-    roi,
-    extractedFrame: frameUrl,
-    frameImageUrl: frameUrl, // Use the frame URL directly for display
-    frameWidth: 600, // Default canvas width
-    frameHeight: 400, // Default canvas height
-    createdAt: apiRecipe.created_time || new Date().toISOString(),
-    updatedAt: apiRecipe.updated_time,
     // Add task count fields for table display
     activeUsedTasksCount: 0,
+
+    classFilter: apiRecipe.labels.map((l) => l.label),
+
+    confidenceThreshold: apiRecipe.labels[0]?.confidence || 0.75,
+
+    connections: connections.length > 0 ? connections : undefined,
+
+    // Assume HD video frame height
+    createdAt: apiRecipe.created_time || new Date().toISOString(),
+
+    // Use the description from API as the recipe name for UI
+    description: '',
+
+    extractedFrame: frameUrl,
+
+    id: apiRecipe.id.toString(),
+
+    modelConfig,
+
+    modelId: apiRecipe.modelops_id.toString(),
+
+    name: recipeName,
+
+    regions,
+
+    roadType,
+
+    roi,
+
+    status: 'active',
+
+    taskType,
+
     totalUsedTasksCount: 0,
+    updatedAt: apiRecipe.updated_time,
+    
+    // Map creator info if available
+    createdBy: apiRecipe.created_user,
   };
+}
+
+// Type for paginated API response
+interface PaginatedResponse<T> {
+  results: T[];
+  count?: number;
+  next?: string | null;
+  previous?: string | null;
 }
 
 /**
  * Convert API recipe list response to UI format
  */
-export function parseAPIRecipeListToUI(apiResponse: any): RecipeResponse[] {
+export function parseAPIRecipeListToUI(
+  apiResponse: APIRecipeResponse[] | PaginatedResponse<APIRecipeResponse>
+): RecipeResponse[] {
   // Handle paginated response
-  if (apiResponse.results && Array.isArray(apiResponse.results)) {
+  if ('results' in apiResponse && Array.isArray(apiResponse.results)) {
     return apiResponse.results.map(parseAPIRecipeToUI);
   }
-  
+
   // Handle direct array response
   if (Array.isArray(apiResponse)) {
     return apiResponse.map(parseAPIRecipeToUI);
   }
-  
+
   return [];
 }

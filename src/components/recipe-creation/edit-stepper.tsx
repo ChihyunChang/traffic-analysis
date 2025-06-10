@@ -1,46 +1,52 @@
 import {
+  ActionIcon,
+  Badge,
   Box,
   Button,
   Center,
   Container,
+  Divider,
   Group,
   Loader,
   Modal,
   rem,
   Stack,
   Text,
+  TextInput,
   Title,
   useComputedColorScheme,
   useMantineTheme,
-} from "@mantine/core";
-import { notifications } from "@mantine/notifications";
-import { useEffect,useState } from "react";
-import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+} from '@mantine/core';
+import { notifications } from '@mantine/notifications';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 
-import { useUpdateRecipe } from "../../lib/queries/recipe";
-import { useRecipeStore } from "../../lib/store/recipe-store";
-import { Icons } from "../icons";
-import { ModelConfigStep } from "./steps/model-config-step";
-import { RegionSetupStep } from "./steps/region-setup-step";
+import { useUpdateRecipe } from '../../lib/queries/recipe';
+import { useRecipeStore } from '../../lib/store/recipe-store';
+import { getTaskTypeColor } from '../../lib/utils';
+import { Icons } from '../icons';
+import { RecipeNavigationGuard } from './navigation-guard';
+import { ModelConfigStep } from './steps/model-config-step';
+import { RegionSetupStep } from './steps/region-setup-step';
 
 const steps = [
   {
-    description: "creation.regionSetup.description",
+    description: 'creation.regionSetup.description',
     icon: Icons.Map,
-    id: "regionSetup",
-    title: "creation.stepper.regionSetup",
+    id: 'regionSetup',
+    title: 'creation.stepper.regionSetup',
   },
   {
-    description: "creation.modelConfig.description",
+    description: 'creation.modelConfig.description',
     icon: Icons.Brain,
-    id: "modelConfig",  
-    title: "creation.stepper.modelConfig",
+    id: 'modelConfig',
+    title: 'creation.stepper.modelConfig',
   },
 ];
 
 export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
-  const { t } = useTranslation("recipes");
+  const { t } = useTranslation('recipes');
   const navigate = useNavigate();
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
@@ -49,16 +55,12 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
   // Set initial step based on task type - model config for train detection, regions for others
   const [currentStep, setCurrentStep] = useState(0);
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const [showEditNameModal, setShowEditNameModal] = useState(false);
+  const [tempRecipeName, setTempRecipeName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const {
-    formValues,
-    isDirty,
-    isLoadingEdit,
-    error,
-    markStepCompleted,
-    loadRecipeForEdit,
-  } = useRecipeStore();
+  const { formValues, isDirty, isLoadingEdit, error, markStepCompleted, loadRecipeForEdit } =
+    useRecipeStore();
 
   const updateRecipe = useUpdateRecipe();
 
@@ -78,8 +80,36 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
   }, []);
 
   const handleNext = () => {
-    // Mark current step as completed
+    // Validate current step before proceeding
     if (currentStep === 0) {
+      // Region setup validation
+      if (formValues.taskType === 'trainDetection') {
+        // For train detection, require ROI
+        if (!formValues.roi) {
+          notifications.show({
+            color: 'red',
+            message: t(
+              'errors.roiRequired',
+              'Please define a detection area (ROI) before proceeding'
+            ),
+            title: t('errors.validationFailed', 'Validation Failed'),
+          });
+          return;
+        }
+      } else if (formValues.taskType === 'trafficStatistics') {
+        // For traffic statistics, require at least one region
+        if (!formValues.regions || formValues.regions.length === 0) {
+          notifications.show({
+            color: 'red',
+            message: t(
+              'errors.regionsRequired',
+              'Please define at least one region before proceeding'
+            ),
+            title: t('errors.validationFailed', 'Validation Failed'),
+          });
+          return;
+        }
+      }
       markStepCompleted(1, true);
     } else if (currentStep === 1) {
       markStepCompleted(2, true);
@@ -103,7 +133,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
       setShowCancelModal(true);
     } else {
       // Set flag to prevent navigation guard from showing
-      sessionStorage.setItem("recipe-navigation-confirmed", "true");
+      sessionStorage.setItem('recipe-navigation-confirmed', 'true');
       navigate(`/recipes/${recipeId}`);
     }
   };
@@ -111,34 +141,26 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
-      // In production, call the update API
-      const submitData = {
-        ...formValues,
-        regions: formValues.regions.map(region => ({
-          ...region,
-          type: region.type || "countLine" as const
-        })),
-        taskType: formValues.taskType || "trafficStatistics" as const,
-        videoFile: formValues.videoFile || undefined
-      };
-      
+      // The generateAPIPayload in the store will create the proper format
       await updateRecipe.mutateAsync({
-        data: submitData,
+        data: formValues as Parameters<typeof updateRecipe.mutateAsync>[0]['data'],
         id: recipeId,
       });
 
       notifications.show({
-        color: "green",
-        message: t("notifications.updateSuccessMessage"),
-        title: t("notifications.updateSuccess"),
+        color: 'green',
+        message: t('notifications.updateSuccessMessage'),
+        title: t('notifications.updateSuccess'),
       });
 
+      // Set flag to prevent navigation guard
+      sessionStorage.setItem('recipe-navigation-confirmed', 'true');
       navigate(`/recipes/${recipeId}`);
     } catch (error) {
       notifications.show({
-        color: "red",
-        message: error instanceof Error ? error.message : "Unknown error",
-        title: t("errors.updateFailed"),
+        color: 'red',
+        message: error instanceof Error ? error.message : 'Unknown error',
+        title: t('errors.updateFailed'),
       });
     } finally {
       setIsSubmitting(false);
@@ -150,22 +172,23 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
     return (
       <Box
         style={{
-          alignItems: "center",
-          backgroundColor: isDark
-            ? theme.colors.dark[7]
-            : theme.colors.gray[0],
-          display: "flex",
-          height: "calc(100vh - 70px)",
-          justifyContent: "center",
+          alignItems: 'center',
+          backgroundColor: isDark ? theme.colors.dark[7] : theme.colors.gray[0],
+          display: 'flex',
+          height: 'calc(100vh - 70px)',
+          justifyContent: 'center',
         }}
       >
         <Center>
           <Stack align="center" gap="lg">
             <Loader size="xl" />
             <Stack align="center" gap="xs">
-              <Title order={3}>{t("edit.loading.title", "Loading Recipe")}</Title>
+              <Title order={3}>{t('edit.loading.title', 'Loading Recipe')}</Title>
               <Text c="dimmed" size="sm">
-                {t("edit.loading.message", "Please wait while we load the recipe data and frame image...")}
+                {t(
+                  'edit.loading.message',
+                  'Please wait while we load the recipe data and frame image...'
+                )}
               </Text>
             </Stack>
           </Stack>
@@ -179,29 +202,23 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
     return (
       <Box
         style={{
-          alignItems: "center",
-          backgroundColor: isDark
-            ? theme.colors.dark[7]
-            : theme.colors.gray[0],
-          display: "flex",
-          height: "calc(100vh - 70px)",
-          justifyContent: "center",
+          alignItems: 'center',
+          backgroundColor: isDark ? theme.colors.dark[7] : theme.colors.gray[0],
+          display: 'flex',
+          height: 'calc(100vh - 70px)',
+          justifyContent: 'center',
         }}
       >
         <Center>
           <Stack align="center" gap="lg">
             <Icons.AlertTriangle size={48} color={theme.colors.red[6]} />
             <Stack align="center" gap="xs">
-              <Title order={3}>{t("edit.error.title", "Failed to Load Recipe")}</Title>
+              <Title order={3}>{t('edit.error.title', 'Failed to Load Recipe')}</Title>
               <Text c="dimmed" size="sm" ta="center">
                 {error}
               </Text>
-              <Button
-                mt="md"
-                onClick={() => navigate("/recipes")}
-                variant="light"
-              >
-                {t("common:button.backToRecipes", "Back to Recipes")}
+              <Button mt="md" onClick={() => navigate('/recipes')} variant="light">
+                {t('common:button.backToRecipes', 'Back to Recipes')}
               </Button>
             </Stack>
           </Stack>
@@ -213,46 +230,81 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
   return (
     <Box
       style={{
-        display: "flex",
-        flexDirection: "column",
-        height: "calc(100vh - 70px)",
+        display: 'flex',
+        flexDirection: 'column',
+        height: 'calc(100vh - 70px)',
       }}
     >
       {/* Fixed Header */}
       <Box
         style={{
-          backgroundColor: isDark
-            ? theme.colors.dark[8]
-            : theme.white,
+          backgroundColor: isDark ? theme.colors.dark[8] : theme.white,
           borderBottom: `1px solid ${isDark ? theme.colors.dark[5] : theme.colors.gray[2]}`,
           zIndex: 10,
         }}
       >
         <Container size="xl" py="md">
-          <Group justify="space-between" align="center" wrap="nowrap">
-            <Group gap="xl" align="center" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ flexShrink: 0 }}>
-                <Title order={3} fw={600}>
-                  {t("edit.title")}
-                </Title>
-                <Text size="xs" c="dimmed">
-                  {t("edit.description")}
-                </Text>
-              </div>
-              
-              {/* Step indicators */}
-              <Group gap="lg" align="center" wrap="nowrap" style={{ flexShrink: 0 }}>
-                {steps.map((step, index) => {
+          <Stack gap="sm">
+            {/* Recipe Info Section */}
+            <Group justify="space-between" align="center" wrap="nowrap">
+              <Group gap="md" align="center" style={{ flex: 1 }}>
+                <div>
+                  <Text size="sm" c="dimmed" fw={500}>
+                    {t('edit.editingRecipe', 'Editing Recipe')}
+                  </Text>
+                  <Group gap="xs" align="baseline">
+                    <Title order={4} fw={600}>
+                      {formValues.name || t('edit.unnamedRecipe', 'Unnamed Recipe')}
+                    </Title>
+                    <ActionIcon
+                      size="sm"
+                      variant="subtle"
+                      onClick={() => setShowEditNameModal(true)}
+                      title={t('edit.editName', 'Edit recipe name')}
+                    >
+                      <Icons.Edit size={14} />
+                    </ActionIcon>
+                  </Group>
+                </div>
+                <Divider orientation="vertical" h={40} />
+                <div>
+                  <Text size="xs" c="dimmed">
+                    {t('edit.taskType', 'Task Type')}
+                  </Text>
+                  <Badge size="lg" variant="light" color={getTaskTypeColor(formValues.taskType)}>
+                    {t(`recipes:taskTypes.${formValues.taskType}`)}
+                  </Badge>
+                </div>
+              </Group>
+              <Button
+                variant="filled"
+                color="red"
+                onClick={handleCancel}
+                size="sm"
+                style={{
+                  '&:hover': {
+                    backgroundColor: isDark ? theme.colors.red[7] : theme.colors.red[5],
+                  },
+                  backgroundColor: isDark ? theme.colors.red[8] : theme.colors.red[6],
+                }}
+              >
+                {t('common:button.exit')}
+              </Button>
+            </Group>
+
+            {/* Step indicators */}
+            <Group gap="lg" align="center" wrap="nowrap" style={{ flexShrink: 0 }}>
+              {steps.map((step, index) => {
                   const isActive = index === currentStep;
                   const isCompleted = index < currentStep;
-                  
+
                   return (
                     <Group key={index} gap="xs" wrap="nowrap">
                       <Group gap="xs" align="center" wrap="nowrap">
                         {/* Step indicator */}
                         <Box
                           style={{
-                            alignItems: "center",
+                            alignItems: 'center',
                             backgroundColor: isCompleted
                               ? theme.colors.green[6]
                               : isActive
@@ -263,41 +315,31 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
                             border:
                               isActive && !isCompleted
                                 ? `2px solid ${theme.colors.blue[6]}`
-                                : "none",
-                            borderRadius: "50%",
+                                : 'none',
+                            borderRadius: '50%',
                             color:
                               isCompleted || isActive
-                                ? "white"
+                                ? 'white'
                                 : isDark
                                   ? theme.colors.gray[5]
                                   : theme.colors.gray[6],
-                            display: "flex",
+                            display: 'flex',
                             fontSize: rem(13),
                             fontWeight: 600,
                             height: rem(28),
-                            justifyContent: "center",
-                            transition: "all 0.2s ease",
+                            justifyContent: 'center',
+                            transition: 'all 0.2s ease',
                             width: rem(28),
                           }}
                         >
-                          {isCompleted ? (
-                            <Icons.Check size={14} />
-                          ) : (
-                            index + 1
-                          )}
+                          {isCompleted ? <Icons.Check size={14} /> : index + 1}
                         </Box>
 
                         {/* Step label */}
                         <Text
                           size="sm"
                           fw={isActive ? 600 : 400}
-                          c={
-                            isActive || isCompleted
-                              ? isDark
-                                ? "white"
-                                : "black"
-                              : "dimmed"
-                          }
+                          c={isActive || isCompleted ? (isDark ? 'white' : 'black') : 'dimmed'}
                         >
                           {t(step.title)}
                         </Text>
@@ -315,7 +357,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
                             height: rem(2),
                             marginLeft: rem(8),
                             marginRight: rem(8),
-                            transition: "all 0.2s ease",
+                            transition: 'all 0.2s ease',
                             width: rem(40),
                           }}
                         />
@@ -323,39 +365,17 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
                     </Group>
                   );
                 })}
-              </Group>
             </Group>
-
-            <Button
-              variant="filled"
-              color="red"
-              onClick={handleCancel}
-              size="sm"
-              style={{
-                "&:hover": {
-                  backgroundColor: isDark
-                    ? theme.colors.red[7]
-                    : theme.colors.red[5],
-                },
-                backgroundColor: isDark
-                  ? theme.colors.red[8]
-                  : theme.colors.red[6],
-              }}
-            >
-              {t("common:button.exit")}
-            </Button>
-          </Group>
+          </Stack>
         </Container>
       </Box>
 
       {/* Scrollable Content */}
       <Box
         style={{
-          backgroundColor: isDark
-            ? theme.colors.dark[7]
-            : theme.colors.gray[0],
+          backgroundColor: isDark ? theme.colors.dark[7] : theme.colors.gray[0],
           flex: 1,
-          overflowY: "auto",
+          overflowY: 'auto',
         }}
       >
         <Container size="lg" py="xl">
@@ -367,13 +387,9 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
       {/* Fixed Footer */}
       <Box
         style={{
-          backgroundColor: isDark
-            ? theme.colors.dark[8]
-            : theme.white,
+          backgroundColor: isDark ? theme.colors.dark[8] : theme.white,
           borderTop: `1px solid ${isDark ? theme.colors.dark[4] : theme.colors.gray[2]}`,
-          boxShadow: isDark
-            ? "0 -2px 8px rgba(0, 0, 0, 0.3)"
-            : "0 -2px 8px rgba(0, 0, 0, 0.05)",
+          boxShadow: isDark ? '0 -2px 8px rgba(0, 0, 0, 0.3)' : '0 -2px 8px rgba(0, 0, 0, 0.05)',
         }}
       >
         <Container size="xl" py="md">
@@ -385,14 +401,14 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
               disabled={currentStep === 0}
               size="md"
               style={{
-                "&:hover": {
+                '&:hover': {
                   backgroundColor: theme.colors.blue[7],
                 },
-                color: "white",
-                visibility: currentStep === 0 ? "hidden" : "visible",
+                color: 'white',
+                visibility: currentStep === 0 ? 'hidden' : 'visible',
               }}
             >
-              {t("common:button.back")}
+              {t('common:button.back')}
             </Button>
 
             <Button
@@ -405,18 +421,19 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
               }
               onClick={handleNext}
               loading={isSubmitting}
+              disabled={
+                currentStep === 0 && formValues.taskType === 'trainDetection' && !formValues.roi
+              }
               size="md"
               style={{
-                "&:hover": {
+                '&:hover': {
                   backgroundColor: theme.colors.blue[7],
                 },
                 backgroundColor: theme.colors.blue[6],
-                color: "white",
+                color: 'white',
               }}
             >
-              {currentStep === steps.length - 1
-                ? t("edit.save")
-                : t("common:button.next")}
+              {currentStep === steps.length - 1 ? t('edit.save') : t('common:button.next')}
             </Button>
           </Group>
         </Container>
@@ -426,7 +443,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
       <Modal
         opened={showCancelModal}
         onClose={() => setShowCancelModal(false)}
-        title={t("edit.unsavedChanges.title")}
+        title={t('edit.unsavedChanges.title')}
         centered
         size="sm"
         styles={{
@@ -439,41 +456,88 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
         }}
       >
         <Stack gap="md">
-          <Text size="sm">
-            {t("edit.unsavedChanges.message")}
-          </Text>
+          <Text size="sm">{t('edit.unsavedChanges.message')}</Text>
           <Group justify="space-between">
             <Button
               variant="outline"
               onClick={() => setShowCancelModal(false)}
               style={{
-                borderColor: isDark
-                  ? theme.colors.dark[4]
-                  : theme.colors.gray[4],
+                borderColor: isDark ? theme.colors.dark[4] : theme.colors.gray[4],
                 color: isDark ? theme.colors.gray[3] : theme.colors.gray[7],
               }}
             >
-              {t("common:button.continueEditing")}
+              {t('common:button.continueEditing')}
             </Button>
             <Button
               onClick={() => {
                 setShowCancelModal(false);
                 // Set flag to prevent navigation guard from showing
-                sessionStorage.setItem("recipe-navigation-confirmed", "true");
+                sessionStorage.setItem('recipe-navigation-confirmed', 'true');
                 navigate(`/recipes/${recipeId}`);
               }}
               style={{
-                "&:hover": {
+                '&:hover': {
                   backgroundColor: theme.colors.red[7],
                 },
                 backgroundColor: theme.colors.red[6],
               }}
             >
-              {t("common:action.discard")}
+              {t('common:action.discard')}
             </Button>
           </Group>
         </Stack>
       </Modal>
+
+      {/* Edit Name Modal */}
+      <Modal
+        opened={showEditNameModal}
+        onClose={() => {
+          setShowEditNameModal(false);
+          setTempRecipeName('');
+        }}
+        title={t('edit.editRecipeName', 'Edit Recipe Name')}
+        centered
+        size="sm"
+      >
+        <Stack gap="md">
+          <TextInput
+            label={t('recipes:creation.basicInfo.name', 'Recipe Name')}
+            placeholder={t(
+              'recipes:creation.basicInfo.namePlaceholder',
+              'Enter a descriptive name for this recipe'
+            )}
+            value={tempRecipeName || formValues.name}
+            onChange={(event) => setTempRecipeName(event.currentTarget.value)}
+            data-autofocus
+          />
+          <Group justify="flex-end">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowEditNameModal(false);
+                setTempRecipeName('');
+              }}
+            >
+              {t('common:button.cancel')}
+            </Button>
+            <Button
+              onClick={() => {
+                if (tempRecipeName.trim()) {
+                  useRecipeStore.getState().updateForm({ name: tempRecipeName.trim() });
+                }
+                setShowEditNameModal(false);
+                setTempRecipeName('');
+              }}
+              disabled={!tempRecipeName.trim()}
+            >
+              {t('common:button.save')}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+
+      {/* Navigation Guard */}
+      <RecipeNavigationGuard />
     </Box>
   );
 }

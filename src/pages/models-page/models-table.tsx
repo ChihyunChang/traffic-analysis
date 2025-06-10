@@ -20,7 +20,6 @@ export function ModelsTable({ models, isLoading, onDelete, onEdit }: ModelTableP
   const { t, i18n } = useTranslation(['models', 'common']);
   const { permissions } = useRBAC();
 
-
   // Get task type color and label (supports both kind and legacy task values)
   const getTaskTypeInfo = (type: string) => {
     switch (type) {
@@ -54,19 +53,40 @@ export function ModelsTable({ models, isLoading, onDelete, onEdit }: ModelTableP
 
   const columns: DataTableColumn<Model>[] = [
     {
-      key: 'name',
-      label: t('models:list.columns.name'),
+      key: 'modelName',
+      label: t('models:list.columns.sourceName'),
       render: (model, globalFilter) => {
-        if (globalFilter) {
+        const displayName = model.modelName || '-';
+        if (globalFilter && model.modelName) {
           return (
             <Text fw={500} size="sm">
-              {highlightSearchTerm(model.name, globalFilter)}
+              {highlightSearchTerm(displayName, globalFilter)}
             </Text>
           );
         }
         return (
           <Text fw={500} size="sm">
-            {model.name}
+            {displayName}
+          </Text>
+        );
+      },
+      sortable: true,
+    },
+    {
+      key: 'name',
+      label: t('models:list.columns.inferenceName'),
+      render: (model, globalFilter) => {
+        const displayName = model.name || '-';
+        if (globalFilter && model.name) {
+          return (
+            <Text fw={500} size="sm">
+              {highlightSearchTerm(displayName, globalFilter)}
+            </Text>
+          );
+        }
+        return (
+          <Text fw={500} size="sm">
+            {displayName}
           </Text>
         );
       },
@@ -103,7 +123,7 @@ export function ModelsTable({ models, isLoading, onDelete, onEdit }: ModelTableP
         const locale = i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US';
         const relativeTime = formatRelativeTime(model.createdAt, locale);
         const absoluteTime = formatTableTimestamp(model.createdAt, true, locale);
-        
+
         return (
           <Tooltip label={absoluteTime} withArrow>
             <Text size="sm" c="dimmed">
@@ -120,12 +140,16 @@ export function ModelsTable({ models, isLoading, onDelete, onEdit }: ModelTableP
       label: t('models:list.columns.updated'),
       render: (model) => {
         if (!model.updatedAt) {
-          return <Text size="sm" c="dimmed">—</Text>;
+          return (
+            <Text size="sm" c="dimmed">
+              —
+            </Text>
+          );
         }
         const locale = i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US';
         const relativeTime = formatRelativeTime(model.updatedAt, locale);
         const absoluteTime = formatTableTimestamp(model.updatedAt, true, locale);
-        
+
         return (
           <Tooltip label={absoluteTime} withArrow>
             <Text size="sm" c="dimmed">
@@ -141,7 +165,11 @@ export function ModelsTable({ models, isLoading, onDelete, onEdit }: ModelTableP
       key: 'creator',
       label: t('models:list.columns.creator'),
       render: (model) => {
-        return <Text size="sm" c="dimmed">{model.creator || '—'}</Text>;
+        return (
+          <Text size="sm" c="dimmed">
+            {model.creator || '—'}
+          </Text>
+        );
       },
       width: 120,
     },
@@ -167,10 +195,7 @@ export function ModelsTable({ models, isLoading, onDelete, onEdit }: ModelTableP
             perform="update"
             on="models"
             yes={
-              <Menu.Item
-                leftSection={<Icons.Edit size={16} />}
-                onClick={() => onEdit?.(model)}
-              >
+              <Menu.Item leftSection={<Icons.Edit size={16} />} onClick={() => onEdit?.(model)}>
                 {t('models:actions.edit')}
               </Menu.Item>
             }

@@ -5,10 +5,10 @@ import type { UIModelLabel } from '../validator/model';
 export interface Model {
   id: string;
   name: string;
+  modelName?: string; // Original model_name from API (source name)
   fileName?: string;
   type: string;
   kind?: string; // Task type: 'train', 'intersection', etc.
-  size: number;
   createdAt?: string;
   updatedAt?: string;
   creator?: string; // Username of the model creator
@@ -20,17 +20,7 @@ export interface Model {
   labels?: UIModelLabel[]; // Optional labels array for models that have them
 }
 
-interface ModelState {
-  models: Model[];
-  isLoading: boolean;
-  error: string | null;
-
-  // Actions
-  fetchModels: () => Promise<void>;
-  addModel: (model: Model) => void;
-  removeModel: (id: string) => void;
-  updateModel: (id: string, data: Partial<Model>) => void;
-}
+// ModelState interface is defined below after UploadProgress
 
 // Mock data - Simplified models only
 const MOCK_MODELS: Model[] = [
@@ -40,7 +30,6 @@ const MOCK_MODELS: Model[] = [
     description: 'Basic vehicle detection model for traffic monitoring',
     id: 'model_traffic_1',
     name: 'Traffic Vehicle Detector v1.0',
-    size: 8500000,
     type: 'trafficStatistics',
   },
   {
@@ -48,7 +37,6 @@ const MOCK_MODELS: Model[] = [
     description: 'Enhanced vehicle detection with improved accuracy',
     id: 'model_traffic_2',
     name: 'Traffic Vehicle Detector v2.0',
-    size: 12000000,
     type: 'trafficStatistics',
   },
   {
@@ -56,7 +44,6 @@ const MOCK_MODELS: Model[] = [
     description: 'High-speed vehicle detection for highway monitoring',
     id: 'model_traffic_3',
     name: 'Highway Vehicle Detector v1.5',
-    size: 10500000,
     type: 'trafficStatistics',
   },
   {
@@ -64,7 +51,6 @@ const MOCK_MODELS: Model[] = [
     description: 'All-weather vehicle detection with night vision',
     id: 'model_traffic_4',
     name: 'All-Weather Vehicle Detector v3.0',
-    size: 15000000,
     type: 'trafficStatistics',
   },
   // Train Detection Models
@@ -73,7 +59,6 @@ const MOCK_MODELS: Model[] = [
     description: 'Basic rail transit detection for urban transport',
     id: 'model_train_1',
     name: 'Urban Rail Detector v1.0',
-    size: 35000000,
     type: 'trainDetection',
   },
   {
@@ -81,7 +66,6 @@ const MOCK_MODELS: Model[] = [
     description: 'Advanced rail transit with multi-class support',
     id: 'model_train_2',
     name: 'Multi-Rail Detector v2.0',
-    size: 45000000,
     type: 'trainDetection',
   },
   {
@@ -89,7 +73,6 @@ const MOCK_MODELS: Model[] = [
     description: 'High-precision rail detection for safety monitoring',
     id: 'model_train_3',
     name: 'Rail Safety Monitor v1.5',
-    size: 40000000,
     type: 'trainDetection',
   },
   {
@@ -97,7 +80,6 @@ const MOCK_MODELS: Model[] = [
     description: 'Real-time rail transit tracking system',
     id: 'model_train_4',
     name: 'Rail Transit Tracker v3.0',
-    size: 55000000,
     type: 'trainDetection',
   },
 ];

@@ -38,9 +38,21 @@ import { Icons } from "@/components/icons";
 import { Can, useRBAC } from "@/lib/rbac";
 import { getTaskTypeColor } from "@/lib/utils";
 import type { Region } from "@/types/recipe";
+import { useModelDetails } from "@/lib/queries/model";
 
 import { useRecipes } from "../../lib/queries/recipe";
 import type { RecipeResponse } from "../../lib/validator/recipe";
+
+// Component to fetch and display model name
+function ModelNameCell({ modelId }: { modelId: string }) {
+  const { data: model, isLoading } = useModelDetails(modelId);
+  
+  if (isLoading) {
+    return <Text size="sm" c="dimmed">Loading...</Text>;
+  }
+  
+  return <Text size="sm">{model?.name || 'Unknown Model'}</Text>;
+}
 
 // Helper functions outside of component to prevent re-creation on each render
 
@@ -62,25 +74,32 @@ const getRegionCount = (regions: Region[]) => {
   return regions.length;
 };
 
-// Simplified date formatter
-const formatDate = (dateString: string) => {
+// Format date to relative time (same as model list)
+const formatRelativeTime = (dateString: string | undefined) => {
+  if (!dateString) return "";
+
   try {
     const date = new Date(dateString);
-    // Simple relative time (just for display purposes)
     const now = new Date();
     const diffTime = Math.abs(now.getTime() - date.getTime());
+    const diffMinutes = Math.floor(diffTime / (1000 * 60));
+    const diffHours = Math.floor(diffTime / (1000 * 60 * 60));
     const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
 
-    if (diffDays === 0) {
-      return "Today";
-    } else if (diffDays === 1) {
-      return "Yesterday";
-    } else if (diffDays < 7) {
-      return `${diffDays} days ago`;
+    if (diffMinutes < 1) {
+      return 'Just now';
+    } else if (diffMinutes < 60) {
+      return `${diffMinutes} minute${diffMinutes > 1 ? 's' : ''} ago`;
+    } else if (diffHours < 24) {
+      return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
     } else if (diffDays < 30) {
-      return `${Math.floor(diffDays / 7)} weeks ago`;
+      return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
     } else {
-      return date.toLocaleDateString();
+      return date.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      });
     }
   } catch {
     return dateString;
@@ -119,6 +138,13 @@ export function RecipesList() {
         header: t("recipes:table.name"),
       },
       {
+        accessorKey: "description",
+        cell: () => {
+          return <Text size="sm">—</Text>;
+        },
+        header: t("recipes:table.description"),
+      },
+      {
         accessorKey: "taskType",
         cell: (info) => {
           const taskType = info.getValue() as string;
@@ -131,26 +157,21 @@ export function RecipesList() {
         header: t("recipes:table.taskType"),
       },
       {
-        accessorKey: "status",
+        accessorKey: "usage",
         cell: (info) => {
-          const status = info.getValue() as string;
+          const recipe = info.row.original;
           return (
-            <Badge color={getStatusColor(status)}>
-              {t(`recipes:status.${status}`)}
-            </Badge>
+            <Text size="sm">
+              {recipe.activeUsedTasksCount} / {recipe.totalUsedTasksCount}
+            </Text>
           );
         },
-        header: t("recipes:table.status"),
+        header: t("recipes:table.usage"),
       },
       {
-        accessorKey: "regions",
-        cell: (info) => {
-          const regions = info.getValue() as Region[];
-          return (
-            <Text size="sm">{getRegionCount(regions)}</Text>
-          );
-        },
-        header: t("recipes:table.regions"),
+        accessorKey: "modelId",
+        cell: (info) => <ModelNameCell modelId={info.getValue() as string} />,
+        header: t("recipes:table.model"),
       },
       {
         accessorKey: "createdAt",
@@ -158,11 +179,11 @@ export function RecipesList() {
           const createdAt = info.getValue() as string;
           return (
             <Text size="sm" c="dimmed">
-              {formatDate(createdAt)}
+              {formatRelativeTime(createdAt)}
             </Text>
           );
         },
-        header: t("recipes:table.createdAt"),
+        header: t("recipes:table.created"),
       },
       {
         cell: (info) => {
@@ -208,7 +229,7 @@ export function RecipesList() {
         id: "actions",
       },
     ],
-    [t, getTaskTypeLabel, navigate]
+    [t, getTaskTypeLabel, navigate, permissions]
   );
 
   const table = useReactTable({

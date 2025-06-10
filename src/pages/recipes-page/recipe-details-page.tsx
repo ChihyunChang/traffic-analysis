@@ -1,3 +1,4 @@
+import type { MantineTheme } from '@mantine/core';
 import {
   ActionIcon,
   Badge,
@@ -19,202 +20,198 @@ import {
   Tooltip,
   useComputedColorScheme,
   useMantineTheme,
-} from "@mantine/core";
-import { notifications } from "@mantine/notifications";
-import { useEffect,useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Arrow, Image as KonvaImage, Layer, Line, Stage, Text as KonvaText } from "react-konva";
-import { useNavigate,useParams } from "react-router-dom";
-import useImage from "use-image";
+} from '@mantine/core';
+import { notifications } from '@mantine/notifications';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Arrow, Image as KonvaImage, Text as KonvaText, Layer, Line, Stage } from 'react-konva';
+import { useNavigate, useParams } from 'react-router-dom';
 
-import { Icons } from "@/components/icons";
-import { ConfirmationDialog } from "@/components/ui";
-import { useExportRecipe, useRecipe } from "@/lib/queries/recipe";
-import { Can } from "@/lib/rbac";
-import { getRegionColor } from "@/lib/theme-utils";
-import { formatDateSimple,getTaskTypeColor } from "@/lib/utils";
+import { Icons } from '@/components/icons';
+import { ConfirmationDialog } from '@/components/ui';
+import { useAuthenticatedImage } from '@/hooks/use-authenticated-image';
+import { useDeleteRecipe, useExportRecipe, useRecipe } from '@/lib/queries/recipe';
+import { Can } from '@/lib/rbac';
+import { getRegionColor } from '@/lib/theme-utils';
+import { formatDateSimple, getTaskTypeColor } from '@/lib/utils';
+import type { Point, RecipeResponse, Region } from '@/lib/validator/recipe';
 
 // Canvas visualization component
-function RegionVisualization({ recipe, theme }: { recipe: any; theme: any }) {
-  const [image, imageStatus] = useImage(recipe.frameImageUrl || '');
+function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme: MantineTheme }) {
   const [hoveredRegion, setHoveredRegion] = useState<string | null>(null);
-  
-  // Log image loading status
-  useEffect(() => {
-    console.log('Image URL:', recipe.frameImageUrl);
-    console.log('Image status:', imageStatus);
-    if (imageStatus === 'failed') {
-      console.error('Failed to load image from:', recipe.frameImageUrl);
-    }
-  }, [recipe.frameImageUrl, imageStatus]);
-  
-  // Canvas dimensions - exact frame size
+
+  // Fixed canvas dimensions - same as region setup step
   const CANVAS_WIDTH = 600;
   const CANVAS_HEIGHT = 400;
-  
-  // Original dimensions when regions were drawn
-  // Use frameWidth/frameHeight if available, otherwise assume 600x400
-  const ORIGINAL_WIDTH = recipe.frameWidth || 600;
-  const ORIGINAL_HEIGHT = recipe.frameHeight || 400;
-  
-  // Calculate scale factors for coordinates
-  const coordScaleX = CANVAS_WIDTH / ORIGINAL_WIDTH;
-  const coordScaleY = CANVAS_HEIGHT / ORIGINAL_HEIGHT;
-  
+
+  // Load the image directly from the extractedFrame URL
+  const [frameImage, imageStatus] = useAuthenticatedImage(recipe.extractedFrame || '');
+
+  // No coordinate scaling needed - regions are already saved in canvas coordinates
+  const coordScaleX = 1;
+  const coordScaleY = 1;
+
   // Get center point of a region
-  const getRegionCenter = (region: any) => {
+  const getRegionCenter = (region: Region) => {
     if (!region.points || region.points.length === 0) return null;
-    const sumX = region.points.reduce((sum: number, p: any) => sum + p.x, 0);
-    const sumY = region.points.reduce((sum: number, p: any) => sum + p.y, 0);
+    const sumX = region.points.reduce((sum: number, p: Point) => sum + p.x, 0);
+    const sumY = region.points.reduce((sum: number, p: Point) => sum + p.y, 0);
     return {
       x: sumX / region.points.length,
-      y: sumY / region.points.length
+      y: sumY / region.points.length,
     };
   };
-  
+
   return (
     <Box>
-      <Stage width={CANVAS_WIDTH} height={CANVAS_HEIGHT} style={{ 
-        borderRadius: '8px',
-        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-        overflow: 'hidden',
-        backgroundColor: imageStatus === 'failed' || !recipe.frameImageUrl ? '#f0f0f0' : 'transparent'
-      }}>
-      <Layer>
-        {/* Background placeholder when no image or image failed */}
-        {(imageStatus === 'failed' || !recipe.frameImageUrl) && (
-          <>
-            <Line
-              points={[0, 0, CANVAS_WIDTH, 0, CANVAS_WIDTH, CANVAS_HEIGHT, 0, CANVAS_HEIGHT]}
-              closed
-              fill="#f5f5f5"
-              stroke="#e0e0e0"
-              strokeWidth={1}
+      <Stage
+        width={CANVAS_WIDTH}
+        height={CANVAS_HEIGHT}
+        style={{
+          backgroundColor: theme.white,
+          borderRadius: theme.radius.md,
+          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+        }}
+      >
+        <Layer>
+          {/* Background - either image or placeholder */}
+          {frameImage ? (
+            <KonvaImage
+              image={frameImage}
+              width={CANVAS_WIDTH}
+              height={CANVAS_HEIGHT}
+              x={0}
+              y={0}
             />
-            <KonvaText
-              x={CANVAS_WIDTH / 2}
-              y={CANVAS_HEIGHT / 2}
-              text={imageStatus === 'failed' ? 'Failed to load image' : 'No image available'}
-              fontSize={16}
-              fill="#999"
-              align="center"
-              verticalAlign="middle"
-              offsetX={100}
-              offsetY={8}
-            />
-          </>
-        )}
-        
-        {/* Background image - stretch to fill canvas */}
-        {image && imageStatus === 'loaded' && (
-          <KonvaImage
-            image={image}
-            x={0}
-            y={0}
-            width={CANVAS_WIDTH}
-            height={CANVAS_HEIGHT}
-          />
-        )}
-        
-        {/* Draw regions using coordinate scaling */}
-        {recipe.regions.map((region: any) => {
-          const points = region.points.flatMap((p: any) => [
-            p.x * coordScaleX,
-            p.y * coordScaleY
-          ]);
-          
-          return (
+          ) : (
+            <>
+              <Line
+                points={[0, 0, CANVAS_WIDTH, 0, CANVAS_WIDTH, CANVAS_HEIGHT, 0, CANVAS_HEIGHT]}
+                closed
+                fill="#f5f5f5"
+                stroke="#e0e0e0"
+                strokeWidth={1}
+              />
+              <KonvaText
+                x={CANVAS_WIDTH / 2}
+                y={CANVAS_HEIGHT / 2}
+                text={imageStatus === 'failed' ? 'Failed to load image' : 'No image available'}
+                fontSize={16}
+                fill="#999"
+                align="center"
+                verticalAlign="middle"
+                offsetX={100}
+                offsetY={8}
+              />
+            </>
+          )}
+
+          {/* Draw regions using coordinate scaling */}
+          {recipe.regions &&
+            recipe.regions.length > 0 &&
+            recipe.regions.map((region) => {
+              const points = region.points.flatMap((p) => [p.x * coordScaleX, p.y * coordScaleY]);
+
+              return (
+                <Line
+                  key={region.id}
+                  points={points}
+                  closed
+                  fill={region.color ? region.color + '20' : theme.colors.blue[5] + '20'}
+                  stroke={region.color || theme.colors.blue[5]}
+                  strokeWidth={hoveredRegion === region.id ? 4 : 2.5}
+                  opacity={hoveredRegion && hoveredRegion !== region.id ? 0.5 : 1}
+                  onMouseEnter={() => setHoveredRegion(region.id)}
+                  onMouseLeave={() => setHoveredRegion(null)}
+                  shadowBlur={hoveredRegion === region.id ? 8 : 0}
+                  shadowColor={region.color || theme.colors.blue[5]}
+                  shadowOpacity={0.3}
+                />
+              );
+            })}
+
+          {/* Draw connections */}
+          {recipe.connections &&
+            recipe.connections.length > 0 &&
+            recipe.regions &&
+            recipe.regions.length > 0 &&
+            recipe.connections.map((conn) => {
+              const sourceRegion = recipe.regions.find((r) => r.id === conn.sourceId);
+              const destRegion = recipe.regions.find((r) => r.id === conn.destinationId);
+
+              const sourceCenter = getRegionCenter(sourceRegion);
+              const destCenter = getRegionCenter(destRegion);
+
+              if (!sourceCenter || !destCenter) return null;
+
+              return (
+                <Arrow
+                  key={conn.id}
+                  points={[
+                    sourceCenter.x * coordScaleX,
+                    sourceCenter.y * coordScaleY,
+                    destCenter.x * coordScaleX,
+                    destCenter.y * coordScaleY,
+                  ]}
+                  pointerLength={12}
+                  pointerWidth={12}
+                  fill={theme.colors.green[6]}
+                  stroke={theme.colors.green[6]}
+                  strokeWidth={2.5}
+                  dash={[8, 4]}
+                  opacity={0.8}
+                />
+              );
+            })}
+
+          {/* Draw ROI for train detection */}
+          {recipe.taskType === 'trainDetection' && recipe.roi && (
             <Line
-              key={region.id}
-              points={points}
+              points={[
+                recipe.roi.x1 * coordScaleX,
+                recipe.roi.y1 * coordScaleY,
+                recipe.roi.x2 * coordScaleX,
+                recipe.roi.y1 * coordScaleY,
+                recipe.roi.x2 * coordScaleX,
+                recipe.roi.y2 * coordScaleY,
+                recipe.roi.x1 * coordScaleX,
+                recipe.roi.y2 * coordScaleY,
+              ]}
               closed
-              fill={region.color ? region.color + '20' : theme.colors.blue[5] + '20'}
-              stroke={region.color || theme.colors.blue[5]}
-              strokeWidth={hoveredRegion === region.id ? 4 : 2.5}
-              opacity={hoveredRegion && hoveredRegion !== region.id ? 0.5 : 1}
-              onMouseEnter={() => setHoveredRegion(region.id)}
-              onMouseLeave={() => setHoveredRegion(null)}
-              shadowBlur={hoveredRegion === region.id ? 8 : 0}
-              shadowColor={region.color || theme.colors.blue[5]}
+              fill={theme.colors.orange[5] + '20'}
+              stroke={theme.colors.orange[6]}
+              strokeWidth={3}
+              dash={[8, 4]}
+              shadowBlur={4}
+              shadowColor={theme.colors.orange[6]}
               shadowOpacity={0.3}
             />
-          );
-        })}
-        
-        {/* Draw connections */}
-        {recipe.connections?.map((conn: any) => {
-          const sourceRegion = recipe.regions.find((r: any) => r.id === conn.sourceId);
-          const destRegion = recipe.regions.find((r: any) => r.id === conn.destinationId);
-          
-          const sourceCenter = getRegionCenter(sourceRegion);
-          const destCenter = getRegionCenter(destRegion);
-          
-          if (!sourceCenter || !destCenter) return null;
-          
-          return (
-            <Arrow
-              key={conn.id}
-              points={[
-                sourceCenter.x * coordScaleX,
-                sourceCenter.y * coordScaleY,
-                destCenter.x * coordScaleX,
-                destCenter.y * coordScaleY
-              ]}
-              pointerLength={12}
-              pointerWidth={12}
-              fill={theme.colors.green[6]}
-              stroke={theme.colors.green[6]}
-              strokeWidth={2.5}
-              dash={[8, 4]}
-              opacity={0.8}
-            />
-          );
-        })}
-        
-        {/* Draw ROI for train detection */}
-        {recipe.taskType === 'trainDetection' && recipe.roi && (
-          <Line
-            points={[
-              recipe.roi.x1, recipe.roi.y1,
-              recipe.roi.x2, recipe.roi.y1,
-              recipe.roi.x2, recipe.roi.y2,
-              recipe.roi.x1, recipe.roi.y2,
-            ]}
-            closed
-            fill={theme.colors.orange[5] + '20'}
-            stroke={theme.colors.orange[6]}
-            strokeWidth={3}
-            strokeDasharray={[8, 4]}
-            shadowBlur={4}
-            shadowColor={theme.colors.orange[6]}
-            shadowOpacity={0.3}
-          />
-        )}
-
-      </Layer>
-    </Stage>
+          )}
+        </Layer>
+      </Stage>
     </Box>
   );
 }
 
 export function RecipeDetailsPage() {
-  const { t } = useTranslation(["recipes", "common"]);
+  const { t } = useTranslation(['recipes', 'common']);
   const { recipeId } = useParams<{ recipeId: string }>();
   const navigate = useNavigate();
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
-  const [activeTab, setActiveTab] = useState<string | null>("regions");
+  const [activeTab, setActiveTab] = useState<string | null>('regions');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  
+
   // Export recipe hook
   const exportRecipe = useExportRecipe();
+  const deleteRecipeMutation = useDeleteRecipe();
 
   // Get recipe from API
   const { data: recipe, isLoading, error } = useRecipe(recipeId || '');
 
   const handleBack = () => {
-    navigate("/recipes");
+    navigate('/recipes');
   };
 
   const handleEdit = () => {
@@ -225,18 +222,30 @@ export function RecipeDetailsPage() {
     setShowDeleteModal(true);
   };
 
-  const confirmDeleteRecipe = () => {
-    notifications.show({
-      color: "green",
-      message: t("recipes:notifications.deleteSuccessMessage"),
-      title: t("recipes:notifications.deleteSuccess"),
-    });
-    navigate("/recipes");
-    setShowDeleteModal(false);
+  const confirmDeleteRecipe = async () => {
+    if (!recipeId) return;
+
+    try {
+      await deleteRecipeMutation.mutateAsync(recipeId);
+      notifications.show({
+        color: 'green',
+        message: t('recipes:notifications.deleteSuccessMessage'),
+        title: t('recipes:notifications.deleteSuccess'),
+      });
+      navigate('/recipes');
+    } catch (error) {
+      notifications.show({
+        color: 'red',
+        message: t('recipes:notifications.deleteError'),
+        title: t('common:error'),
+      });
+    } finally {
+      setShowDeleteModal(false);
+    }
   };
 
   const handleCreateTask = () => {
-    navigate("/tasks/create", { state: { recipeId: recipe.id } });
+    navigate('/tasks/create', { state: { recipeId: recipe.id } });
   };
 
   const handleExportRecipe = () => {
@@ -244,8 +253,6 @@ export function RecipeDetailsPage() {
       exportRecipe.mutate(recipeId);
     }
   };
-
-
 
   const renderRegionsTab = () => {
     // const getRoadTypeIcon = (roadType?: string) => {
@@ -263,14 +270,14 @@ export function RecipeDetailsPage() {
 
     const getRoadTypeName = (roadType?: string) => {
       switch (roadType) {
-        case "straight":
-          return t("recipes:labels.straight");
-        case "tJunction":
-          return t("recipes:labels.tJunction");
-        case "crossroads":
-          return t("recipes:labels.crossroads");
+        case 'straight':
+          return t('recipes:labels.straight');
+        case 'tJunction':
+          return t('recipes:labels.tJunction');
+        case 'crossroads':
+          return t('recipes:labels.crossroads');
         default:
-          return t("recipes:labels.unknown");
+          return t('recipes:labels.unknown');
       }
     };
 
@@ -281,35 +288,78 @@ export function RecipeDetailsPage() {
       <Grid gutter="lg">
         {/* Region Visualization */}
         <Grid.Col span={{ base: 12, lg: 8 }}>
-          <Card p={0} radius="lg" withBorder style={{ display: 'flex', flexDirection: 'column', height: '552px', overflow: 'hidden' }}>
-            <Box p="lg" style={{ 
-              backgroundColor: isDark ? theme.colors.dark?.[8] || theme.colors.gray[9] : theme.colors.gray[0],
-              borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] || theme.colors.gray[7] : theme.colors.gray[2]}`
-            }}>
+          <Card
+            p={0}
+            radius="lg"
+            withBorder
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              height: '552px',
+              overflow: 'hidden',
+            }}
+          >
+            <Box
+              p="lg"
+              style={{
+                backgroundColor: isDark
+                  ? theme.colors.dark?.[8] || theme.colors.gray[9]
+                  : theme.colors.gray[0],
+                borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] || theme.colors.gray[7] : theme.colors.gray[2]}`,
+              }}
+            >
               <Group justify="space-between">
                 <div>
-                  <Title order={4}>{t("recipes:labels.regionConfiguration")}</Title>
+                  <Title order={4}>{t('recipes:labels.regionConfiguration')}</Title>
                 </div>
                 <Group gap="xs">
                   {roadType && (
-                    <Badge size="lg" variant="light" color="orange" leftSection={<Icons.Route2 size={14} />}>
+                    <Badge
+                      size="lg"
+                      variant="light"
+                      color="orange"
+                      leftSection={<Icons.Route2 size={14} />}
+                    >
                       {getRoadTypeName(roadType)}
                     </Badge>
                   )}
-                  <Badge size="lg" variant="light" color="blue" leftSection={<Icons.Map size={14} />}>
-                    {recipe.regions.length} {t("recipes:details.regions")}
+                  <Badge
+                    size="lg"
+                    variant="light"
+                    color="blue"
+                    leftSection={<Icons.Map size={14} />}
+                  >
+                    {recipe.taskType === 'trainDetection' &&
+                    recipe.roi &&
+                    (!recipe.regions || recipe.regions.length === 0)
+                      ? `1 ${t('recipes:details.roi')}`
+                      : `${recipe.regions?.length || 0} ${t('recipes:details.regions')}`}
                   </Badge>
                   {recipe.connections && recipe.connections.length > 0 && (
-                    <Badge size="lg" variant="light" color="green" leftSection={<Icons.Route size={14} />}>
-                      {recipe.connections.length} {t("recipes:details.connections")}
+                    <Badge
+                      size="lg"
+                      variant="light"
+                      color="green"
+                      leftSection={<Icons.Route size={14} />}
+                    >
+                      {recipe.connections.length} {t('recipes:details.connections')}
                     </Badge>
                   )}
                 </Group>
               </Group>
             </Box>
-            
-            <Box p="xl" style={{ alignItems: 'center', backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[8] : 'white', display: 'flex', flex: 1, justifyContent: 'center' }}>
-              {'frameImageUrl' in recipe && recipe.frameImageUrl ? (
+
+            <Box
+              p="xl"
+              style={{
+                alignItems: 'center',
+                backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[8] : 'white',
+                display: 'flex',
+                flex: 1,
+                justifyContent: 'center',
+              }}
+            >
+              {recipe.extractedFrame ? (
                 <RegionVisualization recipe={recipe} theme={theme} />
               ) : (
                 <Stack align="center" gap="md">
@@ -325,82 +375,142 @@ export function RecipeDetailsPage() {
             </Box>
           </Card>
         </Grid.Col>
-        
+
         {/* Region Details */}
         <Grid.Col span={{ base: 12, lg: 4 }}>
           <Stack gap="md" h="552px">
             {/* Regions Section */}
-            <Card p="lg" radius="md" withBorder style={{ display: 'flex', flexDirection: 'column', height: recipe.connections?.length && recipe.connections.length > 0 ? '50%' : '100%' }}>
+            <Card
+              p="lg"
+              radius="md"
+              withBorder
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                height:
+                  recipe.connections?.length && recipe.connections.length > 0 ? '50%' : '100%',
+              }}
+            >
               <Group justify="space-between" mb="md">
-                <Title order={5}>{t("recipes:details.definedRegions")}</Title>
+                <Title order={5}>{t('recipes:details.definedRegions')}</Title>
                 <Badge size="sm" variant="light" color="blue">
-                  {recipe.regions.length} {t("recipes:details.regions")}
+                  {recipe.taskType === 'trainDetection' &&
+                  recipe.roi &&
+                  (!recipe.regions || recipe.regions.length === 0)
+                    ? `1 ${t('recipes:details.roi')}`
+                    : `${recipe.regions?.length || 0} ${t('recipes:details.regions')}`}
                 </Badge>
               </Group>
-              
+
               <ScrollArea h="100%" offsetScrollbars scrollbarSize={6} style={{ flex: 1 }}>
                 <Stack gap="xs" pr="xs">
-                  {recipe.regions.map((region, index) => (
-                    <Paper key={region.id} p="sm" radius="md" withBorder>
-                      <Group gap="xs" wrap="nowrap">
-                        <Box
-                          style={{
-                            backgroundColor: region.color || getRegionColor(theme, index),
-                            borderRadius: '4px',
-                            flexShrink: 0,
-                            height: 28,
-                            width: 4,
-                          }}
-                        />
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <Group gap="xs" wrap="nowrap">
-                            <Tooltip label={region.name} disabled={region.name.length <= 20}>
-                              <Text 
-                                fw={500} 
-                                size="sm"
-                                style={{ 
-                                  maxWidth: '100%',
-                                  overflow: 'hidden',
-                                  textOverflow: 'ellipsis',
-                                  whiteSpace: 'nowrap'
-                                }}
-                              >
-                                {region.name}
+                  {/* Show ROI for train detection if no regions defined */}
+                  {recipe.taskType === 'trainDetection' &&
+                    recipe.roi &&
+                    (!recipe.regions || recipe.regions.length === 0) && (
+                      <Paper p="sm" radius="md" withBorder>
+                        <Group gap="xs" wrap="nowrap">
+                          <Box
+                            style={{
+                              backgroundColor: theme.colors.orange[5],
+                              borderRadius: '4px',
+                              flexShrink: 0,
+                              height: 28,
+                              width: 4,
+                            }}
+                          />
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <Group gap="xs" wrap="nowrap">
+                              <Text fw={500} size="sm">
+                                {t('recipes:details.regionOfInterest')}
                               </Text>
-                            </Tooltip>
-                          </Group>
-                          <Group gap="xs" mt={4}>
-                            <Text size="xs" c="dimmed">
-                              {region.points.length} points
-                            </Text>
-                            <Text size="xs" c="dimmed">•</Text>
-                            <Text size="xs" c="dimmed">
-                              {region.type === "areaOfInterest" ? "Detection area" : region.type}
-                            </Text>
-                          </Group>
-                        </div>
-                      </Group>
-                    </Paper>
-                  ))}
+                            </Group>
+                            <Group gap="xs" mt={4}>
+                              <Text size="xs" c="dimmed">
+                                Detection area
+                              </Text>
+                              <Text size="xs" c="dimmed">
+                                •
+                              </Text>
+                              <Text size="xs" c="dimmed">
+                                ({recipe.roi.x1}, {recipe.roi.y1}) to ({recipe.roi.x2},{' '}
+                                {recipe.roi.y2})
+                              </Text>
+                            </Group>
+                          </div>
+                        </Group>
+                      </Paper>
+                    )}
+                  {recipe.regions &&
+                    recipe.regions.length > 0 &&
+                    recipe.regions.map((region, index) => (
+                      <Paper key={region.id} p="sm" radius="md" withBorder>
+                        <Group gap="xs" wrap="nowrap">
+                          <Box
+                            style={{
+                              backgroundColor: region.color || getRegionColor(theme, index),
+                              borderRadius: '4px',
+                              flexShrink: 0,
+                              height: 28,
+                              width: 4,
+                            }}
+                          />
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <Group gap="xs" wrap="nowrap">
+                              <Tooltip label={region.name} disabled={region.name.length <= 20}>
+                                <Text
+                                  fw={500}
+                                  size="sm"
+                                  style={{
+                                    maxWidth: '100%',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                  }}
+                                >
+                                  {region.name}
+                                </Text>
+                              </Tooltip>
+                            </Group>
+                            <Group gap="xs" mt={4}>
+                              <Text size="xs" c="dimmed">
+                                {region.points.length} points
+                              </Text>
+                              <Text size="xs" c="dimmed">
+                                •
+                              </Text>
+                              <Text size="xs" c="dimmed">
+                                {region.type === 'areaOfInterest' ? 'Detection area' : region.type}
+                              </Text>
+                            </Group>
+                          </div>
+                        </Group>
+                      </Paper>
+                    ))}
                 </Stack>
               </ScrollArea>
             </Card>
-            
+
             {/* Connections Section */}
             {recipe.connections && recipe.connections.length > 0 && (
-              <Card p="lg" radius="md" withBorder style={{ display: 'flex', flexDirection: 'column', height: 'calc(50% - 8px)' }}>
+              <Card
+                p="lg"
+                radius="md"
+                withBorder
+                style={{ display: 'flex', flexDirection: 'column', height: 'calc(50% - 8px)' }}
+              >
                 <Group justify="space-between" mb="md">
-                  <Title order={5}>{t("recipes:details.connections")}</Title>
+                  <Title order={5}>{t('recipes:details.connections')}</Title>
                   <Badge size="sm" variant="light" color="blue">
-                    {recipe.connections.length} {t("recipes:details.routes")}
+                    {recipe.connections.length} {t('recipes:details.routes')}
                   </Badge>
                 </Group>
-                
+
                 <ScrollArea h="100%" offsetScrollbars scrollbarSize={6} style={{ flex: 1 }}>
                   <Stack gap={6} pr="xs">
                     {recipe.connections.map((conn) => {
-                      const sourceRegion = recipe.regions.find(r => r.id === conn.sourceId);
-                      const destRegion = recipe.regions.find(r => r.id === conn.destinationId);
+                      const sourceRegion = recipe.regions?.find((r) => r.id === conn.sourceId);
+                      const destRegion = recipe.regions?.find((r) => r.id === conn.destinationId);
                       return (
                         <Paper
                           key={conn.id}
@@ -408,30 +518,39 @@ export function RecipeDetailsPage() {
                           radius="sm"
                           withBorder
                           style={{
-                            backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[8] : theme.white,
-                            borderColor: isDark ? theme.colors.dark?.[4] || theme.colors.gray[6] : theme.colors.gray[2],
+                            backgroundColor: isDark
+                              ? theme.colors.dark?.[7] || theme.colors.gray[8]
+                              : theme.white,
+                            borderColor: isDark
+                              ? theme.colors.dark?.[4] || theme.colors.gray[6]
+                              : theme.colors.gray[2],
                           }}
                         >
                           <Group gap="xs" wrap="nowrap" style={{ width: '100%' }}>
                             <Box
                               style={{
-                                backgroundColor: (sourceRegion as typeof recipe.regions[0] & { color?: string })?.color || theme.colors.gray[6],
+                                backgroundColor:
+                                  (sourceRegion as (typeof recipe.regions)[0] & { color?: string })
+                                    ?.color || theme.colors.gray[6],
                                 borderRadius: '3px',
                                 flexShrink: 0,
                                 height: 20,
-                                width: 3
+                                width: 3,
                               }}
                             />
-                            <Tooltip label={sourceRegion?.name} disabled={!sourceRegion?.name || sourceRegion.name.length <= 15}>
-                              <Text 
-                                size="xs" 
+                            <Tooltip
+                              label={sourceRegion?.name}
+                              disabled={!sourceRegion?.name || sourceRegion.name.length <= 15}
+                            >
+                              <Text
+                                size="xs"
                                 fw={500}
                                 style={{
                                   flex: 1,
                                   minWidth: 0,
                                   overflow: 'hidden',
                                   textOverflow: 'ellipsis',
-                                  whiteSpace: 'nowrap'
+                                  whiteSpace: 'nowrap',
                                 }}
                               >
                                 {sourceRegion?.name}
@@ -444,23 +563,28 @@ export function RecipeDetailsPage() {
                             />
                             <Box
                               style={{
-                                backgroundColor: (destRegion as typeof recipe.regions[0] & { color?: string })?.color || theme.colors.gray[6],
+                                backgroundColor:
+                                  (destRegion as (typeof recipe.regions)[0] & { color?: string })
+                                    ?.color || theme.colors.gray[6],
                                 borderRadius: '3px',
                                 flexShrink: 0,
                                 height: 20,
-                                width: 3
+                                width: 3,
                               }}
                             />
-                            <Tooltip label={destRegion?.name} disabled={!destRegion?.name || destRegion.name.length <= 15}>
-                              <Text 
-                                size="xs" 
+                            <Tooltip
+                              label={destRegion?.name}
+                              disabled={!destRegion?.name || destRegion.name.length <= 15}
+                            >
+                              <Text
+                                size="xs"
                                 fw={500}
                                 style={{
                                   flex: 1,
                                   minWidth: 0,
                                   overflow: 'hidden',
                                   textOverflow: 'ellipsis',
-                                  whiteSpace: 'nowrap'
+                                  whiteSpace: 'nowrap',
                                 }}
                               >
                                 {destRegion?.name}
@@ -483,7 +607,6 @@ export function RecipeDetailsPage() {
   const renderModelConfigTab = () => {
     return (
       <Stack gap="lg">
-
         <Grid gutter="lg">
           {/* Model Information */}
           <Grid.Col span={{ base: 12, lg: 5 }}>
@@ -492,43 +615,58 @@ export function RecipeDetailsPage() {
                 <Group gap="sm">
                   <Icons.Brain size={24} />
                   <div style={{ flex: 1 }}>
-                    <Text fw={500} size="lg">{recipe.modelConfig?.name || recipe.modelName || "Traffic Vehicle Detector"}</Text>
-                    <Text size="sm" c="dimmed">{recipe.taskType === "trafficStatistics" ? "Traffic Analysis Model" : "Detection Model"}</Text>
+                    <Text fw={500} size="lg">
+                      {recipe.modelConfig?.name || recipe.modelName || 'Traffic Vehicle Detector'}
+                    </Text>
+                    <Text size="sm" c="dimmed">
+                      {recipe.taskType === 'trafficStatistics'
+                        ? 'Traffic Analysis Model'
+                        : 'Detection Model'}
+                    </Text>
                   </div>
                   <Badge size="sm" color="green" variant="dot">
-                    {t("recipes:modelConfig.active")}
+                    {t('recipes:modelConfig.active')}
                   </Badge>
                 </Group>
-                
+
                 <Divider />
-                
+
                 <Stack gap="xs">
                   <div>
-                    <Text size="sm" c="dimmed">{t("recipes:labels.taskType")}</Text>
-                    <Badge color={getTaskTypeColor(recipe.taskType)} variant="light" size="lg" mt={4}>
+                    <Text size="sm" c="dimmed">
+                      {t('recipes:labels.taskType')}
+                    </Text>
+                    <Badge
+                      color={getTaskTypeColor(recipe.taskType)}
+                      variant="light"
+                      size="lg"
+                      mt={4}
+                    >
                       {t(`recipes:taskTypes.${recipe.taskType}`)}
                     </Badge>
                   </div>
-                  
+
                   {recipe.modelConfig?.labels && recipe.modelConfig.labels.length > 0 && (
                     <div>
-                      <Text size="sm" c="dimmed">{t("recipes:modelConfig.detectionLabels")}</Text>
+                      <Text size="sm" c="dimmed">
+                        {t('recipes:modelConfig.detectionLabels')}
+                      </Text>
                       <Group gap="xs" mt={4}>
-                        {recipe.modelConfig.labels.map((label: any) => (
-                          <Badge 
-                            key={label.name || label.label} 
+                        {recipe.modelConfig.labels.map((label) => (
+                          <Badge
+                            key={label.id}
                             leftSection={
-                              <Box 
-                                style={{ 
-                                  backgroundColor: label.color, 
-                                  borderRadius: '50%', 
-                                  height: 8, 
-                                  width: 8 
-                                }} 
+                              <Box
+                                style={{
+                                  backgroundColor: label.color,
+                                  borderRadius: '50%',
+                                  height: 8,
+                                  width: 8,
+                                }}
                               />
                             }
                           >
-                            {label.name || label.label}
+                            {label.name}
                           </Badge>
                         ))}
                       </Group>
@@ -544,9 +682,13 @@ export function RecipeDetailsPage() {
             <Card withBorder p="lg" h="100%">
               <Stack gap="md">
                 <div>
-                  <Text fw={600} size="lg">{t("recipes:modelConfig.detectionConfiguration")}</Text>
+                  <Text fw={600} size="lg">
+                    {t('recipes:modelConfig.detectionConfiguration')}
+                  </Text>
                   <Text size="sm" c="dimmed">
-                    {recipe.taskType === "trafficStatistics" ? "Vehicle detection parameters" : "Object detection settings"}
+                    {recipe.taskType === 'trafficStatistics'
+                      ? 'Vehicle detection parameters'
+                      : 'Object detection settings'}
                   </Text>
                 </div>
 
@@ -554,7 +696,7 @@ export function RecipeDetailsPage() {
 
                 {recipe.modelConfig?.labels && recipe.modelConfig.labels.length > 0 ? (
                   <Stack gap="md">
-                    {recipe.modelConfig.labels.map((label: any, index: number) => (
+                    {recipe.modelConfig.labels.map((label, index) => (
                       <Paper key={label.id || `label-${index}`} p="md" radius="md" withBorder>
                         <Group gap="md" wrap="nowrap">
                           <Box
@@ -566,14 +708,16 @@ export function RecipeDetailsPage() {
                               flexShrink: 0,
                               height: 40,
                               justifyContent: 'center',
-                              width: 40
+                              width: 40,
                             }}
                           >
                             <Icons.Car size={20} color="white" />
                           </Box>
-                          
+
                           <div style={{ flex: 1 }}>
-                            <Text fw={500} size="md">{label.name || label.label}</Text>
+                            <Text fw={500} size="md">
+                              {label.name}
+                            </Text>
                             <Group gap="lg" mt="xs" wrap="wrap">
                               <Group gap="xs">
                                 <Icons.Target size={14} style={{ opacity: 0.6 }} />
@@ -584,19 +728,22 @@ export function RecipeDetailsPage() {
                               <Group gap="xs">
                                 <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
                                 <Text size="sm" c="dimmed">
-                                  Width: {label.width_threshold || label.widthThreshold || 32}px
+                                  Width: {label.widthThreshold || 32}px
                                 </Text>
                               </Group>
                               <Group gap="xs">
                                 <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
                                 <Text size="sm" c="dimmed">
-                                  Height: {label.height_threshold || label.heightThreshold || 32}px
+                                  Height: {label.heightThreshold || 32}px
                                 </Text>
                               </Group>
                               <Group gap="xs">
                                 <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
                                 <Text size="sm" c="dimmed">
-                                  Area: {label.area_threshold || label.areaThreshold || (label.width_threshold || label.widthThreshold || 32) * (label.height_threshold || label.heightThreshold || 32)}px²
+                                  Area:{' '}
+                                  {label.areaThreshold ||
+                                    (label.widthThreshold || 32) * (label.heightThreshold || 32)}
+                                  px²
                                 </Text>
                               </Group>
                             </Group>
@@ -621,9 +768,10 @@ export function RecipeDetailsPage() {
     );
   };
 
-
   const renderContent = () => {
-    const taskTypeIcon = recipe.taskType === "trafficStatistics" ? Icons.ChartBar : Icons.Train;
+    if (!recipe) return null;
+
+    const taskTypeIcon = recipe.taskType === 'trafficStatistics' ? Icons.ChartBar : Icons.Train;
     const TaskTypeIcon = taskTypeIcon;
 
     return (
@@ -632,25 +780,24 @@ export function RecipeDetailsPage() {
         <Card p="xl" radius="md" withBorder>
           <Group justify="space-between" mb="lg">
             <Group gap="md">
-              <ActionIcon
-                variant="subtle"
-                size="lg"
-                onClick={handleBack}
-              >
+              <ActionIcon variant="subtle" size="lg" onClick={handleBack}>
                 <Icons.ArrowLeft size={20} />
               </ActionIcon>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Title order={2}>{recipe.name}</Title>
-                <Tooltip label={recipe.description} disabled={!recipe.description || recipe.description.length <= 100}>
-                  <Text 
-                    size="sm" 
-                    c="dimmed" 
+                <Tooltip
+                  label={recipe.description}
+                  disabled={!recipe.description || recipe.description.length <= 100}
+                >
+                  <Text
+                    size="sm"
+                    c="dimmed"
                     mt={4}
                     style={{
                       maxWidth: '600px',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap'
+                      whiteSpace: 'nowrap',
                     }}
                   >
                     {recipe.description || ''}
@@ -658,84 +805,99 @@ export function RecipeDetailsPage() {
                 </Tooltip>
               </div>
             </Group>
-            
+
             <Group gap="sm">
-              <Can perform="export" on="recipes" yes={
-                <Button
-                  leftSection={<Icons.Download size={16} />}
-                  variant="light"
-                  onClick={handleExportRecipe}
-                  loading={exportRecipe.isPending}
-                >
-                  {t("recipes:actions.export")}
-                </Button>
-              } />
-              <Can perform="create" on="tasks" yes={
-                <Button
-                  leftSection={<Icons.Plus size={16} />}
-                  onClick={handleCreateTask}
-                >
-                  {t("recipes:actions.createTask")}
-                </Button>
-              } />
-              <Can perform="update" on="recipes" yes={
-                <Button
-                  leftSection={<Icons.Edit size={16} />}
-                  variant="light"
-                  onClick={handleEdit}
-                >
-                  {t("common:action.edit")}
-                </Button>
-              } />
-              <Can perform="delete" on="recipes" yes={
-                <ActionIcon
-                  variant="light"
-                  color="red"
-                  size="lg"
-                  onClick={handleDelete}
-                >
-                  <Icons.Trash size={18} />
-                </ActionIcon>
-              } />
+              <Can
+                perform="export"
+                on="recipes"
+                yes={
+                  <Button
+                    leftSection={<Icons.Download size={16} />}
+                    variant="light"
+                    onClick={handleExportRecipe}
+                    loading={exportRecipe.isPending}
+                  >
+                    {t('recipes:actions.export')}
+                  </Button>
+                }
+              />
+              <Can
+                perform="create"
+                on="tasks"
+                yes={
+                  <Button leftSection={<Icons.Plus size={16} />} onClick={handleCreateTask}>
+                    {t('recipes:actions.createTask')}
+                  </Button>
+                }
+              />
+              <Can
+                perform="update"
+                on="recipes"
+                yes={
+                  <Button
+                    leftSection={<Icons.Edit size={16} />}
+                    variant="light"
+                    onClick={handleEdit}
+                  >
+                    {t('common:action.edit')}
+                  </Button>
+                }
+              />
+              <Can
+                perform="delete"
+                on="recipes"
+                yes={
+                  <ActionIcon variant="light" color="red" size="lg" onClick={handleDelete}>
+                    <Icons.Trash size={18} />
+                  </ActionIcon>
+                }
+              />
             </Group>
           </Group>
-          
+
           <Group gap="xl" wrap="nowrap" style={{ overflowX: 'auto' }}>
             <Group gap="xs">
               <Icons.Tag size={16} style={{ opacity: 0.6 }} />
-              <Text size="sm" c="dimmed">{t("recipes:labels.status")}:</Text>
+              <Text size="sm" c="dimmed">
+                {t('recipes:labels.status')}:
+              </Text>
               <Badge
-                color={recipe.status === "active" ? "green" : recipe.status === "error" ? "red" : "gray"}
+                color={
+                  recipe.status === 'active' ? 'green' : recipe.status === 'error' ? 'red' : 'gray'
+                }
                 variant="filled"
               >
                 {t(`recipes:status.${recipe.status}`)}
               </Badge>
             </Group>
-            
+
             <Group gap="xs">
               <TaskTypeIcon size={16} style={{ opacity: 0.6 }} />
-              <Text size="sm" c="dimmed">{t("recipes:labels.taskType")}:</Text>
-              <Badge
-                color={getTaskTypeColor(recipe.taskType)}
-                variant="light"
-              >
+              <Text size="sm" c="dimmed">
+                {t('recipes:labels.taskType')}:
+              </Text>
+              <Badge color={getTaskTypeColor(recipe.taskType)} variant="light">
                 {t(`recipes:taskTypes.${recipe.taskType}`)}
               </Badge>
             </Group>
-            
+
             <Group gap="xs">
               <Icons.Calendar size={16} style={{ opacity: 0.6 }} />
-              <Text size="sm" c="dimmed">{t("recipes:labels.created")}:</Text>
+              <Text size="sm" c="dimmed">
+                {t('recipes:labels.created')}:
+              </Text>
               <Text size="sm" fw={500}>
                 {formatDateSimple(recipe.createdAt)}
               </Text>
             </Group>
-            
+
             <Group gap="xs">
               <Icons.Clock size={16} style={{ opacity: 0.6 }} />
-              <Text size="sm" c="dimmed">{t("recipes:labels.lastModified")}:</Text>
+              <Text size="sm" c="dimmed">
+                {t('recipes:labels.lastModified')}:
+              </Text>
               <Text size="sm" fw={500}>
-                {recipe.updatedAt ? formatDateSimple(recipe.updatedAt) : t("common:labels.na")}
+                {recipe.updatedAt ? formatDateSimple(recipe.updatedAt) : t('common:labels.na')}
               </Text>
             </Group>
           </Group>
@@ -745,10 +907,10 @@ export function RecipeDetailsPage() {
         <Tabs value={activeTab} onChange={setActiveTab}>
           <Tabs.List>
             <Tabs.Tab value="regions" leftSection={<Icons.Map size={16} />}>
-              {t("recipes:tabs.regions")}
+              {t('recipes:tabs.regions')}
             </Tabs.Tab>
             <Tabs.Tab value="model" leftSection={<Icons.Brain size={16} />}>
-              {t("recipes:tabs.modelConfig")}
+              {t('recipes:tabs.modelConfig')}
             </Tabs.Tab>
           </Tabs.List>
 
@@ -779,10 +941,10 @@ export function RecipeDetailsPage() {
           <Stack align="center" gap="md">
             <Icons.AlertCircle size={48} style={{ opacity: 0.5 }} />
             <Title order={3} c="dimmed">
-              {t("recipes:errors.recipeNotFound")}
+              {t('recipes:errors.recipeNotFound')}
             </Title>
             <Button onClick={handleBack} leftSection={<Icons.ArrowLeft size={16} />}>
-              {t("common:action.goBack")}
+              {t('common:action.goBack')}
             </Button>
           </Stack>
         </Center>
@@ -792,7 +954,9 @@ export function RecipeDetailsPage() {
 
   return (
     <>
-      <Container size="xl" py="xl">{renderContent()}</Container>
+      <Container size="xl" py="xl">
+        {renderContent()}
+      </Container>
 
       {/* Delete Confirmation Dialog */}
       <ConfirmationDialog
@@ -804,6 +968,7 @@ export function RecipeDetailsPage() {
         confirmText={t('recipes:modals.deleteRecipe.confirm')}
         cancelText={t('common:button.cancel')}
         confirmColor="red"
+        loading={deleteRecipeMutation.isPending}
       />
     </>
   );

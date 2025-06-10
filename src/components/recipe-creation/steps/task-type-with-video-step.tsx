@@ -36,6 +36,7 @@ export function TaskTypeWithVideoStep() {
     setVideo,
     setExtractedFrame,
     clearVideoData,
+    updateForm,
   } = useRecipeStore();
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
@@ -146,7 +147,8 @@ export function TaskTypeWithVideoStep() {
       <Grid gutter="md">
         <Grid.Col span={{ base: 12, md: 5 }}>
           <Paper p="md" radius="md" withBorder>
-            <Stack gap="sm">
+            <Stack gap="lg">
+              {/* Task Type Selection */}
               <div>
                 <Title order={4} fw={600}>
                   {t("recipes:creation.taskType.title", "Select Task Type")}

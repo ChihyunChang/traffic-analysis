@@ -37,6 +37,12 @@ export interface Recipe {
   createdAt: string;
   updatedAt?: string;
   
+  // Creator info
+  createdBy?: {
+    id: string;
+    username: string;
+  };
+  
   // Usage count fields
   activeUsedTasksCount: number;
   totalUsedTasksCount: number;
