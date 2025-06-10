@@ -42,6 +42,7 @@ export default defineConfig(({ mode }) => {
     proxy: {
       '/api/v1': {
         changeOrigin: true,
+        secure: false,
         rewrite: (path) => {
           console.log(`[${apiCount++}] ${path}`);
           return path.replace('/api/v1', '');

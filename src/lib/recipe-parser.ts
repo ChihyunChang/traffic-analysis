@@ -1,3 +1,4 @@
+import { getProxiedImageUrl } from './utils/image-proxy';
 import type { APIRecipeResponse, RecipeResponse } from './validator/recipe';
 
 /**
@@ -126,24 +127,9 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
     roadType = 'straight';
   }
 
-  // Handle frame URL - convert external URLs to use our proxy
-  let frameUrl = apiRecipe.frame;
-  if (frameUrl) {
-    // Check if it's an external URL that needs to be proxied
-    if (frameUrl.includes('winedge-v/api/v1/images')) {
-      // Extract the path after winedge-v/api/v1
-      const match = frameUrl.match(/winedge-v\/api\/v1(.+)/);
-      if (match) {
-        // Use our proxy path
-        frameUrl = `/api/v1${match[1]}`;
-        console.log('Converted image URL to proxy:', frameUrl);
-      }
-    } else if (!frameUrl.startsWith('http')) {
-      // If it's a relative URL, prepend the API base URL
-      const apiBaseUrl = window.location.origin;
-      frameUrl = `${apiBaseUrl}${frameUrl.startsWith('/') ? '' : '/'}${frameUrl}`;
-    }
-  }
+  // Handle frame URL - use proxy if needed
+  const frameUrl = getProxiedImageUrl(apiRecipe.frame);
+  console.log('Frame URL:', apiRecipe.frame, '->', frameUrl);
 
   // Generate a name based on task type and ID
   const recipeName = apiRecipe.description || 
