@@ -3,10 +3,24 @@ import { useCallback, useMemo } from 'react';
 import { useSelf } from '@/lib/queries/user';
 
 import { DEFAULT_PERMISSIONS, PERMISSION_CONFIG } from './config';
-import type { Permissions, RBACContext, UserRole } from './types';
+import type { AuthUser, Permissions, RBACContext, UserRole } from './types';
 
 export function useRBAC(): RBACContext {
-  const { data: user } = useSelf();
+  const { data: selfData } = useSelf();
+  
+  // Map Self type to AuthUser type
+  const user: AuthUser | null = useMemo(() => {
+    if (!selfData) return null;
+    return {
+      date_joined: selfData.date_joined ?? undefined,
+      email: selfData.email,
+      groups: selfData.groups as string[] | undefined,
+      id: selfData.id,
+      is_active: selfData.is_active ?? undefined,
+      is_superuser: selfData.is_superuser ?? undefined,
+      username: selfData.username,
+    };
+  }, [selfData]);
 
   const isAdmin = useMemo(() => {
     return user?.groups?.includes('admin') ?? false;

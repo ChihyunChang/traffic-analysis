@@ -24,7 +24,7 @@ import {
 import { notifications } from '@mantine/notifications';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Arrow, Image as KonvaImage, Text as KonvaText, Layer, Line, Stage } from 'react-konva';
+import { Arrow, Image as KonvaImage, Layer, Line, Stage,Text as KonvaText } from 'react-konva';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { Icons } from '@/components/icons';
@@ -52,8 +52,8 @@ function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme:
   const coordScaleY = 1;
 
   // Get center point of a region
-  const getRegionCenter = (region: Region) => {
-    if (!region.points || region.points.length === 0) return null;
+  const getRegionCenter = (region: Region | undefined) => {
+    if (!region || !region.points || region.points.length === 0) return null;
     const sumX = region.points.reduce((sum: number, p: Point) => sum + p.x, 0);
     const sumY = region.points.reduce((sum: number, p: Point) => sum + p.y, 0);
     return {
@@ -136,8 +136,8 @@ function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme:
             recipe.regions &&
             recipe.regions.length > 0 &&
             recipe.connections.map((conn) => {
-              const sourceRegion = recipe.regions.find((r) => r.id === conn.sourceId);
-              const destRegion = recipe.regions.find((r) => r.id === conn.destinationId);
+              const sourceRegion = recipe?.regions.find((r) => r.id === conn.sourceId);
+              const destRegion = recipe?.regions.find((r) => r.id === conn.destinationId);
 
               const sourceCenter = getRegionCenter(sourceRegion);
               const destCenter = getRegionCenter(destRegion);
@@ -233,7 +233,7 @@ export function RecipeDetailsPage() {
         title: t('recipes:notifications.deleteSuccess'),
       });
       navigate('/recipes');
-    } catch (error) {
+    } catch {
       notifications.show({
         color: 'red',
         message: t('recipes:notifications.deleteError'),
@@ -245,7 +245,7 @@ export function RecipeDetailsPage() {
   };
 
   const handleCreateTask = () => {
-    navigate('/tasks/create', { state: { recipeId: recipe.id } });
+    navigate('/tasks/create', { state: { recipeId: recipe?.id } });
   };
 
   const handleExportRecipe = () => {
@@ -255,6 +255,7 @@ export function RecipeDetailsPage() {
   };
 
   const renderRegionsTab = () => {
+    if (!recipe) return null;
     // const getRoadTypeIcon = (roadType?: string) => {
     //   switch (roadType) {
     //     case "straight":
@@ -282,7 +283,7 @@ export function RecipeDetailsPage() {
     };
 
     // Get the road type from the recipe level
-    const roadType = 'roadType' in recipe ? (recipe as any).roadType : undefined;
+    const roadType = 'roadType' in recipe && typeof recipe === 'object' ? (recipe as Record<string, unknown>).roadType as string | undefined : undefined;
 
     return (
       <Grid gutter="lg">
@@ -360,7 +361,7 @@ export function RecipeDetailsPage() {
               }}
             >
               {recipe.extractedFrame ? (
-                <RegionVisualization recipe={recipe} theme={theme} />
+                <RegionVisualization recipe={recipe!} theme={theme} />
               ) : (
                 <Stack align="center" gap="md">
                   <Icons.Map size={72} style={{ color: theme.colors.gray[5], opacity: 0.2 }} />
@@ -605,6 +606,7 @@ export function RecipeDetailsPage() {
   };
 
   const renderModelConfigTab = () => {
+    if (!recipe) return null;
     return (
       <Stack gap="lg">
         <Grid gutter="lg">
@@ -616,7 +618,7 @@ export function RecipeDetailsPage() {
                   <Icons.Brain size={24} />
                   <div style={{ flex: 1 }}>
                     <Text fw={500} size="lg">
-                      {recipe.modelConfig?.name || recipe.modelName || 'Traffic Vehicle Detector'}
+                      {recipe.modelConfig && 'name' in recipe.modelConfig ? (recipe.modelConfig as Record<string, unknown>).name as string : recipe.modelName || 'Traffic Vehicle Detector'}
                     </Text>
                     <Text size="sm" c="dimmed">
                       {recipe.taskType === 'trafficStatistics'

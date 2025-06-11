@@ -36,7 +36,6 @@ export function TaskTypeWithVideoStep() {
     setVideo,
     setExtractedFrame,
     clearVideoData,
-    updateForm,
   } = useRecipeStore();
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();

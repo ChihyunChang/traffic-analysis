@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { Icons } from "@/components/icons";
 import { formatDistanceToNow } from "@/lib/utils";
 import { useTaskStream } from "@/lib/websocket/task-stream";
+import type { TaskProgress } from "@/types/task-websocket";
 import type { TaskWebSocketEvent } from "@/types/task-websocket";
 
 interface TaskStreamViewerProps {
@@ -35,7 +36,7 @@ interface TaskStreamViewerProps {
   isRestarting?: boolean;
   taskStartedAt?: string;
   wsConnected?: boolean;
-  progress?: any;
+  progress?: number | TaskProgress | null;
   formatETA?: (seconds: number) => string;
   getStatusColor?: () => string;
 }
@@ -479,7 +480,7 @@ timing: {
           </Text>
         </Group>
         <Group gap="xs">
-          {progress && taskStatus === "running" && formatETA && (
+          {progress && typeof progress === 'object' && 'eta' in progress && taskStatus === "running" && formatETA && (
             <Group gap="xs">
               <Text size="sm" fw={500}>{t('taskControl.eta')}</Text>
               <Text size="sm">{formatETA(progress.eta)}</Text>

@@ -1,5 +1,4 @@
 export { LicenseCreateDialog } from './LicenseCreateDialog';
-export { LicenseDetailView } from './LicenseDetailView';
-export { LicenseEdit } from './LicenseEdit';
+export { LicenseEditDialog } from './LicenseEditDialog';
 export { LicenseTable } from './LicenseTable';
 export { LicenseUpload } from './LicenseUpload';

@@ -37,7 +37,7 @@ export function useLogin() {
 
 export function useLogout() {
   const queryClient = useQueryClient();
-  const { t } = useTranslation('common');
+  useTranslation('common');
 
   return useMutation({
     mutationFn: async () => {

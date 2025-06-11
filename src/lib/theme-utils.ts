@@ -85,7 +85,7 @@ export function getBorderColor(
  * @returns Hover background color
  */
 export function getHoverBackground(
-  theme: MantineTheme,
+  _theme: MantineTheme,
   isDark: boolean,
   intensity: "subtle" | "light" | "medium" = "light"
 ): string {

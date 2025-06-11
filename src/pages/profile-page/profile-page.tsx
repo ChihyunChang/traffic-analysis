@@ -126,6 +126,10 @@ export function ProfilePage() {
     );
   }
 
+  if (!user) {
+    return null; // This should never happen since we handle loading/error above
+  }
+
   return (
     <PageLayout title={t('users:profile.title')}>
       <Container size="lg" py="md">

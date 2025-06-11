@@ -9,6 +9,41 @@ import { TaskCreationForm } from "@/components/task-creation/task-creation-form"
 import { PageLoader } from "@/components/ui";
 import { useTask } from "@/lib/queries/task";
 import { useRBAC } from "@/lib/rbac";
+import type { Task as ValidatorTask } from "@/lib/validator/task";
+import type { Task as UITask } from "@/types/task";
+
+// Map UITask to ValidatorTask format
+function mapUITaskToValidatorTask(uiTask: UITask): ValidatorTask {
+  return {
+    completedAt: uiTask.completedAt,
+    createdAt: uiTask.createdAt,
+    description: uiTask.description,
+    duration: uiTask.duration,
+    endTime: uiTask.endTime,
+    id: uiTask.id,
+    name: uiTask.name,
+    priority: uiTask.priority || 'medium',
+    progress: uiTask.progress,
+    recipeId: uiTask.recipeId,
+    localPath: uiTask.localPath,
+    recipeName: uiTask.recipeName,
+    resultType: uiTask.resultType,
+    status: uiTask.status,
+    error: uiTask.error,
+    resultsCount: uiTask.resultsCount,
+    metrics: uiTask.metrics,
+    startedAt: uiTask.startedAt,
+    startTime: uiTask.startTime,
+    taskType: uiTask.taskType,
+    thumbnail: uiTask.thumbnail,
+    userId: uiTask.userId,
+    userName: uiTask.userName,
+    videoId: uiTask.videoId,
+    videoName: uiTask.videoName,
+    videoStreamUrl: 'videoStreamUrl' in uiTask && typeof uiTask.videoStreamUrl === 'string' ? uiTask.videoStreamUrl : undefined,
+    videoUrl: uiTask.videoUrl,
+  };
+}
 
 export function TaskEditPage() {
   const { taskId } = useParams<{ taskId: string }>();
@@ -73,7 +108,7 @@ export function TaskEditPage() {
       title={t("tasks:edit.title")}
       description={t("tasks:edit.description", { name: task.name })}
     >
-      <TaskCreationForm editTask={task} />
+      <TaskCreationForm editTask={mapUITaskToValidatorTask(task)} />
     </PageLayout>
   );
 }

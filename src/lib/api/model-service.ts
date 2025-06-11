@@ -47,8 +47,23 @@ function hasCamelCaseFields(label: APILabelVariant): boolean {
 function convertModelFromAPI(
   apiModel: Model
 ): UIModel & { labels?: UIModelLabel[]; task?: string } {
+  // Handle case where labels might be a string (JSON)
+  let labelsArray = apiModel.labels;
+  if (typeof apiModel.labels === 'string') {
+    try {
+      labelsArray = JSON.parse(apiModel.labels);
+    } catch (e) {
+      labelsArray = [];
+    }
+  }
+  
+  // Ensure labels is an array
+  if (!Array.isArray(labelsArray)) {
+    labelsArray = [];
+  }
+  
   // Convert labels from ModelLabel[] to UIModelLabel[]
-  const uiLabels = apiModel.labels.map((label: unknown, index) => {
+  const uiLabels = labelsArray.map((label: unknown, index) => {
     const apiLabel = label as APILabelVariant;
     
     // Determine the correct field values based on what's available
@@ -72,7 +87,6 @@ function convertModelFromAPI(
       labelName = apiLabel.name || apiLabel.label || `Label ${index + 1}`;
     } else {
       // Missing required fields - use defaults
-      console.warn('Label missing required threshold fields:', apiLabel);
       widthThreshold = 32;
       heightThreshold = 32;
       areaThreshold = 1024;
@@ -81,14 +95,14 @@ function convertModelFromAPI(
     
     // Create UI label with normalized data
     const uiLabel: UIModelLabel = {
-      id: `label_${index}`,
-      name: labelName,
+      areaThreshold,
       color: apiLabel.color || '#FF6B6B',
       confidence: apiLabel.confidence || 0.75,
-      widthThreshold,
-      heightThreshold,
-      areaThreshold,
       enabled: apiLabel.enabled ?? true,
+      heightThreshold,
+      id: `label_${index}`,
+      name: labelName,
+      widthThreshold,
     };
 
     return uiLabel;
@@ -102,8 +116,9 @@ function convertModelFromAPI(
     id: apiModel.id.toString(), // Keep original ID without prefix
     kind: apiModel.kind || apiModel.task, // Use kind if available, fallback to task
     labels: uiLabels,
-    name: (apiModel as any).name || apiModel.model_name, // Use API's 'name' field if available, fallback to model_name
-    modelName: apiModel.model_name, // Preserve original model_name as modelName
+    // Use API's 'name' field if available, fallback to model_name
+modelName: apiModel.model_name, 
+    name: ('name' in apiModel && typeof apiModel.name === 'string' ? apiModel.name : apiModel.model_name), // Preserve original model_name as modelName
     task: apiModel.task, // Keep for backward compatibility
     type: apiModel.kind || apiModel.task || 'trafficStatistics', // Use kind for type
     updatedAt: apiModel.updated_time,
@@ -219,7 +234,7 @@ export const modelService = {
     } catch (error) {
       // If we're in mock mode or the API is unavailable, use mock implementation
       if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
-        const index = MOCK_MODELS.findIndex((model) => model.id === parseInt(modelId, 10));
+        const index = MOCK_MODELS.findIndex((model) => model.id.toString() === modelId || model.id === parseInt(modelId, 10));
         if (index !== -1) {
           MOCK_MODELS.splice(index, 1);
         }
@@ -235,13 +250,17 @@ export const modelService = {
 
     try {
       const { data } = await clients.v1.private.get(`/models/${modelId}`);
-      return convertModelFromAPI(data);
+      const converted = convertModelFromAPI(data);
+      return converted;
     } catch (error) {
       // If we're in mock mode or the API is unavailable, use mock implementation
       if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
-        const model = MOCK_MODELS.find((m) => m.id === parseInt(modelId, 10));
-        if (!model) throw new Error('Model not found');
-        return convertModelFromAPI(model);
+        const model = MOCK_MODELS.find((m) => m.id.toString() === modelId || m.id === parseInt(modelId, 10));
+        if (!model) {
+          throw new Error('Model not found');
+        }
+        const converted = convertModelFromAPI(model);
+        return converted;
       }
       // Re-throw the error if it's not a network error and we're not in mock mode
       throw error;
@@ -281,7 +300,7 @@ export const modelService = {
       if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
         await new Promise((resolve) => setTimeout(resolve, 1000));
 
-        const modelIndex = MOCK_MODELS.findIndex((model) => model.id === parseInt(modelId, 10));
+        const modelIndex = MOCK_MODELS.findIndex((model) => model.id.toString() === modelId || model.id === parseInt(modelId, 10));
         if (modelIndex === -1) {
           throw new Error('Model not found');
         }

@@ -33,8 +33,18 @@ export interface Permissions {
 
 export type UserRole = 'admin' | 'operator';
 
+export interface AuthUser {
+  id: string;
+  username: string;
+  email?: string;
+  groups?: string[];
+  is_active?: boolean;
+  is_superuser?: boolean;
+  date_joined?: string;
+}
+
 export interface RBACContext {
-  user: any | null;
+  user: AuthUser | null;
   isAdmin: boolean;
   isOperator: boolean;
   isSuperuser: boolean;

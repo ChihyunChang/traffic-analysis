@@ -1,10 +1,7 @@
-import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { ApiError } from '@/lib/api';
-
 import { licenseService } from '../api/license-service';
-import type { CreateLicenseRequest, License, LicensesList,UpdateLicenseRequest } from '../validator/license';
+import type { License, LicensesList,UpdateLicenseRequest } from '../validator/license';
 
 // Mock data generation based on validator schema
 const generateMockLicenses = (): License[] => {
@@ -90,7 +87,10 @@ export function useLicenses(params?: { page?: number; size?: number }, useMockDa
         return result;
       }
       
-      return licenseService.getLicenses(params);
+      return licenseService.getLicenses({
+        page: params?.page?.toString(),
+        page_size: params?.size?.toString() || '10'
+      });
     },
     queryKey: licenseKeys.list(params),
   });
@@ -118,8 +118,13 @@ export function useUploadLicense() {
   const queryClient = useQueryClient();
   
   return useMutation({
-    mutationFn: (data: CreateLicenseRequest & { file: File }) => 
-      licenseService.uploadLicense(data),
+    mutationFn: (data: { name: string; is_default: boolean; file: File }) => 
+      licenseService.uploadLicense({
+        description: '',
+        file: data.file,
+        is_default: data.is_default ? 'true' : 'false',
+        name: data.name
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: licenseKeys.lists() });
     },
@@ -133,7 +138,7 @@ export function useUpdateLicense() {
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: UpdateLicenseRequest }) => 
       licenseService.updateLicense(id, data),
-    onSuccess: (data, variables) => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: licenseKeys.detail(variables.id) });
       queryClient.invalidateQueries({ queryKey: licenseKeys.lists() });
     },

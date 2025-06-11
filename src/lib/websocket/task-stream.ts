@@ -120,7 +120,7 @@ export function useTaskStream({
     return () => {
       stopStreaming();
     };
-  }, [autoConnect, url]); // Don't include startStreaming/stopStreaming to avoid infinite loop
+  }, [autoConnect, url, startStreaming, stopStreaming]);
 
   return {
     blobUrl,
@@ -136,7 +136,7 @@ export class MockWebSocket {
   private interval: number | null = null;
   private frameCount = 0;
   private taskId: string;
-  private listeners: Record<string, Array<(event: any) => void>> = {
+  private listeners: Record<string, Array<(event: Event | MessageEvent | CloseEvent) => void>> = {
     close: [],
     error: [],
     message: [],
@@ -156,41 +156,41 @@ export class MockWebSocket {
     }, 500);
   }
 
-  addEventListener(type: string, callback: (event: any) => void) {
+  addEventListener(type: string, callback: (event: Event | MessageEvent | CloseEvent) => void) {
     if (this.listeners[type]) {
       this.listeners[type].push(callback);
     }
   }
 
-  removeEventListener(type: string, callback: (event: any) => void) {
+  removeEventListener(type: string, callback: (event: Event | MessageEvent | CloseEvent) => void) {
     if (this.listeners[type]) {
       this.listeners[type] = this.listeners[type].filter(cb => cb !== callback);
     }
   }
 
-  dispatchEvent(type: string, event: any) {
+  dispatchEvent(type: string, event: Event | MessageEvent | CloseEvent) {
     if (this.listeners[type]) {
       this.listeners[type].forEach(callback => callback(event));
     }
   }
 
-  set onopen(callback: (event: any) => void) {
-    this.listeners.open = [callback];
+  set onopen(callback: (event: Event) => void) {
+    this.listeners.open = [callback as (event: Event | MessageEvent | CloseEvent) => void];
   }
 
-  set onmessage(callback: (event: any) => void) {
-    this.listeners.message = [callback];
+  set onmessage(callback: (event: MessageEvent) => void) {
+    this.listeners.message = [callback as (event: Event | MessageEvent | CloseEvent) => void];
   }
 
-  set onerror(callback: (event: any) => void) {
-    this.listeners.error = [callback];
+  set onerror(callback: (event: Event) => void) {
+    this.listeners.error = [callback as (event: Event | MessageEvent | CloseEvent) => void];
   }
 
-  set onclose(callback: (event: any) => void) {
-    this.listeners.close = [callback];
+  set onclose(callback: (event: CloseEvent) => void) {
+    this.listeners.close = [callback as (event: Event | MessageEvent | CloseEvent) => void];
   }
 
-  send(data: string | ArrayBufferLike | Blob | ArrayBufferView) {
+  send(_data: string | ArrayBufferLike | Blob | ArrayBufferView): void {
     // Mock send - you can add logic to simulate responses here
   }
 

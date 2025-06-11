@@ -8,14 +8,14 @@ import { handleError } from '@/lib/errors/error-handler';
 import { useUpdateLicense } from "@/lib/queries/license";
 import type { License } from "@/lib/validator/license";
 
-interface LicenseEditProps {
+interface LicenseEditDialogProps {
   license: License;
   opened: boolean;
   onClose: () => void;
   onSuccess?: () => void;
 }
 
-export function LicenseEdit({ license, opened, onClose, onSuccess }: LicenseEditProps) {
+export function LicenseEditDialog({ license, opened, onClose, onSuccess }: LicenseEditDialogProps) {
   const { t } = useTranslation(["licenses", "common"]);
   const updateMutation = useUpdateLicense();
   const theme = useMantineTheme();

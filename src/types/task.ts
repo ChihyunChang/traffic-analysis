@@ -10,10 +10,12 @@ export interface TaskMetrics {
 // Task types
 export type TaskStatus =
   | "pending"
+  | "queued"
   | "running"
   | "completed"
   | "failed"
-  | "stopped";
+  | "stopped"
+  | "cancelled";
 
 // Task priority
 export type TaskPriority = "low" | "medium" | "high";

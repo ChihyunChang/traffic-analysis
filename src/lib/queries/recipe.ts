@@ -7,7 +7,7 @@ import { useRecipeStore } from '../store/recipe-store';
 import type { RecipeFormValues } from '../validator/recipe';
 import { recipeSchema } from '../validator/recipe';
 
-// Helper function to generate regions for different road types
+/* Helper function to generate regions for different road types
 function generateRegionsForRoadType(roadType: string, baseX = 100, baseY = 100) {
   switch (roadType) {
     case 'straight':
@@ -165,11 +165,9 @@ function generateModelConfig(taskType: string, index: number) {
       color: '#FF6B6B',
       confidence: 0.75,
       enabled: true,
-      heightThreshold: 32,
       height_threshold: 32,
       id: '1',
       name: 'vehicle',
-      widthThreshold: 32,
       width_threshold: 32,
     },
   ];
@@ -180,33 +178,27 @@ function generateModelConfig(taskType: string, index: number) {
       color: '#FF6B6B',
       confidence: 0.85,
       enabled: true,
-      heightThreshold: 80,
       height_threshold: 80,
       id: '1',
       name: 'train',
-      widthThreshold: 100,
       width_threshold: 100,
     },
     {
       color: '#4ECDC4',
       confidence: 0.8,
       enabled: true,
-      heightThreshold: 70,
       height_threshold: 70,
       id: '2',
       name: 'subway',
-      widthThreshold: 90,
       width_threshold: 90,
     },
     {
       color: '#45B7D1',
       confidence: 0.9,
       enabled: true,
-      heightThreshold: 90,
       height_threshold: 90,
       id: '3',
       name: 'high_speed_rail',
-      widthThreshold: 120,
       width_threshold: 120,
     },
   ];
@@ -239,6 +231,7 @@ function generateModelConfig(taskType: string, index: number) {
     version: `v${Math.min(index, 3)}.0.0`,
   };
 }
+*/
 
 // Helper function to generate more mock recipes
 function generateAdditionalRecipes(): Recipe[] {
@@ -340,16 +333,13 @@ export const MOCK_RECIPES: Recipe[] = [
       id: 'model_traffic_1',
       labels: [
         {
-          areaThreshold: 1024,
           area_threshold: 1024,
           color: '#FF6B6B',
           confidence: 0.75,
           enabled: true,
-          heightThreshold: 32,
           height_threshold: 32,
           id: '1',
           name: 'vehicle',
-          widthThreshold: 32,
           width_threshold: 32,
         },
       ],
@@ -434,42 +424,33 @@ export const MOCK_RECIPES: Recipe[] = [
       id: 'model_traffic_2',
       labels: [
         {
-          areaThreshold: 1024,
           area_threshold: 1024,
           color: '#FF6B6B',
           confidence: 0.8,
           enabled: true,
-          heightThreshold: 32,
           height_threshold: 32,
           id: '1',
           name: 'vehicle',
-          widthThreshold: 32,
           width_threshold: 32,
         },
         {
-          areaThreshold: 2304,
           area_threshold: 2304,
           color: '#4ECDC4',
           confidence: 0.75,
           enabled: true,
-          heightThreshold: 48,
           height_threshold: 48,
           id: '2',
           name: 'truck',
-          widthThreshold: 48,
           width_threshold: 48,
         },
         {
-          areaThreshold: 2304,
           area_threshold: 2304,
           color: '#95E1D3',
           confidence: 0.75,
           enabled: true,
-          heightThreshold: 48,
           height_threshold: 48,
           id: '3',
           name: 'bus',
-          widthThreshold: 48,
           width_threshold: 48,
         },
       ],
@@ -736,42 +717,33 @@ export const MOCK_RECIPES: Recipe[] = [
       id: 'model_train_1',
       labels: [
         {
-          areaThreshold: 8000,
           area_threshold: 8000,
           color: '#FF6B6B',
           confidence: 0.85,
           enabled: false,
-          heightThreshold: 80,
           height_threshold: 80,
           id: '1',
           name: 'train',
-          widthThreshold: 100,
           width_threshold: 100,
         },
         {
-          areaThreshold: 6300,
           area_threshold: 6300,
           color: '#4ECDC4',
           confidence: 0.8,
           enabled: true,
-          heightThreshold: 70,
           height_threshold: 70,
           id: '2',
           name: 'subway',
-          widthThreshold: 90,
           width_threshold: 90,
         },
         {
-          areaThreshold: 10800,
           area_threshold: 10800,
           color: '#45B7D1',
           confidence: 0.9,
           enabled: false,
-          heightThreshold: 90,
           height_threshold: 90,
           id: '3',
           name: 'high_speed_rail',
-          widthThreshold: 120,
           width_threshold: 120,
         },
       ],
@@ -890,7 +862,6 @@ export function useCreateRecipe() {
   const queryClient = useQueryClient();
   const addRecipe = useRecipeStore((state) => state.addRecipe);
   const generateAPIPayload = useRecipeStore((state) => state.generateAPIPayload);
-  const formValues = useRecipeStore((state) => state.formValues);
 
   return useMutation({
     mutationFn: async () => {
@@ -943,7 +914,7 @@ export function useDeleteRecipe() {
 // Upload a video file
 export function useUploadVideo() {
   return useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async (_file: File) => {
       // In production, replace with actual API call using FormData
       // const formData = new FormData();
       // formData.append('file', file);
@@ -999,7 +970,7 @@ export function useUpdateRecipe() {
   const updateRecipe = useRecipeStore((state) => state.updateRecipe);
 
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: RecipeFormValues }) => {
+    mutationFn: async ({ id }: { id: string; data: RecipeFormValues }) => {
       // Get the recipe store to generate the API payload
       const store = useRecipeStore.getState();
       const payload = store.generateAPIPayload();
@@ -1010,7 +981,7 @@ export function useUpdateRecipe() {
 
       // For updates, we need to send the same format as create
       // The API expects the full payload, not partial updates
-      return await recipeService.updateRecipe(id, payload as any);
+      return await recipeService.updateRecipe(id, payload);
     },
     onSuccess: (data, variables) => {
       // Update the recipe in the store

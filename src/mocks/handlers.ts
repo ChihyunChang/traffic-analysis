@@ -181,8 +181,7 @@ export async function setupMocks() {
       init?.method === "GET"
     ) {
       await delay(500);
-      // @ts-expect-error - Mock handler type flexibility
-      const userId = checkAuth(init.headers as any);
+      const userId = checkAuth(init.headers as Headers | Record<string, string>);
       if (!userId) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
           headers: { "Content-Type": "application/json" },
@@ -204,8 +203,7 @@ export async function setupMocks() {
     // Get single user
     if (url.match(/\/api\/v1\/user\/(\d+)$/) && init?.method === "GET") {
       await delay(300);
-      // @ts-expect-error - Mock handler type flexibility
-      const userId = checkAuth(init.headers as any);
+      const userId = checkAuth(init.headers as Headers | Record<string, string>);
       if (!userId) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
           headers: { "Content-Type": "application/json" },
@@ -214,7 +212,7 @@ export async function setupMocks() {
       }
 
       const match = url.match(/\/user\/(\d+)$/);
-      const id = parseInt(match![1]);
+      const id = match![1];
       const user = getMockUser(id);
 
       if (!user) {
@@ -233,8 +231,7 @@ export async function setupMocks() {
     // Create user
     if (url.includes("/api/v1/user") && init?.method === "POST") {
       await delay(800);
-      // @ts-expect-error - Mock handler type flexibility
-      const userId = checkAuth(init.headers as any);
+      const userId = checkAuth(init.headers as Headers | Record<string, string>);
       if (!userId) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
           headers: { "Content-Type": "application/json" },
@@ -260,8 +257,7 @@ export async function setupMocks() {
     // Update user
     if (url.match(/\/api\/v1\/user\/(\d+)$/) && init?.method === "PATCH") {
       await delay(600);
-      // @ts-expect-error - Mock handler type flexibility
-      const userId = checkAuth(init.headers as any);
+      const userId = checkAuth(init.headers as Headers | Record<string, string>);
       if (!userId) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
           headers: { "Content-Type": "application/json" },
@@ -270,7 +266,7 @@ export async function setupMocks() {
       }
 
       const match = url.match(/\/user\/(\d+)$/);
-      const id = parseInt(match![1]);
+      const id = match![1];
 
       try {
         const body = JSON.parse(init.body as string);
@@ -298,8 +294,7 @@ export async function setupMocks() {
     // Delete user
     if (url.match(/\/api\/v1\/user\/(\d+)$/) && init?.method === "DELETE") {
       await delay(500);
-      // @ts-expect-error - Mock handler type flexibility
-      const userId = checkAuth(init.headers as any);
+      const userId = checkAuth(init.headers as Headers | Record<string, string>);
       if (!userId) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
           headers: { "Content-Type": "application/json" },
@@ -308,7 +303,7 @@ export async function setupMocks() {
       }
 
       const match = url.match(/\/user\/(\d+)$/);
-      const id = parseInt(match![1]);
+      const id = match![1];
       const success = deleteMockUser(id);
 
       if (!success) {
@@ -330,8 +325,7 @@ export async function setupMocks() {
       init?.method === "GET"
     ) {
       await delay(500);
-      // @ts-expect-error - Mock handler type flexibility
-      const userId = checkAuth(init.headers as any);
+      const userId = checkAuth(init.headers as Headers | Record<string, string>);
       if (!userId) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
           headers: { "Content-Type": "application/json" },
@@ -353,8 +347,7 @@ export async function setupMocks() {
     // Get single license
     if (url.match(/\/api\/v1\/key\/(\d+)$/) && init?.method === "GET") {
       await delay(300);
-      // @ts-expect-error - Mock handler type flexibility
-      const userId = checkAuth(init.headers as any);
+      const userId = checkAuth(init.headers as Headers | Record<string, string>);
       if (!userId) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
           headers: { "Content-Type": "application/json" },
@@ -363,8 +356,8 @@ export async function setupMocks() {
       }
 
       const match = url.match(/\/key\/(\d+)$/);
-      const id = parseInt(match![1]);
-      const license = getMockLicense(id);
+      const id = match![1];
+      const license = getMockLicense(parseInt(id));
 
       if (!license) {
         return new Response(JSON.stringify({ error: "License not found" }), {
@@ -382,8 +375,7 @@ export async function setupMocks() {
     // Upload license (multipart form data)
     if (url.includes("/api/v1/key") && init?.method === "POST") {
       await delay(1000);
-      // @ts-expect-error - Mock handler type flexibility
-      const userId = checkAuth(init.headers as any);
+      const userId = checkAuth(init.headers as Headers | Record<string, string>);
       if (!userId) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
           headers: { "Content-Type": "application/json" },
@@ -429,8 +421,7 @@ export async function setupMocks() {
     // Update license
     if (url.match(/\/api\/v1\/key\/(\d+)$/) && init?.method === "PATCH") {
       await delay(600);
-      // @ts-expect-error - Mock handler type flexibility
-      const userId = checkAuth(init.headers as any);
+      const userId = checkAuth(init.headers as Headers | Record<string, string>);
       if (!userId) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
           headers: { "Content-Type": "application/json" },
@@ -439,11 +430,11 @@ export async function setupMocks() {
       }
 
       const match = url.match(/\/key\/(\d+)$/);
-      const id = parseInt(match![1]);
+      const id = match![1];
 
       try {
         const body = JSON.parse(init.body as string);
-        const updatedLicense = updateMockLicense(id, body);
+        const updatedLicense = updateMockLicense(parseInt(id), body);
 
         if (!updatedLicense) {
           return new Response(JSON.stringify({ error: "License not found" }), {
@@ -467,8 +458,7 @@ export async function setupMocks() {
     // Delete license
     if (url.match(/\/api\/v1\/key\/(\d+)$/) && init?.method === "DELETE") {
       await delay(500);
-      // @ts-expect-error - Mock handler type flexibility
-      const userId = checkAuth(init.headers as any);
+      const userId = checkAuth(init.headers as Headers | Record<string, string>);
       if (!userId) {
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
           headers: { "Content-Type": "application/json" },
@@ -477,8 +467,8 @@ export async function setupMocks() {
       }
 
       const match = url.match(/\/key\/(\d+)$/);
-      const id = parseInt(match![1]);
-      const success = deleteMockLicense(id);
+      const id = match![1];
+      const success = deleteMockLicense(parseInt(id));
 
       if (!success) {
         return new Response(JSON.stringify({ error: "License not found" }), {

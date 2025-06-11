@@ -215,6 +215,7 @@
     "searchPlaceholder": "搜尋模型...",
     "noModelsFound": "沒有找到符合「{{query}}」的模型",
     "noModelsAvailable": "沒有可用的模型。創建您的第一個模型以開始使用。",
+    "noLabelsAvailable": "沒有可用的標籤。",
     "tableHeaders": {
       "modelName": "模型名稱",
       "type": "類型",
@@ -232,7 +233,10 @@
     "noLabelsConfigured": "未配置標籤。添加標籤以定義模型應偵測的物件。",
     "selectModelFirst": "請先選擇模型以配置其標籤。",
     "createConfigureModel": "創建與配置模型",
-    "loadingLabels": "載入偵測標籤中..."
+    "loadingLabels": "載入偵測標籤中...",
+    "errorLoadingLabels": "載入標籤時發生錯誤",
+    "noLabelsAvailable": "此模型沒有可用的標籤",
+    "labelsFromRecipe": "使用已儲存的配方標籤配置"
   },
 
   "// ========== TASK TYPES ==========": "",

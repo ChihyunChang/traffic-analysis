@@ -4,10 +4,12 @@ import { taskTypeSchema } from './recipe';
 
 export const taskStatusSchema = z.enum([
   'pending',
+  'queued',
   'running',
   'completed',
   'failed',
-  'stopped'
+  'stopped',
+  'cancelled'
 ]);
 
 export type TaskStatus = z.infer<typeof taskStatusSchema>;

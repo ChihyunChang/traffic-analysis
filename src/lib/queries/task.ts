@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { ErrorService } from '@/lib/errors';
-
+import type { UpdateTaskRequest } from '../../types/api';
 import type { 
   Task, 
   TaskFilter, 
@@ -696,11 +695,11 @@ export function useStartTask() {
         recipeId: recipeId,
         recipeName: recipe.name,
         // Determine task type based on recipe ID to alternate between the two valid types
-resultType: recipeId.includes('train') ? 'trainDetection' : 'trafficStatistics',
-        
-startedAt: new Date().toISOString(),
-        
+        resultType: recipeId.includes('train') ? 'trainDetection' : 'trafficStatistics',
+        startedAt: new Date().toISOString(),
         status: 'running',
+        
+        taskType: recipeId.includes('train') ? 'trainDetection' : 'trafficStatistics',
         userId: 'user-1', // Current user
         userName: 'Admin User'
       };
@@ -724,10 +723,11 @@ export function useUpdateTask() {
       // Use task service for consistency
       const { taskService } = await import('../api/task-service');
       
-      const updateData = {
-        ...(taskUpdate.status && { status: taskUpdate.status }),
-        ...(taskUpdate.progress !== undefined && { progress: taskUpdate.progress }),
-        ...(taskUpdate.error && { error: taskUpdate.error }),
+      // The API UpdateTaskRequest only accepts name, description, recipes_id, licenses_id
+      // but the mock implementation accepts additional fields for testing
+      const updateData: UpdateTaskRequest = {
+        // Only include fields that are valid in UpdateTaskRequest
+        ...(taskUpdate.recipeId && { recipes_id: parseInt(taskUpdate.recipeId.replace('recipe-', '')) }),
       };
       
       return await taskService.updateTask(taskUpdate.id, updateData);

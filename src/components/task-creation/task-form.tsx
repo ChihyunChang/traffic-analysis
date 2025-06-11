@@ -49,7 +49,9 @@ import type { Recipe } from "@/types/recipe";
 
 // Form validation schema
 const createTaskFormSchema = (t: (key: string) => string) => z.object({
+  description: z.string().optional(),
   localPath: z.string().min(1, t("tasks:validation.localPathRequired")),
+  name: z.string().min(1, t("tasks:validation.nameRequired")),
   recipeId: z.string().min(1, t("tasks:validation.recipeRequired")),
   startImmediately: z.boolean(),
   taskType: taskTypeSchema.nullable(),
@@ -84,7 +86,9 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
   // Form management with proper edit mode defaults
   const form = useForm<TaskFormValues>({
     initialValues: {
+      description: task?.description || "",
       localPath: task?.localPath || task?.videoUrl || "",
+      name: task?.name || "",
       recipeId: task?.recipeId || "",
       startImmediately: false, // Always false for edit mode
       taskType: task?.taskType || null,
@@ -110,7 +114,7 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
         setSelectedRecipe(recipe);
       }
     }
-  }, [mode, task]); // Remove form dependency to prevent infinite loop
+  }, [mode, task, form]); // Add form dependency
 
   // Filter recipes based on selected task type
   const filteredRecipes = useMemo(
@@ -132,7 +136,7 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
         form.setFieldValue("recipeId", recipeId);
       }
     },
-    [filteredRecipes]
+    [filteredRecipes, form]
   );
 
   // Define table columns
@@ -313,7 +317,7 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
       });
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
       if (onSuccess) {
-        onSuccess(task);
+        onSuccess(task as Task);
       } else {
         navigate(`/tasks/${task.id}`);
       }
@@ -326,9 +330,10 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
       if (!task) throw new Error("Task not found");
 
       const updateData = {
-        localPath: values.localPath,
-        recipeId: values.recipeId,
-        taskType: values.taskType!,
+        description: values.description,
+        licenses_id: 1,
+        name: values.name,
+        recipes_id: parseInt(values.recipeId.replace('recipe-', '')) // Default license - should be configurable
       };
 
       return await taskService.updateTask(task.id, updateData);
@@ -354,7 +359,7 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
       queryClient.invalidateQueries({ queryKey: ["task", task?.id] });
       if (onSuccess) {
-        onSuccess(updatedTask);
+        onSuccess(updatedTask as Task);
       } else {
         navigate(`/tasks/${updatedTask.id}`);
       }

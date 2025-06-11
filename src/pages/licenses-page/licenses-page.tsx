@@ -5,31 +5,90 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Icons } from '@/components/icons';
-import { LicenseCreateDialog, LicenseEdit } from '@/components/license';
+import { LicenseCreateDialog, LicenseEditDialog } from '@/components/license';
 import { PageLayout } from '@/components/page-layout/page-layout';
 import { ConfirmationDialog,DataTable } from '@/components/ui';
 import { handleError } from '@/lib/errors/error-handler';
 import { useDeleteLicense, useLicenses, useUpdateLicense } from '@/lib/queries/license';
 import { Can, useRBAC } from '@/lib/rbac';
 import { highlightSearchTerm } from '@/lib/utils';
-import type { License } from '@/lib/validator/license';
+import type { License as ValidatorLicense } from '@/lib/validator/license';
+import type { UILicense } from '@/types/api';
+
+// Map UILicense to ValidatorLicense format
+function mapUILicenseToValidatorLicense(uiLicense: UILicense): ValidatorLicense {
+  return {
+    expires_at: uiLicense.expires_at,
+    file_name: uiLicense.file_name || uiLicense.stored_filename || '',
+    file_size: uiLicense.file_size || 0,
+    id: uiLicense.id,
+    is_default: uiLicense.is_default,
+    name: uiLicense.name,
+    status: uiLicense.status || 'active',
+    uploaded_at: uiLicense.uploaded_at || uiLicense.created_time,
+    uploaded_by: uiLicense.uploaded_by || uiLicense.created_user?.username || 'unknown',
+  };
+}
 
 export function LicensesPage() {
   const { t } = useTranslation(['licenses', 'common']);
   const { data, isLoading } = useLicenses();
+  
+  // Map the response to UILicense format
+  const licenses: UILicense[] = data?.results.map(license => {
+    // Check if it's already in UILicense format (from mock)
+    if ('file_name' in license && 'uploaded_at' in license) {
+      return license as unknown as UILicense;
+    }
+    
+    // Otherwise map from API License format
+    const apiLicense = license as {
+      id: number;
+      name: string;
+      description?: string;
+      stored_filename?: string;
+      is_default: boolean;
+      created_time: string;
+      updated_time: string;
+      created_user?: { username: string };
+      expires_at?: string | null;
+    };
+    return {
+      created_time: apiLicense.created_time,
+      created_user: apiLicense.created_user,
+      description: apiLicense.description || '',
+      file_name: apiLicense.stored_filename || '',
+      expires_at: apiLicense.expires_at || null,
+      file_size: 0,
+      id: apiLicense.id,
+      is_default: apiLicense.is_default,
+      
+      name: apiLicense.name,
+      
+// UI specific fields
+status: apiLicense.expires_at && new Date(apiLicense.expires_at) < new Date() ? 'expired' : 'active',
+      
+
+stored_filename: apiLicense.stored_filename || '',
+      
+updated_time: apiLicense.updated_time,
+      uploaded_at: apiLicense.created_time,
+      uploaded_by: apiLicense.created_user?.username || 'unknown'
+    } as UILicense;
+  }) || [];
   const [opened, { open, close }] = useDisclosure(false);
-  const [editingLicense, setEditingLicense] = useState<License | null>(null);
-  const [licenseToDelete, setLicenseToDelete] = useState<License | null>(null);
+  const [editingLicense, setEditingLicense] = useState<UILicense | null>(null);
+  const [licenseToDelete, setLicenseToDelete] = useState<UILicense | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const deleteLicenseMutation = useDeleteLicense();
   const updateLicenseMutation = useUpdateLicense();
   const { permissions } = useRBAC();
 
-  const handleEditLicense = (license: License) => {
+  const handleEditLicense = (license: UILicense) => {
     setEditingLicense(license);
   };
 
-  const handleDeleteLicense = (license: License) => {
+  const handleDeleteLicense = (license: UILicense) => {
     setLicenseToDelete(license);
     setShowDeleteModal(true);
   };
@@ -62,7 +121,7 @@ export function LicensesPage() {
     {
       key: 'is_default',
       label: '',
-      render: (license: License) => (
+      render: (license: UILicense) => (
         <Tooltip
           label={license.is_default ? t('licenses:defaultLicense') : t('licenses:setAsDefault')}
           withArrow
@@ -107,7 +166,7 @@ export function LicensesPage() {
     {
       key: 'name',
       label: t('licenses:table.name'),
-      render: (license: License, globalFilter?: string) => {
+      render: (license: UILicense, globalFilter?: string) => {
         // Return highlighted content directly without Text wrapper to preserve highlight styles
         if (globalFilter) {
           return (
@@ -126,18 +185,18 @@ export function LicensesPage() {
     {
       key: 'file_name',
       label: t('licenses:table.fileName'),
-      render: (license: License, globalFilter?: string) => {
+      render: (license: UILicense, globalFilter?: string) => {
         // Return highlighted content directly without Text wrapper to preserve highlight styles
         if (globalFilter) {
           return (
             <div style={{ color: 'var(--mantine-color-dimmed)', fontSize: '14px' }}>
-              {highlightSearchTerm(license.file_name, globalFilter)}
+              {highlightSearchTerm(license.file_name || '', globalFilter)}
             </div>
           );
         }
         return (
           <Text size="sm" c="dimmed">
-            {license.file_name}
+            {license.file_name || ''}
           </Text>
         );
       },
@@ -145,29 +204,29 @@ export function LicensesPage() {
     {
       key: 'uploaded_by',
       label: t('licenses:table.uploadedBy'),
-      render: (license: License, globalFilter?: string) => {
+      render: (license: UILicense, globalFilter?: string) => {
         // Return highlighted content directly without Text wrapper to preserve highlight styles
         if (globalFilter) {
           return (
             <div style={{ fontSize: '14px' }}>
-              {highlightSearchTerm(license.uploaded_by, globalFilter)}
+              {highlightSearchTerm(license.uploaded_by || '', globalFilter)}
             </div>
           );
         }
-        return <Text size="sm">{license.uploaded_by}</Text>;
+        return <Text size="sm">{license.uploaded_by || ''}</Text>;
       },
     },
     {
       key: 'uploaded_at',
       label: t('licenses:table.uploadedAt'),
-      render: (license: License) => (
-        <Text size="sm">{new Date(license.uploaded_at).toLocaleDateString()}</Text>
+      render: (license: UILicense) => (
+        <Text size="sm">{new Date(license.uploaded_at!).toLocaleDateString()}</Text>
       ),
       width: 120,
     },
   ];
 
-  const actions = (license: License) => {
+  const actions = (license: UILicense) => {
     const hasAnyAction = permissions.licenses.update || permissions.licenses.delete;
     
     if (!hasAnyAction) {
@@ -222,8 +281,8 @@ export function LicensesPage() {
         }
       >
         <Stack gap="lg">
-          <DataTable<License>
-            data={data?.results || []}
+          <DataTable<UILicense>
+            data={licenses}
             columns={columns}
             loading={isLoading}
             actions={actions}
@@ -240,8 +299,8 @@ export function LicensesPage() {
       <LicenseCreateDialog opened={opened} onClose={close} />
 
       {editingLicense && (
-        <LicenseEdit
-          license={editingLicense}
+        <LicenseEditDialog
+          license={mapUILicenseToValidatorLicense(editingLicense)}
           opened={!!editingLicense}
           onClose={() => setEditingLicense(null)}
           onSuccess={() => setEditingLicense(null)}

@@ -1,8 +1,6 @@
 import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient,useSuspenseQuery } from '@tanstack/react-query';
 
-import { ApiError } from '@/lib/api';
-
 import { userService } from '../api';
 import { userService as userManagementService } from '../api/user-service';
 import { USE_MOCK_DATA } from '../config/mock-data';
@@ -10,7 +8,7 @@ import type { CreateUserRequest, UpdateUserRequest, User, UsersList } from '../v
 
 // Mock data generation based on validator schema
 const generateMockUsers = (): User[] => {
-  const groups: Array<['admin'] | ['operator'] | ['admin', 'operator']> = [['admin'], ['operator'], ['admin', 'operator']];
+  const groups: Array<('admin' | 'operator')[]> = [['admin'], ['operator'], ['admin', 'operator']];
   const firstNames = ['John', 'Jane', 'Michael', 'Sarah', 'David', 'Emily', 'James', 'Emma', 'Robert', 'Lisa'];
   const lastNames = ['Smith', 'Johnson', 'Williams', 'Brown', 'Davis', 'Miller', 'Wilson', 'Moore', 'Taylor', 'Anderson'];
   
@@ -109,7 +107,10 @@ export function useUsers(params?: { page?: number; size?: number }, useMockData 
         return result;
       }
       
-      return userManagementService.getUsers(params);
+      return userManagementService.getUsers({
+        page: params?.page?.toString(),
+        page_size: params?.size?.toString()
+      });
     },
     queryKey: userKeys.list(params),
   });

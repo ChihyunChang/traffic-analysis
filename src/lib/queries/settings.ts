@@ -1,7 +1,4 @@
-import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
-import type { ApiError } from '@/lib/api';
 
 import { settingsService } from '../api/settings-service';
 import type { CreateLicenseRequest, UpdateLicenseRequest } from '../validator/license';
@@ -51,7 +48,7 @@ export function useUpdateKey() {
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: UpdateLicenseRequest }) => 
       settingsService.keys.update(id, data),
-    onSuccess: (data, variables) => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: settingsKeys.keysDetail(variables.id) });
       queryClient.invalidateQueries({ queryKey: settingsKeys.keysList() });
     },

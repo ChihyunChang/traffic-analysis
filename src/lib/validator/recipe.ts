@@ -208,88 +208,187 @@ export type RecipeFormValues = z.infer<
 
 // API Recipe Schema - matches the actual API response
 export const apiRecipeSchema = z.object({
-  id: z.union([z.string(), z.number()]),
-  kind: z.enum(['train', 'intersection']),
-  sub_type: z.enum(['cross', 't', 'general']).nullable().optional(),
   description: z.string().nullable().optional(),
-  modelops_id: z.number(),
-  labels: z.array(z.object({
-    color: z.string(),
-    label: z.string(),
-    confidence: z.number(),
-    area_threshold: z.number().optional(),
-    width_threshold: z.number(),
-    height_threshold: z.number(),
-  })),
-  frame: z.string(), // URL to the frame image
-  roi: z.array(z.number()).nullable().optional(), // [x1, y1, x2, y2] for train
-  polygons: z.any().nullable().optional(), // Complex polygon structure for intersection
-  created_user_id: z.string().optional(),
   created_time: z.string().optional(),
-  updated_time: z.string().optional(),
+  frame: z.string(),
   created_user: z.object({
     id: z.string(),
     username: z.string(),
   }).optional(),
+  id: z.union([z.string(), z.number()]),
+  // Complex polygon structure for intersection
+created_user_id: z.string().optional(),
+  
+kind: z.enum(['train', 'intersection']), 
+  
+
+labels: z.array(z.object({
+    area_threshold: z.number().optional(),
+    color: z.string(),
+    confidence: z.number(),
+    height_threshold: z.number(),
+    label: z.string(),
+    width_threshold: z.number(),
+  })), 
+  
+
+
+modelops_id: z.number(), 
+  
+
+
+// [x1, y1, x2, y2] for train
+polygons: z.any().nullable().optional(),
+  
+
+
+
+// URL to the frame image
+roi: z.array(z.number()).nullable().optional(),
+  
+
+sub_type: z.enum(['cross', 't', 'general']).nullable().optional(),
+  updated_time: z.string().optional(),
 });
 
 // UI Recipe Schema - what we use in the frontend
 export const recipeSchema = z.object({
-  // Basic info
-  id: z.string(),
-  name: z.string(),
-  description: z.string().optional(),
-  status: recipeStatusSchema,
-  taskType: taskTypeSchema,
   
-  // Model configuration
-  modelId: z.string(),
-  modelName: z.string().optional(),
-  modelConfig: modelConfigSchema.optional(),
-  
-  // Detection settings
-  confidenceThreshold: z.number(),
   classFilter: z.array(z.string()).optional(),
-  inferenceStep: z.number().optional(),
-  enableTracking: z.boolean().optional(),
   
-  // Regions and connections
-  regions: z.array(regionSchema),
-  connections: z.array(connectionSchema).optional(),
+// Detection settings
+confidenceThreshold: z.number(),
   
-  // Road type for intersection
-  roadType: roadTypeSchema.optional(),
+
+
+description: z.string().optional(),
   
-  // ROI for train detection
-  roi: z.object({
+
+
+
+connections: z.array(connectionSchema).optional(),
+  
+
+
+// Basic info
+id: z.string(),
+  
+  
+  
+
+enableTracking: z.boolean().optional(),
+  
+
+modelConfig: modelConfigSchema.optional(),
+  
+
+// Frame data
+extractedFrame: z.string().optional(),
+  
+  
+  
+
+// Model configuration
+modelId: z.string(),
+  
+
+extractedFrameTime: z.number().optional(),
+  
+name: z.string(),
+  
+// Timestamps
+createdAt: z.string(),
+  
+  
+  
+
+status: recipeStatusSchema,
+  
+
+
+// Creator info
+createdBy: z.object({
+    id: z.string(),
+    username: z.string(),
+  }).optional(),
+  
+  
+  
+
+
+
+taskType: taskTypeSchema,
+  
+  
+  
+
+
+
+
+// Task counts
+activeUsedTasksCount: z.number(),
+  
+  
+  
+
+
+
+
+
+modelName: z.string().optional(),
+  
+
+
+
+
+
+inferenceStep: z.number().optional(),
+  
+
+
+
+
+// Regions and connections
+regions: z.array(regionSchema),
+  
+  
+  
+
+
+
+// Road type for intersection
+roadType: roadTypeSchema.optional(),
+  
+
+
+
+// ROI for train detection
+roi: z.object({
     x1: z.number(),
     x2: z.number(),
     y1: z.number(),
     y2: z.number(),
   }).optional(),
   
-  // Frame data
-  extractedFrame: z.string().optional(),
-  extractedFrameTime: z.number().optional(),
-  sampleFrame: z.string().optional(),
+  
+  
+
+
+sampleFrame: z.string().optional(),
+  
+
+
+totalUsedTasksCount: z.number(),
+  
+  
+  
+
+updatedAt: z.string().optional(),
+  
   
   // Video info
-  videoId: z.string().optional(),
+videoId: z.string().optional(),
   videoName: z.string().optional(),
-  
-  // Timestamps
-  createdAt: z.string(),
-  updatedAt: z.string().optional(),
-  
-  // Creator info
-  createdBy: z.object({
-    id: z.string(),
-    username: z.string(),
-  }).optional(),
-  
-  // Task counts
-  activeUsedTasksCount: z.number(),
-  totalUsedTasksCount: z.number(),
 });
 
 export type APIRecipeResponse = z.infer<typeof apiRecipeSchema>;
@@ -313,20 +412,36 @@ export interface CreateRecipeRequest {
   description?: string;
 }
 
-export interface UpdateRecipeRequest {
-  modelops_id?: number;
-  labels?: Array<{
-    color: string;
-    confidence: number;
-    height_threshold: number;
-    label: string;
-    width_threshold: number;
-    area_threshold?: number;
-  }>;
-  roi?: number[];
-  polygons?: string;
-  description?: string;
-}
+// Update Recipe Request Schema - based on OpenAPI PATCH endpoint
+export const updateRecipeRequestSchema = z.object({
+  description: z.string().optional(),
+  labels: z.array(z.object({
+    area_threshold: z.number().optional(),
+    color: z.string(),
+    confidence: z.number(),
+    height_threshold: z.number(),
+    label: z.string(),
+    width_threshold: z.number(),
+  })).optional(),
+  
+modelops_id: z.number().optional(), 
+  // [x1, y1, x2, y2]
+polygons: z.object({
+    polygons: z.array(z.object({
+      id: z.string(),
+      name: z.string(),
+      points: z.array(z.object({ x: z.number(), y: z.number() })),
+    })),
+    routes: z.array(z.object({
+      from: z.string(),
+      to: z.string(),
+    })),
+  }).optional(),
+  roi: z.array(z.number()).length(4).optional(),
+  sub_type: z.enum(['cross', 't', 'general']).optional(),
+});
+
+export type UpdateRecipeRequest = z.infer<typeof updateRecipeRequestSchema>;
 
 // Export all type aliases for convenience
 export type TaskType = z.infer<typeof taskTypeSchema>;

@@ -319,7 +319,7 @@ export function TaskDetailsPage() {
         isStarting={isStartingTask}
         isStopping={isStoppingTask}
         isRestarting={isStartingTask}
-        websocketUrl={task.videoStreamUrl || undefined}
+        websocketUrl={typeof task.videoStreamUrl === 'string' ? task.videoStreamUrl : undefined}
         demoMode={!task.videoStreamUrl} // Enable demo mode when no websocket URL
       />
 

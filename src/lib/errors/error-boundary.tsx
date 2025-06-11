@@ -1,5 +1,6 @@
 import { Button, Container, Group, Paper, Stack, Text, Title } from '@mantine/core';
-import { Component, ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { Component } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Icons } from '@/components/icons';
@@ -112,7 +113,7 @@ function DefaultErrorFallback({ error, reset }: { error: Error; reset: () => voi
           <Group>
             <Button
               variant="outline"
-              leftSection={<Icons.ArrowBack size={16} />}
+              leftSection={<Icons.ChevronLeft size={16} />}
               onClick={() => window.history.back()}
             >
               {t('common:button.goBack', 'Go Back')}
@@ -125,7 +126,7 @@ function DefaultErrorFallback({ error, reset }: { error: Error; reset: () => voi
             </Button>
             <Button
               variant="subtle"
-              leftSection={<Icons.RefreshCw size={16} />}
+              leftSection={<Icons.Refresh size={16} />}
               onClick={handleReload}
             >
               {t('errors:boundary.reload', 'Reload Page')}

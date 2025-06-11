@@ -243,7 +243,7 @@ export function useModelLabels(modelId: string, taskType?: string) {
       const model = await modelService.getModel(modelId);
 
       // Return the labels from the model, converting to UI format
-      if (model.labels && model.labels.length > 0) {
+      if (model.labels && Array.isArray(model.labels) && model.labels.length > 0) {
         return model.labels;
       }
 

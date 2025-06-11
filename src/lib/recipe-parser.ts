@@ -98,13 +98,15 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
   }
 
   // Map labels to model config - using new UI-focused structure
+  // Note: The API only returns labels that are enabled in the recipe
+  // We'll need to merge with all model labels later to show disabled ones
   const modelConfig = {
     confidence: apiRecipe.labels[0]?.confidence || 0.75,
     labels: apiRecipe.labels.map((label, index) => ({
       areaThreshold: label.area_threshold || 0,
       color: label.color,
       confidence: label.confidence,
-      enabled: true,
+      enabled: true, // These are the enabled labels from the recipe
       heightThreshold: label.height_threshold,
       id: `label_${index}`,
       name: label.label,
@@ -157,27 +159,37 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
 
     id: apiRecipe.id.toString(),
 
-    modelConfig,
-
-    modelId: apiRecipe.modelops_id.toString(),
-
-    name: recipeName,
-
-    regions,
-
-    roadType,
-
-    roi,
-
-    status: 'active',
-
-    taskType,
-
-    totalUsedTasksCount: 0,
-    updatedAt: apiRecipe.updated_time,
-    
     // Map creator info if available
-    createdBy: apiRecipe.created_user,
+createdBy: apiRecipe.created_user,
+
+    
+modelConfig,
+
+    
+modelId: apiRecipe.modelops_id.toString(),
+
+    
+name: recipeName,
+
+    
+regions,
+
+    
+roadType,
+
+    
+roi,
+
+    
+status: 'active',
+
+    
+taskType,
+    
+totalUsedTasksCount: 0,
+    
+    
+    updatedAt: apiRecipe.updated_time,
   };
 }
 

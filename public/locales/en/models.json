@@ -232,7 +232,10 @@
     "noLabelsConfigured": "No labels configured. Add labels to define what objects the model should detect.",
     "selectModelFirst": "Please select a model first to configure its labels.",
     "createConfigureModel": "Create & Configure Model",
-    "loadingLabels": "Loading detection labels..."
+    "loadingLabels": "Loading detection labels...",
+    "errorLoadingLabels": "Error loading labels",
+    "noLabelsAvailable": "No labels available for this model",
+    "labelsFromRecipe": "Using labels from saved recipe configuration"
   },
 
   "// ========== TASK TYPES ==========": "",

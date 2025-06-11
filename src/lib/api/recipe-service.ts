@@ -1,8 +1,8 @@
 import { parseAPIRecipeListToUI, parseAPIRecipeToUI } from "../recipe-parser";
 import type { IntersectionTypePayload, TrainTypePayload } from "../store/recipe-store";
 import { convertExtractedFrameToFile } from "../utils/image-utils";
-import type { RecipeResponse } from "../validator/recipe";
-import { apiRecipeSchema } from "../validator/recipe";
+import type { RecipeResponse, UpdateRecipeRequest } from "../validator/recipe";
+import { apiRecipeSchema, updateRecipeRequestSchema } from "../validator/recipe";
 import { api } from "./index";
 
 export const recipeService = {
@@ -20,12 +20,12 @@ async createRecipe(
     
     // Add labels as JSON string array - matching OpenAPI spec format
     const labels = payload.models.map(model => ({
+      area_threshold: model.area_threshold || (model.width_threshold * model.height_threshold),
       color: model.color,
       confidence: model.confidence,
       height_threshold: model.height_threshold,
       label: model.label,
       width_threshold: model.width_threshold,
-      area_threshold: model.area_threshold || (model.width_threshold * model.height_threshold),
     }));
     formData.append('labels', JSON.stringify(labels));
     
@@ -134,7 +134,7 @@ async getRecommendedModels(
   
 // Update recipe - uses JSON format, not multipart
 async updateRecipe(id: string, payload: Partial<TrainTypePayload | IntersectionTypePayload>): Promise<RecipeResponse> {
-    const updateData: any = {};
+    const updateData: UpdateRecipeRequest = {};
     
     // Add model ID if provided
     if (payload.modelops_id !== undefined) {
@@ -144,12 +144,12 @@ async updateRecipe(id: string, payload: Partial<TrainTypePayload | IntersectionT
     // Convert labels to API format if provided
     if (payload.models) {
       updateData.labels = payload.models.map(model => ({
+        area_threshold: model.area_threshold || (model.width_threshold * model.height_threshold),
         color: model.color,
         confidence: model.confidence,
         height_threshold: model.height_threshold,
         label: model.label,
         width_threshold: model.width_threshold,
-        area_threshold: model.area_threshold || (model.width_threshold * model.height_threshold),
       }));
     }
     
@@ -161,13 +161,16 @@ async updateRecipe(id: string, payload: Partial<TrainTypePayload | IntersectionT
     // Handle intersection-specific fields
     if (payload.kind === 'intersection' && 'polygons' in payload) {
       // Note: According to OpenAPI spec, updating sub_type may cause error if changing from train
-      if (payload.subtype) {
-        updateData.sub_type = payload.subtype;
+      if (payload.subtype && ['cross', 't', 'general'].includes(payload.subtype)) {
+        updateData.sub_type = payload.subtype as 'cross' | 't' | 'general';
       }
       
       if (payload.polygons) {
         updateData.polygons = {
-          polygons: payload.polygons,
+          polygons: payload.polygons.map(p => ({
+            ...p,
+            name: p.name || '' // Ensure name is always a string
+          })),
           routes: payload.routes || []
         };
       }
@@ -178,7 +181,10 @@ async updateRecipe(id: string, payload: Partial<TrainTypePayload | IntersectionT
       updateData.description = payload.description;
     }
     
-    const response = await api.patch(`/recipes/${id}`, updateData, {
+    // Validate the update data against the schema
+    const validatedData = updateRecipeRequestSchema.parse(updateData);
+    
+    const response = await api.patch(`/recipes/${id}`, validatedData, {
       headers: {
         'Content-Type': 'application/json',
       },

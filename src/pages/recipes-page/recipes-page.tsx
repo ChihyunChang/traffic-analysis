@@ -64,7 +64,8 @@ export function RecipesPage() {
   const { permissions } = useRBAC();
 
   // Use the query data if store is empty
-  const displayRecipes = recipes.length > 0 ? recipes : recipesData || [];
+  // Cast to Recipe type since RecipeResponse has compatible shape
+  const displayRecipes = (recipes.length > 0 ? recipes : recipesData || []) as Recipe[];
 
   const handleCreateRecipe = () => {
     navigate('/recipes/create');

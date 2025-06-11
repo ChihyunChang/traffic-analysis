@@ -22,7 +22,7 @@ import {
   useMantineTheme,
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConfirmationDialog } from '@/components/ui';
@@ -328,6 +328,11 @@ export function ModelConfigStep() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [uploadingFile, setUploadingFile] = useState<File | null>(null);
+  
+  // Track if we've already initialized labels from recipe to prevent loops
+  const labelsInitializedRef = useRef(false);
+  // Track the last modelConfig we synced to avoid unnecessary updates
+  const lastSyncedModelConfigRef = useRef<string | null>(null);
 
   // Data fetching
   const modelsQuery = useModels();
@@ -399,37 +404,125 @@ export function ModelConfigStep() {
   useEffect(() => {
     // Clear labels when model changes to force a fresh load
     setLabels([]);
+    // Reset the initialization flag when model changes
+    labelsInitializedRef.current = false;
+    // Clear the last synced config
+    lastSyncedModelConfigRef.current = null;
   }, [formValues.modelId]);
 
   // Sync labels with API data
   useEffect(() => {
-    // Only sync when we have API labels
-    if (!apiLabels || apiLabels.length === 0) {
+    // Don't do anything while loading
+    if (isLoadingLabels) {
       return;
     }
     
-    // Always update labels when API data is available
-    // This ensures labels refresh when switching between models
+    // If no model is selected, clear labels
+    if (!formValues.modelId) {
+      setLabels([]);
+      labelsInitializedRef.current = false;
+      lastSyncedModelConfigRef.current = null;
+      return;
+    }
     
-    // For new recipes or when there's no existing model config, enable all labels
+    // Check if we have existing model config with labels (from editing a recipe)
+    const hasRecipeLabels = formValues.modelConfig?.labels && 
+                           formValues.modelConfig.labels.length > 0 && 
+                           formValues.modelId === formValues.modelConfig.modelId;
+    
+    // If API returned no data or empty array
+    if (!apiLabels || !Array.isArray(apiLabels) || apiLabels.length === 0) {
+      // No labels returned from API
+      
+      // IMPORTANT: If we're editing a recipe and have existing labels, keep them as fallback
+      if (hasRecipeLabels && formValues.modelConfig) {
+        // Use the recipe's saved labels as they are (they're already in the correct format)
+        setLabels(formValues.modelConfig.labels);
+        labelsInitializedRef.current = true;
+      } else {
+        // Only clear labels if we have no recipe labels to fall back on
+        setLabels([]);
+      }
+      return;
+    }
+    
+    // API returned labels - proceed with normal logic
+    if (hasRecipeLabels && formValues.modelConfig) {
+      // Create a set of recipe label names for easy lookup (case-insensitive)
+      // Note: Recipe labels from API are only the enabled ones
+      const recipeEnabledLabelNames = new Set(
+        formValues.modelConfig.labels.map(label => label.name.toLowerCase())
+      );
+      
+      // Map the API labels and set enabled state based on recipe config
+      const labelsWithRecipeState = apiLabels.map((apiLabel) => {
+        // Check if this label exists in the recipe's enabled labels
+        const isEnabledInRecipe = recipeEnabledLabelNames.has(apiLabel.name.toLowerCase());
+        
+        // Find the matching recipe label for additional properties
+        const recipeLabelMatch = formValues.modelConfig?.labels.find(
+          label => label.name.toLowerCase() === apiLabel.name.toLowerCase()
+        );
+        
+        return {
+          ...apiLabel,
+          
+
+areaThreshold: recipeLabelMatch?.areaThreshold || apiLabel.areaThreshold, 
+          
+          
+
+color: recipeLabelMatch?.color || apiLabel.color,
+          // Only true if label is in recipe's label list
+// Preserve confidence and color from recipe if available
+confidence: recipeLabelMatch?.confidence || apiLabel.confidence,
+          
+          enabled: isEnabledInRecipe,
+          
+heightThreshold: recipeLabelMatch?.heightThreshold || apiLabel.heightThreshold,
+          // Preserve threshold values from recipe if available
+widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
+        };
+      });
+      
+      setLabels(labelsWithRecipeState);
+      labelsInitializedRef.current = true;
+      return;
+    }
+    
+    // For new recipes, enable all labels by default
     const labelsWithDefaultState = apiLabels.map((label) => ({
       ...label,
-      enabled: true, // Enable all by default
+      enabled: true, // Enable all by default for new recipes
     }));
     
     setLabels(labelsWithDefaultState);
-  }, [apiLabels, formValues.modelId]); // Add modelId to dependencies to trigger on model change
-
-  // Update model config in store when labels change
+    labelsInitializedRef.current = true;
+  }, [apiLabels, formValues.modelId, formValues.modelConfig, isLoadingLabels]); // Dependencies
+  
+  // Update model config when labels change (but avoid circular updates)
   useEffect(() => {
     if (labels.length > 0 && formValues.modelId) {
-      setModelConfig({
+      // Filter out disabled labels - they shouldn't be sent to the API
+      const enabledLabels = labels.filter(label => label.enabled);
+      
+      const newConfig = {
         confidence: formValues.confidenceThreshold || 0.7,
-        labels: labels,
+        labels: enabledLabels,
         modelId: formValues.modelId,
-      });
+      };
+      
+      // Convert to JSON for comparison
+      const newConfigJson = JSON.stringify(newConfig);
+      const currentConfigJson = JSON.stringify(formValues.modelConfig);
+      
+      // Only update if the config has actually changed and we haven't just synced this exact config
+      if (newConfigJson !== currentConfigJson && newConfigJson !== lastSyncedModelConfigRef.current) {
+        lastSyncedModelConfigRef.current = newConfigJson;
+        setModelConfig(newConfig);
+      }
     }
-  }, [labels, formValues.confidenceThreshold, formValues.modelId, setModelConfig]);
+  }, [labels, formValues.modelId, formValues.confidenceThreshold, formValues.modelConfig, setModelConfig]);
 
   // Handlers
   const handleSearch = useCallback(() => {
@@ -520,7 +613,6 @@ export function ModelConfigStep() {
 
   const handleModelSelect = useCallback(
     (model: Model) => {
-
       // Use the model ID directly (no prefix manipulation needed)
       setModel(model.id, model.name);
 
@@ -1118,7 +1210,11 @@ export function ModelConfigStep() {
                           <Stack align="center" gap="md">
                             <Icons.AlertCircle size={48} color="gray" />
                             <Text c="dimmed" size="sm">
-                              {t('models:recipeCreation.noLabelsAvailable')}
+                              {/* Show different message based on whether we're editing with fallback labels */}
+                              {formValues.modelConfig?.labels && formValues.modelConfig.labels.length > 0 && 
+                               formValues.modelId === formValues.modelConfig.modelId
+                                ? t('models:recipeCreation.labelsFromRecipe')
+                                : t('models:recipeCreation.noLabelsAvailable')}
                             </Text>
                           </Stack>
                         </Center>

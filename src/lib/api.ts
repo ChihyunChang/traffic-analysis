@@ -1,14 +1,13 @@
 import axios, { type AxiosRequestConfig, type AxiosResponse } from "axios";
 
+import type { LoginRequest, LoginResponse } from "../types/api";
 import {
   MOCK_CREDENTIALS,
   MOCK_USER,
   MOCK_USERS,
   USE_MOCK_API,
 } from "./config/mock-config";
-import type { LoginPayload } from "./validator/auth";
-import { loginResponseSchema } from "./validator/auth";
-import { selfSchema } from "./validator/user";
+import type { Self } from "./validator/user";
 
 export function createPrivateClient() {
   const client = axios.create();
@@ -40,7 +39,7 @@ export const clients = {
 };
 
 export const authService = {
-  async login(body: LoginPayload, config?: AxiosRequestConfig<unknown>) {
+  async login(body: LoginRequest, config?: AxiosRequestConfig<unknown>): Promise<LoginResponse> {
     if (USE_MOCK_API) {
       // Simulate network delay
       await new Promise((resolve) => setTimeout(resolve, 800));
@@ -72,11 +71,11 @@ export const authService = {
       // Store which user logged in for getSelf to return correct user
       localStorage.setItem("mockUserId", validCredentials.user.id);
 
-      return loginResponseSchema.parse({ token });
+      return { token, user: validCredentials.user };
     }
 
-    const { data } = await clients.v1.public.post("/auth/login", body, config);
-    return loginResponseSchema.parse(data);
+    const { data } = await clients.v1.public.post<LoginResponse>("/auth/login", body, config);
+    return data;
   },
   async logout(config?: AxiosRequestConfig<unknown>) {
     if (USE_MOCK_API) {
@@ -93,7 +92,7 @@ export const authService = {
 };
 
 export const userService = {
-  async getSelf(config?: AxiosRequestConfig<unknown>) {
+  async getSelf(config?: AxiosRequestConfig<unknown>): Promise<Self> {
     if (USE_MOCK_API) {
       // Check if user is authenticated (has token)
       const token = localStorage.getItem("token");
@@ -122,11 +121,11 @@ export const userService = {
         ? Object.values(MOCK_USERS).find(user => user.id === mockUserId) || MOCK_USER
         : MOCK_USER;
 
-      return selfSchema.parse(mockUser);
+      return mockUser as Self;
     }
 
-    const { data } = await clients.v1.private.get("/users/self", config);
-    return selfSchema.parse(data);
+    const { data } = await clients.v1.private.get<Self>("/users/self", config);
+    return data;
   },
 };
 

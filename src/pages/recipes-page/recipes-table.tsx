@@ -26,10 +26,9 @@ import { useMemo,useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { useModelDetails } from "@/lib/queries/model";
 import { Can, useRBAC } from "@/lib/rbac";
 import { getTaskTypeColor, highlightSearchTerm } from "@/lib/utils";
-import type { Region } from "@/types/recipe";
-import { useModelDetails } from "@/lib/queries/model";
 
 import { Icons } from "../../components/icons";
 import { TableLoading } from "../../components/ui";
@@ -79,24 +78,24 @@ export function RecipesTable({
   };
 
   // Get badge color based on status
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "active":
-        return "green";
-      case "inactive":
-        return "yellow";
-      case "error":
-        return "red";
-      default:
-        return "gray";
-    }
-  };
+  // const getStatusColor = (status: string) => {
+  //   switch (status) {
+  //     case "active":
+  //       return "green";
+  //     case "inactive":
+  //       return "yellow";
+  //     case "error":
+  //       return "red";
+  //     default:
+  //       return "gray";
+  //   }
+  // };
 
   // Get region count
-  const getRegionCount = (regions: Region[]) => {
-    if (!regions || regions.length === 0) return 0;
-    return regions.length;
-  };
+  // const getRegionCount = (regions: Region[]) => {
+  //   if (!regions || regions.length === 0) return 0;
+  //   return regions.length;
+  // };
 
   // Format date to relative time (same as model list)
   const formatRelativeTime = (dateString: string | undefined) => {
@@ -120,9 +119,9 @@ export function RecipesTable({
         return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
       } else {
         return date.toLocaleDateString('en-US', {
-          year: 'numeric',
+          day: 'numeric',
           month: 'short',
-          day: 'numeric'
+          year: 'numeric'
         });
       }
     } catch {

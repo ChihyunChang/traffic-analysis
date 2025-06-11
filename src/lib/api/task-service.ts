@@ -1,55 +1,108 @@
 import type { AxiosRequestConfig } from 'axios';
 
-import type { CreateTaskRequest } from "../../types/task-creation";
+import type { 
+  CreateTaskRequest, 
+  Task as APITask, 
+  TasksResponse, 
+  UpdateTaskRequest 
+} from '../../types/api';
+import type { Task as UITask } from '../../types/task';
 import { USE_MOCK_API } from '../config/mock-config';
-import { taskSchema, tasksListSchema } from "../validator/task";
 import { api } from './index';
 import { getTaskWebSocketUrl } from './websocket';
 
+// Map UI task creation to API format
+function mapToAPITask(taskData: Partial<UITask>): CreateTaskRequest {
+  return {
+    folder: taskData.localPath || '/',
+    kind: taskData.taskType === 'trafficStatistics' ? 'intersection' : 'train',
+    licenses_id: 1,
+    recipes_id: taskData.recipeId ? parseInt(taskData.recipeId.replace('recipe-', '')) : 1, // Default license ID - should be provided by UI
+    task_directly: false
+  };
+}
+
+// Map API task to UI format
+function mapFromAPITask(apiTask: APITask): UITask {
+  return {
+    description: apiTask.description || '',
+    id: apiTask.id.toString(),
+    name: apiTask.name,
+    // API doesn't provide progress
+priority: 'medium',
+    
+localPath: apiTask.folder, 
+    progress: 0, 
+    createdAt: apiTask.created_time,
+    
+recipeId: apiTask.recipes_id.toString(),
+    
+recipeName: '',
+    
+resultType: apiTask.kind === 'intersection' ? 'trafficStatistics' : 'trainDetection', 
+    
+status: apiTask.status || 'pending', 
+    
+// API doesn't provide priority
+taskType: apiTask.kind === 'intersection' ? 'trafficStatistics' : 'trainDetection', 
+    
+
+userId: apiTask.created_user.id,
+    
+
+
+userName: apiTask.created_user.username,
+    
+
+// Would need to fetch recipe details
+videoId: '',
+    
+// API doesn't provide video ID
+videoName: '',
+    
+videoStreamUrl: getTaskWebSocketUrl(apiTask.id.toString()),
+    // API doesn't provide video name
+videoUrl: apiTask.folder
+  };
+}
+
 export const taskService = {
-  async createTask(taskData: CreateTaskRequest, config?: AxiosRequestConfig) {
+  async createTask(taskData: Partial<UITask>, config?: AxiosRequestConfig): Promise<UITask> {
     if (USE_MOCK_API) {
       // Mock implementation for development
-    const taskId = `task-${Date.now()}`;
-    const newTask = {
-      createdAt: new Date().toISOString(),
-      description: taskData.description || "",
-      id: taskId,
-      localPath: taskData.localPath,
-      name: taskData.name,
-      priority: taskData.priority,
-      progress: 0,
-      recipeId: taskData.recipeId,
-      recipeName: taskData.recipeName || "Unknown Recipe",
-      resultType: taskData.taskType,
-      startedAt: new Date().toISOString(),
-      status: "pending" as const,
-      taskType: taskData.taskType,
-      userId: "user-1",
-      userName: "Admin User",
-      videoId: taskData.videoId || `video-${Date.now()}`,
-      
-      
-      videoName: taskData.videoName || "Unknown Video",
-      // Don't set videoStreamUrl for mock tasks to enable demo mode
-// videoStreamUrl: `wss://example.com/ws/tasks/${taskId}/stream`,
-videoUrl: taskData.localPath, // Add startedAt for proper time display
-    };
+      const taskId = `task-${Date.now()}`;
+      const newTask: UITask = {
+        createdAt: new Date().toISOString(),
+        description: taskData.description || "",
+        id: taskId,
+        localPath: taskData.localPath,
+        name: taskData.name || "Untitled Task",
+        priority: taskData.priority || "medium",
+        progress: 0,
+        recipeId: taskData.recipeId || "",
+        recipeName: taskData.recipeName || "Unknown Recipe",
+        resultType: taskData.taskType || "trafficStatistics",
+        startedAt: new Date().toISOString(),
+        status: "pending" as const,
+        taskType: taskData.taskType || "trafficStatistics",
+        userId: "user-1",
+        userName: "Admin User",
+        videoId: taskData.videoId || `video-${Date.now()}`,
+        videoName: taskData.videoName || "Unknown Video",
+        videoUrl: taskData.localPath,
+      };
 
       MOCK_TASKS.push(newTask);
-      return taskSchema.parse(newTask);
+      return newTask;
     }
 
     // Real API call
-    const { data } = await api.post('/tasks', taskData, config);
-    // Add WebSocket URL if task has an ID
-    if (data.id) {
-      data.videoStreamUrl = getTaskWebSocketUrl(data.id);
-    }
-    return taskSchema.parse(data);
+    const apiTaskData = mapToAPITask(taskData);
+    const { data } = await api.post<APITask>('/tasks', apiTaskData, config);
+    return mapFromAPITask(data);
   },
 
-  async deleteTask(taskId: string, config?: AxiosRequestConfig) {
+  async deleteTask(taskId: string, config?: AxiosRequestConfig): Promise<void> {
     if (USE_MOCK_API) {
       // Mock implementation for development
       const index = MOCK_TASKS.findIndex((task) => task.id === taskId);
@@ -63,51 +116,52 @@ videoUrl: taskData.localPath, // Add startedAt for proper time display
     await api.delete(`/tasks/${taskId}`, config);
   },
 
-  async getTask(id: string) {
-    // In production, this would call the actual API
-    // const { data } = await clients.v1.private.get(`/tasks/${id}`, config);
-    // return taskSchema.parse(data);
+  async getTask(id: string): Promise<UITask> {
+    if (USE_MOCK_API) {
+      // Mock implementation for development
+      let task = MOCK_TASKS.find((task) => task.id === id);
+      
+      // If not found and ID is numeric, try with "task-" prefix
+      if (!task && /^\d+$/.test(id)) {
+        const convertedId = `task-${id}`;
+        task = MOCK_TASKS.find((task) => task.id === convertedId);
+      }
+      
+      // If still not found and ID starts with "task-", try just the number
+      if (!task && id.startsWith('task-')) {
+        const numericId = id.replace('task-', '');
+        task = MOCK_TASKS.find((task) => task.id === numericId);
+      }
+      
+      if (!task) {
+        throw new Error("Task not found");
+      }
+      
+      return task;
+    }
 
-    // Mock implementation for development
-    
-    // First try exact match
-    let task = MOCK_TASKS.find((task) => task.id === id);
-    
-    // If not found and ID is numeric, try with "task-" prefix
-    if (!task && /^\d+$/.test(id)) {
-      const convertedId = `task-${id}`;
-      task = MOCK_TASKS.find((task) => task.id === convertedId);
-    }
-    
-    // If still not found and ID starts with "task-", try just the number
-    if (!task && id.startsWith('task-')) {
-      const numericId = id.replace('task-', '');
-      task = MOCK_TASKS.find((task) => task.id === numericId);
-    }
-    
-    if (!task) {
-      throw new Error("Task not found");
-    }
-    
-    return taskSchema.parse(task);
+    const { data } = await api.get<APITask>(`/tasks/${id}`);
+    return mapFromAPITask(data);
   },
 
   // Alias for getTask
-async getTaskById(taskId: string) {
+  async getTaskById(taskId: string): Promise<UITask> {
     return this.getTask(taskId);
   },
 
-  
-async getTasks() {
-    // In production, this would call the actual API
-    // const { data } = await clients.v1.private.get('/tasks', config);
-    // return tasksListSchema.parse(data);
+  async getTasks(): Promise<UITask[]> {
+    if (USE_MOCK_API) {
+      // Mock implementation for development
+      return MOCK_TASKS;
+    }
 
-    // Mock implementation for development
-    return getMockTasks();
+    const { data } = await api.get<TasksResponse>('/tasks', {
+      params: { page_size: 'all' }
+    });
+    return data.results.map(mapFromAPITask);
   },
 
-  async startTask(taskId: string, config?: AxiosRequestConfig) {
+  async startTask(taskId: string, config?: AxiosRequestConfig): Promise<UITask> {
     if (USE_MOCK_API) {
       // Mock implementation for development
       const task = MOCK_TASKS.find((t) => t.id === taskId);
@@ -127,19 +181,16 @@ async getTasks() {
         MOCK_TASKS[index] = updatedTask;
       }
 
-      return taskSchema.parse(updatedTask);
+      return updatedTask;
     }
 
     // Real API call
-    const { data } = await api.post(`/tasks/${taskId}/start`, undefined, config);
-    // Add WebSocket URL
-    if (data.id) {
-      data.videoStreamUrl = getTaskWebSocketUrl(data.id);
-    }
-    return taskSchema.parse(data);
+    await api.post(`/tasks/${taskId}/start`, undefined, config);
+    const { data } = await api.get<APITask>(`/tasks/${taskId}`, config);
+    return mapFromAPITask(data);
   },
 
-  async stopTask(taskId: string, config?: AxiosRequestConfig) {
+  async stopTask(taskId: string, config?: AxiosRequestConfig): Promise<UITask> {
     if (USE_MOCK_API) {
       // Mock implementation for development
       const task = MOCK_TASKS.find((task) => task.id === taskId);
@@ -157,29 +208,24 @@ async getTasks() {
         MOCK_TASKS[index] = updatedTask;
       }
 
-      return taskSchema.parse(updatedTask);
+      return updatedTask;
     }
 
     // Real API call
     await api.post(`/tasks/${taskId}/stop`, undefined, config);
-    const { data } = await api.get(`/tasks/${taskId}`, config);
-    // Add WebSocket URL
-    if (data.id) {
-      data.videoStreamUrl = getTaskWebSocketUrl(data.id);
-    }
-    return taskSchema.parse(data);
+    const { data } = await api.get<APITask>(`/tasks/${taskId}`, config);
+    return mapFromAPITask(data);
   },
 
-  
   async updateTask(
     taskId: string,
-    updateData: Partial<CreateTaskRequest>,
+    updateData: UpdateTaskRequest,
     config?: AxiosRequestConfig
-  ) {
+  ): Promise<UITask> {
     if (USE_MOCK_API) {
       // Mock implementation for development
-    const task = MOCK_TASKS.find((t) => t.id === taskId);
-    if (!task) throw new Error("Task not found");
+      const task = MOCK_TASKS.find((t) => t.id === taskId);
+      if (!task) throw new Error("Task not found");
 
       const updatedTask = {
         ...task,
@@ -193,21 +239,17 @@ async getTasks() {
         MOCK_TASKS[index] = updatedTask;
       }
 
-      return taskSchema.parse(updatedTask);
+      return updatedTask;
     }
 
     // Real API call
-    const { data } = await api.patch(`/tasks/${taskId}`, updateData, config);
-    // Add WebSocket URL
-    if (data.id) {
-      data.videoStreamUrl = getTaskWebSocketUrl(data.id);
-    }
-    return taskSchema.parse(data);
+    const { data } = await api.patch<APITask>(`/tasks/${taskId}`, updateData, config);
+    return mapFromAPITask(data);
   },
 };
 
 // Mock data for development - unified structure
-export const MOCK_TASKS = [
+export const MOCK_TASKS: UITask[] = [
   {
     createdAt: "2023-05-10T14:25:00Z",
     description: "Analyzing traffic patterns at Main St intersection",
@@ -218,12 +260,6 @@ export const MOCK_TASKS = [
       detectionRate: 0.96,
       objectsCounted: 1245,
       processingFps: 24.7,
-      totalObjects: {
-        bus: 45,
-        car: 876,
-        motorcycle: 182,
-        truck: 142,
-      },
     },
     name: "Downtown Traffic Analysis",
     priority: "high" as const,
@@ -239,7 +275,6 @@ export const MOCK_TASKS = [
     videoId: "video-1",
     videoName: "City Center Intersection",
     videoUrl: "/local/videos/traffic-sample.mp4",
-    // videoStreamUrl: "wss://example.com/ws/tasks/task-1/stream", // Commented out for demo mode
   },
   {
     createdAt: "2023-05-20T09:40:00Z",
@@ -250,11 +285,6 @@ export const MOCK_TASKS = [
       detectionRate: 0.92,
       objectsCounted: 876,
       processingFps: 22.8,
-      totalObjects: {
-        bus: 37,
-        car: 652,
-        truck: 187,
-      },
     },
     name: "Highway Traffic Monitoring",
     priority: "medium" as const,
@@ -269,7 +299,6 @@ export const MOCK_TASKS = [
     userName: "Admin User",
     videoId: "video-2",
     videoName: "Highway Traffic",
-    // videoStreamUrl: "wss://example.com/ws/tasks/task-2/stream", // Commented out to enable demo mode
     videoUrl: "/local/videos/highway-sample.mp4",
   },
   {
@@ -322,10 +351,6 @@ export const MOCK_TASKS = [
     metrics: {
       objectsCounted: 246,
       processingFps: 26.1,
-      totalObjects: {
-        bicycle: 59,
-        car: 187,
-      },
     },
     name: "School Zone Traffic",
     priority: "medium" as const,
@@ -343,7 +368,3 @@ export const MOCK_TASKS = [
     videoUrl: "/local/videos/school-zone.mp4",
   },
 ];
-
-function getMockTasks() {
-  return tasksListSchema.parse(MOCK_TASKS);
-}

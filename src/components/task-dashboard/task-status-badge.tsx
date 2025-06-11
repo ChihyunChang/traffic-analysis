@@ -19,6 +19,8 @@ export function TaskStatusBadge({ status, size = "md" }: TaskStatusBadgeProps) {
     switch (status) {
       case "pending":
         return { color: "gray", label: t("status.pending") };
+      case "queued":
+        return { color: "cyan", label: t("status.queued") };
       case "running":
         return { color: "blue", label: t("status.running") };
       case "completed":
@@ -27,6 +29,8 @@ export function TaskStatusBadge({ status, size = "md" }: TaskStatusBadgeProps) {
         return { color: "red", label: t("status.failed") };
       case "stopped":
         return { color: "orange", label: t("status.stopped") };
+      case "cancelled":
+        return { color: "pink", label: t("status.cancelled") };
       default:
         return { color: "gray", label: t("status.unknown") };
     }

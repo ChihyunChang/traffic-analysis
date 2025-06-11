@@ -35,10 +35,9 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import { Icons } from "@/components/icons";
+import { useModelDetails } from "@/lib/queries/model";
 import { Can, useRBAC } from "@/lib/rbac";
 import { getTaskTypeColor } from "@/lib/utils";
-import type { Region } from "@/types/recipe";
-import { useModelDetails } from "@/lib/queries/model";
 
 import { useRecipes } from "../../lib/queries/recipe";
 import type { RecipeResponse } from "../../lib/validator/recipe";
@@ -55,24 +54,6 @@ function ModelNameCell({ modelId }: { modelId: string }) {
 }
 
 // Helper functions outside of component to prevent re-creation on each render
-
-const getStatusColor = (status: string) => {
-  switch (status) {
-    case "active":
-      return "green";
-    case "inactive":
-      return "yellow";
-    case "error":
-      return "red";
-    default:
-      return "gray";
-  }
-};
-
-const getRegionCount = (regions: Region[]) => {
-  if (!regions || regions.length === 0) return 0;
-  return regions.length;
-};
 
 // Format date to relative time (same as model list)
 const formatRelativeTime = (dateString: string | undefined) => {
@@ -96,9 +77,9 @@ const formatRelativeTime = (dateString: string | undefined) => {
       return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
     } else {
       return date.toLocaleDateString('en-US', {
-        year: 'numeric',
+        day: 'numeric',
         month: 'short',
-        day: 'numeric'
+        year: 'numeric'
       });
     }
   } catch {

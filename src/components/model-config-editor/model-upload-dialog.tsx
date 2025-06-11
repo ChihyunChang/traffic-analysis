@@ -134,7 +134,7 @@ export function ModelUploadDialog({
 
       try {
         // Simulate upload progress
-        progressInterval = setInterval(() => {
+        progressInterval = window.setInterval(() => {
           setUploadProgress((prev) => {
             if (prev >= 80) {
               if (progressInterval) clearInterval(progressInterval);

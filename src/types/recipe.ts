@@ -81,6 +81,7 @@ export interface Recipe {
       confidence?: number;
       width_threshold?: number;
       height_threshold?: number;
+      area_threshold?: number;
       enabled?: boolean;
     }>;
   };

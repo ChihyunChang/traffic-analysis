@@ -113,9 +113,21 @@ export class ErrorService {
       const firstError = error.errors[0];
       if (!firstError) return undefined;
       
+      // Type-safe access to Zod error properties
+      const zodError = firstError as unknown as Record<string, unknown>;
+      
+      const getStringValue = (key: string): string | undefined => {
+        if (key in zodError) {
+          const value = zodError[key];
+          if (typeof value === 'string') return value;
+          if (value != null) return String(value);
+        }
+        return undefined;
+      };
+      
       return {
-        actual: firstError.received,
-        expected: firstError.expected,
+        actual: getStringValue('received'),
+        expected: getStringValue('expected'),
         field: firstError.path.join('.'),
         value: firstError.message,
       };

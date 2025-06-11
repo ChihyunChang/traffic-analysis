@@ -299,13 +299,13 @@ export function getMockLicense(id: number): License | undefined {
 }
 
 // Helper function to upload a new license
-export function uploadMockLicense(data: { file: { name: string; size: number }; is_default: boolean; name: string }): License {
+export function uploadMockLicense(data: { file: { name: string; size: number }; is_default?: string | boolean; name: string; description?: string }): License {
   const newLicense: License = {
     expires_at: null,
     file_name: data.file.name,
     file_size: data.file.size,
     id: Math.max(...MOCK_LICENSES.map(l => l.id)) + 1,
-    is_default: data.is_default,
+    is_default: data.is_default === true || data.is_default === 'true',
     
 name: data.name, 
     

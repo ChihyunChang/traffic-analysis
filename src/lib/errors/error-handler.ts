@@ -100,10 +100,29 @@ export function extractErrorDetails(error: unknown): {
     }
 
     // API error with response
+    // Handle case where message/error might be an object (e.g., field validation errors)
+    let errorMessage = 'Request failed';
+    
+    if (typeof data?.message === 'string') {
+      errorMessage = data.message;
+    } else if (typeof data?.error === 'string') {
+      errorMessage = data.error;
+    } else if (typeof data?.message === 'object' && data?.message) {
+      // Handle field-specific errors like {email: "Email already exists"}
+      const firstError = Object.values(data.message)[0];
+      errorMessage = typeof firstError === 'string' ? firstError : JSON.stringify(data.message);
+    } else if (typeof data?.error === 'object' && data?.error) {
+      // Handle field-specific errors in error field
+      const firstError = Object.values(data.error)[0];
+      errorMessage = typeof firstError === 'string' ? firstError : JSON.stringify(data.error);
+    } else if (error.message) {
+      errorMessage = error.message;
+    }
+    
     return {
       code: data?.code || `HTTP_${status}`,
       details: data?.details || data?.errors,
-      message: data?.message || data?.error || error.message || 'Request failed',
+      message: errorMessage,
       type: getErrorTypeFromStatus(status),
     };
   }

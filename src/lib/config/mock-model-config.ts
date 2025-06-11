@@ -191,6 +191,7 @@ export const mockModelConfigs = {
 default: {
     description: "General purpose object detection model",
     id: 9,
+    kind: "intersection",
     labels: trafficLabels.slice(0, 5),
     name: "Object Detection Model",
     task: "object_detection",
@@ -203,6 +204,7 @@ default: {
 railTransit1: {
     description: "Basic rail transit detection for urban transport",
     id: 5,
+    kind: "train",
     labels: railTransitLabels,
     name: "Urban Rail Detector v1.0",
     task: "trainDetection",
@@ -214,6 +216,7 @@ railTransit1: {
 railTransit2: {
     description: "Advanced rail transit with multi-class support",
     id: 6,
+    kind: "train",
     labels: railTransitLabels,
     name: "Multi-Rail Detector v2.0",
     task: "trainDetection",
@@ -225,6 +228,7 @@ railTransit2: {
 railTransit3: {
     description: "High-precision rail detection for safety monitoring",
     id: 7,
+    kind: "train",
     labels: railTransitLabels,
     name: "Rail Safety Monitor v1.5",
     task: "trainDetection",
@@ -237,6 +241,7 @@ railTransit3: {
 railTransit4: {
     description: "Real-time rail transit tracking system",
     id: 8,
+    kind: "train",
     labels: railTransitLabels,
     name: "Rail Transit Tracker v3.0",
     task: "trainDetection",
@@ -247,6 +252,7 @@ railTransit4: {
 railTransitDetection: {
     description: "Advanced rail transit detection model for train, subway, and high-speed rail monitoring",
     id: 13,
+    kind: "train",
     labels: railTransitLabels,
     name: "Rail Transit Detection Model v3.0",
     task: "trainDetection",
@@ -257,6 +263,7 @@ railTransitDetection: {
 trafficDetection: {
     description: "Advanced traffic object detection model with support for multiple vehicle types and pedestrians",
     id: 10,
+    kind: "intersection",
     labels: trafficLabels,
     name: "Traffic Detection Model v2.1",
     task: "trafficStatistics",
@@ -267,6 +274,7 @@ trafficDetection: {
 trafficVehicle1: {
     description: "Basic vehicle detection model for traffic monitoring",
     id: 1,
+    kind: "intersection",
     labels: vehicleLabels,
     name: "Traffic Vehicle Detector v1.0",
     task: "trafficStatistics",
@@ -277,6 +285,7 @@ trafficVehicle1: {
   trafficVehicle2: {
     description: "Enhanced vehicle detection with improved accuracy",
     id: 2,
+    kind: "intersection",
     labels: vehicleLabels,
     name: "Traffic Vehicle Detector v2.0",
     task: "trafficStatistics",
@@ -285,6 +294,7 @@ trafficVehicle1: {
   trafficVehicle3: {
     description: "High-speed vehicle detection for highway monitoring",
     id: 3,
+    kind: "intersection",
     labels: vehicleLabels,
     name: "Highway Vehicle Detector v1.5",
     task: "trafficStatistics",
@@ -293,6 +303,7 @@ trafficVehicle1: {
   trafficVehicle4: {
     description: "All-weather vehicle detection with night vision",
     id: 4,
+    kind: "intersection",
     labels: vehicleLabels,
     name: "All-Weather Vehicle Detector v3.0",
     task: "trafficStatistics",
@@ -301,6 +312,7 @@ trafficVehicle1: {
   trainDetection: {
     description: "Specialized model for detecting trains and railway infrastructure",
     id: 11,
+    kind: "train",
     labels: trainLabels,
     name: "Railway Detection Model v1.0",
     task: "trainDetection",
@@ -309,6 +321,7 @@ trafficVehicle1: {
   vehicleDetection: {
     description: "Simple vehicle detection model for general traffic monitoring",
     id: 12,
+    kind: "intersection",
     labels: vehicleLabels,
     name: "Vehicle Detection Model v1.5",
     task: "trafficStatistics",
