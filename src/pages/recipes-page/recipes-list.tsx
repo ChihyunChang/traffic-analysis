@@ -10,7 +10,7 @@ import {
   Text,
   TextInput,
   UnstyledButton,
-} from "@mantine/core";
+} from '@mantine/core';
 import {
   IconArrowsSort,
   IconCopyCheck,
@@ -20,8 +20,8 @@ import {
   IconSortAscending,
   IconSortDescending,
   IconTrash,
-} from "@tabler/icons-react";
-import type { ColumnDef,SortingState } from "@tanstack/react-table";
+} from '@tabler/icons-react';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import {
   flexRender,
   getCoreRowModel,
@@ -29,27 +29,32 @@ import {
   getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
-} from "@tanstack/react-table";
-import { useCallback,useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+} from '@tanstack/react-table';
+import { useCallback, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 
-import { Icons } from "@/components/icons";
-import { useModelDetails } from "@/lib/queries/model";
-import { Can, useRBAC } from "@/lib/rbac";
-import { getTaskTypeColor } from "@/lib/utils";
+import { Icons } from '@/components/icons';
+import { TASK_TYPE_TRANSLATION_KEYS } from '@/lib/constants/task-types';
+import { useModelDetails } from '@/lib/queries/model';
+import { Can, useRBAC } from '@/lib/rbac';
+import { getTaskTypeColor } from '@/lib/utils';
 
-import { useRecipes } from "../../lib/queries/recipe";
-import type { RecipeResponse } from "../../lib/validator/recipe";
+import { useRecipes } from '../../lib/queries/recipe';
+import type { RecipeResponse } from '../../lib/validator/recipe';
 
 // Component to fetch and display model name
 function ModelNameCell({ modelId }: { modelId: string }) {
   const { data: model, isLoading } = useModelDetails(modelId);
-  
+
   if (isLoading) {
-    return <Text size="sm" c="dimmed">Loading...</Text>;
+    return (
+      <Text size="sm" c="dimmed">
+        Loading...
+      </Text>
+    );
   }
-  
+
   return <Text size="sm">{model?.name || 'Unknown Model'}</Text>;
 }
 
@@ -57,7 +62,7 @@ function ModelNameCell({ modelId }: { modelId: string }) {
 
 // Format date to relative time (same as model list)
 const formatRelativeTime = (dateString: string | undefined) => {
-  if (!dateString) return "";
+  if (!dateString) return '';
 
   try {
     const date = new Date(dateString);
@@ -79,7 +84,7 @@ const formatRelativeTime = (dateString: string | undefined) => {
       return date.toLocaleDateString('en-US', {
         day: 'numeric',
         month: 'short',
-        year: 'numeric'
+        year: 'numeric',
       });
     }
   } catch {
@@ -88,18 +93,20 @@ const formatRelativeTime = (dateString: string | undefined) => {
 };
 
 export function RecipesList() {
-  const { t } = useTranslation(["recipes", "common"]);
+  const { t } = useTranslation(['recipes', 'common']);
   const navigate = useNavigate();
   const { data: recipes = [] } = useRecipes();
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [globalFilter, setGlobalFilter] = useState("");
+  const [globalFilter, setGlobalFilter] = useState('');
   const [pageIndex, setPageIndex] = useState(0);
   const { permissions } = useRBAC();
 
   // Memoized task type label function
   const getTaskTypeLabel = useCallback(
     (type: string) => {
-      return t(`recipes:creation.taskType.types.${type}`);
+      const translationKey =
+        TASK_TYPE_TRANSLATION_KEYS[type as keyof typeof TASK_TYPE_TRANSLATION_KEYS];
+      return translationKey ? t(translationKey) : type;
     },
     [t]
   );
@@ -107,7 +114,7 @@ export function RecipesList() {
   const columns = useMemo<ColumnDef<RecipeResponse>[]>(
     () => [
       {
-        accessorKey: "name",
+        accessorKey: 'name',
         cell: (info) => {
           const name = info.getValue() as string;
           return (
@@ -116,29 +123,18 @@ export function RecipesList() {
             </Text>
           );
         },
-        header: t("recipes:table.name"),
+        header: t('recipes:table.name'),
       },
       {
-        accessorKey: "description",
-        cell: () => {
-          return <Text size="sm">—</Text>;
-        },
-        header: t("recipes:table.description"),
-      },
-      {
-        accessorKey: "taskType",
+        accessorKey: 'taskType',
         cell: (info) => {
           const taskType = info.getValue() as string;
-          return (
-            <Badge color={getTaskTypeColor(taskType)}>
-              {getTaskTypeLabel(taskType)}
-            </Badge>
-          );
+          return <Badge color={getTaskTypeColor(taskType)}>{getTaskTypeLabel(taskType)}</Badge>;
         },
-        header: t("recipes:table.taskType"),
+        header: t('recipes:table.taskType'),
       },
       {
-        accessorKey: "usage",
+        accessorKey: 'usage',
         cell: (info) => {
           const recipe = info.row.original;
           return (
@@ -147,15 +143,15 @@ export function RecipesList() {
             </Text>
           );
         },
-        header: t("recipes:table.usage"),
+        header: t('recipes:table.usage'),
       },
       {
-        accessorKey: "modelId",
+        accessorKey: 'modelId',
         cell: (info) => <ModelNameCell modelId={info.getValue() as string} />,
-        header: t("recipes:table.model"),
+        header: t('recipes:table.model'),
       },
       {
-        accessorKey: "createdAt",
+        accessorKey: 'createdAt',
         cell: (info) => {
           const createdAt = info.getValue() as string;
           return (
@@ -164,13 +160,13 @@ export function RecipesList() {
             </Text>
           );
         },
-        header: t("recipes:table.created"),
+        header: t('recipes:table.created'),
       },
       {
         cell: (info) => {
           // Only show actions if user has create tasks or delete permissions
           const hasActionMenuPermissions = permissions.tasks.create || permissions.recipes.delete;
-          
+
           if (!hasActionMenuPermissions) {
             return null;
           }
@@ -183,31 +179,37 @@ export function RecipesList() {
                 </ActionIcon>
               </Menu.Target>
               <Menu.Dropdown>
-                <Can perform="create" on="tasks" yes={
-                  <Menu.Item
-                    leftSection={<IconCopyCheck size={16} />}
-                    onClick={() =>
-                      navigate(`/tasks/create?recipeId=${info.row.original.id}`)
-                    }
-                  >
-                    {t("recipes:runTask")}
-                  </Menu.Item>
-                } />
-                
-                <Can perform="delete" on="recipes" yes={
-                  <>
-                    {permissions.tasks.create && <Menu.Divider />}
-                    <Menu.Item leftSection={<IconTrash size={16} />} color="red">
-                      {t("common:button.delete")}
+                <Can
+                  perform="create"
+                  on="tasks"
+                  yes={
+                    <Menu.Item
+                      leftSection={<IconCopyCheck size={16} />}
+                      onClick={() => navigate(`/tasks/create?recipeId=${info.row.original.id}`)}
+                    >
+                      {t('recipes:runTask')}
                     </Menu.Item>
-                  </>
-                } />
+                  }
+                />
+
+                <Can
+                  perform="delete"
+                  on="recipes"
+                  yes={
+                    <>
+                      {permissions.tasks.create && <Menu.Divider />}
+                      <Menu.Item leftSection={<IconTrash size={16} />} color="red">
+                        {t('common:button.delete')}
+                      </Menu.Item>
+                    </>
+                  }
+                />
               </Menu.Dropdown>
             </Menu>
           );
         },
-        header: "",
-        id: "actions",
+        header: '',
+        id: 'actions',
       },
     ],
     [t, getTaskTypeLabel, navigate, permissions]
@@ -236,18 +238,15 @@ export function RecipesList() {
     setPageIndex(page - 1);
   }, []);
 
-  const handleFilterChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      setGlobalFilter(e.target.value);
-    },
-    []
-  );
+  const handleFilterChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setGlobalFilter(e.target.value);
+  }, []);
 
   return (
     <div>
       <Group justify="space-between" mb="md">
         <TextInput
-          placeholder={t("recipes:table.search")}
+          placeholder={t('recipes:table.search')}
           value={globalFilter}
           onChange={handleFilterChange}
           leftSection={<IconSearch size={16} />}
@@ -258,7 +257,7 @@ export function RecipesList() {
               <ActionIcon
                 size="sm"
                 variant="subtle"
-                onClick={() => setGlobalFilter("")}
+                onClick={() => setGlobalFilter('')}
                 radius="sm"
               >
                 <Icons.X size={16} />
@@ -267,18 +266,22 @@ export function RecipesList() {
           }
           styles={{
             input: {
-              paddingRight: globalFilter ? "36px" : undefined,
+              paddingRight: globalFilter ? '36px' : undefined,
             },
           }}
         />
-        <Can perform="create" on="recipes" yes={
-          <Button
-            leftSection={<IconPlus size={16} />}
-            onClick={() => navigate("/recipes/create")}
-          >
-            {t("recipes:create")}
-          </Button>
-        } />
+        <Can
+          perform="create"
+          on="recipes"
+          yes={
+            <Button
+              leftSection={<IconPlus size={16} />}
+              onClick={() => navigate('/recipes/create')}
+            >
+              {t('recipes:create')}
+            </Button>
+          }
+        />
       </Group>
 
       <ScrollArea>
@@ -291,26 +294,20 @@ export function RecipesList() {
                     {header.isPlaceholder ? null : (
                       <UnstyledButton
                         onClick={header.column.getToggleSortingHandler()}
-                        style={{ width: "100%" }}
+                        style={{ width: '100%' }}
                       >
                         <Group justify="space-between">
                           <Text fw={500} size="sm">
-                            {flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
-                            )}
+                            {flexRender(header.column.columnDef.header, header.getContext())}
                           </Text>
                           {header.column.getCanSort() && (
                             <Group>
-                              {header.column.getIsSorted() === "asc" ? (
+                              {header.column.getIsSorted() === 'asc' ? (
                                 <IconSortAscending size={14} />
-                              ) : header.column.getIsSorted() === "desc" ? (
+                              ) : header.column.getIsSorted() === 'desc' ? (
                                 <IconSortDescending size={14} />
                               ) : (
-                                <IconArrowsSort
-                                  size={14}
-                                  style={{ opacity: 0.5 }}
-                                />
+                                <IconArrowsSort size={14} style={{ opacity: 0.5 }} />
                               )}
                             </Group>
                           )}
@@ -328,21 +325,15 @@ export function RecipesList() {
                 <Table.Tr key={row.id}>
                   {row.getVisibleCells().map((cell) => (
                     <Table.Td key={cell.id}>
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext()
-                      )}
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </Table.Td>
                   ))}
                 </Table.Tr>
               ))
             ) : (
               <Table.Tr>
-                <Table.Td
-                  colSpan={columns.length}
-                  style={{ textAlign: "center" }}
-                >
-                  <Text c="dimmed">{t("recipes:noRecipes")}</Text>
+                <Table.Td colSpan={columns.length} style={{ textAlign: 'center' }}>
+                  <Text c="dimmed">{t('recipes:noRecipes')}</Text>
                 </Table.Td>
               </Table.Tr>
             )}

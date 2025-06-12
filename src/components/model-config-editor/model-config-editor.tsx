@@ -8,6 +8,7 @@ import {
   Stack,
   Text,
   Textarea,
+  TextInput,
   Title,
   useComputedColorScheme,
   useMantineTheme,
@@ -16,6 +17,7 @@ import { useCallback } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { MODEL_TASK_TYPES } from '@/lib/constants/task-types';
 import type { UIModelLabel } from '@/lib/validator/model';
 
 import { LabelEditor } from './label-editor';
@@ -87,24 +89,20 @@ export function ModelConfigEditor({ readOnly = false }: ModelConfigEditorProps) 
                 <Controller
                   name="name"
                   control={control}
-                  render={({ field }) => (
-                    <div>
-                      <Text size="sm" fw={500} mb={5}>
-                        {t('form.modelName')}
-                      </Text>
-                      <Paper
-                        p="sm"
-                        withBorder
-                        style={{
-                          backgroundColor: surfaceBg,
-                          borderColor: isDark
-                            ? theme.colors.dark?.[4] || theme.colors.gray[6]
-                            : theme.colors.gray[3],
-                        }}
-                      >
-                        <Text size="sm">{field.value || t('form.modelNamePlaceholder')}</Text>
-                      </Paper>
-                    </div>
+                  rules={{ required: t('validation.nameRequired') }}
+                  render={({ field, fieldState }) => (
+                    <TextInput
+                      {...field}
+                      label={
+                        <>
+                          {t('form.modelName')}
+                          <Text component="span" c="red" ml={2}>*</Text>
+                        </>
+                      }
+                      placeholder={t('form.modelNamePlaceholder')}
+                      error={fieldState.error?.message}
+                      readOnly={readOnly}
+                    />
                   )}
                 />
 
@@ -124,8 +122,8 @@ export function ModelConfigEditor({ readOnly = false }: ModelConfigEditorProps) 
                       value={field.value || null}
                       onChange={(value) => field.onChange(value || '')}
                       data={[
-                        { label: t('common:taskType.intersection'), value: 'intersection' },
-                        { label: t('common:taskType.train'), value: 'train' },
+                        { label: t('models:taskType.trafficStatistics'), value: MODEL_TASK_TYPES.TRAFFIC_STATISTICS },
+                        { label: t('models:taskType.trainDetection'), value: MODEL_TASK_TYPES.TRAIN_DETECTION },
                       ]}
                       placeholder={t('form.selectTaskType')}
                       clearable={false}
@@ -206,6 +204,7 @@ export function ModelConfigEditor({ readOnly = false }: ModelConfigEditorProps) 
                       showReorderControls={false}
                       readOnly={readOnly}
                       readOnlyName={!readOnly}
+                      readOnlyColor={true}
                       hideEnabledToggle={true}
                     />
                   ))}

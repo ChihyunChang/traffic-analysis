@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Recipe } from '@/types/recipe';
 
 import { recipeService } from '../api/recipe-service';
+import { RECIPE_TASK_TYPES } from '../constants/task-types';
 import { useRecipeStore } from '../store/recipe-store';
 import { recipeSchema } from '../validator/recipe';
 
@@ -267,7 +268,7 @@ function generateAdditionalRecipes(): Recipe[] {
         },
       ],
       status: i % 3 === 0 ? 'inactive' : 'active',
-      taskType: 'trafficStatistics-crossroads',
+      taskType: RECIPE_TASK_TYPES.TRAFFIC_STATISTICS_INTERSECTION,
       totalUsedTasksCount: Math.floor(Math.random() * 20) + 5,
     });
   }
@@ -296,7 +297,7 @@ function generateAdditionalRecipes(): Recipe[] {
         },
       ],
       status: i % 4 === 0 ? 'inactive' : 'active',
-      taskType: 'trainDetection-taiwanRailway',
+      taskType: RECIPE_TASK_TYPES.TRAIN_DETECTION_TRA,
       totalUsedTasksCount: Math.floor(Math.random() * 10) + 2,
     });
   }
@@ -388,7 +389,7 @@ export const MOCK_RECIPES: Recipe[] = [
 
     status: 'active',
 
-    taskType: 'trafficStatistics-straight',
+    taskType: RECIPE_TASK_TYPES.TRAFFIC_STATISTICS_STRAIGHT_ROAD,
 
     totalUsedTasksCount: 15,
   },
@@ -512,7 +513,7 @@ export const MOCK_RECIPES: Recipe[] = [
     ],
     roadType: 'crossroads',
     status: 'active',
-    taskType: 'trafficStatistics-straight',
+    taskType: RECIPE_TASK_TYPES.TRAFFIC_STATISTICS_STRAIGHT_ROAD,
     totalUsedTasksCount: 8,
   },
   // Traffic Statistics Recipes
@@ -545,7 +546,7 @@ export const MOCK_RECIPES: Recipe[] = [
       },
     ],
     status: 'active',
-    taskType: 'trafficStatistics-straight',
+    taskType: RECIPE_TASK_TYPES.TRAFFIC_STATISTICS_STRAIGHT_ROAD,
     totalUsedTasksCount: 23,
   },
   {
@@ -581,7 +582,7 @@ export const MOCK_RECIPES: Recipe[] = [
       },
     ],
     status: 'active',
-    taskType: 'trafficStatistics-straight',
+    taskType: RECIPE_TASK_TYPES.TRAFFIC_STATISTICS_STRAIGHT_ROAD,
     totalUsedTasksCount: 12,
   },
   {
@@ -622,7 +623,7 @@ export const MOCK_RECIPES: Recipe[] = [
       },
     ],
     status: 'active',
-    taskType: 'trafficStatistics-straight',
+    taskType: RECIPE_TASK_TYPES.TRAFFIC_STATISTICS_STRAIGHT_ROAD,
     totalUsedTasksCount: 7,
   },
 
@@ -649,7 +650,7 @@ export const MOCK_RECIPES: Recipe[] = [
       },
     ],
     status: 'active',
-    taskType: 'trainDetection-mrt',
+    taskType: RECIPE_TASK_TYPES.TRAIN_DETECTION_METRO,
     totalUsedTasksCount: 3,
   },
   {
@@ -674,7 +675,7 @@ export const MOCK_RECIPES: Recipe[] = [
       },
     ],
     status: 'active',
-    taskType: 'trainDetection-mrt',
+    taskType: RECIPE_TASK_TYPES.TRAIN_DETECTION_METRO,
     totalUsedTasksCount: 5,
   },
   {
@@ -699,7 +700,7 @@ export const MOCK_RECIPES: Recipe[] = [
       },
     ],
     status: 'inactive',
-    taskType: 'trainDetection-mrt',
+    taskType: RECIPE_TASK_TYPES.TRAIN_DETECTION_METRO,
     totalUsedTasksCount: 2,
   },
   // Urban Rail Detection Recipe
@@ -773,7 +774,7 @@ export const MOCK_RECIPES: Recipe[] = [
       y2: 343.3125,
     },
     status: 'active',
-    taskType: 'trainDetection-mrt',
+    taskType: RECIPE_TASK_TYPES.TRAIN_DETECTION_METRO,
     totalUsedTasksCount: 6,
   },
 

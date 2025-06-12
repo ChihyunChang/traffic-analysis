@@ -27,16 +27,18 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Circle,
+  Group as KonvaGroup,
   Image as KonvaImage,
-  Text as KonvaText,
   Layer,
   Line,
   Rect,
   Stage,
+  Text as KonvaText,
 } from 'react-konva';
 import { v4 as uuidv4 } from 'uuid';
 
 import { useAuthenticatedImage } from '../../../hooks/use-authenticated-image';
+import { getBaseTaskType, MODEL_TASK_TYPES } from '../../../lib/constants/task-types';
 import { useRecipeStore } from '../../../lib/store/recipe-store';
 import type { FrameData, Region, RegionConnection, RegionPoint } from '../../../types/recipe';
 import { Icons } from '../../icons';
@@ -51,7 +53,6 @@ export function RegionSetupStep() {
     updateConnections,
     setROI,
     setTrainDirections,
-    setDetectionPoint,
   } = useRecipeStore();
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
@@ -64,7 +65,8 @@ export function RegionSetupStep() {
   const [videoSize] = useState({ height: STAGE_HEIGHT, width: STAGE_WIDTH });
 
   // All tasks now use polygon drawing mode
-  const isTrainDetection = formValues.taskType?.startsWith('trainDetection');
+  const baseTaskType = formValues.taskType ? getBaseTaskType(formValues.taskType) : null;
+  const isTrainDetection = baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION;
 
   // State management
   const [, setSelectedRegion] = useState<Region | null>(null);
@@ -214,7 +216,7 @@ export function RegionSetupStep() {
   };
 
   const handleAddRegion = () => {
-    const isTrainDetection = formValues.taskType?.startsWith('trainDetection');
+    const isTrainDetection = baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION;
 
     // For train detection with existing region, set up for editing
     if (isTrainDetection && regions.length > 0) {
@@ -240,7 +242,7 @@ export function RegionSetupStep() {
 
   const handleSaveRegion = () => {
     // Check if it's train detection task
-    const isTrainDetection = formValues.taskType?.startsWith('trainDetection');
+    const isTrainDetection = baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION;
 
     // Require at least 3 points for polygon
     if (currentPoints.length < 3) {
@@ -248,34 +250,21 @@ export function RegionSetupStep() {
     }
 
     // For train detection, use a default name
-    const trimmedName = isTrainDetection ? 'Detection Area' : regionName.trim();
+    const trimmedName = isTrainDetection ? t('recipes:region.detectionArea') : regionName.trim();
 
     if (!isTrainDetection && !trimmedName) {
       setShowNameError(true);
       return;
     }
 
-    // For train detection, calculate ROI bounds from polygon only if we have exactly 4 points forming a rectangle
-    if (isTrainDetection && currentPoints.length === 4) {
-      // Check if it's a rectangle by checking if we have 2 unique x values and 2 unique y values
-      const xValues = [...new Set(currentPoints.map((p) => Math.round(p.x)))];
-      const yValues = [...new Set(currentPoints.map((p) => Math.round(p.y)))];
-
-      if (xValues.length === 2 && yValues.length === 2) {
-        // It's a rectangle, so we can set ROI
-        const x1 = Math.min(...xValues);
-        const y1 = Math.min(...yValues);
-        const x2 = Math.max(...xValues);
-        const y2 = Math.max(...yValues);
-        setROI({ x1, x2, y1, y2 });
-      } else {
-        // It's a polygon, calculate bounding box for ROI
-        const x1 = Math.min(...currentPoints.map((p) => p.x));
-        const y1 = Math.min(...currentPoints.map((p) => p.y));
-        const x2 = Math.max(...currentPoints.map((p) => p.x));
-        const y2 = Math.max(...currentPoints.map((p) => p.y));
-        setROI({ x1, x2, y1, y2 });
-      }
+    // For train detection, calculate ROI bounds from polygon (any polygon with 3+ points)
+    if (isTrainDetection && currentPoints.length >= 3) {
+      // Calculate bounding box for ROI from any polygon
+      const x1 = Math.min(...currentPoints.map((p) => p.x));
+      const y1 = Math.min(...currentPoints.map((p) => p.y));
+      const x2 = Math.max(...currentPoints.map((p) => p.x));
+      const y2 = Math.max(...currentPoints.map((p) => p.y));
+      setROI({ x1, x2, y1, y2 });
     }
 
     if (editingRegion) {
@@ -918,23 +907,22 @@ export function RegionSetupStep() {
                     {isTrainDetection &&
                       !isDrawing &&
                       !isEditMode &&
-                      regions.length > 0 &&
-                      formValues.roi && (
+                      regions.length > 0 && (
                         <>
                           {/* Train direction labels with smart positioning */}
                           {(() => {
                             const roiX1 = formValues.roi
                               ? formValues.roi.x1
-                              : Math.min(regions[0].points[0].x, regions[0].points[2].x);
+                              : Math.min(...regions[0].points.map((p) => p.x));
                             const roiY1 = formValues.roi
                               ? formValues.roi.y1
-                              : Math.min(regions[0].points[0].y, regions[0].points[2].y);
+                              : Math.min(...regions[0].points.map((p) => p.y));
                             const roiX2 = formValues.roi
                               ? formValues.roi.x2
-                              : Math.max(regions[0].points[0].x, regions[0].points[2].x);
+                              : Math.max(...regions[0].points.map((p) => p.x));
                             const roiY2 = formValues.roi
                               ? formValues.roi.y2
-                              : Math.max(regions[0].points[0].y, regions[0].points[2].y);
+                              : Math.max(...regions[0].points.map((p) => p.y));
                             const roiCenterY = roiY1 + Math.abs(roiY2 - roiY1) / 2;
                             const roiWidth = Math.abs(roiX2 - roiX1);
                             const roiHeight = Math.abs(roiY2 - roiY1);
@@ -942,84 +930,116 @@ export function RegionSetupStep() {
                             // Determine positioning strategy based on ROI size and position
                             const isROIFullWidth = roiWidth > STAGE_WIDTH * 0.8;
                             const isROIFullHeight = roiHeight > STAGE_HEIGHT * 0.8;
-                            const hasLeftSpace = roiX1 > 90;
-                            const hasRightSpace = roiX2 < STAGE_WIDTH - 90;
+                            const labelWidth = 100;
+                            const labelHeight = 40;
+                            const hasLeftSpace = roiX1 > labelWidth + 15;
+                            const hasRightSpace = roiX2 < STAGE_WIDTH - labelWidth - 15;
 
                             let leftLabelX, rightLabelX, labelY;
 
                             if (isROIFullWidth || (!hasLeftSpace && !hasRightSpace)) {
                               // Place labels inside ROI when it's too wide or no space outside
-                              leftLabelX = roiX1 + 10;
-                              rightLabelX = roiX2 - 90;
-                              labelY = isROIFullHeight ? roiY1 + 10 : roiCenterY - 14;
+                              leftLabelX = roiX1 + 15;
+                              rightLabelX = roiX2 - labelWidth - 15;
+                              labelY = isROIFullHeight ? roiY1 + 15 : roiCenterY - labelHeight / 2;
                             } else {
                               // Place labels outside ROI when there's space
-                              leftLabelX = hasLeftSpace ? roiX1 - 90 : roiX1 + 10;
-                              rightLabelX = hasRightSpace ? roiX2 + 10 : roiX2 - 90;
-                              labelY = roiCenterY - 14;
+                              leftLabelX = hasLeftSpace ? roiX1 - labelWidth - 10 : roiX1 + 15;
+                              rightLabelX = hasRightSpace ? roiX2 + 10 : roiX2 - labelWidth - 15;
+                              labelY = roiCenterY - labelHeight / 2;
                             }
 
                             return (
                               <>
-                                {/* Left label background */}
-                                <Rect
-                                  x={leftLabelX}
-                                  y={labelY}
-                                  width={80}
-                                  height={28}
-                                  fill={theme.colors.blue[7] + 'F0'}
-                                  stroke={theme.colors.blue[4]}
-                                  strokeWidth={2}
-                                  cornerRadius={6}
-                                />
-                                {/* Left label text */}
-                                <KonvaText
-                                  x={leftLabelX}
-                                  y={labelY + 7}
-                                  text={
-                                    (formValues.trainDirections?.upperbound || 'upward') ===
-                                    'upward'
-                                      ? t('recipes:region.upward', '上行')
-                                      : t('recipes:region.downward', '下行')
-                                  }
-                                  fontSize={14}
-                                  fontFamily="Arial"
-                                  fill="white"
-                                  fontStyle="bold"
-                                  align="center"
-                                  width={80}
-                                  wrap="none"
-                                />
+                                {/* Left label with improved visibility */}
+                                <KonvaGroup>
+                                  {/* Shadow for better contrast */}
+                                  <Rect
+                                    x={leftLabelX - 2}
+                                    y={labelY - 2}
+                                    width={104}
+                                    height={44}
+                                    fill="black"
+                                    opacity={0.3}
+                                    cornerRadius={8}
+                                  />
+                                  {/* Left label background */}
+                                  <Rect
+                                    x={leftLabelX}
+                                    y={labelY}
+                                    width={100}
+                                    height={40}
+                                    fill={theme.colors.blue[6]}
+                                    stroke={theme.colors.blue[8]}
+                                    strokeWidth={3}
+                                    cornerRadius={8}
+                                    shadowBlur={5}
+                                    shadowColor="rgba(0,0,0,0.3)"
+                                    shadowOffset={{ x: 2, y: 2 }}
+                                  />
+                                  {/* Left label text - centered without arrow */}
+                                  <KonvaText
+                                    x={leftLabelX}
+                                    y={labelY + 12}
+                                    width={100}
+                                    align="center"
+                                    text={
+                                      (formValues.trainDirections?.upperbound || 'upward') ===
+                                      'upward'
+                                        ? t('recipes:region.upward', '上行')
+                                        : t('recipes:region.downward', '下行')
+                                    }
+                                    fontSize={16}
+                                    fontFamily="Arial"
+                                    fill="white"
+                                    fontStyle="bold"
+                                  />
+                                </KonvaGroup>
 
-                                {/* Right label background */}
-                                <Rect
-                                  x={rightLabelX}
-                                  y={labelY}
-                                  width={80}
-                                  height={28}
-                                  fill={theme.colors.green[7] + 'F0'}
-                                  stroke={theme.colors.green[4]}
-                                  strokeWidth={2}
-                                  cornerRadius={6}
-                                />
-                                {/* Right label text */}
-                                <KonvaText
-                                  x={rightLabelX}
-                                  y={labelY + 7}
-                                  text={
-                                    (formValues.trainDirections?.lowerbound || 'downward') ===
-                                    'upward'
-                                      ? t('recipes:region.upward', '上行')
-                                      : t('recipes:region.downward', '下行')
-                                  }
-                                  fontSize={14}
-                                  fontFamily="Arial"
-                                  fill="white"
-                                  fontStyle="bold"
-                                  align="center"
-                                  width={80}
-                                  wrap="none"
-                                />
+                                {/* Right label with improved visibility */}
+                                <KonvaGroup>
+                                  {/* Shadow for better contrast */}
+                                  <Rect
+                                    x={rightLabelX - 2}
+                                    y={labelY - 2}
+                                    width={104}
+                                    height={44}
+                                    fill="black"
+                                    opacity={0.3}
+                                    cornerRadius={8}
+                                  />
+                                  {/* Right label background */}
+                                  <Rect
+                                    x={rightLabelX}
+                                    y={labelY}
+                                    width={100}
+                                    height={40}
+                                    fill={theme.colors.green[6]}
+                                    stroke={theme.colors.green[8]}
+                                    strokeWidth={3}
+                                    cornerRadius={8}
+                                    shadowBlur={5}
+                                    shadowColor="rgba(0,0,0,0.3)"
+                                    shadowOffset={{ x: 2, y: 2 }}
+                                  />
+                                  {/* Right label text - centered without arrow */}
+                                  <KonvaText
+                                    x={rightLabelX}
+                                    y={labelY + 12}
+                                    width={100}
+                                    align="center"
+                                    text={
+                                      (formValues.trainDirections?.lowerbound || 'downward') ===
+                                      'upward'
+                                        ? t('recipes:region.upward', '上行')
+                                        : t('recipes:region.downward', '下行')
+                                    }
+                                    fontSize={16}
+                                    fontFamily="Arial"
+                                    fill="white"
+                                    fontStyle="bold"
+                                  />
+                                </KonvaGroup>
                               </>
                             );
                           })()}
@@ -1187,9 +1207,6 @@ export function RegionSetupStep() {
                     </Tabs.Tab>
                   </>
                 )}
-                <Tabs.Tab value="advanced" leftSection={<Icons.Settings size={16} />}>
-                  {t('recipes:region.advanced', 'Advanced')}
-                </Tabs.Tab>
               </Tabs.List>
 
               <Tabs.Panel
@@ -1581,113 +1598,6 @@ export function RegionSetupStep() {
                 </Stack>
               </Tabs.Panel>
 
-              {/* Advanced Settings Tab */}
-              <Tabs.Panel
-                value="advanced"
-                pt="sm"
-                style={{ height: 'calc(100% - 40px)', overflow: 'hidden' }}
-              >
-                <ScrollArea style={{ height: '100%' }} scrollbarSize={8} type="scroll">
-                  <Stack gap="md">
-                    {/* Detection Point Setting */}
-                    <Paper p="md" withBorder radius="md">
-                      <Stack gap="sm">
-                        <Group justify="space-between" align="flex-start">
-                          <div style={{ flex: 1 }}>
-                            <Group gap="xs" align="center">
-                              <Text fw={500} size="sm">
-                                {t('recipes:region.detectionPoint', '偵測點位置 (Detection Point)')}
-                              </Text>
-                              <Tooltip
-                                label={t(
-                                  'recipes:region.detectionPointInfoTooltip',
-                                  '偵測點用於判斷物件是否通過計數線。選擇最適合您場景的偵測點位置。(Detection point is used to determine if an object has crossed the counting line. Choose the point that best suits your scenario.)'
-                                )}
-                                position="top"
-                                multiline
-                                w={300}
-                              >
-                                <ActionIcon variant="subtle" size="xs" color="dimmed">
-                                  <Icons.InfoCircle size={14} />
-                                </ActionIcon>
-                              </Tooltip>
-                            </Group>
-                            <Text size="xs" c="dimmed" mt={4}>
-                              {t(
-                                'recipes:region.detectionPointDescription',
-                                '選擇物件偵測框的哪個點作為計數基準 (Select which point of the bounding box to use for counting)'
-                              )}
-                            </Text>
-                          </div>
-                        </Group>
-                        <Select
-                          value={
-                            formValues.detectionPoint ||
-                            (formValues.taskType?.startsWith('trafficStatistics')
-                              ? 'bottom-center'
-                              : 'center')
-                          }
-                          onChange={(value) =>
-                            setDetectionPoint(
-                              value as 'center' | 'bottom-center' | 'any-corner' | undefined
-                            )
-                          }
-                          data={[
-                            {
-                              disabled: false,
-                              label: t('recipes:region.detectionPointCenter', '中心點 (Center)'),
-                              value: 'center',
-                            },
-                            {
-                              disabled: false,
-                              label: t(
-                                'recipes:region.detectionPointBottomCenter',
-                                '底部中心 (Bottom Center)'
-                              ),
-                              value: 'bottom-center',
-                            },
-                            {
-                              disabled: false,
-                              label: t(
-                                'recipes:region.detectionPointAnyCorner',
-                                '任一角點 (Any Corner Point)'
-                              ),
-                              value: 'any-corner',
-                            },
-                          ]}
-                          size="sm"
-                          style={{ maxWidth: 300 }}
-                          renderOption={({ option }) => (
-                            <Tooltip
-                              label={
-                                option.value === 'center'
-                                  ? t(
-                                      'recipes:region.detectionPointCenterTooltip',
-                                      '使用物件框的中心點進行偵測。適用於列車偵測或需要精確追蹤物件中心的場景。(Uses the center point of the object box for detection. Suitable for train detection or scenarios requiring precise center tracking.)'
-                                    )
-                                  : option.value === 'bottom-center'
-                                    ? t(
-                                        'recipes:region.detectionPointBottomCenterTooltip',
-                                        '使用物件框底部的中心點進行偵測。最適合車輛計數，因為可以準確捕捉車輛通過路面的時刻。(Uses the bottom-center point of the object box. Best for vehicle counting as it accurately captures when vehicles pass over the road surface.)'
-                                      )
-                                    : t(
-                                        'recipes:region.detectionPointAnyCornerTooltip',
-                                        '當物件框的任一角點通過時即計數。適用於需要快速偵測或物件可能部分遮擋的情況。(Counts when any corner point of the object box passes. Suitable for scenarios requiring quick detection or where objects may be partially occluded.)'
-                                      )
-                              }
-                              position="left"
-                              multiline
-                              w={350}
-                            >
-                              <div style={{ width: '100%' }}>{option.label}</div>
-                            </Tooltip>
-                          )}
-                        />
-                      </Stack>
-                    </Paper>
-                  </Stack>
-                </ScrollArea>
-              </Tabs.Panel>
 
               {/* Detection Area Tab for Train Detection */}
               {isTrainDetection && (

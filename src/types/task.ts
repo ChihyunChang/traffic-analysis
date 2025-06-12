@@ -20,10 +20,10 @@ export type TaskStatus =
 // Task priority
 export type TaskPriority = "low" | "medium" | "high";
 
-// Task result types
+// Task result types (base task types for tasks)
 export type TaskResultType =
-  | "trafficStatistics"
-  | "trainDetection";
+  | "traffic_statistics"
+  | "train_detection";
 
 // Basic task interface
 export interface Task {

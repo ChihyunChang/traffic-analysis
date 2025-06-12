@@ -5,7 +5,7 @@ import { modelService } from '../api';
 import { ErrorService } from '../errors';
 import type { Model } from '../store/model-store';
 import { useModelStore } from '../store/model-store';
-import type { UIModelLabel } from '../validator/model';
+import type { APIModelLabel, UIModelLabel } from '../validator/model';
 import { toAPILabels } from '../validator/model';
 
 export const modelKeys = {
@@ -210,10 +210,17 @@ export function useUpdateModel() {
   const updateModel = useModelStore((state) => state.updateModel);
 
   return useMutation({
-    mutationFn: async ({ id, labels }: { id: string; labels: UIModelLabel[] }) => {
-      const apiLabels = toAPILabels(labels);
+    mutationFn: async ({ id, labels, name }: { id: string; labels?: UIModelLabel[]; name?: string }) => {
+      const updateData: { labels?: APIModelLabel[]; name?: string } = {};
+      
+      if (labels) {
+        updateData.labels = toAPILabels(labels);
+      }
+      if (name) {
+        updateData.name = name;
+      }
 
-      const updatedModel = await modelService.updateModel(id, { labels: apiLabels });
+      const updatedModel = await modelService.updateModel(id, updateData);
 
       // Update the store with the updated model
       updateModel(id, updatedModel);

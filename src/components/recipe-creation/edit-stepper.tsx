@@ -12,6 +12,7 @@ import {
   rem,
   Stack,
   Text,
+  Textarea,
   TextInput,
   Title,
   useComputedColorScheme,
@@ -46,7 +47,7 @@ const steps = [
 ];
 
 export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
-  const { t } = useTranslation('recipes');
+  const { t } = useTranslation(['recipes', 'common']);
   const navigate = useNavigate();
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
@@ -57,6 +58,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showEditNameModal, setShowEditNameModal] = useState(false);
   const [tempRecipeName, setTempRecipeName] = useState('');
+  const [tempRecipeDescription, setTempRecipeDescription] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { formValues, isDirty, isLoadingEdit, error, markStepCompleted, loadRecipeForEdit } =
@@ -243,63 +245,61 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
         }}
       >
         <Container size="xl" py="md">
-          <Stack gap="sm">
-            {/* Recipe Info Section */}
-            <Group justify="space-between" align="center" wrap="nowrap">
-              <Group gap="md" align="center" style={{ flex: 1 }}>
-                <div>
-                  <Text size="sm" c="dimmed" fw={500}>
-                    {t('edit.editingRecipe', 'Editing Recipe')}
-                  </Text>
-                  <Group gap="xs" align="baseline">
-                    <Title order={4} fw={600}>
-                      {formValues.name || t('edit.unnamedRecipe', 'Unnamed Recipe')}
-                    </Title>
-                    <ActionIcon
-                      size="sm"
-                      variant="subtle"
-                      onClick={() => setShowEditNameModal(true)}
-                      title={t('edit.editName', 'Edit recipe name')}
-                    >
-                      <Icons.Edit size={14} />
-                    </ActionIcon>
-                  </Group>
-                </div>
-                <Divider orientation="vertical" h={40} />
-                <div>
-                  <Text size="xs" c="dimmed">
-                    {t('edit.taskType', 'Task Type')}
-                  </Text>
-                  <Badge size="lg" variant="light" color={getTaskTypeColor(formValues.taskType)}>
-                    {t(`recipes:taskTypes.${formValues.taskType}`)}
-                  </Badge>
-                </div>
-              </Group>
-              <Button
-                variant="filled"
-                color="red"
-                onClick={handleCancel}
-                size="sm"
-                style={{
-                  '&:hover': {
-                    backgroundColor: isDark ? theme.colors.red[7] : theme.colors.red[5],
-                  },
-                  backgroundColor: isDark ? theme.colors.red[8] : theme.colors.red[6],
+          {/* All header content in one line */}
+          <Group justify="space-between" align="center" wrap="nowrap">
+            <Group gap="xs" align="center" wrap="nowrap" style={{ flex: 1, overflow: 'hidden' }}>
+              {/* Recipe info */}
+              <Text size="sm" c="dimmed" fw={500} style={{ flexShrink: 0 }}>
+                {t('edit.editingRecipe', 'Editing Recipe')}
+              </Text>
+              <Title 
+                order={4} 
+                fw={600} 
+                style={{ 
+                  flexShrink: 0,
+                  maxWidth: '250px',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap'
                 }}
               >
-                {t('common:button.exit')}
-              </Button>
-            </Group>
+                {formValues.name || t('edit.unnamedRecipe', 'Unnamed Recipe')}
+              </Title>
+              <ActionIcon
+                size="sm"
+                variant="subtle"
+                onClick={() => setShowEditNameModal(true)}
+                title={t('edit.editDetailsTooltip', 'Edit recipe name and description')}
+                style={{ flexShrink: 0 }}
+              >
+                <Icons.Edit size={14} />
+              </ActionIcon>
+              
+              {/* Task Type */}
+              <Divider orientation="vertical" h={24} mx="sm" style={{ flexShrink: 0 }} />
+              <Group gap={4} align="center" wrap="nowrap" style={{ flexShrink: 0 }}>
+                <Text size="xs" c="dimmed">
+                  {t('edit.taskType', 'Task Type')}:
+                </Text>
+                <Badge 
+                  size="sm" 
+                  variant="light" 
+                  color={getTaskTypeColor(formValues.taskType)}
+                >
+                  {t(`recipes:taskTypes.${formValues.taskType}`)}
+                </Badge>
+              </Group>
 
-            {/* Step indicators */}
-            <Group gap="lg" align="center" wrap="nowrap" style={{ flexShrink: 0 }}>
-              {steps.map((step, index) => {
+              {/* Step indicators */}
+              <Divider orientation="vertical" h={24} mx="md" style={{ flexShrink: 0 }} />
+              <Group gap="sm" align="center" wrap="nowrap" style={{ flexShrink: 0 }}>
+                {steps.map((step, index) => {
                   const isActive = index === currentStep;
                   const isCompleted = index < currentStep;
 
                   return (
                     <Group key={index} gap="xs" wrap="nowrap">
-                      <Group gap="xs" align="center" wrap="nowrap">
+                      <Group gap={4} align="center" wrap="nowrap">
                         {/* Step indicator */}
                         <Box
                           style={{
@@ -323,20 +323,20 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
                                   ? theme.colors.gray[5]
                                   : theme.colors.gray[6],
                             display: 'flex',
-                            fontSize: rem(13),
+                            fontSize: rem(12),
                             fontWeight: 600,
-                            height: rem(28),
+                            height: rem(24),
                             justifyContent: 'center',
                             transition: 'all 0.2s ease',
-                            width: rem(28),
+                            width: rem(24),
                           }}
                         >
-                          {isCompleted ? <Icons.Check size={14} /> : index + 1}
+                          {isCompleted ? <Icons.Check size={12} /> : index + 1}
                         </Box>
 
                         {/* Step label */}
                         <Text
-                          size="sm"
+                          size="xs"
                           fw={isActive ? 600 : 400}
                           c={isActive || isCompleted ? (isDark ? 'white' : 'black') : 'dimmed'}
                         >
@@ -354,18 +354,33 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
                                 ? theme.colors.dark[5]
                                 : theme.colors.gray[3],
                             height: rem(2),
-                            marginLeft: rem(8),
-                            marginRight: rem(8),
+                            marginLeft: rem(4),
+                            marginRight: rem(4),
                             transition: 'all 0.2s ease',
-                            width: rem(40),
+                            width: rem(30),
                           }}
                         />
                       )}
                     </Group>
                   );
                 })}
+              </Group>
             </Group>
-          </Stack>
+            <Button
+              variant="filled"
+              color="red"
+              onClick={handleCancel}
+              size="sm"
+              style={{
+                '&:hover': {
+                  backgroundColor: isDark ? theme.colors.red[7] : theme.colors.red[5],
+                },
+                backgroundColor: isDark ? theme.colors.red[8] : theme.colors.red[6],
+              }}
+            >
+              {t('common:button.exit')}
+            </Button>
+          </Group>
         </Container>
       </Box>
 
@@ -487,16 +502,17 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
         </Stack>
       </Modal>
 
-      {/* Edit Name Modal */}
+      {/* Edit Name and Description Modal */}
       <Modal
         opened={showEditNameModal}
         onClose={() => {
           setShowEditNameModal(false);
           setTempRecipeName('');
+          setTempRecipeDescription('');
         }}
-        title={t('edit.editRecipeName', 'Edit Recipe Name')}
+        title={t('edit.editBasicInfo', 'Edit Basic Information')}
         centered
-        size="sm"
+        size="md"
       >
         <Stack gap="md">
           <TextInput
@@ -508,6 +524,19 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
             value={tempRecipeName || formValues.name}
             onChange={(event) => setTempRecipeName(event.currentTarget.value)}
             data-autofocus
+            required
+          />
+          <Textarea
+            label={t('recipes:creation.basicInfo.descriptionLabel', 'Description')}
+            placeholder={t(
+              'recipes:creation.basicInfo.descriptionPlaceholder',
+              'Enter recipe description (optional)'
+            )}
+            value={tempRecipeDescription || formValues.description}
+            onChange={(event) => setTempRecipeDescription(event.currentTarget.value)}
+            rows={3}
+            autosize
+            maxRows={5}
           />
           <Group justify="flex-end">
             <Button
@@ -515,19 +544,33 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
               onClick={() => {
                 setShowEditNameModal(false);
                 setTempRecipeName('');
+                setTempRecipeDescription('');
               }}
             >
               {t('common:button.cancel')}
             </Button>
             <Button
               onClick={() => {
-                if (tempRecipeName.trim()) {
-                  useRecipeStore.getState().updateForm({ name: tempRecipeName.trim() });
+                const updates: any = {};
+                const newName = tempRecipeName || formValues.name;
+                const newDescription = tempRecipeDescription || formValues.description;
+                
+                if (newName.trim()) {
+                  updates.name = newName.trim();
                 }
+                if (newDescription !== formValues.description) {
+                  updates.description = newDescription.trim();
+                }
+                
+                if (Object.keys(updates).length > 0) {
+                  useRecipeStore.getState().updateForm(updates);
+                }
+                
                 setShowEditNameModal(false);
                 setTempRecipeName('');
+                setTempRecipeDescription('');
               }}
-              disabled={!tempRecipeName.trim()}
+              disabled={!(tempRecipeName || formValues.name).trim()}
             >
               {t('common:button.save')}
             </Button>

@@ -30,6 +30,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Icons } from '@/components/icons';
 import { ConfirmationDialog } from '@/components/ui';
 import { useAuthenticatedImage } from '@/hooks/use-authenticated-image';
+import { getBaseTaskType, MODEL_TASK_TYPES } from '@/lib/constants/task-types';
 import { useDeleteRecipe, useExportRecipe, useRecipe } from '@/lib/queries/recipe';
 import { Can } from '@/lib/rbac';
 import { getRegionColor } from '@/lib/theme-utils';
@@ -164,29 +165,6 @@ function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme:
               );
             })}
 
-          {/* Draw ROI for train detection */}
-          {recipe.taskType === 'trainDetection' && recipe.roi && (
-            <Line
-              points={[
-                recipe.roi.x1 * coordScaleX,
-                recipe.roi.y1 * coordScaleY,
-                recipe.roi.x2 * coordScaleX,
-                recipe.roi.y1 * coordScaleY,
-                recipe.roi.x2 * coordScaleX,
-                recipe.roi.y2 * coordScaleY,
-                recipe.roi.x1 * coordScaleX,
-                recipe.roi.y2 * coordScaleY,
-              ]}
-              closed
-              fill={theme.colors.orange[5] + '20'}
-              stroke={theme.colors.orange[6]}
-              strokeWidth={3}
-              dash={[8, 4]}
-              shadowBlur={4}
-              shadowColor={theme.colors.orange[6]}
-              shadowOpacity={0.3}
-            />
-          )}
         </Layer>
       </Stage>
     </Box>
@@ -330,7 +308,7 @@ export function RecipeDetailsPage() {
                     color="blue"
                     leftSection={<Icons.Map size={14} />}
                   >
-                    {recipe.taskType === 'trainDetection' &&
+                    {getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAIN_DETECTION &&
                     recipe.roi &&
                     (!recipe.regions || recipe.regions.length === 0)
                       ? `1 ${t('recipes:details.roi')}`
@@ -395,7 +373,7 @@ export function RecipeDetailsPage() {
               <Group justify="space-between" mb="md">
                 <Title order={5}>{t('recipes:details.definedRegions')}</Title>
                 <Badge size="sm" variant="light" color="blue">
-                  {recipe.taskType === 'trainDetection' &&
+                  {getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAIN_DETECTION &&
                   recipe.roi &&
                   (!recipe.regions || recipe.regions.length === 0)
                     ? `1 ${t('recipes:details.roi')}`
@@ -406,7 +384,7 @@ export function RecipeDetailsPage() {
               <ScrollArea h="100%" offsetScrollbars scrollbarSize={6} style={{ flex: 1 }}>
                 <Stack gap="xs" pr="xs">
                   {/* Show ROI for train detection if no regions defined */}
-                  {recipe.taskType === 'trainDetection' &&
+                  {getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAIN_DETECTION &&
                     recipe.roi &&
                     (!recipe.regions || recipe.regions.length === 0) && (
                       <Paper p="sm" radius="md" withBorder>
@@ -621,7 +599,7 @@ export function RecipeDetailsPage() {
                       {recipe.modelConfig && 'name' in recipe.modelConfig ? (recipe.modelConfig as Record<string, unknown>).name as string : recipe.modelName || 'Traffic Vehicle Detector'}
                     </Text>
                     <Text size="sm" c="dimmed">
-                      {recipe.taskType === 'trafficStatistics'
+                      {getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAFFIC_STATISTICS
                         ? 'Traffic Analysis Model'
                         : 'Detection Model'}
                     </Text>
@@ -688,7 +666,7 @@ export function RecipeDetailsPage() {
                     {t('recipes:modelConfig.detectionConfiguration')}
                   </Text>
                   <Text size="sm" c="dimmed">
-                    {recipe.taskType === 'trafficStatistics'
+                    {getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAFFIC_STATISTICS
                       ? 'Vehicle detection parameters'
                       : 'Object detection settings'}
                   </Text>
@@ -773,7 +751,7 @@ export function RecipeDetailsPage() {
   const renderContent = () => {
     if (!recipe) return null;
 
-    const taskTypeIcon = recipe.taskType === 'trafficStatistics' ? Icons.ChartBar : Icons.Train;
+    const taskTypeIcon = getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAFFIC_STATISTICS ? Icons.ChartBar : Icons.Train;
     const TaskTypeIcon = taskTypeIcon;
 
     return (

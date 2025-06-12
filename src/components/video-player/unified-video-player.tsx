@@ -549,30 +549,19 @@ export function UnifiedVideoPlayer({
       </Paper>
 
       {/* Controls */}
-      <Paper p="sm" radius="md" withBorder>
-        <Group justify="end" align="center">
-          {/* <Group gap="xs">
-            <Text size="sm" fw={600}>
-              Video Controls
-            </Text>
-            <Text size="xs" c="dimmed">
-              {currentTime.toFixed(2)}s / {duration.toFixed(2)}s
-            </Text>
-          </Group> */}
-
-          <Tooltip label="Capture current frame" withArrow>
-            <Button
-              size="sm"
-              leftSection={<Icons.Camera size={16} />}
-              onClick={handleCaptureFrame}
-              disabled={!videoUrl || !onFrameCaptured}
-              variant="filled"
-            >
-              {t('components:videoPlayer.captureFrame')}
-            </Button>
-          </Tooltip>
-        </Group>
-      </Paper>
+      <Group justify="end" align="center">
+        <Tooltip label="Capture current frame" withArrow>
+          <Button
+            size="sm"
+            leftSection={<Icons.Camera size={16} />}
+            onClick={handleCaptureFrame}
+            disabled={!videoUrl || !onFrameCaptured}
+            variant="filled"
+          >
+            {t('components:videoPlayer.captureFrame')}
+          </Button>
+        </Tooltip>
+      </Group>
     </Stack>
   );
 }

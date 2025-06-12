@@ -134,7 +134,7 @@ export class ModelParser {
               name,
               widthThreshold: 32,
             })),
-            name: baseName.replace(/_/g, ' '), // Empty string if undefined - user must select
+            name: baseName.replace(/_/g, ' '),
           };
 
           return {
@@ -195,6 +195,8 @@ export class ModelParser {
       // If no task is specified, leave labels empty - user must select task type first
 
       // Create model config with defaults
+      const baseName = configJson.name || file.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' ');
+      
       const modelConfig: ModelConfig = {
         algorithm: configJson.algorithm,
         created_time: configJson.created_time,
@@ -203,7 +205,7 @@ export class ModelParser {
         id: configJson.id,
         kind: configJson.kind || '',
         labels: this.mergeLabelsWithConfig(labels, configJson.labels),
-        name: configJson.name || file.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' '), // Empty string if not in config - user must select
+        name: baseName,
         updated_time: configJson.updated_time,
       };
 

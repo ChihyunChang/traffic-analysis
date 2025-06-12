@@ -18,6 +18,7 @@ import { useNavigate } from "react-router-dom";
 
 import { useCreateRecipe } from "../../lib/queries/recipe";
 import { useRecipeStore } from "../../lib/store/recipe-store";
+import { showValidationErrors } from "../../lib/utils/notification-utils";
 import { Icons } from "../icons";
 import { ModelConfigStep } from "./steps/model-config-step";
 import { RegionSetupStep } from "./steps/region-setup-step";
@@ -51,6 +52,13 @@ export function RecipeStepper() {
   // Step validation functions
   const validateStep0 = () => {
     const errors: Record<string, string> = {};
+
+    if (!formValues.name || !formValues.name.trim()) {
+      errors.name = t(
+        "recipes:validation.nameRequired",
+        "Please enter a recipe name. This will help you identify this recipe later."
+      );
+    }
 
     if (!formValues.taskType) {
       errors.taskType = t(
@@ -176,25 +184,23 @@ export function RecipeStepper() {
   };
 
   const handleNext = () => {
+    // For step 0, set the name error flag if validation fails
+    if (activeStep === 0) {
+      const state = useRecipeStore.getState();
+      if (!state.formValues.name || !state.formValues.name.trim()) {
+        // Use the store to set the showNameError flag
+        state.setShowNameError(true);
+      }
+    }
+
     // Validate current step
     const { isValid, errors } = validateCurrentStep();
 
     if (!isValid) {
-      const errorCount = Object.keys(errors).length;
-      const errorMessage =
-        errorCount === 1
-          ? Object.values(errors)[0]
-          : `Please fix the following ${errorCount} issues:\n${Object.values(
-              errors
-            )
-              .map((err, idx) => `${idx + 1}. ${err}`)
-              .join("\n")}`;
-
-      notifications.show({
-        autoClose: errorCount > 1 ? 10000 : 5000,
-        color: "red",
-        message: errorMessage,
-        title: t("recipes:validation.error", "Validation Error"), // Show longer for multiple errors
+      showValidationErrors({
+        errors: Object.values(errors),
+        multipleErrorsPrefix: t("recipes:validation.fixFollowingIssues", "Please fix the following {count} issues:").replace("{count}", String(Object.values(errors).length)),
+        title: t("recipes:validation.error", "Validation Error"),
       });
       return;
     }

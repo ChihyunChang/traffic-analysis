@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import type { Region, RegionConnection, RoadType, TaskType } from '../../types/recipe';
+import { getBaseTaskType } from '../constants/task-types';
 import type { UIModelLabel } from '../validator/model';
 import { toAPILabel } from '../validator/model';
 import type { RecipeResponse } from '../validator/recipe';
@@ -17,6 +18,7 @@ export interface TrainTypePayload {
   }>;
   kind: 'train';
   type: 'trainDetection';
+  subtype?: string; // 'tra', 'thsr', 'metro'
   frame?: string;
   points: Array<{ x: number; y: number }>;
   direction: {
@@ -58,6 +60,7 @@ export interface RecipeFormValues {
   // Basic info
   name: string;
   description: string;
+  showNameError?: boolean;
 
   // Task type
   taskType: TaskType | '';
@@ -186,6 +189,7 @@ interface RecipeState {
   recipes: RecipeResponse[];
   isLoading: boolean;
   error: string | null;
+  showNameError?: boolean;
 
   // UI state for recipe creation
   activeStep: number;
@@ -218,6 +222,7 @@ interface RecipeState {
   // Task type
   setTaskType: (taskType: TaskType | '') => void;
   setRoadType: (roadType: RoadType) => void;
+  setShowNameError: (show: boolean) => void;
 
   // Video
   setVideo: (videoId: string, file?: File | null) => void;
@@ -374,10 +379,10 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         };
       });
 
-    // Extract base task type from combined value
-    const baseTaskType = formValues.taskType?.split('-')[0];
+    // Get base task type (traffic_statistics or train_detection)
+    const baseTaskType = getBaseTaskType(formValues.taskType);
 
-    if (baseTaskType === 'trainDetection') {
+    if (baseTaskType === 'train_detection') {
       // Train detection requires ROI
       if (!formValues.roi) {
         return null;
@@ -406,20 +411,27 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         right: formValues.trainDirections?.upperbound === 'upward' ? 'down' : 'up',
       };
 
+      // Determine train subtype from task type
+      const subtype = formValues.taskType.includes('tra') ? 'tra' 
+        : formValues.taskType.includes('thsr') ? 'thsr'
+        : formValues.taskType.includes('metro') ? 'metro'
+        : 'tra'; // default
+
       const payload: TrainTypePayload = {
         ...(shouldIncludeFrame && { frame: formValues.extractedFrame }),
+        direction,
         kind: 'train',
         modelops_id: modelId,
         models,
         points,
-        direction,
+        subtype,
         type: 'trainDetection',
         // API only has description field, so we send the name as description
         ...(formValues.name && { description: formValues.name }),
       };
 
       return payload;
-    } else if (baseTaskType === 'trafficStatistics') {
+    } else if (baseTaskType === 'traffic_statistics') {
       // Traffic statistics requires polygons and routes
       if (!formValues.regions || formValues.regions.length === 0) {
         return null;
@@ -448,10 +460,9 @@ export const useRecipeStore = create<RecipeState>((set) => ({
           })) || [],
         // Extract road type from combined task type
         subtype: (() => {
-          const roadType = formValues.taskType?.split('-')[1];
-          if (roadType === 'crossroads') return 'cross';
-          if (roadType === 'tJunction') return 't';
-          return 'general';
+          if (formValues.taskType.includes('intersection')) return 'cross';
+          if (formValues.taskType.includes('t_junction')) return 't';
+          return 'general'; // straight road
         })(),
         type: 'trafficStatistics',
         // API only has description field, so we send the name as description
@@ -720,8 +731,14 @@ export const useRecipeStore = create<RecipeState>((set) => ({
       isDirty: true,
     })),
 
+  
+  setShowNameError: (show) =>
+    set((state) => ({
+      formValues: { ...state.formValues, showNameError: show },
+    })),
+
   // Task type
-  setTaskType: (taskType) =>
+setTaskType: (taskType) =>
     set((state) => ({
       formValues: { ...state.formValues, taskType },
       isDirty: true,

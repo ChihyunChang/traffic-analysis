@@ -25,7 +25,12 @@ const queryClient = new QueryClient({
 function MantineWrapper() {
   return (
     <>
-      <Notifications position="top-right" />
+      <Notifications 
+        position="top-right"
+        zIndex={9999}
+        limit={5}
+        autoClose={10000}
+      />
       <ModalsProvider>
         <RouterProvider />
       </ModalsProvider>

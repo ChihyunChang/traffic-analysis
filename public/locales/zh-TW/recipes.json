@@ -26,6 +26,15 @@
     "exitTitle": "退出流程創建？",
     "changeTaskType": "更改任務類型",
     "changeTaskTypeMessage": "更改任務類型將會移除已擷取的影格和影片。確定要繼續嗎？",
+    "basicInfo": {
+      "title": "基本資訊",
+      "description": "提供此流程的基本詳細資訊",
+      "name": "流程名稱",
+      "namePlaceholder": "輸入流程名稱",
+      "nameRequired": "流程名稱為必填項",
+      "descriptionLabel": "描述",
+      "descriptionPlaceholder": "輸入流程描述（選填）"
+    },
     "changeTaskTypeTitle": "更改任務類型？",
     "changeVideo": "更改影片",
     "changeVideoMessage": "更改影片將會移除已擷取的影格。確定要繼續嗎？",
@@ -235,7 +244,8 @@
     "videoRequired": "請上傳要分析的影片檔案。支援格式：MP4、AVI、MOV、WebM。影片將用於物件偵測和追蹤。",
     "detectionPointRequired": "請選擇偵測點（例如：中心、底部）以決定物件計數的位置。",
     "frameFrequencyRequired": "請設定影格處理頻率，範圍為 1 到 60 秒。",
-    "vehicleCategoryRequired": "請為所有特殊車輛標籤分配類別（例如：選擇「特種車」或「施工車輛」）。"
+    "vehicleCategoryRequired": "請為所有特殊車輛標籤分配類別（例如：選擇「特種車」或「施工車輛」）。",
+    "fixFollowingIssues": "請修正以下 {count} 個問題："
   },
 
   "// ========== NAVIGATION ==========": "",
@@ -255,6 +265,8 @@
   "// ========== REGION ==========": "",
   "region": {
     "addRegion": "添加區域",
+    "upward": "上行",
+    "downward": "下行",
     "changeRoadTypeConfirm": "更改道路類型",
     "changeRoadTypeMessage": "更改道路類型將會移除所有現有區域和連接。確定要繼續嗎？",
     "changeRoadTypeTitle": "更改道路類型？",
@@ -267,7 +279,7 @@
     "instructionEdit": "拖拽區域移動，拖拽點調整",
     "instructionPolygon": "點擊添加點（最少3個）",
     "instructionRectangle": "點擊設置矩形角落",
-    "noROI": "未設置 ROI",
+    "noROI": "未定義 ROI",
     "roiConfigured": "ROI 已配置",
     "summary": "{{regions}} 個區域 • {{connections}} 個連接",
     "updateRegion": "更新區域",
@@ -328,6 +340,16 @@
     "detectionPointAnyCornerTooltip": "當物件框的任一角點通過時即計數。適用於需要快速偵測或物件可能部分遮擋的情況。",
     "roiStatus": "ROI 狀態",
     "clearROI": "清除 ROI"
+  },
+
+  "// ========== TASK TYPES ==========": "",
+  "taskType": {
+    "trafficStatisticsStraightRoad": "車流量統計 - 路段",
+    "trafficStatisticsIntersection": "車流量統計 - 十字路口",
+    "trafficStatisticsTJunction": "車流量統計 - T型路口",
+    "trainDetectionTRA": "列車偵測 - 台鐵",
+    "trainDetectionTHSR": "列車偵測 - 高鐵",
+    "trainDetectionMetro": "列車偵測 - 捷運"
   },
 
   "// ========== TABS ==========": "",
@@ -422,7 +444,13 @@
   "// ========== TASK TYPES ==========": "",
   "taskTypes": {
     "trafficStatistics": "交通統計",
-    "trainDetection": "列車偵測"
+    "trainDetection": "列車偵測",
+    "traffic_statistics_straight_road": "車流量統計 - 路段",
+    "traffic_statistics_intersection": "車流量統計 - 十字路口",
+    "traffic_statistics_t_junction": "車流量統計 - T型路口",
+    "train_detection_tra": "列車偵測 - 台鐵",
+    "train_detection_thsr": "列車偵測 - 高鐵",
+    "train_detection_metro": "列車偵測 - 捷運"
   },
 
   "// ========== COMMON ==========": "",

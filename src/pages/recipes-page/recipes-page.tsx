@@ -19,6 +19,7 @@ import { useNavigate } from 'react-router-dom';
 import { Icons } from '@/components/icons';
 import { PageLayout } from '@/components/page-layout/page-layout';
 import { ConfirmationDialog, DataTable } from '@/components/ui';
+import { TASK_TYPE_TRANSLATION_KEYS } from '@/lib/constants/task-types';
 import { formatRelativeTime } from '@/lib/display-utils';
 import { useModelDetails } from '@/lib/queries/model';
 import {
@@ -31,16 +32,16 @@ import { Can, useRBAC } from '@/lib/rbac';
 import { useRecipeStore } from '@/lib/store/recipe-store';
 import { getTaskTypeColor, highlightSearchTerm } from '@/lib/utils';
 import type { RecipeResponse } from '@/lib/validator/recipe';
-import type { Recipe } from '@/types/recipe';
+import type { Recipe, TaskType } from '@/types/recipe';
 
 /**
  * COMPREHENSIVE TYPE-SAFE SOLUTION FOR RECIPE DATA HANDLING
- * 
+ *
  * Problem: The DataTable component requires data that extends RowData (must have 'id' property),
  * but we have multiple recipe types from different sources:
  * 1. Recipe[] from useRecipeStore (types/recipe.ts) - has TaskType union type
  * 2. RecipeResponse[] from API queries (lib/validator/recipe.ts) - has base taskType string
- * 
+ *
  * Solution: Create a unified DisplayRecipe interface that:
  * - Satisfies DataTable's RowData requirements (has string id)
  * - Handles both recipe data sources safely
@@ -77,18 +78,18 @@ function convertToDisplayRecipe(item: Recipe | RecipeResponse): DisplayRecipe {
   if (isRecipeResponse(item)) {
     // Handle RecipeResponse from API (lib/validator/recipe.ts)
     return {
-      activeUsedTasksCount: item.activeUsedTasksCount || 0, 
+      activeUsedTasksCount: item.activeUsedTasksCount || 0,
       createdAt: item.createdAt,
-      
-createdBy: item.createdBy,
-      
-description: item.description,
-      
-id: String(item.id),
-      
-modelId: item.modelId,
+
+      createdBy: item.createdBy,
+
+      description: item.description,
+
+      id: String(item.id),
+
+      modelId: item.modelId,
       // Ensure string type for DataTable
-name: item.name || 'Unnamed Recipe',
+      name: item.name || 'Unnamed Recipe',
       status: item.status,
       taskType: item.taskType,
       totalUsedTasksCount: item.totalUsedTasksCount || 0,
@@ -97,30 +98,23 @@ name: item.name || 'Unnamed Recipe',
   } else {
     // Handle Recipe from store/mock data (types/recipe.ts)
     return {
-      
-activeUsedTasksCount: item.activeUsedTasksCount, 
-      
-// RecipeStatus union gets converted to string
-createdAt: item.createdAt,
-      
+      activeUsedTasksCount: item.activeUsedTasksCount,
 
-createdBy: item.createdBy,
-      
+      // RecipeStatus union gets converted to string
+      createdAt: item.createdAt,
 
+      createdBy: item.createdBy,
 
-description: item.description, 
-      
+      description: item.description,
 
+      id: item.id,
 
-id: item.id, 
-      
+      modelId: item.modelId,
 
-modelId: item.modelId,
-      
-// Already string in Recipe type
-name: item.name,
+      // Already string in Recipe type
+      name: item.name,
       // TaskType union gets converted to string
-status: item.status,
+      status: item.status,
       taskType: item.taskType,
       totalUsedTasksCount: item.totalUsedTasksCount,
       updatedAt: item.updatedAt,
@@ -288,23 +282,18 @@ export function RecipesPage() {
       ),
     },
     {
-      key: 'description',
-      label: t('recipes:table.description'),
-      render: (recipe: DisplayRecipe) => (
-        <Text size="sm" c="dimmed">
-          {recipe.description || '—'}
-        </Text>
-      ),
-    },
-    {
       key: 'taskType',
       label: t('recipes:table.taskType'),
-      render: (recipe: DisplayRecipe) => (
-        <Badge color={getTaskTypeColor(recipe.taskType)} variant="light" size="md">
-          {t(`recipes:taskTypes.${recipe.taskType}`)}
-        </Badge>
-      ),
-      width: 140,
+      render: (recipe: DisplayRecipe) => {
+        const translationKey =
+          TASK_TYPE_TRANSLATION_KEYS[recipe.taskType as keyof typeof TASK_TYPE_TRANSLATION_KEYS];
+        return (
+          <Badge color={getTaskTypeColor(recipe.taskType)} variant="light" size="md">
+            {translationKey ? t(translationKey) : recipe.taskType}
+          </Badge>
+        );
+      },
+      width: 260,
     },
     {
       key: 'usage',
@@ -324,13 +313,17 @@ export function RecipesPage() {
     {
       key: 'createdAt',
       label: t('recipes:table.created'),
-      render: (recipe: DisplayRecipe) => <Text size="sm">{formatRelativeTime(recipe.createdAt)}</Text>,
+      render: (recipe: DisplayRecipe) => (
+        <Text size="sm">{formatRelativeTime(recipe.createdAt)}</Text>
+      ),
       width: 120,
     },
     {
       key: 'updatedAt',
       label: t('recipes:table.updated'),
-      render: (recipe: DisplayRecipe) => <Text size="sm">{formatRelativeTime(recipe.updatedAt)}</Text>,
+      render: (recipe: DisplayRecipe) => (
+        <Text size="sm">{formatRelativeTime(recipe.updatedAt)}</Text>
+      ),
       width: 120,
     },
     {
@@ -355,29 +348,28 @@ export function RecipesPage() {
       activeUsedTasksCount: recipe.activeUsedTasksCount,
       confidenceThreshold: 0.7,
       createdAt: recipe.createdAt,
-      
-createdBy: recipe.createdBy, 
-      
-description: recipe.description,
-      
-id: recipe.id,
-      
-modelId: recipe.modelId,
-      
-name: recipe.name,
-      
-// Default values for missing Recipe fields
-regions: [],
-      
-// Will be properly typed based on Recipe interface  
-status: (recipe.status || 'inactive') as 'active' | 'inactive' | 'error',
-      
-taskType: (recipe.taskType || 'trafficStatistics-straight') as 'trafficStatistics-straight' | 'trafficStatistics-tJunction' | 'trafficStatistics-crossroads' | 'trainDetection-taiwanRailway' | 'trainDetection-highSpeedRail' | 'trainDetection-mrt',
-      
-      
-totalUsedTasksCount: recipe.totalUsedTasksCount,
-      
-updatedAt: recipe.updatedAt,
+
+      createdBy: recipe.createdBy,
+
+      description: recipe.description,
+
+      id: recipe.id,
+
+      modelId: recipe.modelId,
+
+      name: recipe.name,
+
+      // Default values for missing Recipe fields
+      regions: [],
+
+      // Will be properly typed based on Recipe interface
+      status: (recipe.status || 'inactive') as 'active' | 'inactive' | 'error',
+
+      taskType: recipe.taskType as TaskType,
+
+      totalUsedTasksCount: recipe.totalUsedTasksCount,
+
+      updatedAt: recipe.updatedAt,
     };
 
     return (

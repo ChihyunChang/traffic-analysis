@@ -4,39 +4,38 @@ import {
   Center,
   Grid,
   Group,
+  Modal,
   Paper,
   rem,
+  ScrollArea,
   Stack,
   Text,
+  Textarea,
+  TextInput,
   ThemeIcon,
   Title,
   useComputedColorScheme,
   useMantineTheme,
-} from "@mantine/core";
-import { Modal } from "@mantine/core";
-import { Dropzone } from "@mantine/dropzone";
-import { useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Image as KonvaImage,Layer, Stage } from "react-konva";
-import useImage from "use-image";
+} from '@mantine/core';
+import { Dropzone } from '@mantine/dropzone';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Image as KonvaImage, Layer, Stage } from 'react-konva';
+import useImage from 'use-image';
 
-import { useRecipeStore } from "../../../lib/store/recipe-store";
-import type { FrameData,TaskType } from "../../../types/recipe";
-import { Icons } from "../../icons";
-import { UnifiedVideoPlayer } from "../../video-player/unified-video-player";
+import { getTaskTypeColor, RECIPE_TASK_TYPES } from '../../../lib/constants/task-types';
+import { useRecipeStore } from '../../../lib/store/recipe-store';
+import type { FrameData, TaskType } from '../../../types/recipe';
+import { Icons } from '../../icons';
+import { UnifiedVideoPlayer } from '../../video-player/unified-video-player';
 
 const STAGE_WIDTH = 500;
 const STAGE_HEIGHT = 300;
 
 export function TaskTypeWithVideoStep() {
-  const { t } = useTranslation(["recipes", "common"]);
-  const {
-    formValues,
-    setTaskType,
-    setVideo,
-    setExtractedFrame,
-    clearVideoData,
-  } = useRecipeStore();
+  const { t } = useTranslation(['recipes', 'common']);
+  const { formValues, setTaskType, setVideo, setExtractedFrame, clearVideoData, updateForm, setShowNameError } =
+    useRecipeStore();
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
@@ -46,21 +45,23 @@ export function TaskTypeWithVideoStep() {
   const [showTaskChangeModal, setShowTaskChangeModal] = useState(false);
   const [pendingTaskType, setPendingTaskType] = useState<TaskType | null>(null);
 
+  const showNameError = formValues.showNameError || false;
+
   // Theme color utility function
   const getThemeColor = (colorPath: string): string => {
     // Parse the color path (e.g., "blue.5" -> theme.colors.blue[5])
-    const [colorName, index] = colorPath.split(".");
+    const [colorName, index] = colorPath.split('.');
 
     // Special handling for theme's other properties
-    if (colorName === "ui") {
+    if (colorName === 'ui') {
       return theme.other?.ui?.[index] || colorPath;
     }
 
-    if (colorName === "backgrounds") {
+    if (colorName === 'backgrounds') {
       return theme.other?.backgrounds?.[index] || colorPath;
     }
 
-    if (colorName === "taskTypes") {
+    if (colorName === 'taskTypes') {
       const path = theme.other?.taskTypes?.[index];
       if (path) {
         // If we have a nested path like "blue.5", recursively resolve it
@@ -78,15 +79,13 @@ export function TaskTypeWithVideoStep() {
   );
   const [capturedFrame, setCapturedFrame] = useState<FrameData | null>(() => {
     try {
-      return formValues.extractedFrame
-        ? JSON.parse(formValues.extractedFrame)
-        : null;
+      return formValues.extractedFrame ? JSON.parse(formValues.extractedFrame) : null;
     } catch {
       return null;
     }
   });
 
-  const [konvaImage] = useImage(capturedFrame?.imageDataUrl || "");
+  const [konvaImage] = useImage(capturedFrame?.imageDataUrl || '');
 
   const taskTypes: Array<{
     color: string;
@@ -94,85 +93,78 @@ export function TaskTypeWithVideoStep() {
     icon: React.ReactNode;
     id: TaskType;
     label: string;
-    category: "traffic" | "train";
+    category: 'traffic' | 'train';
   }> = [
     // Traffic Statistics with Road Types
     {
-      category: "traffic",
-      color: "teal",
+      category: 'traffic',
+      color: getTaskTypeColor(RECIPE_TASK_TYPES.TRAFFIC_STATISTICS_STRAIGHT_ROAD),
       description: t(
-        "recipes:creation.taskType.descriptions.straightRoad",
-        "Traffic analysis on straight road sections"
+        'recipes:creation.taskType.descriptions.straightRoad',
+        'Traffic analysis on straight road sections'
       ),
       icon: <Icons.ChartBar size={20} />,
-      id: "trafficStatistics-straight" as TaskType,
-      label: t("recipes:creation.taskType.types.straightRoad", "路段 (Straight Road)"),
+      id: RECIPE_TASK_TYPES.TRAFFIC_STATISTICS_STRAIGHT_ROAD as TaskType,
+      label: t('recipes:taskType.trafficStatisticsStraightRoad', '車流量統計 - 路段'),
     },
     {
-      category: "traffic",
-      color: "teal",
+      category: 'traffic',
+      color: getTaskTypeColor(RECIPE_TASK_TYPES.TRAFFIC_STATISTICS_INTERSECTION),
       description: t(
-        "recipes:creation.taskType.descriptions.crossroad",
-        "Traffic analysis at crossroad intersections"
+        'recipes:creation.taskType.descriptions.crossroad',
+        'Traffic analysis at crossroad intersections'
       ),
       icon: <Icons.ChartBar size={20} />,
-      id: "trafficStatistics-crossroads" as TaskType,
-      label: t("recipes:creation.taskType.types.crossroad", "十字路口 (Crossroad)"),
+      id: RECIPE_TASK_TYPES.TRAFFIC_STATISTICS_INTERSECTION as TaskType,
+      label: t('recipes:taskType.trafficStatisticsIntersection', '車流量統計 - 十字路口'),
     },
     {
-      category: "traffic",
-      color: "teal",
+      category: 'traffic',
+      color: getTaskTypeColor(RECIPE_TASK_TYPES.TRAFFIC_STATISTICS_T_JUNCTION),
       description: t(
-        "recipes:creation.taskType.descriptions.tJunction",
-        "Traffic analysis at T-junction intersections"
+        'recipes:creation.taskType.descriptions.tJunction',
+        'Traffic analysis at T-junction intersections'
       ),
       icon: <Icons.ChartBar size={20} />,
-      id: "trafficStatistics-tJunction" as TaskType,
-      label: t("recipes:creation.taskType.types.tJunction", "T形路口 (T-Junction)"),
+      id: RECIPE_TASK_TYPES.TRAFFIC_STATISTICS_T_JUNCTION as TaskType,
+      label: t('recipes:taskType.trafficStatisticsTJunction', '車流量統計 - T型路口'),
     },
     // Train Detection Types
     {
-      category: "train",
-      color: "blue",
+      category: 'train',
+      color: getTaskTypeColor(RECIPE_TASK_TYPES.TRAIN_DETECTION_TRA),
       description: t(
-        "recipes:creation.taskType.descriptions.taiwanRailway",
-        "Detect trains on Taiwan Railway tracks"
+        'recipes:creation.taskType.descriptions.taiwanRailway',
+        'Detect trains on Taiwan Railway tracks'
       ),
       icon: <Icons.Train size={20} />,
-      id: "trainDetection-taiwanRailway" as TaskType,
-      label: t("recipes:creation.taskType.types.taiwanRailway", "台鐵軌道 (Taiwan Railway)"),
+      id: RECIPE_TASK_TYPES.TRAIN_DETECTION_TRA as TaskType,
+      label: t('recipes:taskType.trainDetectionTRA', '列車偵測 - 台鐵'),
     },
     {
-      category: "train",
-      color: "blue",
+      category: 'train',
+      color: getTaskTypeColor(RECIPE_TASK_TYPES.TRAIN_DETECTION_THSR),
       description: t(
-        "recipes:creation.taskType.descriptions.highSpeedRail",
-        "Detect trains on High-Speed Rail tracks"
+        'recipes:creation.taskType.descriptions.highSpeedRail',
+        'Detect trains on High-Speed Rail tracks'
       ),
       icon: <Icons.Train size={20} />,
-      id: "trainDetection-highSpeedRail" as TaskType,
-      label: t("recipes:creation.taskType.types.highSpeedRail", "高鐵軌道 (High-Speed Rail)"),
+      id: RECIPE_TASK_TYPES.TRAIN_DETECTION_THSR as TaskType,
+      label: t('recipes:taskType.trainDetectionTHSR', '列車偵測 - 高鐵'),
     },
     {
-      category: "train",
-      color: "blue",
-      description: t(
-        "recipes:creation.taskType.descriptions.mrt",
-        "Detect trains on MRT tracks"
-      ),
+      category: 'train',
+      color: getTaskTypeColor(RECIPE_TASK_TYPES.TRAIN_DETECTION_METRO),
+      description: t('recipes:creation.taskType.descriptions.mrt', 'Detect trains on MRT tracks'),
       icon: <Icons.Train size={20} />,
-      id: "trainDetection-mrt" as TaskType,
-      label: t("recipes:creation.taskType.types.mrt", "捷運軌道 (MRT)"),
+      id: RECIPE_TASK_TYPES.TRAIN_DETECTION_METRO as TaskType,
+      label: t('recipes:taskType.trainDetectionMetro', '列車偵測 - 捷運'),
     },
   ];
 
   const handleFrameCaptured = (frame: FrameData) => {
     setCapturedFrame(frame);
-    setExtractedFrame(
-      JSON.stringify(frame),
-      frame.frameTime,
-      `frame_${Date.now()}.jpg`
-    );
+    setExtractedFrame(JSON.stringify(frame), frame.frameTime, `frame_${Date.now()}.jpg`);
   };
 
   const handleFileChange = (file: File) => {
@@ -194,123 +186,195 @@ export function TaskTypeWithVideoStep() {
     <Box>
       <Grid gutter="md">
         <Grid.Col span={{ base: 12, md: 5 }}>
-          <Paper p="md" radius="md" withBorder>
-            <Stack gap="lg">
-              {/* Task Type Selection */}
-              <div>
+          <Paper
+            p="md"
+            radius="md"
+            withBorder
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              height: 524,
+              overflow: 'hidden',
+            }}
+          >
+            <Stack
+              gap="lg"
+              style={{
+                display: 'flex',
+                flex: 1,
+                flexDirection: 'column',
+              }}
+            >
+              {/* Basic Information Section */}
+              <div style={{ flexShrink: 0 }}>
                 <Title order={4} fw={600}>
-                  {t("recipes:creation.taskType.title", "Select Task Type")}
+                  {t('recipes:creation.basicInfo.title', 'Basic Information')}
                 </Title>
                 <Text size="sm" c="dimmed" mt="xs">
                   {t(
-                    "recipes:creation.taskType.description",
-                    "Choose the type of analysis task for this recipe"
+                    'recipes:creation.basicInfo.description',
+                    'Provide basic details for this recipe'
                   )}
                 </Text>
               </div>
-              <Stack gap="sm">
-                {taskTypes.map((item) => (
-                  <Paper
-                    key={item.id}
-                    p="md"
-                    radius="md"
-                    withBorder
-                    style={{
-                      backgroundColor:
-                        formValues.taskType === item.id
-                          ? isDark
-                            ? theme.colors.dark[6]
-                            : theme.colors[item.color][0]
-                          : undefined,
-                      borderColor:
-                        formValues.taskType === item.id
-                          ? theme.colors[item.color][5]
-                          : "transparent",
-                      borderWidth: 2,
-                      cursor: "pointer",
-                      transition: "all 200ms ease",
-                    }}
-                    onClick={() => {
-                      if (
-                        formValues.extractedFrame &&
-                        item.id !== formValues.taskType
-                      ) {
-                        setPendingTaskType(item.id);
-                        setShowTaskChangeModal(true);
-                      } else {
-                        setTaskType(item.id);
-                      }
-                    }}
-                  >
-                    <Group wrap="nowrap" align="flex-start">
-                      <Box
+              <Stack gap="sm" style={{ flexShrink: 0 }}>
+                <TextInput
+                  label={t('recipes:creation.basicInfo.name', 'Recipe Name')}
+                  placeholder={t('recipes:creation.basicInfo.namePlaceholder', 'Enter recipe name')}
+                  value={formValues.name}
+                  onChange={(event) => {
+                    updateForm({ name: event.currentTarget.value });
+                    if (showNameError && event.currentTarget.value.trim()) {
+                      setShowNameError(false);
+                    }
+                  }}
+                  required
+                  error={
+                    showNameError && !formValues.name.trim()
+                      ? t('recipes:creation.basicInfo.nameRequired', 'Recipe name is required')
+                      : null
+                  }
+                  styles={{
+                    error: {
+                      whiteSpace: 'normal',
+                      wordBreak: 'break-word',
+                    },
+                  }}
+                />
+                <Textarea
+                  label={t('recipes:creation.basicInfo.descriptionLabel', 'Description')}
+                  placeholder={t(
+                    'recipes:creation.basicInfo.descriptionPlaceholder',
+                    'Enter recipe description (optional)'
+                  )}
+                  value={formValues.description}
+                  onChange={(event) => updateForm({ description: event.currentTarget.value })}
+                  rows={3}
+                  autosize
+                  maxRows={5}
+                />
+              </Stack>
+
+              {/* Task Type Selection */}
+              <Stack gap="sm" style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
+                <div style={{ flexShrink: 0 }}>
+                  <Group gap="xs" align="center">
+                    <Title order={4} fw={600}>
+                      {t('recipes:creation.taskType.title', 'Select Task Type')}
+                    </Title>
+                    <Text c="red" size="sm">
+                      *
+                    </Text>
+                  </Group>
+                  <Text size="sm" c="dimmed" mt="xs">
+                    {t(
+                      'recipes:creation.taskType.description',
+                      'Choose the type of analysis task for this recipe'
+                    )}
+                  </Text>
+                </div>
+                <ScrollArea.Autosize
+                  mah={280}
+                  style={{ flex: 1 }}
+                  scrollbarSize={8}
+                  type="scroll"
+                >
+                  <Stack gap="sm">
+                    {taskTypes.map((item) => (
+                      <Paper
+                        key={item.id}
+                        p="md"
+                        radius="md"
+                        withBorder
                         style={{
-                          alignItems: "center",
-                          border: `2px solid ${formValues.taskType === item.id ? theme.colors[item.color][5] : theme.colors.gray[4]}`,
-                          borderRadius: "50%",
-                          display: "flex",
-                          flexShrink: 0,
-                          height: rem(20),
-                          justifyContent: "center",
-                          width: rem(20),
+                          backgroundColor:
+                            formValues.taskType === item.id
+                              ? isDark
+                                ? theme.colors.dark[6]
+                                : theme.colors[item.color][0]
+                              : undefined,
+                          borderColor:
+                            formValues.taskType === item.id
+                              ? theme.colors[item.color][5]
+                              : 'transparent',
+                          borderWidth: 2,
+                          cursor: 'pointer',
+                          transition: 'all 200ms ease',
+                        }}
+                        onClick={() => {
+                          if (formValues.extractedFrame && item.id !== formValues.taskType) {
+                            setPendingTaskType(item.id);
+                            setShowTaskChangeModal(true);
+                          } else {
+                            setTaskType(item.id);
+                          }
                         }}
                       >
-                        {formValues.taskType === item.id && (
+                        <Group wrap="nowrap" align="flex-start">
                           <Box
                             style={{
-                              backgroundColor:
-                                theme.colors[item.color][5],
-                              borderRadius: "50%",
-                              height: rem(10),
-                              width: rem(10),
+                              alignItems: 'center',
+                              border: `2px solid ${formValues.taskType === item.id ? theme.colors[item.color][5] : theme.colors.gray[4]}`,
+                              borderRadius: '50%',
+                              display: 'flex',
+                              flexShrink: 0,
+                              height: rem(20),
+                              justifyContent: 'center',
+                              width: rem(20),
                             }}
-                          />
-                        )}
-                      </Box>
-                      <ThemeIcon
-                        color={item.color}
-                        variant={
-                          formValues.taskType === item.id ? "filled" : "light"
-                        }
-                        size="md"
-                        radius="md"
-                      >
-                        {item.icon}
-                      </ThemeIcon>
-                      <Box style={{ flex: 1 }}>
-                        <Text
-                          fw={formValues.taskType === item.id ? 600 : 500}
-                          size="sm"
-                        >
-                          {item.label}
-                        </Text>
-                        <Text size="xs" c="dimmed" mt={2}>
-                          {item.description}
-                        </Text>
-                      </Box>
-                    </Group>
-                  </Paper>
-                ))}
+                          >
+                            {formValues.taskType === item.id && (
+                              <Box
+                                style={{
+                                  backgroundColor: theme.colors[item.color][5],
+                                  borderRadius: '50%',
+                                  height: rem(10),
+                                  width: rem(10),
+                                }}
+                              />
+                            )}
+                          </Box>
+                          <ThemeIcon
+                            color={item.color}
+                            variant={formValues.taskType === item.id ? 'filled' : 'light'}
+                            size="md"
+                            radius="md"
+                          >
+                            {item.icon}
+                          </ThemeIcon>
+                          <Box style={{ flex: 1 }}>
+                            <Text fw={formValues.taskType === item.id ? 600 : 500} size="sm">
+                              {item.label}
+                            </Text>
+                            <Text size="xs" c="dimmed" mt={2}>
+                              {item.description}
+                            </Text>
+                          </Box>
+                        </Group>
+                      </Paper>
+                    ))}
+                  </Stack>
+                </ScrollArea.Autosize>
               </Stack>
             </Stack>
           </Paper>
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 7 }}>
-          <Paper p="md" radius="md" withBorder h="100%">
+          <Paper p="md" radius="md" withBorder h={524}>
             <Stack h="100%">
               <div>
                 <Title order={4} fw={600}>
-                  {t("recipes:creation.importVideo.title", "Import Video")}
+                  {t('recipes:creation.importVideo.title', 'Import Video')}
                 </Title>
                 <Text size="sm" c="dimmed" mt="xs">
                   {formValues.taskType
                     ? t(
-                        "recipes:creation.importVideo.description",
-                        "Please select a task type first"
+                        'recipes:creation.importVideo.description',
+                        'Please select a task type first'
                       )
                     : t(
-                        "recipes:creation.importVideo.selectTaskFirst",
-                        "Please select a task type first"
+                        'recipes:creation.importVideo.selectTaskFirst',
+                        'Please select a task type first'
                       )}
                 </Text>
               </div>
@@ -318,18 +382,13 @@ export function TaskTypeWithVideoStep() {
               {!formValues.taskType ? (
                 <Center style={{ flex: 1, minHeight: 200 }}>
                   <Stack align="center" gap="sm">
-                    <ThemeIcon
-                      size={64}
-                      radius="xl"
-                      variant="light"
-                      color="gray"
-                    >
+                    <ThemeIcon size={64} radius="xl" variant="light" color="gray">
                       <Icons.Video size={32} />
                     </ThemeIcon>
                     <Text size="sm" fw={500} c="dimmed" ta="center">
                       {t(
-                        "recipes:creation.importVideo.selectTaskToBegin",
-                        "Select a task type to begin video import"
+                        'recipes:creation.importVideo.selectTaskToBegin',
+                        'Select a task type to begin video import'
                       )}
                     </Text>
                   </Stack>
@@ -341,20 +400,14 @@ export function TaskTypeWithVideoStep() {
                       <Group gap="xs">
                         <Text fw={600}>
                           {capturedFrame
-                            ? t(
-                                "recipes:creation.importVideo.capturedFrame",
-                                "Captured Frame"
-                              )
-                            : t(
-                                "recipes:creation.importVideo.videoPreview",
-                                "Video Preview"
-                              )}
+                            ? t('recipes:creation.importVideo.capturedFrame', 'Captured Frame')
+                            : t('recipes:creation.importVideo.videoPreview', 'Video Preview')}
                         </Text>
                         {capturedFrame && (
                           <>
                             <Text size="sm" c="dimmed">
-                              {t("recipes:creation.importVideo.time", "Time")}:{" "}
-                              {capturedFrame.frameTime.toFixed(2)}s
+                              {t('recipes:creation.importVideo.time', 'Time')}:{' '}
+                              {(capturedFrame.frameTime || 0).toFixed(2)}s
                             </Text>
                             <Text size="sm" c="dimmed">
                               •
@@ -367,15 +420,8 @@ export function TaskTypeWithVideoStep() {
                       </Group>
                       <Group gap="xs">
                         {capturedFrame && (
-                          <Button
-                            size="xs"
-                            variant="subtle"
-                            onClick={() => setCapturedFrame(null)}
-                          >
-                            {t(
-                              "recipes:creation.importVideo.backToVideo",
-                              "Back to Video"
-                            )}
+                          <Button size="xs" variant="subtle" onClick={() => setCapturedFrame(null)}>
+                            {t('recipes:creation.importVideo.backToVideo', 'Back to Video')}
                           </Button>
                         )}
                         <Button
@@ -392,10 +438,7 @@ export function TaskTypeWithVideoStep() {
                             }
                           }}
                         >
-                          {t(
-                            "recipes:creation.importVideo.changeVideo",
-                            "Change Video"
-                          )}
+                          {t('recipes:creation.importVideo.changeVideo', 'Change Video')}
                         </Button>
                       </Group>
                     </Group>
@@ -404,23 +447,19 @@ export function TaskTypeWithVideoStep() {
                     {capturedFrame ? (
                       <Box
                         style={{
-                          margin: "0 auto",
+                          margin: '0 auto',
                           maxWidth: STAGE_WIDTH,
-                          position: "relative",
-                          width: "100%",
+                          position: 'relative',
+                          width: '100%',
                         }}
                       >
                         <Stage
                           width={STAGE_WIDTH}
                           height={STAGE_HEIGHT}
                           style={{
-                            background:
-                              isDark
-                                ? getThemeColor("gray.8")
-                                : getThemeColor("gray.1"),
-                            border: `1px solid ${isDark ? getThemeColor("gray.7") : getThemeColor("gray.3")}`,
+                            background: isDark ? getThemeColor('gray.8') : getThemeColor('gray.1'),
                             borderRadius: 8,
-                            cursor: "grab",
+                            cursor: 'grab',
                           }}
                         >
                           <Layer>
@@ -449,77 +488,57 @@ export function TaskTypeWithVideoStep() {
                 <Dropzone
                   onDrop={(files) => handleFileChange(files[0])}
                   accept={{
-                    "video/mp4": [".mp4"],
-                    "video/webm": [".webm"],
-                    "video/x-matroska": [".mkv"],
+                    'video/mp4': ['.mp4'],
+                    'video/webm': ['.webm'],
+                    'video/x-matroska': ['.mkv'],
                   }}
                   maxSize={500 * 1024 * 1024}
                   disabled={!formValues.taskType}
                   styles={(theme) => ({
                     inner: {
-                      backgroundColor: "transparent !important",
+                      backgroundColor: 'transparent !important',
                     },
                     root: {
-                      "&:hover": formValues.taskType
+                      '&:hover': formValues.taskType
                         ? {
-                            backgroundColor:
-                              isDark
-                                ? theme.colors.dark[6]
-                                : theme.colors.gray[1],
-                            borderColor:
-                              isDark
-                                ? theme.colors.dark[3]
-                                : theme.colors.gray[5],
+                            backgroundColor: isDark ? theme.colors.dark[6] : theme.colors.gray[1],
+                            borderColor: isDark ? theme.colors.dark[3] : theme.colors.gray[5],
                           }
                         : {},
-                      backgroundColor:
-                        isDark
-                          ? theme.colors.dark[7]
-                          : theme.colors.gray[0],
+                      backgroundColor: isDark ? theme.colors.dark[7] : theme.colors.gray[0],
                       border: `1px dashed ${isDark ? theme.colors.dark[4] : theme.colors.gray[4]}`,
-                      borderRadius: "8px",
-                      cursor: formValues.taskType ? "pointer" : "not-allowed",
+                      borderRadius: '8px',
+                      cursor: formValues.taskType ? 'pointer' : 'not-allowed',
                       opacity: formValues.taskType ? 1 : 0.6,
-                      padding: "24px",
-                      transition: "all 0.2s ease",
+                      padding: '24px',
+                      transition: 'all 0.2s ease',
                     },
                   })}
                 >
                   <Group
                     align="center"
                     justify="center"
-                    style={{ flexDirection: "column", minHeight: 200 }}
+                    style={{ flexDirection: 'column', minHeight: 200 }}
                     gap="sm"
                   >
-                    <ThemeIcon
-                      size={64}
-                      radius="xl"
-                      variant="light"
-                      color="blue"
-                    >
+                    <ThemeIcon size={64} radius="xl" variant="light" color="blue">
                       <Icons.Video size={32} />
                     </ThemeIcon>
                     <Stack gap="xs" align="center">
                       <Text size="sm" fw={500}>
-                        {t(
-                          "recipes:creation.importVideo.dragDrop",
-                          "Drag & drop video here"
-                        )}
+                        {t('recipes:creation.importVideo.dragDrop', 'Drag & drop video here')}
                       </Text>
                       <Text size="xs" c="dimmed">
                         {t(
-                          "recipes:creation.importVideo.supportedFormats",
-                          "Supports MP4, MKV, and WebM formats"
+                          'recipes:creation.importVideo.supportedFormats',
+                          'Supports MP4, MKV, and WebM formats'
                         )}
                       </Text>
                       <Text size="sm" c="dimmed">
-                        {t("recipes:creation.importVideo.or", "or")}
+                        {t('recipes:creation.importVideo.or', 'or')}
                       </Text>
                       <Button variant="filled" color="blue" size="sm">
-                        {t(
-                          "recipes:creation.importVideo.browse",
-                          "Browse Files"
-                        )}
+                        {t('recipes:creation.importVideo.browse', 'Browse Files')}
                       </Button>
                     </Stack>
                   </Group>
@@ -534,15 +553,15 @@ export function TaskTypeWithVideoStep() {
       <Modal
         opened={showVideoChangeModal}
         onClose={() => setShowVideoChangeModal(false)}
-        title={t("recipes:creation.changeVideoTitle", "Change Video?")}
+        title={t('recipes:creation.changeVideoTitle', 'Change Video?')}
         centered
         size="sm"
       >
         <Stack gap="md">
           <Text size="sm">
             {t(
-              "recipes:creation.changeVideoMessage",
-              "Changing the video will remove the captured frame. Are you sure you want to continue?"
+              'recipes:creation.changeVideoMessage',
+              'Changing the video will remove the captured frame. Are you sure you want to continue?'
             )}
           </Text>
           <Group justify="space-between">
@@ -550,15 +569,11 @@ export function TaskTypeWithVideoStep() {
               variant="outline"
               onClick={() => setShowVideoChangeModal(false)}
               style={{
-                borderColor: isDark
-                  ? theme.colors.dark[4]
-                  : theme.colors.gray[4],
-                color: isDark
-                  ? theme.colors.gray[3]
-                  : theme.colors.gray[7],
+                borderColor: isDark ? theme.colors.dark[4] : theme.colors.gray[4],
+                color: isDark ? theme.colors.gray[3] : theme.colors.gray[7],
               }}
             >
-              {t("common:action.cancel", "Cancel")}
+              {t('common:action.cancel', 'Cancel')}
             </Button>
             <Button
               onClick={() => {
@@ -568,13 +583,13 @@ export function TaskTypeWithVideoStep() {
                 setShowVideoChangeModal(false);
               }}
               style={{
-                "&:hover": {
+                '&:hover': {
                   backgroundColor: theme.colors.red[7],
                 },
                 backgroundColor: theme.colors.red[6],
               }}
             >
-              {t("recipes:creation.changeVideo", "Change Video")}
+              {t('recipes:creation.changeVideo', 'Change Video')}
             </Button>
           </Group>
         </Stack>
@@ -586,15 +601,15 @@ export function TaskTypeWithVideoStep() {
           setShowTaskChangeModal(false);
           setPendingTaskType(null);
         }}
-        title={t("recipes:creation.changeTaskTypeTitle", "Change Task Type?")}
+        title={t('recipes:creation.changeTaskTypeTitle', 'Change Task Type?')}
         centered
         size="sm"
       >
         <Stack gap="md">
           <Text size="sm">
             {t(
-              "recipes:creation.changeTaskTypeMessage",
-              "Changing the task type will remove the captured frame and video. Are you sure you want to continue?"
+              'recipes:creation.changeTaskTypeMessage',
+              'Changing the task type will remove the captured frame and video. Are you sure you want to continue?'
             )}
           </Text>
           <Group justify="space-between">
@@ -605,15 +620,11 @@ export function TaskTypeWithVideoStep() {
                 setPendingTaskType(null);
               }}
               style={{
-                borderColor: isDark
-                  ? theme.colors.dark[4]
-                  : theme.colors.gray[4],
-                color: isDark
-                  ? theme.colors.gray[3]
-                  : theme.colors.gray[7],
+                borderColor: isDark ? theme.colors.dark[4] : theme.colors.gray[4],
+                color: isDark ? theme.colors.gray[3] : theme.colors.gray[7],
               }}
             >
-              {t("common:action.cancel", "Cancel")}
+              {t('common:action.cancel', 'Cancel')}
             </Button>
             <Button
               onClick={() => {
@@ -627,13 +638,13 @@ export function TaskTypeWithVideoStep() {
                 setPendingTaskType(null);
               }}
               style={{
-                "&:hover": {
+                '&:hover': {
                   backgroundColor: theme.colors.red[7],
                 },
                 backgroundColor: theme.colors.red[6],
               }}
             >
-              {t("recipes:creation.changeTaskType", "Change Task Type")}
+              {t('recipes:creation.changeTaskType', 'Change Task Type')}
             </Button>
           </Group>
         </Stack>

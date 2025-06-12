@@ -26,6 +26,7 @@ import { useMemo,useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { TASK_TYPE_TRANSLATION_KEYS } from "@/lib/constants/task-types";
 import { useModelDetails } from "@/lib/queries/model";
 import { Can, useRBAC } from "@/lib/rbac";
 import { getTaskTypeColor, highlightSearchTerm } from "@/lib/utils";
@@ -48,7 +49,18 @@ function ModelNameCell({ modelId }: { modelId: string }) {
     return <Text size="sm" c="dimmed">Loading...</Text>;
   }
   
-  return <Text size="sm">{model?.name || 'Unknown Model'}</Text>;
+  return (
+    <Box>
+      <Text size="sm" fw={500}>
+        {model?.name || 'Unknown Model'}
+      </Text>
+      {model?.id && (
+        <Text size="xs" c="dimmed" mt={2}>
+          ID: {model.id}
+        </Text>
+      )}
+    </Box>
+  );
 }
 
 export function RecipesTable({
@@ -74,7 +86,8 @@ export function RecipesTable({
 
   // Get task type label
   const getTaskTypeLabel = (type: string) => {
-    return t(`recipes:creation.taskType.types.${type}`);
+    const translationKey = TASK_TYPE_TRANSLATION_KEYS[type as keyof typeof TASK_TYPE_TRANSLATION_KEYS];
+    return translationKey ? t(translationKey) : type;
   };
 
   // Get badge color based on status

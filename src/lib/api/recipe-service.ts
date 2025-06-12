@@ -47,6 +47,10 @@ async createRecipe(
       formData.append('points', JSON.stringify(trainPayload.points));
       // Direction should be JSON string object format
       formData.append('direction', JSON.stringify(trainPayload.direction));
+      // Add subtype for train detection
+      if (trainPayload.subtype) {
+        formData.append('sub_type', trainPayload.subtype);
+      }
     } else if (payload.kind === 'intersection') {
       const intersectionPayload = payload as IntersectionTypePayload;
       formData.append('sub_type', intersectionPayload.subtype);

@@ -259,7 +259,7 @@ export function LabelEditor({
                     label={t('labelEditor.color')}
                     value={label.color || '#1890ff'}
                     onChange={(color) => handleUpdate('color', color)}
-                    disabled={label.enabled !== true}
+                    disabled={false}
                   />
                 )}
               </Grid.Col>

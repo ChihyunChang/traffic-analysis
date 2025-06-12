@@ -27,6 +27,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next';
 
 import { ConfirmationDialog } from '@/components/ui';
+import { getBaseTaskType, MODEL_TASK_TYPES } from '@/lib/constants/task-types';
 import { formatRelativeTime, formatTableTimestamp } from '@/lib/display-utils';
 import { highlightSearchTerm } from '@/lib/utils';
 
@@ -127,11 +128,20 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
             verticalAlign: 'middle',
           }}
         >
-          <Text fw={500} size="sm">
-            {searchQuery
-              ? highlightSearchTerm(model.name, searchQuery, { isDark, theme })
-              : model.name}
-          </Text>
+          <Box>
+            <Text fw={500} size="sm">
+              {searchQuery
+                ? highlightSearchTerm(model.name, searchQuery, { isDark, theme })
+                : model.name}
+            </Text>
+            {model.id && (
+              <Text size="xs" c="dimmed" mt={2}>
+                ID: {searchQuery 
+                  ? highlightSearchTerm(model.id, searchQuery, { isDark, theme })
+                  : model.id}
+              </Text>
+            )}
+          </Box>
         </Table.Td>
         <Table.Td
           style={{
@@ -316,7 +326,7 @@ export function ModelConfigStep() {
   const isDark = computedColorScheme === 'dark';
 
   // Store
-  const { formValues, setModel, setModelConfig, setFrameFrequency } = useRecipeStore();
+  const { formValues, setModel, setModelConfig, setFrameFrequency, setDetectionPoint } = useRecipeStore();
 
   // State
   const [searchQuery, setSearchQuery] = useState('');
@@ -342,23 +352,28 @@ export function ModelConfigStep() {
   const refetch = modelsQuery.refetch;
 
   // Fetch model labels using the real API
-  const baseTaskType = formValues.taskType?.split('-')[0];
+  // Extract base task type using our helper function
+  const baseTaskType = formValues.taskType ? getBaseTaskType(formValues.taskType) : undefined;
+  const baseTaskTypeString = baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS ? 'trafficStatistics' : 
+                            baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION ? 'trainDetection' : 
+                            undefined;
   const {
     data: apiLabels,
     isLoading: isLoadingLabels,
     error: labelsError,
-  } = useModelLabels(formValues.modelId, baseTaskType as "trafficStatistics" | "trainDetection" | undefined);
+  } = useModelLabels(formValues.modelId, baseTaskTypeString as "trafficStatistics" | "trainDetection" | undefined);
 
   // Debug logging
   useEffect(() => {
     console.log('ModelConfigStep - modelId:', formValues.modelId);
     console.log('ModelConfigStep - taskType:', formValues.taskType);
     console.log('ModelConfigStep - baseTaskType:', baseTaskType);
+    console.log('ModelConfigStep - baseTaskTypeString:', baseTaskTypeString);
     console.log('ModelConfigStep - apiLabels:', apiLabels);
     console.log('ModelConfigStep - isLoadingLabels:', isLoadingLabels);
     console.log('ModelConfigStep - labelsError:', labelsError);
     console.log('ModelConfigStep - labels state:', labels);
-  }, [formValues.modelId, formValues.taskType, baseTaskType, apiLabels, isLoadingLabels, labelsError, labels]);
+  }, [formValues.modelId, formValues.taskType, baseTaskType, baseTaskTypeString, apiLabels, isLoadingLabels, labelsError, labels]);
 
   // Mutations
   const deleteModelMutation = useDeleteModel();
@@ -369,25 +384,22 @@ export function ModelConfigStep() {
     let filtered = models;
 
     // Filter by task type first
-    if (formValues.taskType) {
+    if (formValues.taskType && baseTaskType) {
       filtered = filtered.filter((model: Model) => {
-        // Extract base task type from combined value
-        const baseTaskType = formValues.taskType?.split('-')[0];
+        // Check model compatibility using base task type
+        if (baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS) {
+          // For traffic statistics, accept models with kind='intersection' or task='trafficStatistics'
+          return model.kind === 'intersection' || 
+                 model.task === 'trafficStatistics' || 
+                 model.type === 'trafficStatistics';
+        } else if (baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION) {
+          // For train detection, accept models with kind='train' or task='trainDetection'
+          return model.kind === 'train' || 
+                 model.task === 'trainDetection' || 
+                 model.type === 'trainDetection';
+        }
         
-        // Map recipe task types to model kinds
-        const taskTypeToKind: Record<string, string[]> = {
-          trafficStatistics: ['intersection'],
-          trainDetection: ['train'],
-        };
-
-        const validKinds = taskTypeToKind[baseTaskType || ''] || [baseTaskType || ''];
-
-        // Check if model's kind matches any of the valid kinds for this task type
-        return (
-          validKinds.includes(model.kind || '') ||
-          model.task === baseTaskType ||
-          model.type === baseTaskType
-        );
+        return false;
       });
     }
 
@@ -398,7 +410,7 @@ export function ModelConfigStep() {
     }
 
     return filtered;
-  }, [models, searchQuery, formValues.taskType]);
+  }, [models, searchQuery, formValues.taskType, baseTaskType]);
 
   const totalPages = Math.ceil(filteredModels.length / pageSize);
 
@@ -588,10 +600,13 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
 
           // Create new model
           const file = uploadingFile || new File([], fileName || 'model.zip');
-          const baseTaskType = formValues.taskType?.split('-')[0];
+          // Determine model kind based on base task type
+          const modelKind = config.kind || (baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS ? 'intersection' : 
+                                           baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION ? 'train' : 'intersection');
+          
           const newModel = await createModelMutation.mutateAsync({
             file,
-            kind: config.kind || (baseTaskType === 'trafficStatistics' ? 'intersection' : baseTaskType === 'trainDetection' ? 'train' : 'intersection'),
+            kind: modelKind,
             labels: enabledLabels,
             modelId: typeof config.id === 'number' ? config.id : undefined,
             name: config.name,
@@ -627,7 +642,7 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
       uploadingFile,
       createModelMutation,
       setModel,
-      formValues.taskType,
+      baseTaskType,
       setModelConfig,
       formValues.confidenceThreshold,
     ]
@@ -1270,23 +1285,101 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
                             <Group justify="space-between" align="flex-start">
                               <div style={{ flex: 1 }}>
                                 <Text fw={500} size="sm">
-                                  {t('models:recipeCreation.frameFrequency', '設定推論頻率 (以 frame 間隔為單位) Frame Step')}
+                                  {t('models:recipeCreation.frameFrequency')}
                                 </Text>
                                 <Text size="xs" c="dimmed" mt={4}>
-                                  {t('models:recipeCreation.frameFrequencyDescription', '每隔幾個 frame 處理一次，數值越小處理頻率越高 (Process every N frames. Lower values increase processing frequency)')}
+                                  {t('models:recipeCreation.frameFrequencyDescription')}
                                 </Text>
                               </div>
                             </Group>
                             <NumberInput
-                              value={formValues.frameFrequency || (formValues.taskType?.startsWith('trafficStatistics') ? 2 : 5)}
+                              value={formValues.frameFrequency || (baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS ? 2 : 5)}
                               onChange={(value) => setFrameFrequency(typeof value === 'number' ? value : undefined)}
                               min={1}
                               max={60}
                               step={1}
-                              suffix={` ${t('models:recipeCreation.frameStepUnit', 'frames')}`}
-                              placeholder={formValues.taskType?.startsWith('trafficStatistics') ? '2' : '5'}
+                              suffix={` ${t('models:recipeCreation.frameStepUnit')}`}
+                              placeholder={baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS ? '2' : '5'}
                               style={{ maxWidth: 200 }}
                               size="sm"
+                            />
+                          </Stack>
+                        </Paper>
+                        
+                        {/* Detection Point Setting */}
+                        <Paper p="md" withBorder radius="md">
+                          <Stack gap="sm">
+                            <Group justify="space-between" align="flex-start">
+                              <div style={{ flex: 1 }}>
+                                <Group gap="xs" align="center">
+                                  <Text fw={500} size="sm">
+                                    {t('recipes:region.detectionPoint')}
+                                  </Text>
+                                  <Tooltip
+                                    label={t('recipes:region.detectionPointInfoTooltip')}
+                                    position="top"
+                                    multiline
+                                    w={300}
+                                  >
+                                    <ActionIcon variant="subtle" size="xs" color="dimmed">
+                                      <Icons.InfoCircle size={14} />
+                                    </ActionIcon>
+                                  </Tooltip>
+                                </Group>
+                                <Text size="xs" c="dimmed" mt={4}>
+                                  {t('recipes:region.detectionPointDescription')}
+                                </Text>
+                              </div>
+                            </Group>
+                            <Select
+                              value={
+                                formValues.detectionPoint ||
+                                (formValues.taskType?.startsWith('trafficStatistics')
+                                  ? 'bottom-center'
+                                  : 'center')
+                              }
+                              onChange={(value) =>
+                                setDetectionPoint(
+                                  value as 'center' | 'bottom-center' | 'any-corner' | undefined
+                                )
+                              }
+                              data={[
+                                {
+                                  disabled: false,
+                                  label: t('recipes:region.detectionPointCenter'),
+                                  value: 'center',
+                                },
+                                {
+                                  disabled: false,
+                                  label: t('recipes:region.detectionPointBottomCenter'),
+                                  value: 'bottom-center',
+                                },
+                                {
+                                  disabled: false,
+                                  label: t('recipes:region.detectionPointAnyCorner'),
+                                  value: 'any-corner',
+                                },
+                              ]}
+                              size="sm"
+                              style={{ maxWidth: 300 }}
+                              renderOption={({ option }) => (
+                                <Tooltip
+                                  label={
+                                    option.value === 'center'
+                                      ? t('recipes:region.detectionPointCenterTooltip')
+                                      : option.value === 'bottom-center'
+                                        ? t('recipes:region.detectionPointBottomCenterTooltip')
+                                        : t('recipes:region.detectionPointAnyCornerTooltip')
+                                  }
+                                  position="left"
+                                  multiline
+                                  w={350}
+                                  withinPortal
+                                  zIndex={9999}
+                                >
+                                  <div style={{ width: '100%' }}>{option.label}</div>
+                                </Tooltip>
+                              )}
                             />
                           </Stack>
                         </Paper>

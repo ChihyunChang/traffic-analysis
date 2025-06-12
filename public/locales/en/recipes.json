@@ -26,6 +26,15 @@
     "exitTitle": "Exit Recipe Creation?",
     "changeTaskType": "Change Task Type",
     "changeTaskTypeMessage": "Changing the task type will remove the captured frame and video. Are you sure you want to continue?",
+    "basicInfo": {
+      "title": "Basic Information",
+      "description": "Provide basic details for this recipe",
+      "name": "Recipe Name",
+      "namePlaceholder": "Enter recipe name",
+      "nameRequired": "Recipe name is required",
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Enter recipe description (optional)"
+    },
     "changeTaskTypeTitle": "Change Task Type?",
     "changeVideo": "Change Video",
     "changeVideoMessage": "Changing the video will remove the captured frame. Are you sure you want to continue?",
@@ -235,7 +244,8 @@
     "videoRequired": "Please upload a video file to analyze. Supported formats: MP4, AVI, MOV, WebM. The video will be used for object detection and tracking.",
     "detectionPointRequired": "Please select a detection point (e.g., center, bottom) to determine where objects are counted.",
     "frameFrequencyRequired": "Please set a frame processing frequency between 1 and 60 seconds.",
-    "vehicleCategoryRequired": "Please assign categories to all special vehicle labels (e.g., select 'Special Vehicle' or 'Construction Vehicle')."
+    "vehicleCategoryRequired": "Please assign categories to all special vehicle labels (e.g., select 'Special Vehicle' or 'Construction Vehicle').",
+    "fixFollowingIssues": "Please fix the following {count} issues:"
   },
 
   "// ========== NAVIGATION ==========": "",
@@ -255,6 +265,8 @@
   "// ========== REGION ==========": "",
   "region": {
     "addRegion": "Add Region",
+    "upward": "Upward",
+    "downward": "Downward",
     "changeRoadTypeConfirm": "Change Road Type",
     "changeRoadTypeMessage": "Changing the road type will remove all existing regions and connections. Are you sure you want to continue?",
     "changeRoadTypeTitle": "Change Road Type?",
@@ -267,7 +279,7 @@
     "instructionEdit": "Drag region to move, drag points to adjust",
     "instructionPolygon": "Click to add points (min 3)",
     "instructionRectangle": "Click to set rectangle corners",
-    "noROI": "No ROI",
+    "noROI": "No ROI defined",
     "roiConfigured": "ROI configured",
     "summary": "{{regions}} regions • {{connections}} connections",
     "updateRegion": "Update Region",
@@ -328,6 +340,16 @@
     "detectionPointAnyCornerTooltip": "Counts when any corner point of the object box passes. Suitable for scenarios requiring quick detection or where objects may be partially occluded.",
     "roiStatus": "ROI Status",
     "clearROI": "Clear ROI"
+  },
+
+  "// ========== TASK TYPES ==========": "",
+  "taskType": {
+    "trafficStatisticsStraightRoad": "Traffic Statistics - Straight Road",
+    "trafficStatisticsIntersection": "Traffic Statistics - Intersection",
+    "trafficStatisticsTJunction": "Traffic Statistics - T-Junction",
+    "trainDetectionTRA": "Train Detection - TRA",
+    "trainDetectionTHSR": "Train Detection - THSR",
+    "trainDetectionMetro": "Train Detection - Metro"
   },
 
   "// ========== TABS ==========": "",
@@ -422,7 +444,13 @@
   "// ========== TASK TYPES ==========": "",
   "taskTypes": {
     "trafficStatistics": "Traffic Statistics",
-    "trainDetection": "Train Detection"
+    "trainDetection": "Train Detection",
+    "traffic_statistics_straight_road": "Traffic Statistics - Straight Road",
+    "traffic_statistics_intersection": "Traffic Statistics - Intersection",
+    "traffic_statistics_t_junction": "Traffic Statistics - T-Junction",
+    "train_detection_tra": "Train Detection - TRA",
+    "train_detection_thsr": "Train Detection - THSR",
+    "train_detection_metro": "Train Detection - Metro"
   },
 
   "// ========== COMMON ==========": "",

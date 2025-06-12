@@ -121,7 +121,8 @@
     "invalidFileType": "Invalid file type. Please select a valid model file.",
     "fileTooLarge": "File is too large. Maximum size is {{maxSize}}MB.",
     "modelLoadedMessage": "Model configuration loaded with {{count}} labels. You can now customize the settings below.",
-    "fileName": "File Name"
+    "fileName": "File Name",
+    "changeFile": "Change File"
   },
 
   "// ========== NOTIFICATIONS ==========": "",
@@ -238,8 +239,8 @@
     "labelsFromRecipe": "Using labels from saved recipe configuration",
     "advancedSettings": "Advanced Settings",
     "advancedSettingsDescription": "Configure advanced detection parameters",
-    "frameFrequency": "設定推論頻率 (以 frame 間隔為單位) Frame Step",
-    "frameFrequencyDescription": "每隔幾個 frame 處理一次，數值越小處理頻率越高 (Process every N frames. Lower values increase processing frequency)",
+    "frameFrequency": "Frame Processing Frequency",
+    "frameFrequencyDescription": "Process every N frames. Lower values increase processing frequency",
     "frameStepUnit": "frames",
     "detectionPoint": "Detection Point Setting",
     "detectionPointDescription": "Choose the reference point for object detection",
@@ -324,5 +325,11 @@
     "vehicleCategory": "Vehicle Category",
     "vehicleCategoryTooltip": "Assign a special category to this vehicle type for traffic analysis",
     "selectCategory": "Select category"
+  },
+
+  "// ========== TASK TYPES ==========": "",
+  "taskType": {
+    "trafficStatistics": "Traffic Statistics",
+    "trainDetection": "Train Detection"
   }
 }

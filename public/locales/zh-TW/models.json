@@ -121,7 +121,8 @@
     "invalidFileType": "無效的檔案類型。請選擇有效的模型檔案。",
     "fileTooLarge": "檔案太大。最大大小為 {{maxSize}}MB。",
     "modelLoadedMessage": "模型配置已載入 {{count}} 個標籤。您現在可以自訂下方設定。",
-    "fileName": "檔案名稱"
+    "fileName": "檔案名稱",
+    "changeFile": "更換檔案"
   },
 
   "// ========== NOTIFICATIONS ==========": "",
@@ -325,5 +326,11 @@
     "vehicleCategory": "車輛分類",
     "vehicleCategoryTooltip": "為此車輛類型指定特殊分類以進行交通分析",
     "selectCategory": "選擇分類"
+  },
+
+  "// ========== TASK TYPES ==========": "",
+  "taskType": {
+    "trafficStatistics": "車流量統計",
+    "trainDetection": "列車偵測"
   }
 }

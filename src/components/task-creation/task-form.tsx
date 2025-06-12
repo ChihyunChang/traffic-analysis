@@ -40,21 +40,21 @@ import { z } from "zod";
 import { Icons } from "@/components/icons";
 import { ApiError } from "@/lib/api/index";
 import { taskService } from "@/lib/api/task-service";
+import { BASE_TASK_TYPES } from "@/lib/constants/task-types";
 import { MOCK_RECIPES } from "@/lib/queries/recipe";
 import { highlightSearchTerm } from "@/lib/utils";
-import { taskTypeSchema } from "@/lib/validator/recipe";
 import type { Task } from "@/lib/validator/task";
-import type { TaskType } from "@/types/recipe";
 import type { Recipe } from "@/types/recipe";
+import type { TaskResultType } from "@/types/task";
 
-// Form validation schema
+// Form validation schema for task creation - uses base task types
 const createTaskFormSchema = (t: (key: string) => string) => z.object({
   description: z.string().optional(),
   localPath: z.string().min(1, t("tasks:validation.localPathRequired")),
   name: z.string().min(1, t("tasks:validation.nameRequired")),
   recipeId: z.string().min(1, t("tasks:validation.recipeRequired")),
   startImmediately: z.boolean(),
-  taskType: taskTypeSchema.nullable(),
+  taskType: z.enum([BASE_TASK_TYPES.TRAFFIC_STATISTICS, BASE_TASK_TYPES.TRAIN_DETECTION]).nullable(),
 });
 
 type TaskFormValues = z.infer<ReturnType<typeof createTaskFormSchema>>;
@@ -122,8 +122,11 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
       form.values.taskType
         ? MOCK_RECIPES.filter(
             (recipe) => {
-              const baseTaskType = form.values.taskType?.split('-')[0];
-              return recipe.taskType === baseTaskType;
+              // Get base task type from recipe
+              const recipeBaseType = recipe.taskType?.startsWith('traffic_statistics') || recipe.taskType?.includes('traffic') 
+                ? BASE_TASK_TYPES.TRAFFIC_STATISTICS 
+                : BASE_TASK_TYPES.TRAIN_DETECTION;
+              return recipeBaseType === form.values.taskType;
             }
           )
         : [],
@@ -253,7 +256,7 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
   });
 
   // Reset pagination when task type changes
-  const handleTaskTypeChange = (value: "trafficStatistics" | "trainDetection" | null) => {
+  const handleTaskTypeChange = (value: TaskResultType | null) => {
     form.setFieldValue("taskType", value);
     form.setFieldValue("recipeId", "");
     setSelectedRecipe(null);
@@ -409,21 +412,19 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
               placeholder={t("common:taskType.placeholder")}
               data={[
                 {
-                  label: t("common:taskType.trafficStatistics"),
-                  value: "trafficStatistics",
+                  label: t("models:taskType.trafficStatistics"),
+                  value: BASE_TASK_TYPES.TRAFFIC_STATISTICS,
                 },
                 {
-                  label: t("common:taskType.trainDetection"),
-                  value: "trainDetection",
+                  label: t("models:taskType.trainDetection"),
+                  value: BASE_TASK_TYPES.TRAIN_DETECTION,
                 },
               ]}
               leftSection={<Icons.Target size={16} />}
               size="sm"
               {...form.getInputProps("taskType")}
               onChange={(value) => {
-                // Convert new combined task type to old base task type
-                const baseTaskType = value ? (value as TaskType).split('-')[0] as "trafficStatistics" | "trainDetection" : null;
-                handleTaskTypeChange(baseTaskType);
+                handleTaskTypeChange(value as TaskResultType | null);
               }}
             />
             

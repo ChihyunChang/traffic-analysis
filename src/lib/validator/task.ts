@@ -1,6 +1,7 @@
 import z from 'zod';
 
-import { taskTypeSchema } from './recipe';
+// Task-specific schema for base task types (not recipe-specific)
+const baseTaskTypeSchema = z.enum(['traffic_statistics', 'train_detection']);
 
 export const taskStatusSchema = z.enum([
   'pending',
@@ -31,12 +32,12 @@ export const taskSchema = z.object({
   progress: z.number().min(0).max(100),
   recipeId: z.string(),
   recipeName: z.string().optional(),
-  resultType: taskTypeSchema.optional(),
+  resultType: baseTaskTypeSchema.optional(),
   resultsCount: z.number().optional(),
   startTime: z.string().optional(),
   startedAt: z.string().optional(),
   status: taskStatusSchema,
-  taskType: taskTypeSchema,
+  taskType: baseTaskTypeSchema,
   thumbnail: z.string().optional(),
   userId: z.string().optional().default('user-1'),
   userName: z.string().optional(),

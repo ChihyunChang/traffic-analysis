@@ -151,7 +151,11 @@ export function ModelsPage() {
   const handleManualUpload = () => {
     // Instead of opening dropzone, open create model modal
     setEditingModel(null); // Clear any previous editing model
-    setCreateModalOpened(true);
+    setUploadingFile(null); // Clear any previous file
+    // Small delay to ensure state is synchronized
+    setTimeout(() => {
+      setCreateModalOpened(true);
+    }, 10);
   };
 
   const handleEdit = (model: UIModel) => {
@@ -291,7 +295,11 @@ export function ModelsPage() {
         opened={createModalOpened}
         onClose={() => {
           setCreateModalOpened(false);
-          setEditingModel(null);
+          // Clear states after a small delay to prevent flash
+          setTimeout(() => {
+            setEditingModel(null);
+            setUploadingFile(null);
+          }, 100);
         }}
         title={editingModel ? t('models:actions.editTitle') : t('models:actions.createTitle')}
         isEditMode={!!editingModel}
@@ -315,6 +323,7 @@ export function ModelsPage() {
               await updateModelMutation.mutateAsync({
                 id: editingModel.id,
                 labels: config.labels,
+                name: config.name,
               });
             } else if (uploadingFile || fileName) {
               // Create new model

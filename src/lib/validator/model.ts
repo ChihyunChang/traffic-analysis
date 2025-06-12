@@ -161,7 +161,8 @@ export interface CreateModelRequest {
 
 // Update request for PATCH /models/{id} - based on OpenAPI spec
 export interface UpdateModelRequest {
-  labels: APIModelLabel[]; // Must be API format for PATCH request
+  labels?: APIModelLabel[]; // Must be API format for PATCH request
+  model_name?: string; // Optional model name update
 }
 
 // UI Model Config (for compatibility with existing components)

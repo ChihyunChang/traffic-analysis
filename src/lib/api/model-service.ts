@@ -300,14 +300,20 @@ export const modelService = {
     }
   },
 
-  async updateModel(id: string, updateData: { labels: APIModelLabel[] }) {
+  async updateModel(id: string, updateData: { labels?: APIModelLabel[]; name?: string }) {
     const modelId = id;
 
     try {
       // PATCH /models/{id} endpoint per OpenAPI spec
-      const { data } = await clients.v1.private.patch(`/models/${modelId}`, {
-        labels: updateData.labels, // Send labels in API format (snake_case)
-      });
+      const patchData: { labels?: APIModelLabel[]; model_name?: string } = {};
+      if (updateData.labels) {
+        patchData.labels = updateData.labels; // Send labels in API format (snake_case)
+      }
+      if (updateData.name) {
+        patchData.model_name = updateData.name; // Send model_name to API
+      }
+      
+      const { data } = await clients.v1.private.patch(`/models/${modelId}`, patchData);
       return convertModelFromAPI(data);
     } catch (error) {
       // If we're in mock mode or the API is unavailable, use mock implementation
@@ -323,7 +329,8 @@ export const modelService = {
 
         MOCK_MODELS[modelIndex] = {
           ...MOCK_MODELS[modelIndex],
-          labels: updateData.labels,
+          ...(updateData.labels && { labels: updateData.labels }),
+          ...(updateData.name && { model_name: updateData.name }),
           updated_time: new Date().toISOString(),
         };
 

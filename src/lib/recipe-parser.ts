@@ -1,5 +1,5 @@
 import { getProxiedImageUrl } from './utils/image-proxy';
-import type { APIRecipeResponse, RecipeResponse, RoadType } from './validator/recipe';
+import type { APIRecipeResponse, RecipeResponse, RoadType, TaskType } from './validator/recipe';
 
 /**
  * Default region colors
@@ -126,17 +126,41 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
     modelId: apiRecipe.modelops_id.toString(),
   };
 
-  // Map kind to taskType
-  const taskType = apiRecipe.kind === 'train' ? 'trainDetection' : 'trafficStatistics';
+  // Map API kind to proper task type format
+  let taskType: string;
+  if (apiRecipe.kind === 'train') {
+    // For train type, check if sub_type is available in extended data
+    const trainSubtype = (apiRecipe as any).train_subtype || 'tra'; // default to TRA
+    if (trainSubtype === 'tra') {
+      taskType = 'train_detection_tra';
+    } else if (trainSubtype === 'thsr') {
+      taskType = 'train_detection_thsr';
+    } else if (trainSubtype === 'metro') {
+      taskType = 'train_detection_metro';
+    } else {
+      taskType = 'train_detection_tra'; // default
+    }
+  } else {
+    // Traffic statistics subtypes
+    if (apiRecipe.sub_type === 'cross') {
+      taskType = 'traffic_statistics_intersection';
+    } else if (apiRecipe.sub_type === 't') {
+      taskType = 'traffic_statistics_t_junction';
+    } else {
+      taskType = 'traffic_statistics_straight_road';
+    }
+  }
 
-  // Map sub_type to roadType
+  // Map sub_type to roadType for traffic tasks
   let roadType: RoadType | undefined = undefined;
-  if (apiRecipe.sub_type === 'cross') {
-    roadType = 'crossroads';
-  } else if (apiRecipe.sub_type === 't') {
-    roadType = 'tJunction';
-  } else if (apiRecipe.sub_type === 'general') {
-    roadType = 'straight';
+  if (apiRecipe.kind !== 'train') {
+    if (apiRecipe.sub_type === 'cross') {
+      roadType = 'crossroads';
+    } else if (apiRecipe.sub_type === 't') {
+      roadType = 'tJunction';
+    } else {
+      roadType = 'straight';
+    }
   }
 
   // Handle frame URL - use proxy if needed
@@ -195,21 +219,26 @@ roadType,
     
 roi,
 
-    // Map API direction format to UI trainDirections format
-    trainDirections: apiRecipe.direction ? {
-      // When API left is 'up', UI upperbound (left) is 'upward'
-      upperbound: apiRecipe.direction.left === 'up' ? 'upward' : 'downward',
-      // When API right is 'up', UI lowerbound (right) is 'upward'
-      lowerbound: apiRecipe.direction.right === 'up' ? 'upward' : 'downward',
-    } : undefined,
+    
+    status: 'active',
 
     
-status: 'active',
+
+taskType: taskType as TaskType,
 
     
-taskType,
-    
+
 totalUsedTasksCount: 0,
+    
+// Map API direction format to UI trainDirections format
+trainDirections: apiRecipe.direction ? {
+      
+      // When API right is 'up', UI lowerbound (right) is 'upward'
+lowerbound: apiRecipe.direction.right === 'up' ? 'upward' : 'downward',
+      
+      // When API left is 'up', UI upperbound (left) is 'upward'
+upperbound: apiRecipe.direction.left === 'up' ? 'upward' : 'downward',
+    } : undefined,
     
     
     updatedAt: apiRecipe.updated_time,

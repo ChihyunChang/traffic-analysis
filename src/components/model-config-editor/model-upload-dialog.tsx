@@ -62,7 +62,7 @@ const configToFormData = (config: ModelConfig | null): ModelFormData => {
     id: config.id,
     kind: config.kind || '',
     labels: config.labels || [],
-    name: config.name || '',
+    name: config.name && config.id ? `${config.name} ${config.id}` : config.name || (config.id ? `Model ${config.id}` : ''),
   };
 };
 
@@ -118,7 +118,8 @@ export function ModelUploadDialog({
   const surfaceBg = isDark ? theme.colors.dark?.[6] || theme.colors.gray[7] : theme.colors.gray[0];
 
   // Determine if we should show upload screen
-  const shouldShowUploadScreen = !isEditMode && !hasUploadedFile;
+  // Only show upload screen if we're in create mode, haven't uploaded a file, and modal is actually open
+  const shouldShowUploadScreen = opened && !isEditMode && !hasUploadedFile;
 
   const handleFileUpload = useCallback(
     async (files: File[]) => {
@@ -205,13 +206,17 @@ export function ModelUploadDialog({
   useEffect(() => {
     if (opened) {
       if (isEditMode && initialConfig) {
+        // Edit mode: immediately set up the configuration
         reset(configToFormData(initialConfig));
         setHasUploadedFile(true);
+        setUploadError(null);
+        setUploadProgress(0);
+        setIsUploading(false);
       } else if (!isEditMode && initialFile) {
-        // Process initial file
+        // Create mode with initial file: process it
         handleFileUpload([initialFile]);
       } else if (!isEditMode) {
-        // Reset for new upload
+        // Create mode without file: ensure clean state
         reset(configToFormData(null));
         setHasUploadedFile(false);
         setUploadError(null);
@@ -222,14 +227,20 @@ export function ModelUploadDialog({
   }, [opened, isEditMode, initialConfig, initialFile, reset, handleFileUpload]);
 
   const handleClose = useCallback(() => {
-    // Reset all state when closing
-    reset(configToFormData(null));
-    setUploadError(null);
-    setUploadProgress(0);
-    setIsUploading(false);
-    setHasUploadedFile(false);
+    // Call onClose first to start closing the modal
     onClose();
-  }, [onClose, reset]);
+    
+    // Reset state after a short delay to prevent flash
+    setTimeout(() => {
+      if (!opened) { // Only reset if modal is actually closed
+        reset(configToFormData(null));
+        setUploadError(null);
+        setUploadProgress(0);
+        setIsUploading(false);
+        setHasUploadedFile(false);
+      }
+    }, 200); // Slightly longer delay to ensure modal transition is complete
+  }, [onClose, reset, opened]);
 
   const onSubmit = handleSubmit(async (data: ModelFormData) => {
     try {
@@ -629,32 +640,54 @@ export function ModelUploadDialog({
                       />
 
                       {/* Action Buttons */}
-                      <Group justify="flex-end" gap="md">
-                        <Button variant="subtle" size="md" onClick={handleClose} type="button">
-                          {t('form.cancel')}
-                        </Button>
-                        <Button
-                          variant="filled"
-                          color="blue"
-                          size="md"
-                          leftSection={
-                            isEditMode ? <IconCheck size={18} /> : <IconUpload size={18} />
-                          }
-                          type="submit"
-                          disabled={isSubmitting}
-                          loading={isSubmitting}
-                          title={
-                            Object.keys(validationErrors).length > 0
-                              ? t('validation.fixErrorsBeforeSaving')
-                              : undefined
-                          }
-                        >
-                          {isSubmitting
-                            ? t('form.saving')
-                            : isEditMode
-                              ? t('form.save')
-                              : t('upload.uploadAndConfigure')}
-                        </Button>
+                      <Group justify="space-between" gap="md">
+                        <div>
+                          {/* Change File Button - Only in create mode */}
+                          {!isEditMode && (
+                            <Button
+                              variant="outline"
+                              color="blue"
+                              size="md"
+                              leftSection={<IconUpload size={16} />}
+                              onClick={() => {
+                                setHasUploadedFile(false);
+                                setUploadError(null);
+                                setUploadProgress(0);
+                                setIsUploading(false);
+                                reset(configToFormData(null));
+                              }}
+                            >
+                              {t('upload.changeFile', 'Change File')}
+                            </Button>
+                          )}
+                        </div>
+                        <Group gap="md">
+                          <Button variant="subtle" size="md" onClick={handleClose} type="button">
+                            {t('form.cancel')}
+                          </Button>
+                          <Button
+                            variant="filled"
+                            color="blue"
+                            size="md"
+                            leftSection={
+                              isEditMode ? <IconCheck size={18} /> : <IconUpload size={18} />
+                            }
+                            type="submit"
+                            disabled={isSubmitting}
+                            loading={isSubmitting}
+                            title={
+                              Object.keys(validationErrors).length > 0
+                                ? t('validation.fixErrorsBeforeSaving')
+                                : undefined
+                            }
+                          >
+                            {isSubmitting
+                              ? t('form.saving')
+                              : isEditMode
+                                ? t('form.save')
+                                : t('upload.uploadAndConfigure')}
+                          </Button>
+                        </Group>
                       </Group>
                     </Stack>
                   </form>

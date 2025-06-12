@@ -1,9 +1,10 @@
-import { ActionIcon, Badge, Group, Menu, Text, Tooltip } from '@mantine/core';
+import { ActionIcon, Badge, Box, Group, Menu, Text, Tooltip } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 
 import { Icons } from '../../components/icons';
 import type { DataTableColumn } from '../../components/ui/data-table';
 import { DataTable } from '../../components/ui/data-table';
+import { getTaskTypeColor, MODEL_TASK_TYPES } from '../../lib/constants/task-types';
 import { formatRelativeTime, formatTableTimestamp } from '../../lib/display-utils';
 import { Can, useRBAC } from '../../lib/rbac';
 import type { Model } from '../../lib/store/model-store';
@@ -22,72 +23,61 @@ export function ModelsTable({ models, isLoading, onDelete, onEdit }: ModelTableP
 
   // Get task type color and label (supports both kind and legacy task values)
   const getTaskTypeInfo = (type: string) => {
-    switch (type) {
-      case 'intersection': // New kind value
-        return {
-          color: 'blue',
-          label: t('common:taskType.intersection'),
-        };
-      case 'trafficStatistics': // Legacy task value
-        return {
-          color: 'blue',
-          label: t('common:taskType.trafficStatistics'),
-        };
-      case 'train': // New kind value
-        return {
-          color: 'green',
-          label: t('common:taskType.train'),
-        };
-      case 'trainDetection': // Legacy task value
-        return {
-          color: 'green',
-          label: t('common:taskType.trainDetection'),
-        };
-      default:
-        return {
-          color: 'gray',
-          label: type,
-        };
+    // Map API values to our constants
+    let normalizedType = type;
+    if (type === 'intersection' || type === 'trafficStatistics') {
+      normalizedType = MODEL_TASK_TYPES.TRAFFIC_STATISTICS;
+    } else if (type === 'train' || type === 'trainDetection') {
+      normalizedType = MODEL_TASK_TYPES.TRAIN_DETECTION;
     }
+
+    // Get translation based on normalized type
+    let label = type; // fallback to raw type
+    if (normalizedType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS) {
+      label = t('models:taskType.trafficStatistics');
+    } else if (normalizedType === MODEL_TASK_TYPES.TRAIN_DETECTION) {
+      label = t('models:taskType.trainDetection');
+    }
+
+    return {
+      color: getTaskTypeColor(normalizedType),
+      label,
+    };
   };
 
   const columns: DataTableColumn<Model>[] = [
     {
-      key: 'modelName',
-      label: t('models:list.columns.sourceName'),
-      render: (model, globalFilter) => {
-        const displayName = model.modelName || '-';
-        if (globalFilter && model.modelName) {
-          return (
-            <Text fw={500} size="sm">
-              {highlightSearchTerm(displayName, globalFilter)}
-            </Text>
-          );
-        }
-        return (
-          <Text fw={500} size="sm">
-            {displayName}
-          </Text>
-        );
-      },
-      sortable: true,
-    },
-    {
       key: 'name',
-      label: t('models:list.columns.inferenceName'),
+      label: t('models:list.columns.name'),
       render: (model, globalFilter) => {
-        const displayName = model.name || '-';
-        if (globalFilter && model.name) {
+        const modelName = model.name || model.modelName || 'Model';
+        const modelId = model.id;
+        
+        if (globalFilter) {
           return (
-            <Text fw={500} size="sm">
-              {highlightSearchTerm(displayName, globalFilter)}
-            </Text>
+            <Box>
+              <Text fw={500} size="sm">
+                {highlightSearchTerm(modelName, globalFilter)}
+              </Text>
+              {modelId && (
+                <Text size="xs" c="dimmed" mt={2}>
+                  ID: {highlightSearchTerm(modelId, globalFilter)}
+                </Text>
+              )}
+            </Box>
           );
         }
         return (
-          <Text fw={500} size="sm">
-            {displayName}
-          </Text>
+          <Box>
+            <Text fw={500} size="sm">
+              {modelName}
+            </Text>
+            {modelId && (
+              <Text size="xs" c="dimmed" mt={2}>
+                ID: {modelId}
+              </Text>
+            )}
+          </Box>
         );
       },
       sortable: true,

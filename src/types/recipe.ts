@@ -24,14 +24,14 @@ export interface RegionConnection {
 // Recipe status
 export type RecipeStatus = "active" | "inactive" | "error";
 
-// Task types - combines task type and road type
+// Task types - API format (snake_case)
 export type TaskType = 
-  | "trafficStatistics-straight"
-  | "trafficStatistics-tJunction"
-  | "trafficStatistics-crossroads"
-  | "trainDetection-taiwanRailway"
-  | "trainDetection-highSpeedRail"
-  | "trainDetection-mrt";
+  | "traffic_statistics_straight_road"
+  | "traffic_statistics_intersection"
+  | "traffic_statistics_t_junction"
+  | "train_detection_tra"
+  | "train_detection_thsr"
+  | "train_detection_metro";
 
 // Recipe interface
 export interface Recipe {

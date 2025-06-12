@@ -5,8 +5,15 @@ import z from 'zod';
 const MAX_VIDEO_FILE_SIZE = 500 * 1024 * 1024;
 const ACCEPTED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime'];
 
-// Base schemas
-export const taskTypeSchema = z.enum(['trafficStatistics', 'trainDetection']);
+// Base schemas - updated to match new API format
+export const taskTypeSchema = z.enum([
+  'traffic_statistics_straight_road',
+  'traffic_statistics_intersection',
+  'traffic_statistics_t_junction',
+  'train_detection_tra',
+  'train_detection_thsr',
+  'train_detection_metro'
+]);
 
 export const regionTypeSchema = z.enum(['countLine', 'areaOfInterest', 'exclusionZone']);
 
@@ -168,6 +175,11 @@ export const apiRecipeSchema = z.object({
 
   description: z.string().nullable().optional(),
 
+  direction: z.object({
+    left: z.enum(['up', 'down']),
+    right: z.enum(['up', 'down']),
+  }).nullable().optional(),
+
   frame: z.string(),
 
   id: z.union([z.string(), z.number()]),
@@ -185,20 +197,19 @@ export const apiRecipeSchema = z.object({
     })
   ),
 
+  
   modelops_id: z.number(),
 
-  // [x1, y1, x2, y2] for train
-  polygons: z.any().nullable().optional(),
-
+  
+  
+points: z.array(pointSchema).nullable().optional(),
+  
+  
+// [x1, y1, x2, y2] for train
+polygons: z.any().nullable().optional(),
+  
   // URL to the frame image
-  roi: z.array(z.number()).nullable().optional(),
-  
-  points: z.array(pointSchema).nullable().optional(),
-  
-  direction: z.object({
-    left: z.enum(['up', 'down']),
-    right: z.enum(['up', 'down']),
-  }).nullable().optional(),
+roi: z.array(z.number()).nullable().optional(),
 
   sub_type: z.enum(['cross', 't', 'general']).nullable().optional(),
   updated_time: z.string().optional(),
@@ -266,21 +277,25 @@ export const recipeSchema = z.object({
     })
     .optional(),
     
-  // Train directions for train detection
-  trainDirections: z
-    .object({
-      upperbound: z.enum(['upward', 'downward']),
-      lowerbound: z.enum(['upward', 'downward']),
-    })
-    .optional(),
-
+  
   sampleFrame: z.string().optional(),
 
-  status: recipeStatusSchema,
+  
+status: recipeStatusSchema,
 
-  taskType: taskTypeSchema,
+  
+taskType: taskTypeSchema,
 
-  totalUsedTasksCount: z.number(),
+  
+totalUsedTasksCount: z.number(),
+
+  // Train directions for train detection
+trainDirections: z
+    .object({
+      lowerbound: z.enum(['upward', 'downward']),
+      upperbound: z.enum(['upward', 'downward']),
+    })
+    .optional(),
 
   updatedAt: z.string().optional(),
 
@@ -313,6 +328,11 @@ export interface CreateRecipeRequest {
 // Update Recipe Request Schema - based on OpenAPI PATCH endpoint
 export const updateRecipeRequestSchema = z.object({
   description: z.string().optional(),
+  direction: z.object({
+    left: z.enum(['up', 'down']),
+    right: z.enum(['up', 'down']),
+  }).optional(),
+
   labels: z
     .array(
       z.object({
@@ -325,10 +345,12 @@ export const updateRecipeRequestSchema = z.object({
       })
     )
     .optional(),
-
+  
   modelops_id: z.number().optional(),
+  
+points: z.array(pointSchema).optional(),
   // [x1, y1, x2, y2]
-  polygons: z
+polygons: z
     .object({
       polygons: z.array(
         z.object({
@@ -346,11 +368,6 @@ export const updateRecipeRequestSchema = z.object({
     })
     .optional(),
   roi: z.array(z.number()).length(4).optional(),
-  points: z.array(pointSchema).optional(),
-  direction: z.object({
-    left: z.enum(['up', 'down']),
-    right: z.enum(['up', 'down']),
-  }).optional(),
   sub_type: z.enum(['cross', 't', 'general']).optional(),
 });
 
