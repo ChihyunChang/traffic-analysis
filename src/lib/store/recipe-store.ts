@@ -18,7 +18,11 @@ export interface TrainTypePayload {
   kind: 'train';
   type: 'trainDetection';
   frame?: string;
-  roi: [number, number, number, number]; // [x1, y1, x2, y2]
+  points: Array<{ x: number; y: number }>;
+  direction: {
+    left: 'up' | 'down';
+    right: 'up' | 'down';
+  };
   modelops_id: number;
   description?: string;
 }
@@ -80,6 +84,19 @@ export interface RecipeFormValues {
     y2: number;
   };
 
+  // Train direction configuration for train detection tasks
+  // Supports multiple tracks with different directions
+  trainDirections?: {
+    upperbound: 'upward' | 'downward';
+    lowerbound: 'upward' | 'downward';
+  };
+
+  // Detection point for counting
+  detectionPoint?: 'center' | 'bottom-center' | 'any-corner';
+
+  // Frame processing frequency (every N seconds)
+  frameFrequency?: number;
+
   // Model config
   modelId: string;
   modelName?: string;
@@ -105,11 +122,17 @@ const initialFormState: RecipeFormValues = {
 
   description: '',
 
+  // Detection point - default to bottom-center for traffic statistics, center for train
+  detectionPoint: 'bottom-center' as const,
+
   extractedFrame: null,
 
   extractedFrameFilename: '',
 
   extractedFrameTime: null,
+
+  // Frame frequency - default to 5 seconds
+  frameFrequency: 5,
 
   inferenceStep: 3,
 
@@ -135,6 +158,12 @@ const initialFormState: RecipeFormValues = {
 
   // Task type
   taskType: '',
+
+  // Train directions - default to upward/downward
+  trainDirections: {
+    lowerbound: 'downward',
+    upperbound: 'upward',
+  },
 
   videoFile: null,
 
@@ -201,6 +230,11 @@ interface RecipeState {
   deleteRegion: (regionId: string) => void;
   updateConnections: (connections: RegionConnection[]) => void;
   setROI: (roi: RecipeFormValues['roi']) => void;
+  setTrainDirections: (
+    directions: { upperbound: 'upward' | 'downward'; lowerbound: 'upward' | 'downward' } | undefined
+  ) => void;
+  setDetectionPoint: (point: 'center' | 'bottom-center' | 'any-corner' | undefined) => void;
+  setFrameFrequency: (frequency: number | undefined) => void;
   clearRegionsData: () => void;
 
   // Model configuration
@@ -242,6 +276,7 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         ...state.formValues,
         classFilter: ['car', 'truck', 'bus', 'person'],
         confidenceThreshold: 0.5,
+        frameFrequency: 5,
         inferenceStep: 3,
         modelConfig: undefined,
         modelId: '',
@@ -260,6 +295,10 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         connections: [],
         regions: [],
         roi: undefined,
+        trainDirections: {
+          lowerbound: 'downward',
+          upperbound: 'upward',
+        },
       },
       stepCompleted: {
         ...state.stepCompleted,
@@ -310,7 +349,6 @@ export const useRecipeStore = create<RecipeState>((set) => ({
     const state = useRecipeStore.getState();
     const { formValues } = state;
 
-
     if (!formValues.modelConfig || !formValues.extractedFrame) {
       return null;
     }
@@ -336,8 +374,10 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         };
       });
 
+    // Extract base task type from combined value
+    const baseTaskType = formValues.taskType?.split('-')[0];
 
-    if (formValues.taskType === 'trainDetection') {
+    if (baseTaskType === 'trainDetection') {
       // Train detection requires ROI
       if (!formValues.roi) {
         return null;
@@ -349,24 +389,37 @@ export const useRecipeStore = create<RecipeState>((set) => ({
           (typeof formValues.extractedFrame === 'string' &&
             formValues.extractedFrame.includes('imageDataUrl')));
 
+      // Convert ROI to polygon points
+      const points: Array<{ x: number; y: number }> = [
+        { x: Math.round(formValues.roi.x1), y: Math.round(formValues.roi.y1) },
+        { x: Math.round(formValues.roi.x2), y: Math.round(formValues.roi.y1) },
+        { x: Math.round(formValues.roi.x2), y: Math.round(formValues.roi.y2) },
+        { x: Math.round(formValues.roi.x1), y: Math.round(formValues.roi.y2) },
+      ];
+
+      // Map train directions from UI to API format
+      // UI: upperbound/lowerbound with values 'upward'/'downward'
+      // API: left/right with values 'up'/'down'
+      // Rule: When left is upward, right is downward (and vice versa)
+      const direction: TrainTypePayload['direction'] = {
+        left: formValues.trainDirections?.upperbound === 'upward' ? 'up' : 'down',
+        right: formValues.trainDirections?.upperbound === 'upward' ? 'down' : 'up',
+      };
+
       const payload: TrainTypePayload = {
         ...(shouldIncludeFrame && { frame: formValues.extractedFrame }),
         kind: 'train',
         modelops_id: modelId,
         models,
-        roi: [
-          Math.round(formValues.roi.x1),
-          Math.round(formValues.roi.y1),
-          Math.round(formValues.roi.x2),
-          Math.round(formValues.roi.y2),
-        ],
+        points,
+        direction,
         type: 'trainDetection',
         // API only has description field, so we send the name as description
         ...(formValues.name && { description: formValues.name }),
       };
 
       return payload;
-    } else if (formValues.taskType === 'trafficStatistics') {
+    } else if (baseTaskType === 'trafficStatistics') {
       // Traffic statistics requires polygons and routes
       if (!formValues.regions || formValues.regions.length === 0) {
         return null;
@@ -393,12 +446,13 @@ export const useRecipeStore = create<RecipeState>((set) => ({
             from: conn.sourceId,
             to: conn.destinationId,
           })) || [],
-        subtype:
-          formValues.roadType === 'crossroads'
-            ? 'cross'
-            : formValues.roadType === 'tJunction'
-              ? 't'
-              : 'general',
+        // Extract road type from combined task type
+        subtype: (() => {
+          const roadType = formValues.taskType?.split('-')[1];
+          if (roadType === 'crossroads') return 'cross';
+          if (roadType === 'tJunction') return 't';
+          return 'general';
+        })(),
         type: 'trafficStatistics',
         // API only has description field, so we send the name as description
         ...(formValues.name && { description: formValues.name }),
@@ -592,6 +646,15 @@ export const useRecipeStore = create<RecipeState>((set) => ({
       isDirty: true,
     })),
 
+  setDetectionPoint: (point) =>
+    set((state) => ({
+      formValues: {
+        ...state.formValues,
+        detectionPoint: point,
+      },
+      isDirty: true,
+    })),
+
   setError: (error) => set({ error }),
 
   setExtractedFrame: (frame, time, filename = '') =>
@@ -604,8 +667,17 @@ export const useRecipeStore = create<RecipeState>((set) => ({
       },
       isDirty: true,
     })),
+  setFrameFrequency: (frequency) =>
+    set((state) => ({
+      formValues: {
+        ...state.formValues,
+        frameFrequency: frequency,
+      },
+      isDirty: true,
+    })),
 
   setIsLoadingEdit: (isLoadingEdit) => set({ isLoadingEdit }),
+
   setIsSaving: (isSaving) => set({ isSaving }),
 
   setLoading: (isLoading) => set({ isLoading }),
@@ -652,6 +724,15 @@ export const useRecipeStore = create<RecipeState>((set) => ({
   setTaskType: (taskType) =>
     set((state) => ({
       formValues: { ...state.formValues, taskType },
+      isDirty: true,
+    })),
+
+  setTrainDirections: (directions) =>
+    set((state) => ({
+      formValues: {
+        ...state.formValues,
+        trainDirections: directions,
+      },
       isDirty: true,
     })),
 

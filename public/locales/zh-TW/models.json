@@ -236,7 +236,32 @@
     "loadingLabels": "載入偵測標籤中...",
     "errorLoadingLabels": "載入標籤時發生錯誤",
     "noLabelsAvailable": "此模型沒有可用的標籤",
-    "labelsFromRecipe": "使用已儲存的配方標籤配置"
+    "labelsFromRecipe": "使用已儲存的配方標籤配置",
+    "advancedSettings": "進階設定",
+    "advancedSettingsDescription": "配置進階偵測參數",
+    "frameFrequency": "設定推論頻率 (以 frame 間隔為單位) Frame Step",
+    "frameFrequencyDescription": "每隔幾個 frame 處理一次，數值越小處理頻率越高",
+    "frameStepUnit": "frames",
+    "detectionPoint": "偵測點設定",
+    "detectionPointDescription": "選擇用於物件偵測的參考點位置",
+    "centerPoint": "中心點",
+    "bottomPoint": "底部點",
+    "topPoint": "頂部點",
+    "leftPoint": "左側點",
+    "rightPoint": "右側點",
+    "centerPointDesc": "使用物件邊界框的中心點進行偵測",
+    "bottomPointDesc": "使用物件邊界框的底部中心點進行偵測",
+    "topPointDesc": "使用物件邊界框的頂部中心點進行偵測",
+    "leftPointDesc": "使用物件邊界框的左側中心點進行偵測",
+    "rightPointDesc": "使用物件邊界框的右側中心點進行偵測",
+    "detectionSettings": "偵測設定",
+    "detectionSettingsDescription": "配置物件偵測的相關設定，包括車輛分類",
+    "vehicleCategories": "車輛分類",
+    "vehicleCategoriesDescription": "為非標準車輛類型指定特殊分類",
+    "noCategory": "無分類",
+    "specialVehicle": "特種車",
+    "constructionVehicle": "施工車輛",
+    "noSpecialVehicles": "沒有需要分類的特殊車輛"
   },
 
   "// ========== TASK TYPES ==========": "",
@@ -296,6 +321,9 @@
     "pixels": "像素",
     "squarePixels": "平方像素",
     "active": "啟用",
-    "inactive": "停用"
+    "inactive": "停用",
+    "vehicleCategory": "車輛分類",
+    "vehicleCategoryTooltip": "為此車輛類型指定特殊分類以進行交通分析",
+    "selectCategory": "選擇分類"
   }
 }

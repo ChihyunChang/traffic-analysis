@@ -61,12 +61,24 @@
       "description": "選擇此流程的分析任務類型",
       "descriptions": {
         "trafficStatistics": "分析和收集路口交通流量統計，監控車輛數量、速度和移動模式",
-        "trainDetection": "在鐵路環境中偵測和追蹤火車，監控火車存在、方向和時間"
+        "trainDetection": "在鐵路環境中偵測和追蹤火車，監控火車存在、方向和時間",
+        "straightRoad": "直線路段的交通分析",
+        "crossroad": "十字路口的交通分析",
+        "tJunction": "T形路口的交通分析",
+        "taiwanRailway": "偵測台鐵軌道上的列車",
+        "highSpeedRail": "偵測高鐵軌道上的列車",
+        "mrt": "偵測捷運軌道上的列車"
       },
       "title": "選擇任務類型",
       "types": {
         "trafficStatistics": "交通統計",
-        "trainDetection": "火車偵測"
+        "trainDetection": "火車偵測",
+        "straightRoad": "路段",
+        "crossroad": "十字路口",
+        "tJunction": "T形路口",
+        "taiwanRailway": "台鐵軌道",
+        "highSpeedRail": "高鐵軌道",
+        "mrt": "捷運軌道"
       }
     },
     "title": "創建新流程"
@@ -220,7 +232,10 @@
     "regionsRequired": "請在影格上繪製至少一個偵測區域。區域定義車輛將被計數和追蹤的位置。",
     "roiRequired": "請在影格上繪製感興趣區域（ROI）。ROI定義AI將偵測火車的位置。在鐵軌周圍繪製矩形。",
     "taskTypeRequired": "請選擇任務類型以繼續。選擇「交通統計」進行路口監控或「火車偵測」進行鐵路監控。",
-    "videoRequired": "請上傳要分析的影片檔案。支援格式：MP4、AVI、MOV、WebM。影片將用於物件偵測和追蹤。"
+    "videoRequired": "請上傳要分析的影片檔案。支援格式：MP4、AVI、MOV、WebM。影片將用於物件偵測和追蹤。",
+    "detectionPointRequired": "請選擇偵測點（例如：中心、底部）以決定物件計數的位置。",
+    "frameFrequencyRequired": "請設定影格處理頻率，範圍為 1 到 60 秒。",
+    "vehicleCategoryRequired": "請為所有特殊車輛標籤分配類別（例如：選擇「特種車」或「施工車輛」）。"
   },
 
   "// ========== NAVIGATION ==========": "",
@@ -285,7 +300,34 @@
     "noConnectionsYet": "尚無連接",
     "cancel": "取消",
     "save": "保存",
-    "saveChanges": "保存更改"
+    "saveChanges": "保存更改",
+    "trainDirection": "列車方向",
+    "trainDirections": "列車方向設定",
+    "trainDirectionsDescription": "設定每條軌道上列車的行駛方向。上行表示往右行駛，下行表示往左行駛。",
+    "leftSideDirection": "左側軌道方向",
+    "directionDescription": "左側選擇上行時，右側自動為下行；左側選擇下行時，右側自動為上行。",
+    "upperbound": "上軌道",
+    "lowerbound": "下軌道",
+    "upward": "上行",
+    "downward": "下行",
+    "upwardDescription": "列車往右側行駛",
+    "downwardDescription": "列車往左側行駛",
+    "detectionPoint": "偵測點",
+    "center": "中心",
+    "bottom": "底部",
+    "centerDescription": "使用物件中心點來偵測通過",
+    "bottomDescription": "使用物件底部來偵測通過",
+    "advanced": "進階設定",
+    "detectionPointDescription": "選擇物件偵測框的哪個點作為計數基準",
+    "detectionPointInfoTooltip": "偵測點用於判斷物件是否通過計數線。選擇最適合您場景的偵測點位置。",
+    "detectionPointCenter": "中心點",
+    "detectionPointBottomCenter": "底部中心",
+    "detectionPointAnyCorner": "任一角點",
+    "detectionPointCenterTooltip": "使用物件框的中心點進行偵測。適用於列車偵測或需要精確追蹤物件中心的場景。",
+    "detectionPointBottomCenterTooltip": "使用物件框底部的中心點進行偵測。最適合車輛計數，因為可以準確捕捉車輛通過路面的時刻。",
+    "detectionPointAnyCornerTooltip": "當物件框的任一角點通過時即計數。適用於需要快速偵測或物件可能部分遮擋的情況。",
+    "roiStatus": "ROI 狀態",
+    "clearROI": "清除 ROI"
   },
 
   "// ========== TABS ==========": "",

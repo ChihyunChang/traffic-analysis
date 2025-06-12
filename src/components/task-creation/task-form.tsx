@@ -121,7 +121,10 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
     () =>
       form.values.taskType
         ? MOCK_RECIPES.filter(
-            (recipe) => recipe.taskType === form.values.taskType
+            (recipe) => {
+              const baseTaskType = form.values.taskType?.split('-')[0];
+              return recipe.taskType === baseTaskType;
+            }
           )
         : [],
     [form.values.taskType]
@@ -250,7 +253,7 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
   });
 
   // Reset pagination when task type changes
-  const handleTaskTypeChange = (value: TaskType | null) => {
+  const handleTaskTypeChange = (value: "trafficStatistics" | "trainDetection" | null) => {
     form.setFieldValue("taskType", value);
     form.setFieldValue("recipeId", "");
     setSelectedRecipe(null);
@@ -417,9 +420,11 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
               leftSection={<Icons.Target size={16} />}
               size="sm"
               {...form.getInputProps("taskType")}
-              onChange={(value) =>
-                handleTaskTypeChange(value as TaskType | null)
-              }
+              onChange={(value) => {
+                // Convert new combined task type to old base task type
+                const baseTaskType = value ? (value as TaskType).split('-')[0] as "trafficStatistics" | "trainDetection" : null;
+                handleTaskTypeChange(baseTaskType);
+              }}
             />
             
             <TextInput

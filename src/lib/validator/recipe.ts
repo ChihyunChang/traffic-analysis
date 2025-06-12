@@ -1,45 +1,29 @@
-import type { TFunction } from "i18next";
-import z from "zod";
+import type { TFunction } from 'i18next';
+import z from 'zod';
 
 // Maximum video file size: 500MB
 const MAX_VIDEO_FILE_SIZE = 500 * 1024 * 1024;
-const ACCEPTED_VIDEO_TYPES = [
-  "video/mp4",
-  "video/webm",
-  "video/ogg",
-  "video/quicktime",
-];
+const ACCEPTED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime'];
 
 // Base schemas
-export const taskTypeSchema = z.enum([
-  "trafficStatistics",
-  "trainDetection",
-]);
+export const taskTypeSchema = z.enum(['trafficStatistics', 'trainDetection']);
 
-export const regionTypeSchema = z.enum([
-  "countLine",
-  "areaOfInterest",
-  "exclusionZone",
-]);
+export const regionTypeSchema = z.enum(['countLine', 'areaOfInterest', 'exclusionZone']);
 
-export const roadTypeSchema = z.enum([
-  "straight",
-  "tJunction",
-  "crossroads",
-]);
+export const roadTypeSchema = z.enum(['straight', 'tJunction', 'crossroads']);
 
 export const directionSchema = z.enum([
-  "northToSouth", 
-  "southToNorth",
-  "eastToWest",
-  "westToEast",
-  "northEastToSouthWest",
-  "southWestToNorthEast",
-  "northWestToSouthEast",
-  "southEastToNorthWest",
+  'northToSouth',
+  'southToNorth',
+  'eastToWest',
+  'westToEast',
+  'northEastToSouthWest',
+  'southWestToNorthEast',
+  'northWestToSouthEast',
+  'southEastToNorthWest',
 ]);
 
-export const recipeStatusSchema = z.enum(["active", "inactive", "error"]);
+export const recipeStatusSchema = z.enum(['active', 'inactive', 'error']);
 
 // Point schema
 export const pointSchema = z.object({
@@ -82,16 +66,18 @@ export const modelLabelSchema = z.object({
 // Model config schema - for UI usage
 export const modelConfigSchema = z.object({
   confidence: z.number(),
-  labels: z.array(z.object({
-    areaThreshold: z.number(),
-    color: z.string(),
-    confidence: z.number(),
-    enabled: z.boolean().optional(),
-    heightThreshold: z.number(),
-    id: z.string(),
-    name: z.string(),
-    widthThreshold: z.number(),
-  })),
+  labels: z.array(
+    z.object({
+      areaThreshold: z.number(),
+      color: z.string(),
+      confidence: z.number(),
+      enabled: z.boolean().optional(),
+      heightThreshold: z.number(),
+      id: z.string(),
+      name: z.string(),
+      widthThreshold: z.number(),
+    })
+  ),
   modelId: z.string(),
 });
 
@@ -100,294 +86,206 @@ export function createVideoValidationSchema(t: TFunction) {
     file: z
       .instanceof(File)
       .refine((file) => file.size <= MAX_VIDEO_FILE_SIZE, {
-        message: t("recipes:validation.fileSize", {
-          max: "500MB",
+        message: t('recipes:validation.fileSize', {
+          max: '500MB',
         }),
       })
       .refine((file) => ACCEPTED_VIDEO_TYPES.includes(file.type), {
-        message: t("recipes:validation.fileType"),
+        message: t('recipes:validation.fileType'),
       }),
   });
 }
 
-export type VideoValidation = z.infer<
-  ReturnType<typeof createVideoValidationSchema>
->;
+export type VideoValidation = z.infer<ReturnType<typeof createVideoValidationSchema>>;
 
 export function createRecipeValidationSchema(t: TFunction) {
   return z.object({
-    
-    
-classFilter: z.array(z.string()).optional(),
+    classFilter: z.array(z.string()).optional(),
 
-    
-    
-
-
-confidenceThreshold: z
+    confidenceThreshold: z
       .number()
-      .min(0.1, { message: t("recipes:validation.confidenceRange") })
-      .max(1.0, { message: t("recipes:validation.confidenceRange") }),
-    
+      .min(0.1, { message: t('recipes:validation.confidenceRange') })
+      .max(1.0, { message: t('recipes:validation.confidenceRange') }),
 
+    description: z.string().optional(),
 
-
-description: z.string().optional(),
-    
-
-
-
-// Model Configuration
-modelId: z.string({
-      required_error: t("recipes:validation.modelRequired"),
+    // Model Configuration
+    modelId: z.string({
+      required_error: t('recipes:validation.modelRequired'),
     }),
 
-    
-    
+    // Recipe Information
+    name: z.string(),
 
-
-
-// Recipe Information
-name: z.string(),
-
-    
-    
-
-
-
-// Regions must have at least one region
-regions: z
+    // Regions must have at least one region
+    regions: z
       .array(
         z.object({
           id: z.string(),
-          name: z
-            .string()
-            .min(1, { message: t("recipes:validation.required") }),
+          name: z.string().min(1, { message: t('recipes:validation.required') }),
           points: z
             .array(z.object({ x: z.number(), y: z.number() }))
-            .min(3, { message: t("recipes:validation.invalidRegion") }),
+            .min(3, { message: t('recipes:validation.invalidRegion') }),
           type: regionTypeSchema,
         })
       )
-      .min(1, { message: t("recipes:validation.regionRequired") }),
-    
+      .min(1, { message: t('recipes:validation.regionRequired') }),
 
+    // Task Type
+    taskType: taskTypeSchema,
 
+    useSampleVideo: z.boolean().optional(),
 
-// Task Type
-taskType: taskTypeSchema,
-    
-
-
-
-useSampleVideo: z.boolean().optional(),
-
-    
-    
-
-
-videoFile: z
+    videoFile: z
       .instanceof(File)
       .optional()
       .refine((file) => !file || file.size <= MAX_VIDEO_FILE_SIZE, {
-        message: t("recipes:validation.fileSize", { max: "500MB" }),
+        message: t('recipes:validation.fileSize', { max: '500MB' }),
       })
       .refine((file) => !file || ACCEPTED_VIDEO_TYPES.includes(file.type), {
-        message: t("recipes:validation.fileType"),
+        message: t('recipes:validation.fileType'),
       }),
-    
-// Video
-videoId: z.string().optional(),
+
+    // Video
+    videoId: z.string().optional(),
   });
 }
 
 // Using type from types file instead of inferring
-export type RecipeFormValues = z.infer<
-  ReturnType<typeof createRecipeValidationSchema>
->;
+export type RecipeFormValues = z.infer<ReturnType<typeof createRecipeValidationSchema>>;
 
 // API Recipe Schema - matches the actual API response
 export const apiRecipeSchema = z.object({
-  description: z.string().nullable().optional(),
   created_time: z.string().optional(),
-  frame: z.string(),
-  created_user: z.object({
-    id: z.string(),
-    username: z.string(),
-  }).optional(),
-  id: z.union([z.string(), z.number()]),
+  created_user: z
+    .object({
+      id: z.string(),
+      username: z.string(),
+    })
+    .optional(),
   // Complex polygon structure for intersection
-created_user_id: z.string().optional(),
+  created_user_id: z.string().optional(),
+
+  description: z.string().nullable().optional(),
+
+  frame: z.string(),
+
+  id: z.union([z.string(), z.number()]),
+
+  kind: z.enum(['train', 'intersection']),
+
+  labels: z.array(
+    z.object({
+      area_threshold: z.number().optional(),
+      color: z.string(),
+      confidence: z.number(),
+      height_threshold: z.number(),
+      label: z.string(),
+      width_threshold: z.number(),
+    })
+  ),
+
+  modelops_id: z.number(),
+
+  // [x1, y1, x2, y2] for train
+  polygons: z.any().nullable().optional(),
+
+  // URL to the frame image
+  roi: z.array(z.number()).nullable().optional(),
   
-kind: z.enum(['train', 'intersection']), 
+  points: z.array(pointSchema).nullable().optional(),
   
+  direction: z.object({
+    left: z.enum(['up', 'down']),
+    right: z.enum(['up', 'down']),
+  }).nullable().optional(),
 
-labels: z.array(z.object({
-    area_threshold: z.number().optional(),
-    color: z.string(),
-    confidence: z.number(),
-    height_threshold: z.number(),
-    label: z.string(),
-    width_threshold: z.number(),
-  })), 
-  
-
-
-modelops_id: z.number(), 
-  
-
-
-// [x1, y1, x2, y2] for train
-polygons: z.any().nullable().optional(),
-  
-
-
-
-// URL to the frame image
-roi: z.array(z.number()).nullable().optional(),
-  
-
-sub_type: z.enum(['cross', 't', 'general']).nullable().optional(),
+  sub_type: z.enum(['cross', 't', 'general']).nullable().optional(),
   updated_time: z.string().optional(),
 });
 
 // UI Recipe Schema - what we use in the frontend
 export const recipeSchema = z.object({
-  
+  // Task counts
+  activeUsedTasksCount: z.number(),
+
   classFilter: z.array(z.string()).optional(),
-  
-// Detection settings
-confidenceThreshold: z.number(),
-  
 
+  // Detection settings
+  confidenceThreshold: z.number(),
 
-description: z.string().optional(),
-  
+  connections: z.array(connectionSchema).optional(),
 
+  // Timestamps
+  createdAt: z.string(),
 
+  // Creator info
+  createdBy: z
+    .object({
+      id: z.string(),
+      username: z.string(),
+    })
+    .optional(),
 
-connections: z.array(connectionSchema).optional(),
-  
+  description: z.string().optional(),
 
+  enableTracking: z.boolean().optional(),
 
-// Basic info
-id: z.string(),
-  
-  
-  
+  // Frame data
+  extractedFrame: z.string().optional(),
 
-enableTracking: z.boolean().optional(),
-  
+  extractedFrameTime: z.number().optional(),
 
-modelConfig: modelConfigSchema.optional(),
-  
+  // Basic info
+  id: z.string(),
 
-// Frame data
-extractedFrame: z.string().optional(),
-  
-  
-  
+  inferenceStep: z.number().optional(),
 
-// Model configuration
-modelId: z.string(),
-  
+  modelConfig: modelConfigSchema.optional(),
 
-extractedFrameTime: z.number().optional(),
-  
-name: z.string(),
-  
-// Timestamps
-createdAt: z.string(),
-  
-  
-  
+  // Model configuration
+  modelId: z.string(),
 
-status: recipeStatusSchema,
-  
+  modelName: z.string().optional(),
 
+  name: z.string(),
 
-// Creator info
-createdBy: z.object({
-    id: z.string(),
-    username: z.string(),
-  }).optional(),
-  
-  
-  
+  // Regions and connections
+  regions: z.array(regionSchema),
 
+  // Road type for intersection
+  roadType: roadTypeSchema.optional(),
 
+  // ROI for train detection
+  roi: z
+    .object({
+      x1: z.number(),
+      x2: z.number(),
+      y1: z.number(),
+      y2: z.number(),
+    })
+    .optional(),
+    
+  // Train directions for train detection
+  trainDirections: z
+    .object({
+      upperbound: z.enum(['upward', 'downward']),
+      lowerbound: z.enum(['upward', 'downward']),
+    })
+    .optional(),
 
-taskType: taskTypeSchema,
-  
-  
-  
+  sampleFrame: z.string().optional(),
 
+  status: recipeStatusSchema,
 
+  taskType: taskTypeSchema,
 
+  totalUsedTasksCount: z.number(),
 
-// Task counts
-activeUsedTasksCount: z.number(),
-  
-  
-  
+  updatedAt: z.string().optional(),
 
-
-
-
-
-modelName: z.string().optional(),
-  
-
-
-
-
-
-inferenceStep: z.number().optional(),
-  
-
-
-
-
-// Regions and connections
-regions: z.array(regionSchema),
-  
-  
-  
-
-
-
-// Road type for intersection
-roadType: roadTypeSchema.optional(),
-  
-
-
-
-// ROI for train detection
-roi: z.object({
-    x1: z.number(),
-    x2: z.number(),
-    y1: z.number(),
-    y2: z.number(),
-  }).optional(),
-  
-  
-  
-
-
-sampleFrame: z.string().optional(),
-  
-
-
-totalUsedTasksCount: z.number(),
-  
-  
-  
-
-updatedAt: z.string().optional(),
-  
-  
   // Video info
-videoId: z.string().optional(),
+  videoId: z.string().optional(),
   videoName: z.string().optional(),
 });
 
@@ -415,29 +313,44 @@ export interface CreateRecipeRequest {
 // Update Recipe Request Schema - based on OpenAPI PATCH endpoint
 export const updateRecipeRequestSchema = z.object({
   description: z.string().optional(),
-  labels: z.array(z.object({
-    area_threshold: z.number().optional(),
-    color: z.string(),
-    confidence: z.number(),
-    height_threshold: z.number(),
-    label: z.string(),
-    width_threshold: z.number(),
-  })).optional(),
-  
-modelops_id: z.number().optional(), 
+  labels: z
+    .array(
+      z.object({
+        area_threshold: z.number().optional(),
+        color: z.string(),
+        confidence: z.number(),
+        height_threshold: z.number(),
+        label: z.string(),
+        width_threshold: z.number(),
+      })
+    )
+    .optional(),
+
+  modelops_id: z.number().optional(),
   // [x1, y1, x2, y2]
-polygons: z.object({
-    polygons: z.array(z.object({
-      id: z.string(),
-      name: z.string(),
-      points: z.array(z.object({ x: z.number(), y: z.number() })),
-    })),
-    routes: z.array(z.object({
-      from: z.string(),
-      to: z.string(),
-    })),
-  }).optional(),
+  polygons: z
+    .object({
+      polygons: z.array(
+        z.object({
+          id: z.string(),
+          name: z.string(),
+          points: z.array(z.object({ x: z.number(), y: z.number() })),
+        })
+      ),
+      routes: z.array(
+        z.object({
+          from: z.string(),
+          to: z.string(),
+        })
+      ),
+    })
+    .optional(),
   roi: z.array(z.number()).length(4).optional(),
+  points: z.array(pointSchema).optional(),
+  direction: z.object({
+    left: z.enum(['up', 'down']),
+    right: z.enum(['up', 'down']),
+  }).optional(),
   sub_type: z.enum(['cross', 't', 'general']).optional(),
 });
 

@@ -43,8 +43,10 @@ async createRecipe(
     // Add type-specific fields
     if (payload.kind === 'train') {
       const trainPayload = payload as TrainTypePayload;
-      // ROI should be JSON string array format: [x1, y1, x2, y2]
-      formData.append('roi', JSON.stringify(trainPayload.roi));
+      // Points should be JSON string array format
+      formData.append('points', JSON.stringify(trainPayload.points));
+      // Direction should be JSON string object format
+      formData.append('direction', JSON.stringify(trainPayload.direction));
     } else if (payload.kind === 'intersection') {
       const intersectionPayload = payload as IntersectionTypePayload;
       formData.append('sub_type', intersectionPayload.subtype);
@@ -154,8 +156,14 @@ async updateRecipe(id: string, payload: Partial<TrainTypePayload | IntersectionT
     }
     
     // Handle train-specific fields
-    if (payload.kind === 'train' && 'roi' in payload && payload.roi) {
-      updateData.roi = payload.roi;
+    if (payload.kind === 'train') {
+      const trainPayload = payload as TrainTypePayload;
+      if (trainPayload.points) {
+        updateData.points = trainPayload.points;
+      }
+      if (trainPayload.direction) {
+        updateData.direction = trainPayload.direction;
+      }
     }
     
     // Handle intersection-specific fields

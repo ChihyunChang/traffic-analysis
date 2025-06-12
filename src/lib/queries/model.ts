@@ -240,62 +240,52 @@ export function useModelLabels(modelId: string, taskType?: string) {
   return useQuery({
     enabled: !!modelId,
     queryFn: async () => {
+      console.log('useModelLabels - fetching model:', modelId, 'taskType:', taskType);
       const model = await modelService.getModel(modelId);
+      console.log('useModelLabels - model received:', model);
+      console.log('useModelLabels - model.labels:', model.labels);
 
-      // Return the labels from the model, converting to UI format
+      // Return the labels from the model if available
       if (model.labels && Array.isArray(model.labels) && model.labels.length > 0) {
+        console.log('useModelLabels - returning model labels:', model.labels);
         return model.labels;
       }
 
-      // Return fallback labels based on task type if no labels found
+      // If no labels from API, provide sensible defaults based on model kind
       const fallbackLabels: UIModelLabel[] = [];
-
-      if (taskType === 'trainDetection' || taskType === 'train') {
-        fallbackLabels.push({
-          areaThreshold: 8000,
-          color: '#FF6B6B',
-          confidence: 0.85,
-          enabled: true,
-          heightThreshold: 80,
-          id: 'default_train',
-          name: 'train',
-          widthThreshold: 100,
+      
+      // Check if it's an intersection/traffic model
+      if (model.kind === 'intersection' || model.task === 'trafficStatistics' || taskType === 'trafficStatistics') {
+        console.log('useModelLabels - providing fallback labels for intersection model');
+        // Common traffic detection labels
+        const trafficLabels = [
+          { color: '#FF6B6B', id: 'car', name: 'car' },
+          { color: '#4ECDC4', id: 'truck', name: 'truck' },
+          { color: '#45B7D1', id: 'bus', name: 'bus' },
+          { color: '#FECA57', id: 'motorcycle', name: 'motorcycle' },
+          { color: '#48DBFB', id: 'bicycle', name: 'bicycle' },
+          { color: '#FF9FF3', id: 'person', name: 'person' },
+        ];
+        
+        trafficLabels.forEach((labelInfo, index) => {
+          fallbackLabels.push({
+            areaThreshold: 1024,
+            color: labelInfo.color,
+            confidence: 0.75,
+            enabled: true,
+            heightThreshold: 32,
+            id: `default_${labelInfo.id}_${index}`,
+            name: labelInfo.name,
+            widthThreshold: 32,
+          });
         });
-        fallbackLabels.push({
-          areaThreshold: 6000,
-          color: '#4ECDC4',
-          confidence: 0.8,
-          enabled: true,
-          heightThreshold: 70,
-          id: 'default_subway',
-          name: 'subway',
-          widthThreshold: 90,
-        });
-        fallbackLabels.push({
-          areaThreshold: 10000,
-          color: '#45B7D1',
-          confidence: 0.9,
-          enabled: true,
-          heightThreshold: 90,
-          id: 'default_high_speed_rail',
-          name: 'high_speed_rail',
-          widthThreshold: 120,
-        });
-      } else {
-        // Traffic statistics fallback
-        fallbackLabels.push({
-          areaThreshold: 1024,
-          color: '#FF6B6B',
-          confidence: 0.75,
-          enabled: true,
-          heightThreshold: 32,
-          id: 'default_vehicle',
-          name: 'vehicle',
-          widthThreshold: 32,
-        });
+        
+        console.log('useModelLabels - returning fallback labels:', fallbackLabels);
+        return fallbackLabels;
       }
-
-      return fallbackLabels;
+      
+      // Return empty array if no labels and no applicable fallbacks
+      return [];
     },
     queryKey: modelKeys.detail(modelId),
     // Cache for 5 minutes

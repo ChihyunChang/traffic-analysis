@@ -1,19 +1,23 @@
-import { useEffect } from "react";
-import { useNavigate,useParams } from "react-router-dom";
+import * as React from "react";
+import { useNavigate, useParams } from "react-router-dom";
 
 import { RecipeEditStepper } from "@/components/recipe-creation/edit-stepper";
 import { RecipeNavigationGuard } from "@/components/recipe-creation/navigation-guard";
 import { PageLoader } from "@/components/ui";
 import { useRBAC } from "@/lib/rbac";
 
-export function RecipeEditPage() {
-  const { recipeId } = useParams<{ recipeId: string }>();
+function RecipeEditPageInner() {
+  const params = useParams<{ recipeId: string }>();
   const navigate = useNavigate();
-  const { permissions, user } = useRBAC();
+  const rbacContext = useRBAC();
+  
+  const recipeId = params?.recipeId;
+  const permissions = rbacContext?.permissions;
+  const user = rbacContext?.user;
 
   // Check permission
-  useEffect(() => {
-    if (user && !permissions.recipes.update) {
+  React.useEffect(() => {
+    if (user && permissions && !permissions.recipes.update) {
       navigate('/recipes');
     }
   }, [permissions, navigate, user]);
@@ -28,7 +32,7 @@ export function RecipeEditPage() {
   }
 
   // Prevent access if no permission
-  if (!permissions.recipes.update) {
+  if (!permissions || !permissions.recipes.update) {
     return null;
   }
 
@@ -38,4 +42,8 @@ export function RecipeEditPage() {
       <RecipeEditStepper recipeId={recipeId} />
     </>
   );
+}
+
+export function RecipeEditPage() {
+  return <RecipeEditPageInner />;
 }

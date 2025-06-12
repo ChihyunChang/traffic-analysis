@@ -81,10 +81,21 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
     );
   }
 
-  // Convert ROI array to object
+  // Convert ROI array to object or points to ROI
   let roi = undefined;
-  if (apiRecipe.roi) {
-    // Handle array format from API - it's directly an array of numbers
+  if (apiRecipe.points && apiRecipe.points.length === 4) {
+    // New format: convert points array to ROI object
+    // Find min/max x and y values to create bounding box
+    const xValues = apiRecipe.points.map(p => p.x);
+    const yValues = apiRecipe.points.map(p => p.y);
+    roi = {
+      x1: Math.min(...xValues),
+      x2: Math.max(...xValues),
+      y1: Math.min(...yValues),
+      y2: Math.max(...yValues),
+    };
+  } else if (apiRecipe.roi) {
+    // Legacy format: Handle array format from API
     const roiArray = apiRecipe.roi;
 
     if (Array.isArray(roiArray) && roiArray.length === 4) {
@@ -152,15 +163,19 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
     // Assume HD video frame height
     createdAt: apiRecipe.created_time || new Date().toISOString(),
 
-    // Use the description from API as the recipe name for UI
-    description: '',
-
-    extractedFrame: frameUrl,
-
-    id: apiRecipe.id.toString(),
-
+    
     // Map creator info if available
 createdBy: apiRecipe.created_user,
+
+    
+// Use the description from API as the recipe name for UI
+description: '',
+
+    
+extractedFrame: frameUrl,
+
+    
+id: apiRecipe.id.toString(),
 
     
 modelConfig,
@@ -179,6 +194,14 @@ roadType,
 
     
 roi,
+
+    // Map API direction format to UI trainDirections format
+    trainDirections: apiRecipe.direction ? {
+      // When API left is 'up', UI upperbound (left) is 'upward'
+      upperbound: apiRecipe.direction.left === 'up' ? 'upward' : 'downward',
+      // When API right is 'up', UI lowerbound (right) is 'upward'
+      lowerbound: apiRecipe.direction.right === 'up' ? 'upward' : 'downward',
+    } : undefined,
 
     
 status: 'active',

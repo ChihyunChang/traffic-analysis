@@ -9,6 +9,7 @@ import {
   Checkbox,
   Group,
   Loader,
+  NumberInput,
   Paper,
   ScrollArea,
   Select,
@@ -315,7 +316,7 @@ export function ModelConfigStep() {
   const isDark = computedColorScheme === 'dark';
 
   // Store
-  const { formValues, setModel, setModelConfig } = useRecipeStore();
+  const { formValues, setModel, setModelConfig, setFrameFrequency } = useRecipeStore();
 
   // State
   const [searchQuery, setSearchQuery] = useState('');
@@ -341,11 +342,23 @@ export function ModelConfigStep() {
   const refetch = modelsQuery.refetch;
 
   // Fetch model labels using the real API
+  const baseTaskType = formValues.taskType?.split('-')[0];
   const {
     data: apiLabels,
     isLoading: isLoadingLabels,
     error: labelsError,
-  } = useModelLabels(formValues.modelId, formValues.taskType);
+  } = useModelLabels(formValues.modelId, baseTaskType as "trafficStatistics" | "trainDetection" | undefined);
+
+  // Debug logging
+  useEffect(() => {
+    console.log('ModelConfigStep - modelId:', formValues.modelId);
+    console.log('ModelConfigStep - taskType:', formValues.taskType);
+    console.log('ModelConfigStep - baseTaskType:', baseTaskType);
+    console.log('ModelConfigStep - apiLabels:', apiLabels);
+    console.log('ModelConfigStep - isLoadingLabels:', isLoadingLabels);
+    console.log('ModelConfigStep - labelsError:', labelsError);
+    console.log('ModelConfigStep - labels state:', labels);
+  }, [formValues.modelId, formValues.taskType, baseTaskType, apiLabels, isLoadingLabels, labelsError, labels]);
 
   // Mutations
   const deleteModelMutation = useDeleteModel();
@@ -358,20 +371,22 @@ export function ModelConfigStep() {
     // Filter by task type first
     if (formValues.taskType) {
       filtered = filtered.filter((model: Model) => {
-        // Match model kind with recipe task type
+        // Extract base task type from combined value
+        const baseTaskType = formValues.taskType?.split('-')[0];
+        
         // Map recipe task types to model kinds
         const taskTypeToKind: Record<string, string[]> = {
           trafficStatistics: ['intersection'],
           trainDetection: ['train'],
         };
 
-        const validKinds = taskTypeToKind[formValues.taskType] || [formValues.taskType];
+        const validKinds = taskTypeToKind[baseTaskType || ''] || [baseTaskType || ''];
 
         // Check if model's kind matches any of the valid kinds for this task type
         return (
           validKinds.includes(model.kind || '') ||
-          model.task === formValues.taskType ||
-          model.type === formValues.taskType
+          model.task === baseTaskType ||
+          model.type === baseTaskType
         );
       });
     }
@@ -412,16 +427,22 @@ export function ModelConfigStep() {
 
   // Sync labels with API data
   useEffect(() => {
-    // Don't do anything while loading
-    if (isLoadingLabels) {
-      return;
-    }
-    
     // If no model is selected, clear labels
     if (!formValues.modelId) {
       setLabels([]);
       labelsInitializedRef.current = false;
       lastSyncedModelConfigRef.current = null;
+      return;
+    }
+    
+    // Don't do anything while loading or if apiLabels hasn't been fetched yet
+    if (isLoadingLabels || apiLabels === undefined) {
+      return;
+    }
+    
+    // Skip re-initialization if labels have already been initialized
+    // This prevents labels from disappearing when toggled off during editing
+    if (labelsInitializedRef.current && labels.length > 0) {
       return;
     }
     
@@ -498,7 +519,7 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
     
     setLabels(labelsWithDefaultState);
     labelsInitializedRef.current = true;
-  }, [apiLabels, formValues.modelId, formValues.modelConfig, isLoadingLabels]); // Dependencies
+  }, [apiLabels, formValues.modelId, formValues.modelConfig, isLoadingLabels, labels.length]); // Dependencies
   
   // Update model config when labels change (but avoid circular updates)
   useEffect(() => {
@@ -567,9 +588,10 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
 
           // Create new model
           const file = uploadingFile || new File([], fileName || 'model.zip');
+          const baseTaskType = formValues.taskType?.split('-')[0];
           const newModel = await createModelMutation.mutateAsync({
             file,
-            kind: config.kind || formValues.taskType || 'intersection',
+            kind: config.kind || (baseTaskType === 'trafficStatistics' ? 'intersection' : baseTaskType === 'trainDetection' ? 'train' : 'intersection'),
             labels: enabledLabels,
             modelId: typeof config.id === 'number' ? config.id : undefined,
             name: config.name,
@@ -616,24 +638,7 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
       // Use the model ID directly (no prefix manipulation needed)
       setModel(model.id, model.name);
 
-      // Determine task type from model if not set
-      let taskType = formValues.taskType;
-      if (!taskType) {
-        // Infer task type from model type/kind - be more permissive
-        if (model.kind === 'train' || model.task === 'trainDetection' || model.type === 'trainDetection' || model.type === 'train') {
-          taskType = 'trainDetection';
-        } else if (model.kind === 'intersection' || model.task === 'trafficStatistics' || model.type === 'trafficStatistics' || model.type === 'intersection') {
-          taskType = 'trafficStatistics';
-        } else {
-          // If we can't determine from model, default based on model name or other hints
-          const modelNameLower = model.name.toLowerCase();
-          if (modelNameLower.includes('train') || modelNameLower.includes('rail') || modelNameLower.includes('subway') || modelNameLower.includes('coco')) {
-            taskType = 'trainDetection';
-          } else {
-            taskType = 'trafficStatistics'; // Default fallback
-          }
-        }
-      }
+      // Task type is already set in the form with combined value
 
       setActiveTab('labels');
     },
@@ -828,6 +833,14 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
                   disabled={!formValues.modelId}
                 >
                   {t('models:recipeCreation.configureLabels')}
+                </Tabs.Tab>
+                
+                <Tabs.Tab
+                  value="advanced"
+                  leftSection={<Icons.Settings size={16} />}
+                  disabled={!formValues.modelId}
+                >
+                  {t('models:recipeCreation.advancedSettings', 'Advanced Settings')}
                 </Tabs.Tab>
               </Tabs.List>
 
@@ -1201,6 +1214,8 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
                                 onToggleEnabled={handleToggleEnabled}
                                 showReorderControls={false}
                                 readOnlyName={true}
+                                readOnlyColor={false}
+                                taskType={formValues.taskType}
                               />
                             ))}
                           </Stack>
@@ -1220,6 +1235,63 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
                         </Center>
                       )}
                     </Box>
+                  </Stack>
+                ) : (
+                  <Center style={{ height: '100%' }}>
+                    <Alert variant="light" color="yellow" icon={<Icons.AlertCircle size={16} />}>
+                      {t('models:recipeCreation.selectModelFirst')}
+                    </Alert>
+                  </Center>
+                )}
+              </div>
+            </Tabs.Panel>
+            
+            {/* Advanced Settings Panel */}
+            <Tabs.Panel value="advanced" style={styles.tableContainer}>
+              <div style={styles.tabContent}>
+                {formValues.modelId ? (
+                  <Stack gap="md" style={{ height: '100%' }}>
+                    <Group justify="space-between" style={{ flexShrink: 0 }}>
+                      <div>
+                        <Text fw={600} size="lg">
+                          {t('models:recipeCreation.advancedSettings', 'Advanced Settings')}
+                        </Text>
+                        <Text size="sm" c="dimmed">
+                          {t('models:recipeCreation.advancedSettingsDescription', 'Configure advanced detection parameters')}
+                        </Text>
+                      </div>
+                    </Group>
+                    
+                    <ScrollArea style={{ flex: 1 }} offsetScrollbars>
+                      <Stack gap="lg" pb="md">
+                        {/* Frame Frequency Setting */}
+                        <Paper p="md" withBorder radius="md">
+                          <Stack gap="sm">
+                            <Group justify="space-between" align="flex-start">
+                              <div style={{ flex: 1 }}>
+                                <Text fw={500} size="sm">
+                                  {t('models:recipeCreation.frameFrequency', '設定推論頻率 (以 frame 間隔為單位) Frame Step')}
+                                </Text>
+                                <Text size="xs" c="dimmed" mt={4}>
+                                  {t('models:recipeCreation.frameFrequencyDescription', '每隔幾個 frame 處理一次，數值越小處理頻率越高 (Process every N frames. Lower values increase processing frequency)')}
+                                </Text>
+                              </div>
+                            </Group>
+                            <NumberInput
+                              value={formValues.frameFrequency || (formValues.taskType?.startsWith('trafficStatistics') ? 2 : 5)}
+                              onChange={(value) => setFrameFrequency(typeof value === 'number' ? value : undefined)}
+                              min={1}
+                              max={60}
+                              step={1}
+                              suffix={` ${t('models:recipeCreation.frameStepUnit', 'frames')}`}
+                              placeholder={formValues.taskType?.startsWith('trafficStatistics') ? '2' : '5'}
+                              style={{ maxWidth: 200 }}
+                              size="sm"
+                            />
+                          </Stack>
+                        </Paper>
+                      </Stack>
+                    </ScrollArea>
                   </Stack>
                 ) : (
                   <Center style={{ height: '100%' }}>

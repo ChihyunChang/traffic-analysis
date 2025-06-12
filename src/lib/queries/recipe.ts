@@ -4,7 +4,6 @@ import type { Recipe } from '@/types/recipe';
 
 import { recipeService } from '../api/recipe-service';
 import { useRecipeStore } from '../store/recipe-store';
-import type { RecipeFormValues } from '../validator/recipe';
 import { recipeSchema } from '../validator/recipe';
 
 /* Helper function to generate regions for different road types
@@ -268,7 +267,7 @@ function generateAdditionalRecipes(): Recipe[] {
         },
       ],
       status: i % 3 === 0 ? 'inactive' : 'active',
-      taskType: 'trafficStatistics',
+      taskType: 'trafficStatistics-crossroads',
       totalUsedTasksCount: Math.floor(Math.random() * 20) + 5,
     });
   }
@@ -297,7 +296,7 @@ function generateAdditionalRecipes(): Recipe[] {
         },
       ],
       status: i % 4 === 0 ? 'inactive' : 'active',
-      taskType: 'trainDetection',
+      taskType: 'trainDetection-taiwanRailway',
       totalUsedTasksCount: Math.floor(Math.random() * 10) + 2,
     });
   }
@@ -389,7 +388,7 @@ export const MOCK_RECIPES: Recipe[] = [
 
     status: 'active',
 
-    taskType: 'trafficStatistics',
+    taskType: 'trafficStatistics-straight',
 
     totalUsedTasksCount: 15,
   },
@@ -513,7 +512,7 @@ export const MOCK_RECIPES: Recipe[] = [
     ],
     roadType: 'crossroads',
     status: 'active',
-    taskType: 'trafficStatistics',
+    taskType: 'trafficStatistics-straight',
     totalUsedTasksCount: 8,
   },
   // Traffic Statistics Recipes
@@ -546,7 +545,7 @@ export const MOCK_RECIPES: Recipe[] = [
       },
     ],
     status: 'active',
-    taskType: 'trafficStatistics',
+    taskType: 'trafficStatistics-straight',
     totalUsedTasksCount: 23,
   },
   {
@@ -582,7 +581,7 @@ export const MOCK_RECIPES: Recipe[] = [
       },
     ],
     status: 'active',
-    taskType: 'trafficStatistics',
+    taskType: 'trafficStatistics-straight',
     totalUsedTasksCount: 12,
   },
   {
@@ -623,7 +622,7 @@ export const MOCK_RECIPES: Recipe[] = [
       },
     ],
     status: 'active',
-    taskType: 'trafficStatistics',
+    taskType: 'trafficStatistics-straight',
     totalUsedTasksCount: 7,
   },
 
@@ -650,7 +649,7 @@ export const MOCK_RECIPES: Recipe[] = [
       },
     ],
     status: 'active',
-    taskType: 'trainDetection',
+    taskType: 'trainDetection-mrt',
     totalUsedTasksCount: 3,
   },
   {
@@ -675,7 +674,7 @@ export const MOCK_RECIPES: Recipe[] = [
       },
     ],
     status: 'active',
-    taskType: 'trainDetection',
+    taskType: 'trainDetection-mrt',
     totalUsedTasksCount: 5,
   },
   {
@@ -700,7 +699,7 @@ export const MOCK_RECIPES: Recipe[] = [
       },
     ],
     status: 'inactive',
-    taskType: 'trainDetection',
+    taskType: 'trainDetection-mrt',
     totalUsedTasksCount: 2,
   },
   // Urban Rail Detection Recipe
@@ -774,7 +773,7 @@ export const MOCK_RECIPES: Recipe[] = [
       y2: 343.3125,
     },
     status: 'active',
-    taskType: 'trainDetection',
+    taskType: 'trainDetection-mrt',
     totalUsedTasksCount: 6,
   },
 
@@ -914,7 +913,7 @@ export function useDeleteRecipe() {
 // Upload a video file
 export function useUploadVideo() {
   return useMutation({
-    mutationFn: async (_file: File) => {
+    mutationFn: async () => {
       // In production, replace with actual API call using FormData
       // const formData = new FormData();
       // formData.append('file', file);
@@ -970,7 +969,7 @@ export function useUpdateRecipe() {
   const updateRecipe = useRecipeStore((state) => state.updateRecipe);
 
   return useMutation({
-    mutationFn: async ({ id }: { id: string; data: RecipeFormValues }) => {
+    mutationFn: async ({ id }: { id: string }) => {
       // Get the recipe store to generate the API payload
       const store = useRecipeStore.getState();
       const payload = store.generateAPIPayload();

@@ -30,7 +30,103 @@ import {
 import { Can, useRBAC } from '@/lib/rbac';
 import { useRecipeStore } from '@/lib/store/recipe-store';
 import { getTaskTypeColor, highlightSearchTerm } from '@/lib/utils';
+import type { RecipeResponse } from '@/lib/validator/recipe';
 import type { Recipe } from '@/types/recipe';
+
+/**
+ * COMPREHENSIVE TYPE-SAFE SOLUTION FOR RECIPE DATA HANDLING
+ * 
+ * Problem: The DataTable component requires data that extends RowData (must have 'id' property),
+ * but we have multiple recipe types from different sources:
+ * 1. Recipe[] from useRecipeStore (types/recipe.ts) - has TaskType union type
+ * 2. RecipeResponse[] from API queries (lib/validator/recipe.ts) - has base taskType string
+ * 
+ * Solution: Create a unified DisplayRecipe interface that:
+ * - Satisfies DataTable's RowData requirements (has string id)
+ * - Handles both recipe data sources safely
+ * - Provides type conversion functions to bridge different recipe types
+ * - Eliminates the need for 'as any' casts
+ */
+
+// Unified recipe type for DataTable compatibility
+interface DisplayRecipe {
+  id: string; // Always string for DataTable compatibility
+  name: string;
+  description?: string;
+  taskType: string; // Relaxed to string to handle both TaskType union and API response
+  status: string; // Relaxed to string to handle both RecipeStatus and API response
+  createdAt: string;
+  updatedAt?: string;
+  createdBy?: {
+    id: string;
+    username: string;
+  };
+  activeUsedTasksCount: number;
+  totalUsedTasksCount: number;
+  modelId: string;
+}
+
+// Type guard to differentiate between Recipe and RecipeResponse
+function isRecipeResponse(item: Recipe | RecipeResponse): item is RecipeResponse {
+  // RecipeResponse has more relaxed types, Recipe has stricter union types
+  return 'taskType' in item && typeof item.taskType === 'string';
+}
+
+// Safe converter function that handles both recipe types
+function convertToDisplayRecipe(item: Recipe | RecipeResponse): DisplayRecipe {
+  if (isRecipeResponse(item)) {
+    // Handle RecipeResponse from API (lib/validator/recipe.ts)
+    return {
+      activeUsedTasksCount: item.activeUsedTasksCount || 0, 
+      createdAt: item.createdAt,
+      
+createdBy: item.createdBy,
+      
+description: item.description,
+      
+id: String(item.id),
+      
+modelId: item.modelId,
+      // Ensure string type for DataTable
+name: item.name || 'Unnamed Recipe',
+      status: item.status,
+      taskType: item.taskType,
+      totalUsedTasksCount: item.totalUsedTasksCount || 0,
+      updatedAt: item.updatedAt,
+    };
+  } else {
+    // Handle Recipe from store/mock data (types/recipe.ts)
+    return {
+      
+activeUsedTasksCount: item.activeUsedTasksCount, 
+      
+// RecipeStatus union gets converted to string
+createdAt: item.createdAt,
+      
+
+createdBy: item.createdBy,
+      
+
+
+description: item.description, 
+      
+
+
+id: item.id, 
+      
+
+modelId: item.modelId,
+      
+// Already string in Recipe type
+name: item.name,
+      // TaskType union gets converted to string
+status: item.status,
+      taskType: item.taskType,
+      totalUsedTasksCount: item.totalUsedTasksCount,
+      updatedAt: item.updatedAt,
+    };
+  }
+}
 
 // Component to fetch and display model name
 function ModelNameCell({ modelId }: { modelId: string }) {
@@ -63,9 +159,9 @@ export function RecipesPage() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const { permissions } = useRBAC();
 
-  // Use the query data if store is empty
-  // Cast to Recipe type since RecipeResponse has compatible shape
-  const displayRecipes = (recipes.length > 0 ? recipes : recipesData || []) as Recipe[];
+  // Convert recipes to unified DisplayRecipe format
+  const rawRecipes = recipes.length > 0 ? recipes : recipesData || [];
+  const displayRecipes: DisplayRecipe[] = rawRecipes.map(convertToDisplayRecipe);
 
   const handleCreateRecipe = () => {
     navigate('/recipes/create');
@@ -147,7 +243,7 @@ export function RecipesPage() {
     exportRecipeMutation.mutate(recipe.id);
   };
 
-  const handleViewDetails = (recipe: Recipe) => {
+  const handleViewDetails = (recipe: DisplayRecipe) => {
     navigate(`/recipes/${recipe.id}`);
   };
 
@@ -185,7 +281,7 @@ export function RecipesPage() {
     {
       key: 'name',
       label: t('recipes:table.name'),
-      render: (recipe: Recipe, globalFilter?: string) => (
+      render: (recipe: DisplayRecipe, globalFilter?: string) => (
         <Text fw={500} size="sm">
           {globalFilter ? highlightSearchTerm(recipe.name, globalFilter) : recipe.name}
         </Text>
@@ -194,16 +290,16 @@ export function RecipesPage() {
     {
       key: 'description',
       label: t('recipes:table.description'),
-      render: () => (
+      render: (recipe: DisplayRecipe) => (
         <Text size="sm" c="dimmed">
-          —
+          {recipe.description || '—'}
         </Text>
       ),
     },
     {
       key: 'taskType',
       label: t('recipes:table.taskType'),
-      render: (recipe: Recipe) => (
+      render: (recipe: DisplayRecipe) => (
         <Badge color={getTaskTypeColor(recipe.taskType)} variant="light" size="md">
           {t(`recipes:taskTypes.${recipe.taskType}`)}
         </Badge>
@@ -213,7 +309,7 @@ export function RecipesPage() {
     {
       key: 'usage',
       label: t('recipes:table.usage'),
-      render: (recipe: Recipe) => (
+      render: (recipe: DisplayRecipe) => (
         <Text size="sm">
           {recipe.activeUsedTasksCount || 0} / {recipe.totalUsedTasksCount || 0}
         </Text>
@@ -223,29 +319,29 @@ export function RecipesPage() {
     {
       key: 'modelId',
       label: t('recipes:table.model'),
-      render: (recipe: Recipe) => <ModelNameCell modelId={recipe.modelId} />,
+      render: (recipe: DisplayRecipe) => <ModelNameCell modelId={recipe.modelId} />,
     },
     {
       key: 'createdAt',
       label: t('recipes:table.created'),
-      render: (recipe: Recipe) => <Text size="sm">{formatRelativeTime(recipe.createdAt)}</Text>,
+      render: (recipe: DisplayRecipe) => <Text size="sm">{formatRelativeTime(recipe.createdAt)}</Text>,
       width: 120,
     },
     {
       key: 'updatedAt',
       label: t('recipes:table.updated'),
-      render: (recipe: Recipe) => <Text size="sm">{formatRelativeTime(recipe.updatedAt)}</Text>,
+      render: (recipe: DisplayRecipe) => <Text size="sm">{formatRelativeTime(recipe.updatedAt)}</Text>,
       width: 120,
     },
     {
       key: 'creator',
       label: t('recipes:table.creator'),
-      render: (recipe: Recipe) => <Text size="sm">{recipe.createdBy?.username || '—'}</Text>,
+      render: (recipe: DisplayRecipe) => <Text size="sm">{recipe.createdBy?.username || '—'}</Text>,
       width: 120,
     },
   ];
 
-  const actions = (recipe: Recipe) => {
+  const actions = (recipe: DisplayRecipe) => {
     // Only show action menu if user has update, delete, or export permissions
     const hasActionMenuPermissions =
       permissions.recipes.update || permissions.recipes.delete || permissions.recipes.export;
@@ -253,6 +349,36 @@ export function RecipesPage() {
     if (!hasActionMenuPermissions) {
       return null;
     }
+
+    // Convert back to Recipe type for legacy functions
+    const recipeForActions: Recipe = {
+      activeUsedTasksCount: recipe.activeUsedTasksCount,
+      confidenceThreshold: 0.7,
+      createdAt: recipe.createdAt,
+      
+createdBy: recipe.createdBy, 
+      
+description: recipe.description,
+      
+id: recipe.id,
+      
+modelId: recipe.modelId,
+      
+name: recipe.name,
+      
+// Default values for missing Recipe fields
+regions: [],
+      
+// Will be properly typed based on Recipe interface  
+status: (recipe.status || 'inactive') as 'active' | 'inactive' | 'error',
+      
+taskType: (recipe.taskType || 'trafficStatistics-straight') as 'trafficStatistics-straight' | 'trafficStatistics-tJunction' | 'trafficStatistics-crossroads' | 'trainDetection-taiwanRailway' | 'trainDetection-highSpeedRail' | 'trainDetection-mrt',
+      
+      
+totalUsedTasksCount: recipe.totalUsedTasksCount,
+      
+updatedAt: recipe.updatedAt,
+    };
 
     return (
       <Menu position="bottom-end" withArrow withinPortal>
@@ -268,7 +394,7 @@ export function RecipesPage() {
             yes={
               <Menu.Item
                 leftSection={<Icons.Edit size={16} />}
-                onClick={() => handleEditRecipe(recipe)}
+                onClick={() => handleEditRecipe(recipeForActions)}
               >
                 {t('common:action.edit')}
               </Menu.Item>
@@ -283,7 +409,7 @@ export function RecipesPage() {
                 {permissions.recipes.update && <Menu.Divider />}
                 <Menu.Item
                   leftSection={<Icons.Download size={16} />}
-                  onClick={() => handleExportRecipe(recipe)}
+                  onClick={() => handleExportRecipe(recipeForActions)}
                 >
                   {t('recipes:actions.export')}
                 </Menu.Item>
@@ -300,7 +426,7 @@ export function RecipesPage() {
                 <Menu.Item
                   leftSection={<Icons.Trash size={16} />}
                   color="red"
-                  onClick={() => handleDeleteRecipe(recipe)}
+                  onClick={() => handleDeleteRecipe(recipeForActions)}
                 >
                   {t('common:action.delete')}
                 </Menu.Item>
@@ -352,7 +478,7 @@ export function RecipesPage() {
       }
     >
       <Stack gap="lg">
-        <DataTable<Recipe>
+        <DataTable
           data={displayRecipes}
           columns={columns}
           loading={isLoading}

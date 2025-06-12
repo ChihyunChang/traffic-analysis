@@ -235,7 +235,32 @@
     "loadingLabels": "Loading detection labels...",
     "errorLoadingLabels": "Error loading labels",
     "noLabelsAvailable": "No labels available for this model",
-    "labelsFromRecipe": "Using labels from saved recipe configuration"
+    "labelsFromRecipe": "Using labels from saved recipe configuration",
+    "advancedSettings": "Advanced Settings",
+    "advancedSettingsDescription": "Configure advanced detection parameters",
+    "frameFrequency": "設定推論頻率 (以 frame 間隔為單位) Frame Step",
+    "frameFrequencyDescription": "每隔幾個 frame 處理一次，數值越小處理頻率越高 (Process every N frames. Lower values increase processing frequency)",
+    "frameStepUnit": "frames",
+    "detectionPoint": "Detection Point Setting",
+    "detectionPointDescription": "Choose the reference point for object detection",
+    "centerPoint": "Center Point",
+    "bottomPoint": "Bottom Point", 
+    "topPoint": "Top Point",
+    "leftPoint": "Left Point",
+    "rightPoint": "Right Point",
+    "centerPointDesc": "Use the center point of object bounding box for detection",
+    "bottomPointDesc": "Use the bottom center point of object bounding box for detection",
+    "topPointDesc": "Use the top center point of object bounding box for detection",
+    "leftPointDesc": "Use the left center point of object bounding box for detection",
+    "rightPointDesc": "Use the right center point of object bounding box for detection",
+    "detectionSettings": "Detection Settings",
+    "detectionSettingsDescription": "Configure object detection settings including vehicle categorization",
+    "vehicleCategories": "Vehicle Categories",
+    "vehicleCategoriesDescription": "Assign special categories for non-standard vehicle types",
+    "noCategory": "No Category",
+    "specialVehicle": "Special Vehicle",
+    "constructionVehicle": "Construction Vehicle",
+    "noSpecialVehicles": "No special vehicles requiring categorization"
   },
 
   "// ========== TASK TYPES ==========": "",
@@ -295,6 +320,9 @@
     "pixels": "Pixels",
     "squarePixels": "Square pixels",
     "active": "Active",
-    "inactive": "Inactive"
+    "inactive": "Inactive",
+    "vehicleCategory": "Vehicle Category",
+    "vehicleCategoryTooltip": "Assign a special category to this vehicle type for traffic analysis",
+    "selectCategory": "Select category"
   }
 }

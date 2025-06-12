@@ -6,6 +6,7 @@ import {
   Group,
   NumberInput,
   Paper,
+  Select,
   Stack,
   Switch,
   Text,
@@ -29,7 +30,9 @@ interface LabelEditorProps {
   showReorderControls?: boolean;
   readOnly?: boolean;
   readOnlyName?: boolean;
+  readOnlyColor?: boolean;
   hideEnabledToggle?: boolean;
+  taskType?: string;
 }
 
 export function LabelEditor({
@@ -40,7 +43,9 @@ export function LabelEditor({
   showReorderControls = true,
   readOnly = false,
   readOnlyName = false,
+  readOnlyColor = false,
   hideEnabledToggle = false,
+  taskType,
 }: LabelEditorProps) {
   const { t } = useTranslation('models');
   const theme = useMantineTheme();
@@ -180,9 +185,9 @@ export function LabelEditor({
       {isExpanded && (label.enabled === true || hideEnabledToggle) && (
         <Box p="md">
           <Stack gap="md">
-            {/* Name and Color on same row */}
+            {/* Name, Color, and Vehicle Category on same row */}
             <Grid gutter="md" align="flex-end">
-              <Grid.Col span={{ base: 12, sm: 8 }}>
+              <Grid.Col span={{ base: 12, sm: taskType?.startsWith('trafficStatistics') && !['機車', '小型車', '大型車'].includes(label.name) ? 4 : 8 }}>
                 {readOnly || readOnlyName ? (
                   <div>
                     <Text size="sm" fw={500} mb={5}>
@@ -218,8 +223,8 @@ export function LabelEditor({
                   />
                 )}
               </Grid.Col>
-              <Grid.Col span={{ base: 12, sm: 4 }}>
-                {readOnly || readOnlyName ? (
+              <Grid.Col span={{ base: 12, sm: taskType?.startsWith('trafficStatistics') && !['機車', '小型車', '大型車'].includes(label.name) ? 4 : 4 }}>
+                {readOnly || readOnlyColor ? (
                   <div>
                     <Text size="sm" fw={500} mb={5}>
                       {t('labelEditor.color')}
@@ -258,6 +263,61 @@ export function LabelEditor({
                   />
                 )}
               </Grid.Col>
+              
+              {/* Vehicle Category Selection - Only for traffic statistics and special labels */}
+              {taskType?.startsWith('trafficStatistics') && 
+               !['機車', '小型車', '大型車'].includes(label.name) && (
+                <Grid.Col span={{ base: 12, sm: 4 }}>
+                  <Select
+                    label={t('labelEditor.vehicleCategory')}
+                    value={(() => {
+                      const hasPrefix = label.name.includes('-');
+                      if (!hasPrefix) return '';
+                      const prefix = label.name.split('-')[0];
+                      return prefix === '特種車' ? 'special' : 
+                             prefix === '施工車輛' ? 'construction' : '';
+                    })()}
+                    onChange={(value) => {
+                      if (value === null) return;
+                      
+                      const labelName = label.name || '';
+                      if (!labelName) return;
+                      
+                      // Extract base name
+                      let baseName = labelName;
+                      if (labelName.includes('-')) {
+                        const parts = labelName.split('-');
+                        baseName = parts.slice(1).join('-') || parts[0];
+                      }
+                      
+                      // Update name with new category
+                      let newName = baseName;
+                      if (value === 'special') {
+                        newName = `特種車-${baseName}`;
+                      } else if (value === 'construction') {
+                        newName = `施工車輛-${baseName}`;
+                      }
+                      
+                      handleUpdate('name', newName);
+                    }}
+                    data={[
+                      { label: t('models:recipeCreation.noCategory', '無分類 (No Category)'), value: '' },
+                      { label: t('models:recipeCreation.specialVehicle', '特種車 (Special Vehicle)'), value: 'special' },
+                      { label: t('models:recipeCreation.constructionVehicle', '施工車輛 (Construction Vehicle)'), value: 'construction' },
+                    ]}
+                    size="sm"
+                    placeholder={t('labelEditor.selectCategory')}
+                    disabled={readOnly}
+                    styles={{
+                      input: {
+                        backgroundColor: isDark
+                          ? theme.colors.dark?.[6] || theme.colors.gray[7]
+                          : theme.colors.gray[0],
+                      },
+                    }}
+                  />
+                </Grid.Col>
+              )}
             </Grid>
 
             <Divider />

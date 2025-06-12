@@ -5,48 +5,41 @@ import {
   Button,
   Card,
   Center,
-  Collapse,
   Divider,
   Flex,
   Group,
   Modal,
   Paper,
   ScrollArea,
+  SegmentedControl,
   Select,
-  SimpleGrid,
   Stack,
   Tabs,
   Text,
   TextInput,
   Title,
   Tooltip,
-  UnstyledButton,
   useComputedColorScheme,
   useMantineTheme,
 } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
 import type { Stage as KonvaStage } from 'konva/lib/Stage';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Circle, Image as KonvaImage, Layer, Line, Rect, Stage } from 'react-konva';
+import {
+  Circle,
+  Image as KonvaImage,
+  Text as KonvaText,
+  Layer,
+  Line,
+  Rect,
+  Stage,
+} from 'react-konva';
 import { v4 as uuidv4 } from 'uuid';
 
 import { useAuthenticatedImage } from '../../../hooks/use-authenticated-image';
 import { useRecipeStore } from '../../../lib/store/recipe-store';
-import type {
-  FrameData,
-  Region,
-  RegionConnection,
-  RegionPoint,
-  RoadType,
-} from '../../../types/recipe';
+import type { FrameData, Region, RegionConnection, RegionPoint } from '../../../types/recipe';
 import { Icons } from '../../icons';
-import { RoadTypeIcon } from '../../road-type-icon';
-
-interface RoadTypeOption {
-  value: RoadType;
-  label: string;
-}
 
 export function RegionSetupStep() {
   const { t } = useTranslation(['recipes', 'common']);
@@ -57,7 +50,8 @@ export function RegionSetupStep() {
     deleteRegion,
     updateConnections,
     setROI,
-    setRoadType: setStoreRoadType,
+    setTrainDirections,
+    setDetectionPoint,
   } = useRecipeStore();
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
@@ -69,23 +63,12 @@ export function RegionSetupStep() {
 
   const [videoSize] = useState({ height: STAGE_HEIGHT, width: STAGE_WIDTH });
 
-  // Check if we're in rectangle-only mode (for train detection)
-  const isRectangleMode = formValues.taskType === 'trainDetection';
-
-  // Check if we're in edit mode (existing recipe with regions)
-  const isInEditMode = formValues.regions && formValues.regions.length > 0;
+  // All tasks now use polygon drawing mode
+  const isTrainDetection = formValues.taskType?.startsWith('trainDetection');
 
   // State management
   const [, setSelectedRegion] = useState<Region | null>(null);
   const [regionName, setRegionName] = useState('');
-  const [roadType, setRoadType] = useState<RoadType>(() => {
-    // Always use formValues.roadType if available
-    if (formValues.roadType) {
-      return formValues.roadType;
-    }
-    // Default to 'straight' for new recipes
-    return 'straight';
-  });
   const [editingRegion, setEditingRegion] = useState<string | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [currentPoints, setCurrentPoints] = useState<RegionPoint[]>([]);
@@ -97,13 +80,19 @@ export function RegionSetupStep() {
   const [showNameError, setShowNameError] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
 
-  // Rectangle drawing state
-  const [rectangleStart, setRectangleStart] = useState<RegionPoint | null>(null);
-  const [isDrawingRect, setIsDrawingRect] = useState(false);
+  // Drawing state variables
 
   // UI state
-  const [roadTypeSelectorOpened, { toggle: toggleRoadTypeSelector }] = useDisclosure(!isInEditMode);
   const [activeTab, setActiveTab] = useState<string>('regions');
+
+  // Set default tab based on task type
+  useEffect(() => {
+    if (isTrainDetection) {
+      setActiveTab('detection-area');
+    } else {
+      setActiveTab('regions');
+    }
+  }, [isTrainDetection]);
 
   // Mouse position for hover label
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
@@ -121,8 +110,6 @@ export function RegionSetupStep() {
   const [originalPoints, setOriginalPoints] = useState<RegionPoint[]>([]);
 
   // Modal states
-  const [showRoadTypeModal, setShowRoadTypeModal] = useState(false);
-  const [pendingRoadType, setPendingRoadType] = useState<RoadType | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [regionToDelete, setRegionToDelete] = useState<{
     id: string;
@@ -147,20 +134,6 @@ export function RegionSetupStep() {
     }
   }, [formValues.connections]); // Include formValues.connections in dependencies
 
-  // Sync roadType with store
-  useEffect(() => {
-    // When formValues.roadType changes (e.g., when loading a recipe for editing)
-    if (formValues.roadType && formValues.roadType !== roadType) {
-      setRoadType(formValues.roadType);
-    }
-  }, [formValues.roadType]); // Re-run when formValues.roadType changes
-
-  // Update store with current roadType if not set
-  useEffect(() => {
-    if (!formValues.roadType && roadType) {
-      setStoreRoadType(roadType);
-    }
-  }, [roadType, formValues.roadType, setStoreRoadType]);
   // Define 20 distinct colors for regions
   const REGION_PALETTE = [
     theme.colors.blue[5],
@@ -204,48 +177,7 @@ export function RegionSetupStep() {
 
   const regions = formValues.regions || [];
 
-  // Road type options
-  const roadTypeOptions: RoadTypeOption[] = [
-    { label: t('recipes:roadType.straight', 'Straight'), value: 'straight' },
-    {
-      label: t('recipes:roadType.tJunction', 'T-Junction'),
-      value: 'tJunction',
-    },
-    {
-      label: t('recipes:roadType.crossroads', 'Crossroads'),
-      value: 'crossroads',
-    },
-  ];
-
   // Event handlers
-  const handleRoadTypeChange = (newRoadType: RoadType) => {
-    if (regions.length > 0 || connections.length > 0) {
-      setPendingRoadType(newRoadType);
-      setShowRoadTypeModal(true);
-    } else {
-      setRoadType(newRoadType);
-      setStoreRoadType(newRoadType);
-    }
-  };
-
-  const confirmRoadTypeChange = () => {
-    if (pendingRoadType) {
-      setRoadType(pendingRoadType);
-      setStoreRoadType(pendingRoadType);
-      regions.forEach((region) => deleteRegion(region.id));
-      setConnections([]);
-      updateConnections([]);
-      setIsDrawing(false);
-      setCurrentPoints([]);
-      setEditingRegion(null);
-      setSelectedRegion(null);
-      setSourceRegionId(null);
-      setDestinationRegionId(null);
-      setIsEditMode(false);
-    }
-    setShowRoadTypeModal(false);
-    setPendingRoadType(null);
-  };
 
   const handleStageMouseMove = () => {
     const stage = stageRef.current;
@@ -271,151 +203,104 @@ export function RegionSetupStep() {
     const point = stage.getPointerPosition();
 
     if (point) {
-      if (isRectangleMode) {
-        // Rectangle mode for train detection
-        if (!isDrawingRect) {
-          // First click - start drawing rectangle
-          setRectangleStart(point);
-          setIsDrawingRect(true);
-        } else {
-          // Second click - finish rectangle
-          const minX = Math.min(rectangleStart!.x, point.x);
-          const minY = Math.min(rectangleStart!.y, point.y);
-          const maxX = Math.max(rectangleStart!.x, point.x);
-          const maxY = Math.max(rectangleStart!.y, point.y);
-
-          setCurrentPoints([
-            { x: minX, y: minY },
-            { x: maxX, y: minY },
-            { x: maxX, y: maxY },
-            { x: minX, y: maxY },
-          ]);
-          setIsDrawingRect(false);
-          setRectangleStart(null);
-        }
-      } else {
-        // Polygon mode for other task types
-        // Ensure point is within stage bounds
-        const constrainedPoint = {
-          x: Math.max(0, Math.min(STAGE_WIDTH, point.x)),
-          y: Math.max(0, Math.min(STAGE_HEIGHT, point.y)),
-        };
-        setCurrentPoints([...currentPoints, constrainedPoint]);
-      }
+      // Polygon mode for all task types
+      // Ensure point is within stage bounds
+      const constrainedPoint = {
+        x: Math.max(0, Math.min(STAGE_WIDTH, point.x)),
+        y: Math.max(0, Math.min(STAGE_HEIGHT, point.y)),
+      };
+      setCurrentPoints([...currentPoints, constrainedPoint]);
     }
   };
 
   const handleAddRegion = () => {
-    // In rectangle mode with existing region, set up for editing
-    if (isRectangleMode && regions.length > 0) {
+    const isTrainDetection = formValues.taskType?.startsWith('trainDetection');
+
+    // For train detection with existing region, set up for editing
+    if (isTrainDetection && regions.length > 0) {
       const existingRegion = regions[0];
       setEditingRegion(existingRegion.id);
-      // Don't set region name for rectangle mode
-    } else if (!isRectangleMode) {
-      setRegionName('');
+      setEditablePoints([...existingRegion.points]);
+      setIsEditMode(true);
+      setIsDrawing(false);
+      setCurrentPoints([]);
+      setRegionName(existingRegion.name);
+    } else {
+      // New region
+      setSelectedRegion(null);
+      setIsDrawing(true);
+      setCurrentPoints([]);
+      setIsEditMode(false);
+      setShowNameError(false);
+      if (!isTrainDetection) {
+        setRegionName('');
+      }
     }
-
-    setSelectedRegion(null);
-    setIsDrawing(true);
-    setCurrentPoints([]);
-    setIsEditMode(false);
-    setRectangleStart(null);
-    setIsDrawingRect(false);
-    setShowNameError(false);
   };
 
   const handleSaveRegion = () => {
-    // In rectangle mode, require exactly 4 points
-    if (isRectangleMode) {
-      if (currentPoints.length !== 4) {
-        return;
-      }
+    // Check if it's train detection task
+    const isTrainDetection = formValues.taskType?.startsWith('trainDetection');
 
-      // For rectangle mode, use a default name if updating
-      const trimmedName = regionName.trim() || 'Detection Area';
-
-      // Calculate ROI bounds
-      const x1 = Math.min(currentPoints[0].x, currentPoints[2].x);
-      const y1 = Math.min(currentPoints[0].y, currentPoints[2].y);
-      const x2 = Math.max(currentPoints[0].x, currentPoints[2].x);
-      const y2 = Math.max(currentPoints[0].y, currentPoints[2].y);
-
-      // Set ROI
-      setROI({ x1, x2, y1, y2 });
-
-      if (editingRegion) {
-        // Update existing region
-        const updatedRegion: Region = {
-          id: editingRegion,
-          name: trimmedName,
-          points: currentPoints,
-          roadType: roadType,
-          type: 'countLine',
-        };
-        updateRegion(updatedRegion);
-      } else {
-        // In rectangle mode, only allow one region
-        if (regions.length > 0) {
-          // Clear existing regions first
-          regions.forEach((r) => deleteRegion(r.id));
-        }
-
-        const newRegion: Region = {
-          id: uuidv4(),
-          name: trimmedName,
-          points: currentPoints,
-          roadType: roadType,
-          type: 'countLine',
-        };
-        addRegion(newRegion);
-      }
-
-      setIsDrawing(false);
-      setCurrentPoints([]);
-      setRegionName('');
-      setEditingRegion(null);
-      setSelectedRegion(null);
-      return;
-    }
-
-    // Original logic for non-rectangle mode
+    // Require at least 3 points for polygon
     if (currentPoints.length < 3) {
       return;
     }
 
-    // Validate region name
-    const trimmedName = regionName.trim();
-    if (!trimmedName) {
-      // Don't save without a name - show error
+    // For train detection, use a default name
+    const trimmedName = isTrainDetection ? 'Detection Area' : regionName.trim();
+
+    if (!isTrainDetection && !trimmedName) {
       setShowNameError(true);
       return;
     }
 
-    // Check for duplicate names
-    const isDuplicate = regions.some(
-      (r) => r.name.toLowerCase() === trimmedName.toLowerCase() && r.id !== editingRegion
-    );
-    if (isDuplicate) {
-      setShowNameError(true);
-      return;
+    // For train detection, calculate ROI bounds from polygon only if we have exactly 4 points forming a rectangle
+    if (isTrainDetection && currentPoints.length === 4) {
+      // Check if it's a rectangle by checking if we have 2 unique x values and 2 unique y values
+      const xValues = [...new Set(currentPoints.map((p) => Math.round(p.x)))];
+      const yValues = [...new Set(currentPoints.map((p) => Math.round(p.y)))];
+
+      if (xValues.length === 2 && yValues.length === 2) {
+        // It's a rectangle, so we can set ROI
+        const x1 = Math.min(...xValues);
+        const y1 = Math.min(...yValues);
+        const x2 = Math.max(...xValues);
+        const y2 = Math.max(...yValues);
+        setROI({ x1, x2, y1, y2 });
+      } else {
+        // It's a polygon, calculate bounding box for ROI
+        const x1 = Math.min(...currentPoints.map((p) => p.x));
+        const y1 = Math.min(...currentPoints.map((p) => p.y));
+        const x2 = Math.max(...currentPoints.map((p) => p.x));
+        const y2 = Math.max(...currentPoints.map((p) => p.y));
+        setROI({ x1, x2, y1, y2 });
+      }
     }
 
     if (editingRegion) {
+      // Update existing region
       const updatedRegion: Region = {
         id: editingRegion,
         name: trimmedName,
         points: currentPoints,
-        roadType: roadType,
-        type: 'countLine',
+        roadType: isTrainDetection ? 'straight' : undefined,
+        type: isTrainDetection ? 'countLine' : 'areaOfInterest',
       };
       updateRegion(updatedRegion);
     } else {
+      // For train detection, only allow one region
+      if (isTrainDetection && regions.length > 0) {
+        // Clear existing regions first
+        regions.forEach((r) => deleteRegion(r.id));
+      }
+
       const newRegion: Region = {
         id: uuidv4(),
         name: trimmedName,
         points: currentPoints,
-        roadType: roadType,
-        type: 'countLine',
+        roadType: isTrainDetection ? 'straight' : undefined,
+        type: isTrainDetection ? 'countLine' : 'areaOfInterest',
       };
       addRegion(newRegion);
     }
@@ -464,7 +349,7 @@ export function RegionSetupStep() {
         id: editingRegion,
         name: trimmedName,
         points: editablePoints,
-        roadType: roadType,
+        roadType: 'straight',
         type: 'countLine',
       };
       updateRegion(updatedRegion);
@@ -492,9 +377,6 @@ export function RegionSetupStep() {
     setIsDraggingRegion(false);
     setDragStartPos({ x: 0, y: 0 });
     setOriginalPoints([]);
-    // Clear rectangle drawing states
-    setRectangleStart(null);
-    setIsDrawingRect(false);
     setShowNameError(false);
   };
 
@@ -632,9 +514,9 @@ export function RegionSetupStep() {
             <Badge
               size="sm"
               variant={isDark ? 'filled' : 'light'}
-              color={isRectangleMode ? (formValues.roi ? 'green' : 'red') : 'blue'}
+              color={isTrainDetection ? (formValues.roi ? 'green' : 'red') : 'blue'}
             >
-              {isRectangleMode
+              {isTrainDetection
                 ? formValues.roi
                   ? t('recipes:region.roiConfigured', '1 ROI configured')
                   : t('recipes:region.noROI', 'No ROI defined')
@@ -644,104 +526,8 @@ export function RegionSetupStep() {
                   })}
             </Badge>
           </Group>
-
-          {/* Road Type Selector Button - hide for train detection */}
-          {!isRectangleMode && (
-            <Button
-              variant="subtle"
-              size="sm"
-              rightSection={
-                <Icons.ChevronDown
-                  size={16}
-                  style={{
-                    transform: roadTypeSelectorOpened ? 'rotate(180deg)' : 'none',
-                    transition: 'transform 0.2s',
-                  }}
-                />
-              }
-              onClick={toggleRoadTypeSelector}
-            >
-              <Group gap="xs">
-                <RoadTypeIcon type={roadType} size={20} />
-                <Text size="sm">
-                  {roadTypeOptions.find((opt) => opt.value === roadType)?.label}
-                </Text>
-              </Group>
-            </Button>
-          )}
         </Group>
       </Box>
-
-      {/* Collapsible Road Type Selector - hide for train detection */}
-      {!isRectangleMode && (
-        <Collapse in={roadTypeSelectorOpened}>
-          <Box pb="md">
-            <Card
-              withBorder
-              p="sm"
-              radius="md"
-              style={{
-                backgroundColor: isDark
-                  ? theme.colors.dark?.[7] || theme.colors.gray[8]
-                  : theme.white,
-              }}
-            >
-              <SimpleGrid cols={{ base: 3 }}>
-                {roadTypeOptions.map((option) => (
-                  <UnstyledButton
-                    key={option.value}
-                    p="sm"
-                    style={{
-                      backgroundColor:
-                        roadType === option.value
-                          ? isDark
-                            ? `${theme.colors[theme.primaryColor][8]}40`
-                            : `${theme.colors[theme.primaryColor][0]}50`
-                          : isDark
-                            ? theme.colors.gray[8]
-                            : theme.colors.gray[0],
-                      border: `2px solid ${roadType === option.value ? theme.colors[theme.primaryColor][5] : theme.colors.gray[isDark ? 7 : 2]}`,
-                      borderRadius: theme.radius.md,
-                      transition: 'all 0.2s ease',
-                    }}
-                    onClick={() => handleRoadTypeChange(option.value)}
-                    onMouseEnter={(e) => {
-                      if (roadType !== option.value) {
-                        e.currentTarget.style.backgroundColor = isDark
-                          ? theme.colors.gray[7]
-                          : theme.colors.gray[1];
-                      }
-                    }}
-                    onMouseLeave={(e) => {
-                      if (roadType !== option.value) {
-                        e.currentTarget.style.backgroundColor = isDark
-                          ? theme.colors.gray[8]
-                          : theme.colors.gray[0];
-                      }
-                    }}
-                  >
-                    <Center>
-                      <Stack gap="xs" align="center">
-                        {/* <Box
-                          style={{
-                            alignItems: 'center',
-                            display: 'flex',
-                            height: 60,
-                            justifyContent: 'center',
-                          }}
-                        >
-                          <RoadTypeIcon type={option.value} size={80} />
-                        </Box> */}
-                        <RoadTypeIcon type={option.value} size={100} />
-                      </Stack>
-                    </Center>
-                  </UnstyledButton>
-                ))}
-              </SimpleGrid>
-            </Card>
-          </Box>
-        </Collapse>
-      )}
 
       {/* Main Content - Side by side layout */}
       <Flex gap="md" style={{ flex: 1, overflow: 'hidden' }}>
@@ -777,9 +563,7 @@ export function RegionSetupStep() {
                       c={isDark ? 'gray.5' : 'gray.6'}
                       style={{ fontStyle: 'italic' }}
                     >
-                      {isRectangleMode
-                        ? t('recipes:region.instructionRectangle', 'Click to set rectangle corners')
-                        : t('recipes:region.instructionPolygon', 'Click to add points (min 3)')}
+                      {t('recipes:region.instructionPolygon', 'Click to add points (min 3)')}
                     </Text>
                   </Group>
                 )}
@@ -819,7 +603,7 @@ export function RegionSetupStep() {
                   {!isDrawing && !isEditMode && (
                     <Button
                       leftSection={
-                        isRectangleMode && (regions.length > 0 || formValues.roi) ? (
+                        isTrainDetection && (regions.length > 0 || formValues.roi) ? (
                           <Icons.Edit size={14} />
                         ) : (
                           <Icons.Plus size={14} />
@@ -829,7 +613,7 @@ export function RegionSetupStep() {
                       size="xs"
                       variant="light"
                     >
-                      {isRectangleMode && (regions.length > 0 || formValues.roi)
+                      {isTrainDetection && (regions.length > 0 || formValues.roi)
                         ? t('recipes:region.updateRegion', 'Update Region')
                         : t('recipes:region.addRegion', 'Add Region')}
                     </Button>
@@ -847,11 +631,7 @@ export function RegionSetupStep() {
                       </Button>
                       <Button
                         variant="light"
-                        disabled={
-                          isRectangleMode
-                            ? currentPoints.length !== 4 // Rectangle needs exactly 4 points
-                            : currentPoints.length < 3
-                        }
+                        disabled={currentPoints.length < 3}
                         onClick={handleSaveRegion}
                         size="xs"
                         leftSection={<Icons.Check size={14} />}
@@ -1105,66 +885,145 @@ export function RegionSetupStep() {
                           strokeWidth={STROKE_WIDTH}
                           strokeDasharray={[8, 4]}
                         />
-                        {/* Draw points for current region (not in rectangle mode) */}
-                        {!isRectangleMode &&
-                          currentPoints.map((point, i) => (
-                            <Circle
-                              key={i}
-                              x={point.x}
-                              y={point.y}
-                              radius={POINT_RADIUS}
-                              fill={isDark ? theme.colors.gray[4] : 'white'}
-                              stroke={getRegionColor('new-region')}
-                              strokeWidth={2}
-                            />
-                          ))}
+                        {/* Draw points for current region - show for all tasks */}
+                        {currentPoints.map((point, i) => (
+                          <Circle
+                            key={i}
+                            x={point.x}
+                            y={point.y}
+                            radius={POINT_RADIUS}
+                            fill={isDark ? theme.colors.gray[4] : 'white'}
+                            stroke={getRegionColor('new-region')}
+                            strokeWidth={2}
+                          />
+                        ))}
                       </>
                     )}
 
-                    {/* Draw rectangle preview when in rectangle mode */}
-                    {isRectangleMode && isDrawingRect && rectangleStart && mousePos && (
-                      <Rect
-                        x={Math.min(rectangleStart.x, mousePos.x)}
-                        y={Math.min(rectangleStart.y, mousePos.y)}
-                        width={Math.abs(mousePos.x - rectangleStart.x)}
-                        height={Math.abs(mousePos.y - rectangleStart.y)}
-                        fill={getRegionColor('new-region') + '25'}
+                    {/* Draw preview point when drawing */}
+                    {isDrawing && !isEditMode && mousePos.x > 0 && mousePos.y > 0 && (
+                      <Circle
+                        x={mousePos.x}
+                        y={mousePos.y}
+                        radius={POINT_RADIUS}
+                        fill={isDark ? theme.colors.gray[4] : 'white'}
                         stroke={getRegionColor('new-region')}
-                        strokeWidth={STROKE_WIDTH}
-                        strokeDasharray={[8, 4]}
+                        strokeWidth={2}
+                        opacity={0.6}
+                        listening={false}
                       />
                     )}
 
-                    {/* Draw ROI rectangle for train detection */}
-                    {isRectangleMode &&
+                    {/* Train direction labels for train detection */}
+                    {isTrainDetection &&
                       !isDrawing &&
-                      (formValues.roi || (regions.length > 0 && regions[0].points.length >= 4)) && (
-                        <Rect
-                          x={
-                            formValues.roi
+                      !isEditMode &&
+                      regions.length > 0 &&
+                      formValues.roi && (
+                        <>
+                          {/* Train direction labels with smart positioning */}
+                          {(() => {
+                            const roiX1 = formValues.roi
                               ? formValues.roi.x1
-                              : Math.min(regions[0].points[0].x, regions[0].points[2].x)
-                          }
-                          y={
-                            formValues.roi
+                              : Math.min(regions[0].points[0].x, regions[0].points[2].x);
+                            const roiY1 = formValues.roi
                               ? formValues.roi.y1
-                              : Math.min(regions[0].points[0].y, regions[0].points[2].y)
-                          }
-                          width={
-                            formValues.roi
-                              ? Math.abs(formValues.roi.x2 - formValues.roi.x1)
-                              : Math.abs(regions[0].points[2].x - regions[0].points[0].x)
-                          }
-                          height={
-                            formValues.roi
-                              ? Math.abs(formValues.roi.y2 - formValues.roi.y1)
-                              : Math.abs(regions[0].points[2].y - regions[0].points[0].y)
-                          }
-                          fill={theme.colors.orange[5] + '20'}
-                          stroke={theme.colors.orange[6]}
-                          strokeWidth={3}
-                          strokeDasharray={[8, 4]}
-                        />
+                              : Math.min(regions[0].points[0].y, regions[0].points[2].y);
+                            const roiX2 = formValues.roi
+                              ? formValues.roi.x2
+                              : Math.max(regions[0].points[0].x, regions[0].points[2].x);
+                            const roiY2 = formValues.roi
+                              ? formValues.roi.y2
+                              : Math.max(regions[0].points[0].y, regions[0].points[2].y);
+                            const roiCenterY = roiY1 + Math.abs(roiY2 - roiY1) / 2;
+                            const roiWidth = Math.abs(roiX2 - roiX1);
+                            const roiHeight = Math.abs(roiY2 - roiY1);
+
+                            // Determine positioning strategy based on ROI size and position
+                            const isROIFullWidth = roiWidth > STAGE_WIDTH * 0.8;
+                            const isROIFullHeight = roiHeight > STAGE_HEIGHT * 0.8;
+                            const hasLeftSpace = roiX1 > 90;
+                            const hasRightSpace = roiX2 < STAGE_WIDTH - 90;
+
+                            let leftLabelX, rightLabelX, labelY;
+
+                            if (isROIFullWidth || (!hasLeftSpace && !hasRightSpace)) {
+                              // Place labels inside ROI when it's too wide or no space outside
+                              leftLabelX = roiX1 + 10;
+                              rightLabelX = roiX2 - 90;
+                              labelY = isROIFullHeight ? roiY1 + 10 : roiCenterY - 14;
+                            } else {
+                              // Place labels outside ROI when there's space
+                              leftLabelX = hasLeftSpace ? roiX1 - 90 : roiX1 + 10;
+                              rightLabelX = hasRightSpace ? roiX2 + 10 : roiX2 - 90;
+                              labelY = roiCenterY - 14;
+                            }
+
+                            return (
+                              <>
+                                {/* Left label background */}
+                                <Rect
+                                  x={leftLabelX}
+                                  y={labelY}
+                                  width={80}
+                                  height={28}
+                                  fill={theme.colors.blue[7] + 'F0'}
+                                  stroke={theme.colors.blue[4]}
+                                  strokeWidth={2}
+                                  cornerRadius={6}
+                                />
+                                {/* Left label text */}
+                                <KonvaText
+                                  x={leftLabelX}
+                                  y={labelY + 7}
+                                  text={
+                                    (formValues.trainDirections?.upperbound || 'upward') ===
+                                    'upward'
+                                      ? t('recipes:region.upward', '上行')
+                                      : t('recipes:region.downward', '下行')
+                                  }
+                                  fontSize={14}
+                                  fontFamily="Arial"
+                                  fill="white"
+                                  fontStyle="bold"
+                                  align="center"
+                                  width={80}
+                                  wrap="none"
+                                />
+
+                                {/* Right label background */}
+                                <Rect
+                                  x={rightLabelX}
+                                  y={labelY}
+                                  width={80}
+                                  height={28}
+                                  fill={theme.colors.green[7] + 'F0'}
+                                  stroke={theme.colors.green[4]}
+                                  strokeWidth={2}
+                                  cornerRadius={6}
+                                />
+                                {/* Right label text */}
+                                <KonvaText
+                                  x={rightLabelX}
+                                  y={labelY + 7}
+                                  text={
+                                    (formValues.trainDirections?.lowerbound || 'downward') ===
+                                    'upward'
+                                      ? t('recipes:region.upward', '上行')
+                                      : t('recipes:region.downward', '下行')
+                                  }
+                                  fontSize={14}
+                                  fontFamily="Arial"
+                                  fill="white"
+                                  fontStyle="bold"
+                                  align="center"
+                                  width={80}
+                                  wrap="none"
+                                />
+                              </>
+                            );
+                          })()}
+                        </>
                       )}
                   </Layer>
                 </Stage>
@@ -1205,11 +1064,11 @@ export function RegionSetupStep() {
             flexShrink: 0,
             height: 524,
             overflow: 'hidden',
-            width: '350px',
+            width: '450px',
           }}
         >
           {/* Region Name Input - Shows when drawing/editing (not for rectangle mode) */}
-          {(isDrawing || isEditMode) && !isRectangleMode && (
+          {(isDrawing || isEditMode) && !isTrainDetection && (
             <Card
               withBorder
               p="sm"
@@ -1266,234 +1125,452 @@ export function RegionSetupStep() {
             </Card>
           )}
 
-          {/* ROI Status Card - Shows for rectangle mode */}
-          {isRectangleMode && (
-            <Card
-              withBorder
-              p="sm"
-              radius="md"
-              mb="sm"
+          {/* Tabs for Detection Area, Regions, Connections, and Advanced Settings */}
+          <Card
+            withBorder
+            p="sm"
+            radius="md"
+            style={{
+              backgroundColor: isDark
+                ? theme.colors.dark?.[7] || theme.colors.gray[8]
+                : theme.white,
+              display: 'flex',
+              flex: 1,
+              flexDirection: 'column',
+              minHeight: 200,
+              overflow: 'hidden',
+            }}
+          >
+            <Tabs
+              value={activeTab}
+              onChange={(value) => setActiveTab(value || 'regions')}
               style={{
-                backgroundColor: isDark
-                  ? theme.colors.dark?.[7] || theme.colors.gray[8]
-                  : theme.white,
-                flexShrink: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                height: '100%',
               }}
             >
-              <Stack gap="xs">
-                <Group justify="space-between">
-                  <Text size="sm" fw={600}>
+              <Tabs.List>
+                {isTrainDetection && (
+                  <Tabs.Tab
+                    value="detection-area"
+                    leftSection={
+                      <Badge size="xs" variant="filled" color={formValues.roi ? 'green' : 'red'}>
+                        {formValues.roi ? '✓' : '!'}
+                      </Badge>
+                    }
+                  >
                     {t('recipes:region.detectionArea')}
-                  </Text>
-                  {(regions.length > 0 || formValues.roi) && (
-                    <Badge color="green" size="sm">
-                      {t('recipes:region.configured')}
-                    </Badge>
-                  )}
-                </Group>
-                {isDrawing && (
-                  <Text size="xs" c="dimmed">
-                    {currentPoints.length === 0
-                      ? t('recipes:region.firstCorner')
-                      : currentPoints.length < 4
-                        ? t('recipes:region.secondCorner')
-                        : t('recipes:region.rectangleComplete')}
-                  </Text>
+                  </Tabs.Tab>
                 )}
-                {!isDrawing && (regions.length > 0 || formValues.roi) && (
+                {!isTrainDetection && (
                   <>
-                    <Divider />
-                    <Group gap="xs">
-                      <Box>
-                        <Text size="xs" c="dimmed">
-                          {t('recipes:region.position')}
-                        </Text>
-                        <Text size="sm" fw={500}>
-                          {formValues.roi
-                            ? `(${Math.round(formValues.roi.x1)}, ${Math.round(formValues.roi.y1)})`
-                            : regions.length > 0
-                              ? `(${Math.round(regions[0].points[0].x)}, ${Math.round(regions[0].points[0].y)})`
-                              : '—'}
-                        </Text>
-                      </Box>
-                      <Box>
-                        <Text size="xs" c="dimmed">
-                          {t('recipes:region.size')}
-                        </Text>
-                        <Text size="sm" fw={500}>
-                          {formValues.roi
-                            ? `${Math.round(Math.abs(formValues.roi.x2 - formValues.roi.x1))} × ${Math.round(Math.abs(formValues.roi.y2 - formValues.roi.y1))} px`
-                            : regions.length > 0 && regions[0].points.length >= 2
-                              ? `${Math.round(Math.abs(regions[0].points[2].x - regions[0].points[0].x))} × ${Math.round(Math.abs(regions[0].points[2].y - regions[0].points[0].y))} px`
-                              : '—'}
-                        </Text>
-                      </Box>
-                    </Group>
-                    <Divider />
-                    <Group gap="xs">
-                      <Button
-                        size="xs"
-                        variant="light"
-                        color="red"
-                        leftSection={<Icons.Trash size={14} />}
-                        onClick={() => {
-                          // Clear both regions and ROI for clean state
-                          regions.forEach((r) => deleteRegion(r.id));
-                          setROI(undefined);
-                        }}
-                        fullWidth
-                      >
-                        {t('recipes:region.clear')}
-                      </Button>
-                    </Group>
+                    <Tabs.Tab
+                      value="regions"
+                      leftSection={
+                        <Badge size="xs" variant="filled">
+                          {regions.length}
+                        </Badge>
+                      }
+                    >
+                      {t('recipes:region.regions')}
+                    </Tabs.Tab>
+                    <Tabs.Tab
+                      value="connections"
+                      leftSection={
+                        <Badge size="xs" variant="filled" color="green">
+                          {connections.length}
+                        </Badge>
+                      }
+                    >
+                      {t('recipes:region.connections')}
+                    </Tabs.Tab>
                   </>
                 )}
-              </Stack>
-            </Card>
-          )}
+                <Tabs.Tab value="advanced" leftSection={<Icons.Settings size={16} />}>
+                  {t('recipes:region.advanced', 'Advanced')}
+                </Tabs.Tab>
+              </Tabs.List>
 
-          {/* Tabs for Regions and Connections - Hide for rectangle mode */}
-          {!isRectangleMode && (
-            <Card
-              withBorder
-              p="sm"
-              radius="md"
-              style={{
-                backgroundColor: isDark
-                  ? theme.colors.dark?.[7] || theme.colors.gray[8]
-                  : theme.white,
-                display: 'flex',
-                flex: 1,
-                flexDirection: 'column',
-                minHeight: 200,
-                overflow: 'hidden',
-              }}
-            >
-              <Tabs
-                value={activeTab}
-                onChange={(value) => setActiveTab(value || 'regions')}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  height: '100%',
-                }}
+              <Tabs.Panel
+                value="regions"
+                pt="sm"
+                style={{ height: 'calc(100% - 40px)', overflow: 'hidden' }}
               >
-                <Tabs.List>
-                  <Tabs.Tab
-                    value="regions"
-                    leftSection={
-                      <Badge size="xs" variant="filled">
-                        {regions.length}
-                      </Badge>
-                    }
-                  >
-                    {t('recipes:region.regions')}
-                  </Tabs.Tab>
-                  <Tabs.Tab
-                    value="connections"
-                    leftSection={
-                      <Badge size="xs" variant="filled" color="green">
-                        {connections.length}
-                      </Badge>
-                    }
-                  >
-                    {t('recipes:region.connections')}
-                  </Tabs.Tab>
-                </Tabs.List>
+                <ScrollArea style={{ height: '100%' }} scrollbarSize={8} type="scroll">
+                  {regions.length === 0 ? (
+                    <Center p="xl">
+                      <Stack align="center" gap="xs">
+                        <Icons.Polygon size={30} opacity={0.3} />
+                        <Text size="sm" c="dimmed">
+                          {t('recipes:region.noRegionsYet')}
+                        </Text>
+                      </Stack>
+                    </Center>
+                  ) : (
+                    <Stack gap="xs">
+                      {regions.map((region) => {
+                        const hasConnections = connections.some(
+                          (conn) => conn.sourceId === region.id || conn.destinationId === region.id
+                        );
 
-                <Tabs.Panel
-                  value="regions"
-                  pt="sm"
-                  style={{ height: 'calc(100% - 40px)', overflow: 'hidden' }}
-                >
-                  <ScrollArea style={{ height: '100%' }} scrollbarSize={8} type="scroll">
-                    {regions.length === 0 ? (
+                        return (
+                          <Paper
+                            key={region.id}
+                            p="xs"
+                            withBorder
+                            radius="sm"
+                            style={{
+                              borderLeft: `3px solid ${getRegionColor(region.id)}`,
+                            }}
+                          >
+                            <Group justify="space-between" wrap="nowrap">
+                              <Group gap="xs" style={{ flex: 1, minWidth: 0 }} wrap="nowrap">
+                                <Box
+                                  style={{
+                                    backgroundColor: getRegionColor(region.id),
+                                    borderRadius: '50%',
+                                    flexShrink: 0,
+                                    height: 12,
+                                    width: 12,
+                                  }}
+                                />
+                                <Tooltip label={region.name} disabled={region.name.length <= 15}>
+                                  <Text
+                                    size="sm"
+                                    fw={500}
+                                    style={{
+                                      flex: 1,
+                                      minWidth: 0,
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                  >
+                                    {region.name}
+                                  </Text>
+                                </Tooltip>
+                                {hasConnections && (
+                                  <Badge
+                                    size="xs"
+                                    color="green"
+                                    variant="dot"
+                                    style={{ flexShrink: 0 }}
+                                  >
+                                    {t('recipes:region.connected')}
+                                  </Badge>
+                                )}
+                              </Group>
+                              {!isTrainDetection && (
+                                <Group gap={4} style={{ flexShrink: 0 }}>
+                                  <Tooltip label={t('recipes:region.edit')}>
+                                    <ActionIcon
+                                      size="sm"
+                                      variant="subtle"
+                                      onClick={() => handleEditRegion(region)}
+                                    >
+                                      <Icons.Edit size={14} />
+                                    </ActionIcon>
+                                  </Tooltip>
+                                  <Tooltip label={t('recipes:region.delete')}>
+                                    <ActionIcon
+                                      size="sm"
+                                      variant="subtle"
+                                      color="red"
+                                      onClick={() => handleDeleteRegion(region.id)}
+                                    >
+                                      <Icons.Trash size={14} />
+                                    </ActionIcon>
+                                  </Tooltip>
+                                </Group>
+                              )}
+                            </Group>
+                          </Paper>
+                        );
+                      })}
+                    </Stack>
+                  )}
+                </ScrollArea>
+              </Tabs.Panel>
+
+              <Tabs.Panel
+                value="connections"
+                pt="sm"
+                style={{ height: 'calc(100% - 40px)', overflow: 'hidden' }}
+              >
+                <Stack gap="sm" style={{ height: '100%', overflow: 'hidden' }}>
+                  {/* Connection creator */}
+                  {regions.length >= 2 && (
+                    <Card
+                      p="xs"
+                      withBorder
+                      radius="sm"
+                      style={{
+                        backgroundColor: isDark ? theme.colors.gray[9] : theme.colors.gray[0],
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Stack gap="xs">
+                        <Text size="xs" fw={600} c={isDark ? 'gray.4' : 'gray.7'}>
+                          {t('recipes:region.createConnection')}
+                        </Text>
+                        <Group gap="xs" align="center" wrap="nowrap">
+                          <Select
+                            placeholder={t('recipes:region.from')}
+                            size="xs"
+                            value={sourceRegionId}
+                            onChange={(value) => {
+                              setSourceRegionId(value);
+                              setConnectionError(null);
+                            }}
+                            data={regions.map((r) => ({
+                              label: r.name,
+                              value: r.id,
+                            }))}
+                            searchable
+                            clearable
+                            maxDropdownHeight={300}
+                            style={{ flex: 1 }}
+                            styles={{
+                              dropdown: {
+                                '&::WebkitScrollbar': {
+                                  width: '6px',
+                                },
+                                '&::WebkitScrollbarThumb': {
+                                  backgroundColor: isDark
+                                    ? theme.colors.dark[4]
+                                    : theme.colors.gray[4],
+                                  borderRadius: '3px',
+                                  opacity: 0,
+                                  transition: 'opacity 0.2s ease',
+                                },
+                                '&::WebkitScrollbarTrack': {
+                                  backgroundColor: 'transparent',
+                                },
+                                '&:focusWithin::WebkitScrollbarThumb': {
+                                  opacity: 1,
+                                },
+                                '&:hover::WebkitScrollbarThumb': {
+                                  opacity: 1,
+                                },
+                                maxHeight: '300px',
+                                minWidth: '200px',
+                                overflowY: 'auto',
+                                scrollbarWidth: 'thin',
+                              },
+                              input: {
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                              },
+                              option: {
+                                overflow: 'hidden',
+                                padding: '8px 12px',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                              },
+                            }}
+                          />
+                          <Icons.ArrowRight
+                            size={14}
+                            color={theme.colors.green[5]}
+                            style={{ flexShrink: 0 }}
+                          />
+                          <Select
+                            placeholder={t('recipes:region.to')}
+                            size="xs"
+                            value={destinationRegionId}
+                            onChange={(value) => {
+                              setDestinationRegionId(value);
+                              setConnectionError(null);
+                            }}
+                            data={regions
+                              .filter((r) => r.id !== sourceRegionId)
+                              .map((r) => ({
+                                label: r.name,
+                                value: r.id,
+                              }))}
+                            disabled={!sourceRegionId}
+                            searchable
+                            clearable
+                            maxDropdownHeight={300}
+                            style={{ flex: 1 }}
+                            styles={{
+                              dropdown: {
+                                '&::WebkitScrollbar': {
+                                  width: '6px',
+                                },
+                                '&::WebkitScrollbarThumb': {
+                                  backgroundColor: isDark
+                                    ? theme.colors.dark[4]
+                                    : theme.colors.gray[4],
+                                  borderRadius: '3px',
+                                  opacity: 0,
+                                  transition: 'opacity 0.2s ease',
+                                },
+                                '&::WebkitScrollbarTrack': {
+                                  backgroundColor: 'transparent',
+                                },
+                                '&:focusWithin::WebkitScrollbarThumb': {
+                                  opacity: 1,
+                                },
+                                '&:hover::WebkitScrollbarThumb': {
+                                  opacity: 1,
+                                },
+                                maxHeight: '300px',
+                                minWidth: '200px',
+                                overflowY: 'auto',
+                                scrollbarWidth: 'thin',
+                              },
+                              input: {
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                              },
+                              option: {
+                                overflow: 'hidden',
+                                padding: '8px 12px',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                              },
+                            }}
+                          />
+                          <Button
+                            size="xs"
+                            disabled={!sourceRegionId || !destinationRegionId}
+                            onClick={handleSaveDirection}
+                            color="green"
+                            style={{ flexShrink: 0, minWidth: '60px' }}
+                          >
+                            {t('recipes:region.add')}
+                          </Button>
+                        </Group>
+                        {connectionError && (
+                          <Text size="xs" c="red">
+                            {connectionError === 'This connection already exists'
+                              ? t('recipes:region.connectionExists')
+                              : connectionError}
+                          </Text>
+                        )}
+                      </Stack>
+                    </Card>
+                  )}
+
+                  <ScrollArea style={{ flex: 1, minHeight: 0 }} scrollbarSize={8} type="scroll">
+                    {connections.length === 0 ? (
                       <Center p="xl">
                         <Stack align="center" gap="xs">
-                          <Icons.Polygon size={30} opacity={0.3} />
+                          <Icons.ArrowRight size={30} opacity={0.3} />
                           <Text size="sm" c="dimmed">
-                            {t('recipes:region.noRegionsYet')}
+                            {regions.length < 2
+                              ? t('recipes:region.needTwoRegions')
+                              : t('recipes:region.noConnectionsYet')}
                           </Text>
                         </Stack>
                       </Center>
                     ) : (
                       <Stack gap="xs">
-                        {regions.map((region) => {
-                          const hasConnections = connections.some(
-                            (conn) =>
-                              conn.sourceId === region.id || conn.destinationId === region.id
-                          );
+                        {connections.map((conn) => {
+                          const source = regions.find((r) => r.id === conn.sourceId);
+                          const dest = regions.find((r) => r.id === conn.destinationId);
 
                           return (
                             <Paper
-                              key={region.id}
+                              key={conn.id}
                               p="xs"
                               withBorder
                               radius="sm"
+                              onMouseEnter={() => setHoveredConnection(conn.id)}
+                              onMouseLeave={() => setHoveredConnection(null)}
                               style={{
-                                borderLeft: `3px solid ${getRegionColor(region.id)}`,
+                                backgroundColor:
+                                  hoveredConnection === conn.id
+                                    ? isDark
+                                      ? theme.colors.green[9] + '20'
+                                      : theme.colors.green[0]
+                                    : undefined,
+                                borderColor:
+                                  hoveredConnection === conn.id ? theme.colors.green[5] : undefined,
+                                transition: 'all 0.2s ease',
                               }}
                             >
                               <Group justify="space-between" wrap="nowrap">
                                 <Group gap="xs" style={{ flex: 1, minWidth: 0 }} wrap="nowrap">
                                   <Box
                                     style={{
-                                      backgroundColor: getRegionColor(region.id),
+                                      backgroundColor: getRegionColor(conn.sourceId),
                                       borderRadius: '50%',
                                       flexShrink: 0,
-                                      height: 12,
-                                      width: 12,
+                                      height: 10,
+                                      width: 10,
                                     }}
                                   />
-                                  <Tooltip label={region.name} disabled={region.name.length <= 15}>
+                                  <Tooltip
+                                    label={source?.name}
+                                    disabled={!source?.name || source.name.length <= 10}
+                                  >
                                     <Text
-                                      size="sm"
+                                      size="xs"
                                       fw={500}
                                       style={{
-                                        flex: 1,
-                                        minWidth: 0,
+                                        maxWidth: '60px',
                                         overflow: 'hidden',
                                         textOverflow: 'ellipsis',
                                         whiteSpace: 'nowrap',
                                       }}
                                     >
-                                      {region.name}
+                                      {source?.name}
                                     </Text>
                                   </Tooltip>
-                                  {hasConnections && (
-                                    <Badge
+                                  <Icons.ArrowRight
+                                    size={12}
+                                    color={theme.colors.green[5]}
+                                    style={{ flexShrink: 0 }}
+                                  />
+                                  <Box
+                                    style={{
+                                      backgroundColor: getRegionColor(conn.destinationId),
+                                      borderRadius: '50%',
+                                      flexShrink: 0,
+                                      height: 10,
+                                      width: 10,
+                                    }}
+                                  />
+                                  <Tooltip
+                                    label={dest?.name}
+                                    disabled={!dest?.name || dest.name.length <= 10}
+                                  >
+                                    <Text
                                       size="xs"
-                                      color="green"
-                                      variant="dot"
-                                      style={{ flexShrink: 0 }}
+                                      fw={500}
+                                      style={{
+                                        maxWidth: '60px',
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        whiteSpace: 'nowrap',
+                                      }}
                                     >
-                                      {t('recipes:region.connected')}
-                                    </Badge>
-                                  )}
+                                      {dest?.name}
+                                    </Text>
+                                  </Tooltip>
                                 </Group>
-                                {!isRectangleMode && (
-                                  <Group gap={4} style={{ flexShrink: 0 }}>
-                                    <Tooltip label={t('recipes:region.edit')}>
-                                      <ActionIcon
-                                        size="sm"
-                                        variant="subtle"
-                                        onClick={() => handleEditRegion(region)}
-                                      >
-                                        <Icons.Edit size={14} />
-                                      </ActionIcon>
-                                    </Tooltip>
-                                    <Tooltip label={t('recipes:region.delete')}>
-                                      <ActionIcon
-                                        size="sm"
-                                        variant="subtle"
-                                        color="red"
-                                        onClick={() => handleDeleteRegion(region.id)}
-                                      >
-                                        <Icons.Trash size={14} />
-                                      </ActionIcon>
-                                    </Tooltip>
-                                  </Group>
-                                )}
+                                <Tooltip label="Delete">
+                                  <ActionIcon
+                                    size="sm"
+                                    variant="subtle"
+                                    color="red"
+                                    style={{ flexShrink: 0 }}
+                                    onClick={() => {
+                                      const newConnections = connections.filter(
+                                        (c) => c.id !== conn.id
+                                      );
+                                      setConnections(newConnections);
+                                      updateConnections(newConnections);
+                                    }}
+                                  >
+                                    <Icons.Trash size={14} />
+                                  </ActionIcon>
+                                </Tooltip>
                               </Group>
                             </Paper>
                           );
@@ -1501,300 +1578,267 @@ export function RegionSetupStep() {
                       </Stack>
                     )}
                   </ScrollArea>
-                </Tabs.Panel>
+                </Stack>
+              </Tabs.Panel>
 
+              {/* Advanced Settings Tab */}
+              <Tabs.Panel
+                value="advanced"
+                pt="sm"
+                style={{ height: 'calc(100% - 40px)', overflow: 'hidden' }}
+              >
+                <ScrollArea style={{ height: '100%' }} scrollbarSize={8} type="scroll">
+                  <Stack gap="md">
+                    {/* Detection Point Setting */}
+                    <Paper p="md" withBorder radius="md">
+                      <Stack gap="sm">
+                        <Group justify="space-between" align="flex-start">
+                          <div style={{ flex: 1 }}>
+                            <Group gap="xs" align="center">
+                              <Text fw={500} size="sm">
+                                {t('recipes:region.detectionPoint', '偵測點位置 (Detection Point)')}
+                              </Text>
+                              <Tooltip
+                                label={t(
+                                  'recipes:region.detectionPointInfoTooltip',
+                                  '偵測點用於判斷物件是否通過計數線。選擇最適合您場景的偵測點位置。(Detection point is used to determine if an object has crossed the counting line. Choose the point that best suits your scenario.)'
+                                )}
+                                position="top"
+                                multiline
+                                w={300}
+                              >
+                                <ActionIcon variant="subtle" size="xs" color="dimmed">
+                                  <Icons.InfoCircle size={14} />
+                                </ActionIcon>
+                              </Tooltip>
+                            </Group>
+                            <Text size="xs" c="dimmed" mt={4}>
+                              {t(
+                                'recipes:region.detectionPointDescription',
+                                '選擇物件偵測框的哪個點作為計數基準 (Select which point of the bounding box to use for counting)'
+                              )}
+                            </Text>
+                          </div>
+                        </Group>
+                        <Select
+                          value={
+                            formValues.detectionPoint ||
+                            (formValues.taskType?.startsWith('trafficStatistics')
+                              ? 'bottom-center'
+                              : 'center')
+                          }
+                          onChange={(value) =>
+                            setDetectionPoint(
+                              value as 'center' | 'bottom-center' | 'any-corner' | undefined
+                            )
+                          }
+                          data={[
+                            {
+                              disabled: false,
+                              label: t('recipes:region.detectionPointCenter', '中心點 (Center)'),
+                              value: 'center',
+                            },
+                            {
+                              disabled: false,
+                              label: t(
+                                'recipes:region.detectionPointBottomCenter',
+                                '底部中心 (Bottom Center)'
+                              ),
+                              value: 'bottom-center',
+                            },
+                            {
+                              disabled: false,
+                              label: t(
+                                'recipes:region.detectionPointAnyCorner',
+                                '任一角點 (Any Corner Point)'
+                              ),
+                              value: 'any-corner',
+                            },
+                          ]}
+                          size="sm"
+                          style={{ maxWidth: 300 }}
+                          renderOption={({ option }) => (
+                            <Tooltip
+                              label={
+                                option.value === 'center'
+                                  ? t(
+                                      'recipes:region.detectionPointCenterTooltip',
+                                      '使用物件框的中心點進行偵測。適用於列車偵測或需要精確追蹤物件中心的場景。(Uses the center point of the object box for detection. Suitable for train detection or scenarios requiring precise center tracking.)'
+                                    )
+                                  : option.value === 'bottom-center'
+                                    ? t(
+                                        'recipes:region.detectionPointBottomCenterTooltip',
+                                        '使用物件框底部的中心點進行偵測。最適合車輛計數，因為可以準確捕捉車輛通過路面的時刻。(Uses the bottom-center point of the object box. Best for vehicle counting as it accurately captures when vehicles pass over the road surface.)'
+                                      )
+                                    : t(
+                                        'recipes:region.detectionPointAnyCornerTooltip',
+                                        '當物件框的任一角點通過時即計數。適用於需要快速偵測或物件可能部分遮擋的情況。(Counts when any corner point of the object box passes. Suitable for scenarios requiring quick detection or where objects may be partially occluded.)'
+                                      )
+                              }
+                              position="left"
+                              multiline
+                              w={350}
+                            >
+                              <div style={{ width: '100%' }}>{option.label}</div>
+                            </Tooltip>
+                          )}
+                        />
+                      </Stack>
+                    </Paper>
+                  </Stack>
+                </ScrollArea>
+              </Tabs.Panel>
+
+              {/* Detection Area Tab for Train Detection */}
+              {isTrainDetection && (
                 <Tabs.Panel
-                  value="connections"
+                  value="detection-area"
                   pt="sm"
                   style={{ height: 'calc(100% - 40px)', overflow: 'hidden' }}
                 >
-                  <Stack gap="sm" style={{ height: '100%', overflow: 'hidden' }}>
-                    {/* Connection creator */}
-                    {regions.length >= 2 && (
-                      <Card
-                        p="xs"
-                        withBorder
-                        radius="sm"
-                        style={{
-                          backgroundColor: isDark ? theme.colors.gray[9] : theme.colors.gray[0],
-                          flexShrink: 0,
-                        }}
-                      >
-                        <Stack gap="xs">
-                          <Text size="xs" fw={600} c={isDark ? 'gray.4' : 'gray.7'}>
-                            {t('recipes:region.createConnection')}
-                          </Text>
-                          <Group gap="xs" align="center" wrap="nowrap">
-                            <Select
-                              placeholder={t('recipes:region.from')}
-                              size="xs"
-                              value={sourceRegionId}
-                              onChange={(value) => {
-                                setSourceRegionId(value);
-                                setConnectionError(null);
-                              }}
-                              data={regions.map((r) => ({
-                                label: r.name,
-                                value: r.id,
-                              }))}
-                              searchable
-                              clearable
-                              maxDropdownHeight={300}
-                              style={{ flex: 1 }}
-                              styles={{
-                                dropdown: {
-                                  '&::WebkitScrollbar': {
-                                    width: '6px',
-                                  },
-                                  '&::WebkitScrollbarThumb': {
-                                    backgroundColor: isDark
-                                      ? theme.colors.dark[4]
-                                      : theme.colors.gray[4],
-                                    borderRadius: '3px',
-                                    opacity: 0,
-                                    transition: 'opacity 0.2s ease',
-                                  },
-                                  '&::WebkitScrollbarTrack': {
-                                    backgroundColor: 'transparent',
-                                  },
-                                  '&:focusWithin::WebkitScrollbarThumb': {
-                                    opacity: 1,
-                                  },
-                                  '&:hover::WebkitScrollbarThumb': {
-                                    opacity: 1,
-                                  },
-                                  maxHeight: '300px',
-                                  minWidth: '200px',
-                                  overflowY: 'auto',
-                                  scrollbarWidth: 'thin',
-                                },
-                                input: {
-                                  overflow: 'hidden',
-                                  textOverflow: 'ellipsis',
-                                  whiteSpace: 'nowrap',
-                                },
-                                option: {
-                                  overflow: 'hidden',
-                                  padding: '8px 12px',
-                                  textOverflow: 'ellipsis',
-                                  whiteSpace: 'nowrap',
-                                },
-                              }}
-                            />
-                            <Icons.ArrowRight
-                              size={14}
-                              color={theme.colors.green[5]}
-                              style={{ flexShrink: 0 }}
-                            />
-                            <Select
-                              placeholder={t('recipes:region.to')}
-                              size="xs"
-                              value={destinationRegionId}
-                              onChange={(value) => {
-                                setDestinationRegionId(value);
-                                setConnectionError(null);
-                              }}
-                              data={regions
-                                .filter((r) => r.id !== sourceRegionId)
-                                .map((r) => ({
-                                  label: r.name,
-                                  value: r.id,
-                                }))}
-                              disabled={!sourceRegionId}
-                              searchable
-                              clearable
-                              maxDropdownHeight={300}
-                              style={{ flex: 1 }}
-                              styles={{
-                                dropdown: {
-                                  '&::WebkitScrollbar': {
-                                    width: '6px',
-                                  },
-                                  '&::WebkitScrollbarThumb': {
-                                    backgroundColor: isDark
-                                      ? theme.colors.dark[4]
-                                      : theme.colors.gray[4],
-                                    borderRadius: '3px',
-                                    opacity: 0,
-                                    transition: 'opacity 0.2s ease',
-                                  },
-                                  '&::WebkitScrollbarTrack': {
-                                    backgroundColor: 'transparent',
-                                  },
-                                  '&:focusWithin::WebkitScrollbarThumb': {
-                                    opacity: 1,
-                                  },
-                                  '&:hover::WebkitScrollbarThumb': {
-                                    opacity: 1,
-                                  },
-                                  maxHeight: '300px',
-                                  minWidth: '200px',
-                                  overflowY: 'auto',
-                                  scrollbarWidth: 'thin',
-                                },
-                                input: {
-                                  overflow: 'hidden',
-                                  textOverflow: 'ellipsis',
-                                  whiteSpace: 'nowrap',
-                                },
-                                option: {
-                                  overflow: 'hidden',
-                                  padding: '8px 12px',
-                                  textOverflow: 'ellipsis',
-                                  whiteSpace: 'nowrap',
-                                },
-                              }}
-                            />
-                            <Button
-                              size="xs"
-                              disabled={!sourceRegionId || !destinationRegionId}
-                              onClick={handleSaveDirection}
-                              color="green"
-                              style={{ flexShrink: 0, minWidth: '60px' }}
-                            >
-                              {t('recipes:region.add')}
-                            </Button>
+                  <ScrollArea style={{ height: '100%' }} scrollbarSize={8} type="scroll">
+                    <Stack gap="md">
+                      {/* ROI Status */}
+                      <Paper p="md" withBorder radius="md">
+                        <Stack gap="sm">
+                          <Group justify="space-between">
+                            <Text size="sm" fw={600}>
+                              {t('recipes:region.roiStatus', 'ROI Status')}
+                            </Text>
+                            {(regions.length > 0 || formValues.roi) && (
+                              <Badge color="green" size="sm">
+                                {t('recipes:region.configured')}
+                              </Badge>
+                            )}
                           </Group>
-                          {connectionError && (
-                            <Text size="xs" c="red">
-                              {connectionError === 'This connection already exists'
-                                ? t('recipes:region.connectionExists')
-                                : connectionError}
+
+                          {isDrawing && (
+                            <Text size="xs" c="dimmed">
+                              {currentPoints.length === 0
+                                ? t('recipes:region.firstCorner')
+                                : currentPoints.length < 4
+                                  ? t('recipes:region.secondCorner')
+                                  : t('recipes:region.rectangleComplete')}
                             </Text>
                           )}
-                        </Stack>
-                      </Card>
-                    )}
 
-                    <ScrollArea style={{ flex: 1, minHeight: 0 }} scrollbarSize={8} type="scroll">
-                      {connections.length === 0 ? (
-                        <Center p="xl">
-                          <Stack align="center" gap="xs">
-                            <Icons.ArrowRight size={30} opacity={0.3} />
-                            <Text size="sm" c="dimmed">
-                              {regions.length < 2
-                                ? t('recipes:region.needTwoRegions')
-                                : t('recipes:region.noConnectionsYet')}
+                          {!isDrawing && (regions.length > 0 || formValues.roi) && (
+                            <>
+                              <Divider />
+                              <Group gap="md">
+                                <Box>
+                                  <Text size="xs" c="dimmed">
+                                    {t('recipes:region.position')}
+                                  </Text>
+                                  <Text size="sm" fw={500}>
+                                    {formValues.roi
+                                      ? `(${Math.round(formValues.roi.x1)}, ${Math.round(formValues.roi.y1)})`
+                                      : regions.length > 0
+                                        ? `(${Math.round(regions[0].points[0].x)}, ${Math.round(regions[0].points[0].y)})`
+                                        : '—'}
+                                  </Text>
+                                </Box>
+                                <Box>
+                                  <Text size="xs" c="dimmed">
+                                    {t('recipes:region.size')}
+                                  </Text>
+                                  <Text size="sm" fw={500}>
+                                    {formValues.roi
+                                      ? `${Math.round(Math.abs(formValues.roi.x2 - formValues.roi.x1))} × ${Math.round(Math.abs(formValues.roi.y2 - formValues.roi.y1))} px`
+                                      : regions.length > 0 && regions[0].points.length >= 2
+                                        ? `${Math.round(Math.abs(regions[0].points[2].x - regions[0].points[0].x))} × ${Math.round(Math.abs(regions[0].points[2].y - regions[0].points[0].y))} px`
+                                        : '—'}
+                                  </Text>
+                                </Box>
+                              </Group>
+                            </>
+                          )}
+                        </Stack>
+                      </Paper>
+
+                      {/* Train Direction Configuration */}
+                      {!isDrawing && (regions.length > 0 || formValues.roi) && (
+                        <Paper p="md" withBorder radius="md">
+                          <Stack gap="md">
+                            <Text size="sm" fw={600}>
+                              {t(
+                                'recipes:region.trainDirections',
+                                '列車方向設定 (Train Direction Configuration)'
+                              )}
                             </Text>
-                          </Stack>
-                        </Center>
-                      ) : (
-                        <Stack gap="xs">
-                          {connections.map((conn) => {
-                            const source = regions.find((r) => r.id === conn.sourceId);
-                            const dest = regions.find((r) => r.id === conn.destinationId);
 
-                            return (
-                              <Paper
-                                key={conn.id}
-                                p="xs"
-                                withBorder
-                                radius="sm"
-                                onMouseEnter={() => setHoveredConnection(conn.id)}
-                                onMouseLeave={() => setHoveredConnection(null)}
-                                style={{
-                                  backgroundColor:
-                                    hoveredConnection === conn.id
-                                      ? isDark
-                                        ? theme.colors.green[9] + '20'
-                                        : theme.colors.green[0]
-                                      : undefined,
-                                  borderColor:
-                                    hoveredConnection === conn.id
-                                      ? theme.colors.green[5]
-                                      : undefined,
-                                  transition: 'all 0.2s ease',
-                                }}
-                              >
-                                <Group justify="space-between" wrap="nowrap">
-                                  <Group gap="xs" style={{ flex: 1, minWidth: 0 }} wrap="nowrap">
-                                    <Box
-                                      style={{
-                                        backgroundColor: getRegionColor(conn.sourceId),
-                                        borderRadius: '50%',
-                                        flexShrink: 0,
-                                        height: 10,
-                                        width: 10,
-                                      }}
-                                    />
-                                    <Tooltip
-                                      label={source?.name}
-                                      disabled={!source?.name || source.name.length <= 10}
-                                    >
-                                      <Text
-                                        size="xs"
-                                        fw={500}
-                                        style={{
-                                          maxWidth: '60px',
-                                          overflow: 'hidden',
-                                          textOverflow: 'ellipsis',
-                                          whiteSpace: 'nowrap',
-                                        }}
-                                      >
-                                        {source?.name}
-                                      </Text>
-                                    </Tooltip>
-                                    <Icons.ArrowRight
-                                      size={12}
-                                      color={theme.colors.green[5]}
-                                      style={{ flexShrink: 0 }}
-                                    />
-                                    <Box
-                                      style={{
-                                        backgroundColor: getRegionColor(conn.destinationId),
-                                        borderRadius: '50%',
-                                        flexShrink: 0,
-                                        height: 10,
-                                        width: 10,
-                                      }}
-                                    />
-                                    <Tooltip
-                                      label={dest?.name}
-                                      disabled={!dest?.name || dest.name.length <= 10}
-                                    >
-                                      <Text
-                                        size="xs"
-                                        fw={500}
-                                        style={{
-                                          maxWidth: '60px',
-                                          overflow: 'hidden',
-                                          textOverflow: 'ellipsis',
-                                          whiteSpace: 'nowrap',
-                                        }}
-                                      >
-                                        {dest?.name}
-                                      </Text>
-                                    </Tooltip>
-                                  </Group>
-                                  <Tooltip label="Delete">
-                                    <ActionIcon
-                                      size="sm"
-                                      variant="subtle"
-                                      color="red"
-                                      style={{ flexShrink: 0 }}
-                                      onClick={() => {
-                                        const newConnections = connections.filter(
-                                          (c) => c.id !== conn.id
-                                        );
-                                        setConnections(newConnections);
-                                        updateConnections(newConnections);
-                                      }}
-                                    >
-                                      <Icons.Trash size={14} />
-                                    </ActionIcon>
-                                  </Tooltip>
-                                </Group>
-                              </Paper>
-                            );
-                          })}
-                        </Stack>
+                            {/* Simplified Direction Control */}
+                            <Paper
+                              p="sm"
+                              withBorder
+                              style={{
+                                backgroundColor: isDark
+                                  ? theme.colors.dark[6]
+                                  : theme.colors.gray[0],
+                              }}
+                            >
+                              <Stack gap="sm">
+                                <Text size="sm" fw={500}>
+                                  {t(
+                                    'recipes:region.leftSideDirection',
+                                    '左側軌道方向 (Left Track Direction)'
+                                  )}
+                                </Text>
+                                <SegmentedControl
+                                  value={formValues.trainDirections?.upperbound || 'upward'}
+                                  onChange={(value) => {
+                                    // Always keep one upward, one downward
+                                    if (value === 'upward') {
+                                      setTrainDirections({
+                                        lowerbound: 'downward',
+                                        upperbound: 'upward',
+                                      });
+                                    } else {
+                                      setTrainDirections({
+                                        lowerbound: 'upward',
+                                        upperbound: 'downward',
+                                      });
+                                    }
+                                  }}
+                                  data={[
+                                    { label: t('recipes:region.upward', '上行'), value: 'upward' },
+                                    {
+                                      label: t('recipes:region.downward', '下行'),
+                                      value: 'downward',
+                                    },
+                                  ]}
+                                  size="sm"
+                                  fullWidth
+                                />
+                              </Stack>
+                            </Paper>
+                          </Stack>
+                        </Paper>
                       )}
-                    </ScrollArea>
-                  </Stack>
+
+                      {/* Clear ROI Button */}
+                      {!isDrawing && (regions.length > 0 || formValues.roi) && (
+                        <Button
+                          size="sm"
+                          variant="light"
+                          color="red"
+                          leftSection={<Icons.Trash size={14} />}
+                          onClick={() => {
+                            // Clear both regions and ROI for clean state
+                            regions.forEach((r) => deleteRegion(r.id));
+                            setROI(undefined);
+                          }}
+                          fullWidth
+                        >
+                          {t('recipes:region.clearROI', 'Clear ROI')}
+                        </Button>
+                      )}
+                    </Stack>
+                  </ScrollArea>
                 </Tabs.Panel>
-              </Tabs>
-            </Card>
-          )}
+              )}
+            </Tabs>
+          </Card>
         </Box>
       </Flex>
 
@@ -1860,68 +1904,6 @@ export function RegionSetupStep() {
               }}
             >
               {t('recipes:region.deleteConfirm', 'Delete Region')}
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
-
-      {/* Change Road Type Modal */}
-      <Modal
-        opened={showRoadTypeModal}
-        onClose={() => setShowRoadTypeModal(false)}
-        title={t('recipes:region.changeRoadTypeTitle', 'Change Road Type?')}
-        centered
-        size="sm"
-        styles={{
-          content: {
-            backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
-          },
-          header: {
-            backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
-          },
-        }}
-      >
-        <Stack gap="md">
-          <Text size="sm">
-            {t(
-              'recipes:region.changeRoadTypeMessage',
-              'Changing the road type will remove all existing regions and connections. Are you sure you want to continue?'
-            )}
-          </Text>
-          {(regions.length > 0 || connections.length > 0) && (
-            <Text size="sm" c="dimmed">
-              {t('recipes:region.changeRoadTypeWarning', 'This will delete')}{' '}
-              <Text component="span" fw={600} c="orange">
-                {regions.length} region(s)
-              </Text>{' '}
-              and{' '}
-              <Text component="span" fw={600} c="orange">
-                {connections.length} connection(s)
-              </Text>
-              .
-            </Text>
-          )}
-          <Group justify="space-between">
-            <Button
-              variant="outline"
-              onClick={() => setShowRoadTypeModal(false)}
-              style={{
-                borderColor: isDark ? theme.colors.dark[4] : theme.colors.gray[4],
-                color: isDark ? theme.colors.gray[3] : theme.colors.gray[7],
-              }}
-            >
-              {t('common:button.cancel', 'Cancel')}
-            </Button>
-            <Button
-              onClick={confirmRoadTypeChange}
-              style={{
-                '&:hover': {
-                  backgroundColor: theme.colors.red[7],
-                },
-                backgroundColor: theme.colors.red[6],
-              }}
-            >
-              {t('recipes:region.changeRoadTypeConfirm', 'Change Road Type')}
             </Button>
           </Group>
         </Stack>

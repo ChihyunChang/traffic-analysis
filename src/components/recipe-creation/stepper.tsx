@@ -79,7 +79,7 @@ export function RecipeStepper() {
   const validateStep1 = () => {
     const errors: Record<string, string> = {};
 
-    if (formValues.taskType === "trainDetection") {
+    if (formValues.taskType?.startsWith("trainDetection")) {
       // For train detection, validate ROI
       if (!formValues.roi) {
         errors.roi = t(
@@ -87,6 +87,8 @@ export function RecipeStepper() {
           "Please draw a Region of Interest (ROI) on the frame. The ROI defines where the AI will detect trains. Draw a rectangle around the railway track."
         );
       }
+      
+      // Detection point validation removed for train detection - it has a default value
     } else {
       // For other types, validate regions
       if (!formValues.regions || formValues.regions.length === 0) {
@@ -98,7 +100,7 @@ export function RecipeStepper() {
 
       // For traffic statistics with multiple regions, validate connections
       if (
-        formValues.taskType === "trafficStatistics" &&
+        formValues.taskType?.startsWith("trafficStatistics") &&
         formValues.regions.length > 1
       ) {
         if (!formValues.connections || formValues.connections.length === 0) {
@@ -108,6 +110,8 @@ export function RecipeStepper() {
           );
         }
       }
+      
+      // Detection point validation removed for intersection modes - it has a default value
     }
 
     return errors;
@@ -128,6 +132,25 @@ export function RecipeStepper() {
         "recipes:validation.labelsRequired",
         "Please configure at least one detection label. Enable the object types you want to detect (e.g., car, truck, bus for traffic)."
       );
+    }
+    
+    // Frame frequency validation removed - it has a default value of 5
+    
+    // Validate vehicle categories for special labels in traffic statistics
+    if (formValues.taskType?.startsWith("trafficStatistics") && formValues.modelConfig) {
+      const specialLabels = formValues.modelConfig.labels.filter(label => 
+        label.enabled && 
+        !['機車', '小型車', '大型車'].includes(label.name) &&
+        !label.name.startsWith('特種車-') &&
+        !label.name.startsWith('施工車輛-')
+      );
+      
+      if (specialLabels.length > 0) {
+        errors.vehicleCategory = t(
+          "recipes:validation.vehicleCategoryRequired",
+          "Please assign categories to all special vehicle labels (e.g., select 'Special Vehicle' or 'Construction Vehicle')."
+        );
+      }
     }
 
     return errors;

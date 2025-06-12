@@ -24,8 +24,14 @@ export interface RegionConnection {
 // Recipe status
 export type RecipeStatus = "active" | "inactive" | "error";
 
-// Task types
-export type TaskType = "trafficStatistics" | "trainDetection";
+// Task types - combines task type and road type
+export type TaskType = 
+  | "trafficStatistics-straight"
+  | "trafficStatistics-tJunction"
+  | "trafficStatistics-crossroads"
+  | "trainDetection-taiwanRailway"
+  | "trainDetection-highSpeedRail"
+  | "trainDetection-mrt";
 
 // Recipe interface
 export interface Recipe {
@@ -64,6 +70,19 @@ export interface Recipe {
     x2: number;
     y2: number;
   };
+  
+  // Train direction configuration for train detection tasks
+  // Supports multiple tracks with different directions
+  trainDirections?: {
+    upperbound: "upward" | "downward";
+    lowerbound: "upward" | "downward";
+  };
+  
+  // Detection point for counting (center, bottom, top, left, or right of bounding box)
+  detectionPoint?: "center" | "bottom" | "top" | "left" | "right";
+  
+  // Frame processing frequency (every N seconds)
+  frameFrequency?: number;
   
   // Model configuration
   modelId: string;

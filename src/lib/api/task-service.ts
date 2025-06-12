@@ -25,15 +25,17 @@ function mapToAPITask(taskData: Partial<UITask>): CreateTaskRequest {
 // Map API task to UI format
 function mapFromAPITask(apiTask: APITask): UITask {
   return {
+    createdAt: apiTask.created_time,
     description: apiTask.description || '',
     id: apiTask.id.toString(),
-    name: apiTask.name,
-    // API doesn't provide progress
-priority: 'medium',
     
-localPath: apiTask.folder, 
-    progress: 0, 
-    createdAt: apiTask.created_time,
+localPath: apiTask.folder,
+    
+
+name: apiTask.name, 
+    // API doesn't provide progress
+priority: 'medium', 
+    progress: 0,
     
 recipeId: apiTask.recipes_id.toString(),
     

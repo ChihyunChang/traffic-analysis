@@ -19,16 +19,16 @@ type APILabelVariant = {
   confidence: number;
   width_threshold?: number;
   height_threshold?: number;
-  
+
   // Optional fields
   area_threshold?: number;
   enabled?: boolean;
-  
+
   // Incorrect camelCase fields (from buggy API)
   widthThreshold?: number;
   heightThreshold?: number;
   areaThreshold?: number;
-  
+
   // Alternative name field
   name?: string;
 };
@@ -47,43 +47,51 @@ function hasCamelCaseFields(label: APILabelVariant): boolean {
 function convertModelFromAPI(
   apiModel: Model
 ): UIModel & { labels?: UIModelLabel[]; task?: string } {
-  // Handle case where labels might be a string (JSON)
+  // Handle case where labels might be a string (JSON) or missing
   let labelsArray = apiModel.labels;
+
+  // If labels is a string, try to parse it
   if (typeof apiModel.labels === 'string') {
     try {
       labelsArray = JSON.parse(apiModel.labels);
     } catch (e) {
+      console.warn('Failed to parse labels JSON string:', apiModel.labels, e);
       labelsArray = [];
     }
   }
-  
-  // Ensure labels is an array
-  if (!Array.isArray(labelsArray)) {
+
+  // If labels is null, undefined, or not an array, set to empty array
+  if (!labelsArray || !Array.isArray(labelsArray)) {
+    console.warn('Labels is not an array or is missing:', labelsArray);
     labelsArray = [];
   }
-  
+
+  // Log what we have after parsing
+  console.log('Model ID:', apiModel.id, 'Labels after parsing:', labelsArray);
+  console.log('Model kind:', apiModel.kind, 'Task:', apiModel.task);
+
   // Convert labels from ModelLabel[] to UIModelLabel[]
   const uiLabels = labelsArray.map((label: unknown, index) => {
     const apiLabel = label as APILabelVariant;
-    
+
     // Determine the correct field values based on what's available
     let widthThreshold: number;
     let heightThreshold: number;
     let areaThreshold: number;
     let labelName: string;
-    
+
     // Check which format we have
     if (hasSnakeCaseFields(apiLabel)) {
       // Correct snake_case format
       widthThreshold = apiLabel.width_threshold!;
       heightThreshold = apiLabel.height_threshold!;
-      areaThreshold = apiLabel.area_threshold ?? (widthThreshold * heightThreshold);
+      areaThreshold = apiLabel.area_threshold ?? widthThreshold * heightThreshold;
       labelName = apiLabel.label;
     } else if (hasCamelCaseFields(apiLabel)) {
       // Incorrect camelCase format from buggy API
       widthThreshold = apiLabel.widthThreshold!;
       heightThreshold = apiLabel.heightThreshold!;
-      areaThreshold = apiLabel.areaThreshold ?? (widthThreshold * heightThreshold);
+      areaThreshold = apiLabel.areaThreshold ?? widthThreshold * heightThreshold;
       labelName = apiLabel.name || apiLabel.label || `Label ${index + 1}`;
     } else {
       // Missing required fields - use defaults
@@ -92,7 +100,7 @@ function convertModelFromAPI(
       areaThreshold = 1024;
       labelName = apiLabel.name || apiLabel.label || `Label ${index + 1}`;
     }
-    
+
     // Create UI label with normalized data
     const uiLabel: UIModelLabel = {
       areaThreshold,
@@ -117,8 +125,9 @@ function convertModelFromAPI(
     kind: apiModel.kind || apiModel.task, // Use kind if available, fallback to task
     labels: uiLabels,
     // Use API's 'name' field if available, fallback to model_name
-modelName: apiModel.model_name, 
-    name: ('name' in apiModel && typeof apiModel.name === 'string' ? apiModel.name : apiModel.model_name), // Preserve original model_name as modelName
+    modelName: apiModel.model_name,
+    name:
+      'name' in apiModel && typeof apiModel.name === 'string' ? apiModel.name : apiModel.model_name, // Preserve original model_name as modelName
     task: apiModel.task, // Keep for backward compatibility
     type: apiModel.kind || apiModel.task || 'trafficStatistics', // Use kind for type
     updatedAt: apiModel.updated_time,
@@ -234,7 +243,9 @@ export const modelService = {
     } catch (error) {
       // If we're in mock mode or the API is unavailable, use mock implementation
       if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
-        const index = MOCK_MODELS.findIndex((model) => model.id.toString() === modelId || model.id === parseInt(modelId, 10));
+        const index = MOCK_MODELS.findIndex(
+          (model) => model.id.toString() === modelId || model.id === parseInt(modelId, 10)
+        );
         if (index !== -1) {
           MOCK_MODELS.splice(index, 1);
         }
@@ -250,12 +261,15 @@ export const modelService = {
 
     try {
       const { data } = await clients.v1.private.get(`/models/${modelId}`);
+      console.log('model service data', data);
       const converted = convertModelFromAPI(data);
       return converted;
     } catch (error) {
       // If we're in mock mode or the API is unavailable, use mock implementation
       if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
-        const model = MOCK_MODELS.find((m) => m.id.toString() === modelId || m.id === parseInt(modelId, 10));
+        const model = MOCK_MODELS.find(
+          (m) => m.id.toString() === modelId || m.id === parseInt(modelId, 10)
+        );
         if (!model) {
           throw new Error('Model not found');
         }
@@ -300,7 +314,9 @@ export const modelService = {
       if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
         await new Promise((resolve) => setTimeout(resolve, 1000));
 
-        const modelIndex = MOCK_MODELS.findIndex((model) => model.id.toString() === modelId || model.id === parseInt(modelId, 10));
+        const modelIndex = MOCK_MODELS.findIndex(
+          (model) => model.id.toString() === modelId || model.id === parseInt(modelId, 10)
+        );
         if (modelIndex === -1) {
           throw new Error('Model not found');
         }

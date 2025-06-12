@@ -61,12 +61,24 @@
       "description": "Choose the type of analysis task for this recipe",
       "descriptions": {
         "trafficStatistics": "Analyze and collect traffic flow statistics at intersections, monitoring vehicle counts, speeds, and movement patterns",
-        "trainDetection": "Detect and track trains in railway environments, monitoring train presence, direction, and timing"
+        "trainDetection": "Detect and track trains in railway environments, monitoring train presence, direction, and timing",
+        "straightRoad": "Traffic analysis on straight road sections",
+        "crossroad": "Traffic analysis at crossroad intersections",
+        "tJunction": "Traffic analysis at T-junction intersections",
+        "taiwanRailway": "Detect trains on Taiwan Railway tracks",
+        "highSpeedRail": "Detect trains on High-Speed Rail tracks",
+        "mrt": "Detect trains on MRT tracks"
       },
       "title": "Select Task Type",
       "types": {
         "trafficStatistics": "Traffic Statistics",
-        "trainDetection": "Train Detection"
+        "trainDetection": "Train Detection",
+        "straightRoad": "Straight Road",
+        "crossroad": "Crossroad",
+        "tJunction": "T-Junction",
+        "taiwanRailway": "Taiwan Railway",
+        "highSpeedRail": "High-Speed Rail",
+        "mrt": "MRT"
       }
     },
     "title": "Create New Recipe"
@@ -220,7 +232,10 @@
     "regionsRequired": "Please draw at least one detection region on the frame. Regions define where vehicles will be counted and tracked.",
     "roiRequired": "Please draw a Region of Interest (ROI) on the frame. The ROI defines where the AI will detect trains. Draw a rectangle around the railway track.",
     "taskTypeRequired": "Please select a task type to proceed. Choose 'Traffic Statistics' for intersection monitoring or 'Train Detection' for railway monitoring.",
-    "videoRequired": "Please upload a video file to analyze. Supported formats: MP4, AVI, MOV, WebM. The video will be used for object detection and tracking."
+    "videoRequired": "Please upload a video file to analyze. Supported formats: MP4, AVI, MOV, WebM. The video will be used for object detection and tracking.",
+    "detectionPointRequired": "Please select a detection point (e.g., center, bottom) to determine where objects are counted.",
+    "frameFrequencyRequired": "Please set a frame processing frequency between 1 and 60 seconds.",
+    "vehicleCategoryRequired": "Please assign categories to all special vehicle labels (e.g., select 'Special Vehicle' or 'Construction Vehicle')."
   },
 
   "// ========== NAVIGATION ==========": "",
@@ -285,7 +300,34 @@
     "noConnectionsYet": "No connections yet",
     "cancel": "Cancel",
     "save": "Save",
-    "saveChanges": "Save Changes"
+    "saveChanges": "Save Changes",
+    "trainDirection": "Train Direction",
+    "trainDirections": "Train Direction Configuration",
+    "trainDirectionsDescription": "Configure the direction of trains on each track. Upward means moving right, downward means moving left.",
+    "leftSideDirection": "Left Track Direction",
+    "directionDescription": "When left side is upward, right side is automatically downward; when left side is downward, right side is automatically upward.",
+    "upperbound": "Upper Track",
+    "lowerbound": "Lower Track",
+    "upward": "Upward",
+    "downward": "Downward",
+    "upwardDescription": "Train moving to the right",
+    "downwardDescription": "Train moving to the left",
+    "detectionPoint": "Detection Point",
+    "center": "Center",
+    "bottom": "Bottom",
+    "centerDescription": "Use object center point for detection",
+    "bottomDescription": "Use object bottom for detection",
+    "advanced": "Advanced",
+    "detectionPointDescription": "Select which point of the bounding box to use for counting",
+    "detectionPointInfoTooltip": "Detection point is used to determine if an object has crossed the counting line. Choose the point that best suits your scenario.",
+    "detectionPointCenter": "Center",
+    "detectionPointBottomCenter": "Bottom Center",
+    "detectionPointAnyCorner": "Any Corner Point",
+    "detectionPointCenterTooltip": "Uses the center point of the object box for detection. Suitable for train detection or scenarios requiring precise center tracking.",
+    "detectionPointBottomCenterTooltip": "Uses the bottom-center point of the object box. Best for vehicle counting as it accurately captures when vehicles pass over the road surface.",
+    "detectionPointAnyCornerTooltip": "Counts when any corner point of the object box passes. Suitable for scenarios requiring quick detection or where objects may be partially occluded.",
+    "roiStatus": "ROI Status",
+    "clearROI": "Clear ROI"
   },
 
   "// ========== TABS ==========": "",

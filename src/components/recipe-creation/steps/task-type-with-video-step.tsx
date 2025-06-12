@@ -88,32 +88,81 @@ export function TaskTypeWithVideoStep() {
 
   const [konvaImage] = useImage(capturedFrame?.imageDataUrl || "");
 
-  const taskTypes = [
+  const taskTypes: Array<{
+    color: string;
+    description: string;
+    icon: React.ReactNode;
+    id: TaskType;
+    label: string;
+    category: "traffic" | "train";
+  }> = [
+    // Traffic Statistics with Road Types
     {
+      category: "traffic",
       color: "teal",
       description: t(
-        "recipes:creation.taskType.descriptions.trafficStatistics",
-        "Analyze and collect traffic flow statistics"
+        "recipes:creation.taskType.descriptions.straightRoad",
+        "Traffic analysis on straight road sections"
       ),
       icon: <Icons.ChartBar size={20} />,
-      id: "trafficStatistics" as TaskType,
-      label: t(
-        "recipes:creation.taskType.types.trafficStatistics",
-        "Traffic Statistics"
-      ),
+      id: "trafficStatistics-straight" as TaskType,
+      label: t("recipes:creation.taskType.types.straightRoad", "路段 (Straight Road)"),
     },
     {
+      category: "traffic",
+      color: "teal",
+      description: t(
+        "recipes:creation.taskType.descriptions.crossroad",
+        "Traffic analysis at crossroad intersections"
+      ),
+      icon: <Icons.ChartBar size={20} />,
+      id: "trafficStatistics-crossroads" as TaskType,
+      label: t("recipes:creation.taskType.types.crossroad", "十字路口 (Crossroad)"),
+    },
+    {
+      category: "traffic",
+      color: "teal",
+      description: t(
+        "recipes:creation.taskType.descriptions.tJunction",
+        "Traffic analysis at T-junction intersections"
+      ),
+      icon: <Icons.ChartBar size={20} />,
+      id: "trafficStatistics-tJunction" as TaskType,
+      label: t("recipes:creation.taskType.types.tJunction", "T形路口 (T-Junction)"),
+    },
+    // Train Detection Types
+    {
+      category: "train",
       color: "blue",
       description: t(
-        "recipes:creation.taskType.descriptions.trainDetection",
-        "Detect and track trains in railway environments"
+        "recipes:creation.taskType.descriptions.taiwanRailway",
+        "Detect trains on Taiwan Railway tracks"
       ),
       icon: <Icons.Train size={20} />,
-      id: "trainDetection" as TaskType,
-      label: t(
-        "recipes:creation.taskType.types.trainDetection",
-        "Train Detection"
+      id: "trainDetection-taiwanRailway" as TaskType,
+      label: t("recipes:creation.taskType.types.taiwanRailway", "台鐵軌道 (Taiwan Railway)"),
+    },
+    {
+      category: "train",
+      color: "blue",
+      description: t(
+        "recipes:creation.taskType.descriptions.highSpeedRail",
+        "Detect trains on High-Speed Rail tracks"
       ),
+      icon: <Icons.Train size={20} />,
+      id: "trainDetection-highSpeedRail" as TaskType,
+      label: t("recipes:creation.taskType.types.highSpeedRail", "高鐵軌道 (High-Speed Rail)"),
+    },
+    {
+      category: "train",
+      color: "blue",
+      description: t(
+        "recipes:creation.taskType.descriptions.mrt",
+        "Detect trains on MRT tracks"
+      ),
+      icon: <Icons.Train size={20} />,
+      id: "trainDetection-mrt" as TaskType,
+      label: t("recipes:creation.taskType.types.mrt", "捷運軌道 (MRT)"),
     },
   ];
 

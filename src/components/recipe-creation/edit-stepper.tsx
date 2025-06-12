@@ -83,7 +83,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
     // Validate current step before proceeding
     if (currentStep === 0) {
       // Region setup validation
-      if (formValues.taskType === 'trainDetection') {
+      if (formValues.taskType?.startsWith('trainDetection')) {
         // For train detection, require ROI
         if (!formValues.roi) {
           notifications.show({
@@ -96,7 +96,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
           });
           return;
         }
-      } else if (formValues.taskType === 'trafficStatistics') {
+      } else if (formValues.taskType?.startsWith('trafficStatistics')) {
         // For traffic statistics, require at least one region
         if (!formValues.regions || formValues.regions.length === 0) {
           notifications.show({
@@ -143,7 +143,6 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
     try {
       // The generateAPIPayload in the store will create the proper format
       await updateRecipe.mutateAsync({
-        data: formValues as Parameters<typeof updateRecipe.mutateAsync>[0]['data'],
         id: recipeId,
       });
 
@@ -422,7 +421,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
               onClick={handleNext}
               loading={isSubmitting}
               disabled={
-                currentStep === 0 && formValues.taskType === 'trainDetection' && !formValues.roi
+                currentStep === 0 && formValues.taskType?.startsWith('trainDetection') && !formValues.roi
               }
               size="md"
               style={{
