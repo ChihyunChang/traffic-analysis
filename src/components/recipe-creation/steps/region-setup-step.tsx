@@ -51,7 +51,7 @@ export function RegionSetupStep() {
     updateRegion,
     deleteRegion,
     updateConnections,
-    setROI,
+    setPoints,
     setTrainDirections,
   } = useRecipeStore();
   const theme = useMantineTheme();
@@ -257,15 +257,8 @@ export function RegionSetupStep() {
       return;
     }
 
-    // For train detection, calculate ROI bounds from polygon (any polygon with 3+ points)
-    if (isTrainDetection && currentPoints.length >= 3) {
-      // Calculate bounding box for ROI from any polygon
-      const x1 = Math.min(...currentPoints.map((p) => p.x));
-      const y1 = Math.min(...currentPoints.map((p) => p.y));
-      const x2 = Math.max(...currentPoints.map((p) => p.x));
-      const y2 = Math.max(...currentPoints.map((p) => p.y));
-      setROI({ x1, x2, y1, y2 });
-    }
+    // Use the points as drawn by the user
+    setPoints(currentPoints);
 
     if (editingRegion) {
       // Update existing region
@@ -274,7 +267,6 @@ export function RegionSetupStep() {
         name: trimmedName,
         points: currentPoints,
         roadType: isTrainDetection ? 'straight' : undefined,
-        type: isTrainDetection ? 'countLine' : 'areaOfInterest',
       };
       updateRegion(updatedRegion);
     } else {
@@ -289,7 +281,6 @@ export function RegionSetupStep() {
         name: trimmedName,
         points: currentPoints,
         roadType: isTrainDetection ? 'straight' : undefined,
-        type: isTrainDetection ? 'countLine' : 'areaOfInterest',
       };
       addRegion(newRegion);
     }
@@ -339,7 +330,6 @@ export function RegionSetupStep() {
         name: trimmedName,
         points: editablePoints,
         roadType: 'straight',
-        type: 'countLine',
       };
       updateRegion(updatedRegion);
 
@@ -503,10 +493,10 @@ export function RegionSetupStep() {
             <Badge
               size="sm"
               variant={isDark ? 'filled' : 'light'}
-              color={isTrainDetection ? (formValues.roi ? 'green' : 'red') : 'blue'}
+              color={isTrainDetection ? (formValues.points && formValues.points.length > 0 ? 'green' : 'red') : 'blue'}
             >
               {isTrainDetection
-                ? formValues.roi
+                ? formValues.points && formValues.points.length > 0
                   ? t('recipes:region.roiConfigured', '1 ROI configured')
                   : t('recipes:region.noROI', 'No ROI defined')
                 : t('recipes:region.summary', '{{regions}} regions • {{connections}} connections', {
@@ -592,7 +582,7 @@ export function RegionSetupStep() {
                   {!isDrawing && !isEditMode && (
                     <Button
                       leftSection={
-                        isTrainDetection && (regions.length > 0 || formValues.roi) ? (
+                        isTrainDetection && (regions.length > 0 || (formValues.points && formValues.points.length > 0)) ? (
                           <Icons.Edit size={14} />
                         ) : (
                           <Icons.Plus size={14} />
@@ -602,7 +592,7 @@ export function RegionSetupStep() {
                       size="xs"
                       variant="light"
                     >
-                      {isTrainDetection && (regions.length > 0 || formValues.roi)
+                      {isTrainDetection && (regions.length > 0 || (formValues.points && formValues.points.length > 0))
                         ? t('recipes:region.updateRegion', 'Update Region')
                         : t('recipes:region.addRegion', 'Add Region')}
                     </Button>
@@ -911,18 +901,20 @@ export function RegionSetupStep() {
                         <>
                           {/* Train direction labels with smart positioning */}
                           {(() => {
-                            const roiX1 = formValues.roi
-                              ? formValues.roi.x1
-                              : Math.min(...regions[0].points.map((p) => p.x));
-                            const roiY1 = formValues.roi
-                              ? formValues.roi.y1
-                              : Math.min(...regions[0].points.map((p) => p.y));
-                            const roiX2 = formValues.roi
-                              ? formValues.roi.x2
-                              : Math.max(...regions[0].points.map((p) => p.x));
-                            const roiY2 = formValues.roi
-                              ? formValues.roi.y2
-                              : Math.max(...regions[0].points.map((p) => p.y));
+                            // Get bounding box from points or regions
+                            const pointsToUse = formValues.points || regions[0]?.points || [];
+                            const roiX1 = pointsToUse.length > 0 
+                              ? Math.min(...pointsToUse.map((p) => p.x))
+                              : 0;
+                            const roiY1 = pointsToUse.length > 0
+                              ? Math.min(...pointsToUse.map((p) => p.y))
+                              : 0;
+                            const roiX2 = pointsToUse.length > 0
+                              ? Math.max(...pointsToUse.map((p) => p.x))
+                              : STAGE_WIDTH;
+                            const roiY2 = pointsToUse.length > 0
+                              ? Math.max(...pointsToUse.map((p) => p.y))
+                              : STAGE_HEIGHT;
                             const roiCenterY = roiY1 + Math.abs(roiY2 - roiY1) / 2;
                             const roiWidth = Math.abs(roiX2 - roiX1);
                             const roiHeight = Math.abs(roiY2 - roiY1);
@@ -1175,8 +1167,8 @@ export function RegionSetupStep() {
                   <Tabs.Tab
                     value="detection-area"
                     leftSection={
-                      <Badge size="xs" variant="filled" color={formValues.roi ? 'green' : 'red'}>
-                        {formValues.roi ? '✓' : '!'}
+                      <Badge size="xs" variant="filled" color={formValues.points && formValues.points.length > 0 ? 'green' : 'red'}>
+                        {formValues.points && formValues.points.length > 0 ? '✓' : '!'}
                       </Badge>
                     }
                   >
@@ -1615,7 +1607,7 @@ export function RegionSetupStep() {
                             <Text size="sm" fw={600}>
                               {t('recipes:region.roiStatus', 'ROI Status')}
                             </Text>
-                            {(regions.length > 0 || formValues.roi) && (
+                            {(regions.length > 0 || (formValues.points && formValues.points.length > 0)) && (
                               <Badge color="green" size="sm">
                                 {t('recipes:region.configured')}
                               </Badge>
@@ -1632,7 +1624,7 @@ export function RegionSetupStep() {
                             </Text>
                           )}
 
-                          {!isDrawing && (regions.length > 0 || formValues.roi) && (
+                          {!isDrawing && (regions.length > 0 || (formValues.points && formValues.points.length > 0)) && (
                             <>
                               <Divider />
                               <Group gap="md">
@@ -1641,8 +1633,8 @@ export function RegionSetupStep() {
                                     {t('recipes:region.position')}
                                   </Text>
                                   <Text size="sm" fw={500}>
-                                    {formValues.roi
-                                      ? `(${Math.round(formValues.roi.x1)}, ${Math.round(formValues.roi.y1)})`
+                                    {formValues.points && formValues.points.length > 0
+                                      ? `(${Math.round(Math.min(...formValues.points.map(p => p.x)))}, ${Math.round(Math.min(...formValues.points.map(p => p.y)))})`
                                       : regions.length > 0
                                         ? `(${Math.round(regions[0].points[0].x)}, ${Math.round(regions[0].points[0].y)})`
                                         : '—'}
@@ -1653,8 +1645,14 @@ export function RegionSetupStep() {
                                     {t('recipes:region.size')}
                                   </Text>
                                   <Text size="sm" fw={500}>
-                                    {formValues.roi
-                                      ? `${Math.round(Math.abs(formValues.roi.x2 - formValues.roi.x1))} × ${Math.round(Math.abs(formValues.roi.y2 - formValues.roi.y1))} px`
+                                    {formValues.points && formValues.points.length > 0
+                                      ? (() => {
+                                          const minX = Math.min(...formValues.points.map(p => p.x));
+                                          const maxX = Math.max(...formValues.points.map(p => p.x));
+                                          const minY = Math.min(...formValues.points.map(p => p.y));
+                                          const maxY = Math.max(...formValues.points.map(p => p.y));
+                                          return `${Math.round(Math.abs(maxX - minX))} × ${Math.round(Math.abs(maxY - minY))} px`;
+                                        })()
                                       : regions.length > 0 && regions[0].points.length >= 2
                                         ? `${Math.round(Math.abs(regions[0].points[2].x - regions[0].points[0].x))} × ${Math.round(Math.abs(regions[0].points[2].y - regions[0].points[0].y))} px`
                                         : '—'}
@@ -1667,7 +1665,7 @@ export function RegionSetupStep() {
                       </Paper>
 
                       {/* Train Direction Configuration */}
-                      {!isDrawing && (regions.length > 0 || formValues.roi) && (
+                      {!isDrawing && (regions.length > 0 || (formValues.points && formValues.points.length > 0)) && (
                         <Paper p="md" withBorder radius="md">
                           <Stack gap="md">
                             <Text size="sm" fw={600}>
@@ -1727,7 +1725,7 @@ export function RegionSetupStep() {
                       )}
 
                       {/* Clear ROI Button */}
-                      {!isDrawing && (regions.length > 0 || formValues.roi) && (
+                      {!isDrawing && (regions.length > 0 || (formValues.points && formValues.points.length > 0)) && (
                         <Button
                           size="sm"
                           variant="light"
@@ -1736,7 +1734,7 @@ export function RegionSetupStep() {
                           onClick={() => {
                             // Clear both regions and ROI for clean state
                             regions.forEach((r) => deleteRegion(r.id));
-                            setROI(undefined);
+                            setPoints(undefined);
                           }}
                           fullWidth
                         >

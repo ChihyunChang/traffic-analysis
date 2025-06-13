@@ -1,29 +1,136 @@
+import type { AxiosError } from 'axios';
+
 import type { Recipe } from '@/types/recipe';
 
 import { parseAPIRecipeListToUI, parseAPIRecipeToUI } from "../recipe-parser";
-import type { IntersectionTypePayload, TrainTypePayload } from "../store/recipe-store";
+import type { TrafficStatisticsPayload, TrainDetectionPayload } from "../store/recipe-store";
 import { convertExtractedFrameToFile } from "../utils/image-utils";
 import type { RecipeResponse, UpdateRecipeRequest } from "../validator/recipe";
-import { apiRecipeSchema, updateRecipeRequestSchema } from "../validator/recipe";
+import { apiRecipeSchema, isTrafficStatisticsRecipe, isTrainDetectionRecipe, updateRecipeRequestSchema } from "../validator/recipe";
 import { api } from "./index";
 
 export const recipeService = {
   
   
+
+
+// Helper method to convert Recipe type to RecipeResponse type
+convertRecipeToRecipeResponse(recipe: Recipe): RecipeResponse {
+    return {
+      activeUsedTasksCount: recipe.activeUsedTasksCount || 0,
+      classFilter: recipe.classFilter,
+      confidenceThreshold: recipe.confidenceThreshold,
+      connections: recipe.connections,
+      createdAt: recipe.createdAt,
+      createdBy: recipe.createdBy,
+      description: recipe.description,
+      enableTracking: recipe.enableTracking,
+      extractedFrame: recipe.extractedFrame,
+      extractedFrameTime: recipe.extractedFrameTime,
+      id: recipe.id,
+      inferenceStep: recipe.inferenceStep,
+      // Convert modelConfig structure if it exists
+      modelConfig: recipe.modelConfig ? {
+        confidence: recipe.confidenceThreshold || 0.75,
+        labels: recipe.modelConfig.labels?.map((label, index: number) => ({
+          areaThreshold: label.area_threshold || 0,
+          color: label.color,
+          confidence: label.confidence || recipe.confidenceThreshold || 0.75,
+          enabled: label.enabled !== false,
+          heightThreshold: label.height_threshold || 0,
+          id: label.id || `label_${index}`,
+          name: label.name,
+          widthThreshold: label.width_threshold || 0,
+        })) || [],
+        modelId: recipe.modelId,
+      } : undefined,
+      modelId: recipe.modelId,
+      modelName: recipe.modelName,
+      name: recipe.name,
+      points: recipe.points,
+      regions: recipe.regions,
+      roadType: recipe.roadType,
+      sampleFrame: recipe.sampleFrame,
+      status: recipe.status,
+      taskType: recipe.taskType,
+      totalUsedTasksCount: recipe.totalUsedTasksCount || 0,
+      trainDirections: recipe.trainDirections,
+      updatedAt: recipe.updatedAt,
+      videoId: recipe.videoId,
+      videoName: recipe.videoName,
+    };
+  },
+
+
+// Helper method to convert UI format to API format for train detection
+convertUIToAPIFormat(uiRecipe: any): TrainDetectionPayload | TrafficStatisticsPayload {
+    // Determine recipe type
+    const isTrainDetection = uiRecipe.taskType?.startsWith('train_detection');
+    
+    if (isTrainDetection) {
+      // Convert UI trainDirections to API direction format
+      const direction = {
+        left: uiRecipe.trainDirections?.upperbound === 'upward' ? 'up' : 'down',
+        right: uiRecipe.trainDirections?.upperbound === 'upward' ? 'down' : 'up',
+      };
+      
+      // Use points directly
+      const points = uiRecipe.points || [];
+      
+      // Convert modelConfig to models array
+      const models = uiRecipe.modelConfig?.labels
+        ?.filter((label: any) => label.enabled === true)
+        ?.map((label: any) => ({
+          area_threshold: label.areaThreshold || 1024,
+          color: label.color || '#FF6B6B',
+          confidence: label.confidence || 0.75,
+          height_threshold: label.heightThreshold || 32,
+          label: label.name,
+          width_threshold: label.widthThreshold || 32,
+        })) || [];
+      
+      // Convert taskType to recipe_kind
+      const recipe_kind = uiRecipe.taskType as any;
+      
+      return {
+        description: uiRecipe.description || '',
+        direction,
+        frame: uiRecipe.extractedFrame,
+        modelops_id: parseInt(uiRecipe.modelId, 10),
+        models,
+        name: uiRecipe.name,
+        points,
+        recipe_kind,
+      } as TrainDetectionPayload;
+    }
+    
+    // Handle traffic statistics conversion
+    // ... (similar conversion for traffic statistics)
+    
+    throw new Error('Unsupported recipe type');
+  },
+
+  
+  
+
+
+
+
 // Create recipe based on task type
 async createRecipe(
-    payload: TrainTypePayload | IntersectionTypePayload
+    payload: TrainDetectionPayload | TrafficStatisticsPayload
   ): Promise<RecipeResponse> {
     const formData = new FormData();
     
     // Add common fields - updated to use recipe_kind from OpenAPI spec
-    formData.append('recipe_kind', payload.recipe_kind || payload.kind);
+    formData.append('recipe_kind', payload.recipe_kind);
     formData.append('modelops_id', payload.modelops_id.toString());
     
     // Add name field - required by API
-    // Use description as name, or generate a default name
-    const name = payload.description || `Recipe ${new Date().toISOString().split('T')[0]}`;
-    formData.append('name', name);
+    if (!payload.name) {
+      throw new Error('Recipe name is required');
+    }
+    formData.append('name', payload.name);
     
     // Add description if provided
     if (payload.description) {
@@ -52,23 +159,42 @@ async createRecipe(
     }
     formData.append('frame', frameFile, 'frame.jpg');
     
-    // Add train detection specific annotations field (if train) - updated for OpenAPI spec
-    const recipeKind = payload.recipe_kind || payload.kind;
-    if (recipeKind.startsWith('train_detection')) {
-      const trainPayload = payload as TrainTypePayload;
-      // Create annotations array as per OpenAPI spec
-      const annotations = [{
+    // Add annotations based on recipe kind - updated for OpenAPI spec
+    const recipeKind = payload.recipe_kind;
+    if (isTrainDetectionRecipe(recipeKind)) {
+      const trainPayload = payload as TrainDetectionPayload;
+      // Create annotations object for train detection as per API spec
+      const annotations = {
         direction: trainPayload.direction,
         points: trainPayload.points,
-      }];
+      };
       formData.append('annotations', JSON.stringify(annotations));
+    } else if (isTrafficStatisticsRecipe(recipeKind)) {
+      const trafficPayload = payload as TrafficStatisticsPayload;
+      if (trafficPayload.polygons && trafficPayload.routes) {
+        // Create annotations object for traffic statistics as per API spec
+        const annotations = {
+          regions: trafficPayload.polygons.map(p => ({
+            id: p.id,
+            name: p.name,
+            points: p.points,
+          })),
+          routes: trafficPayload.routes,
+        };
+        formData.append('annotations', JSON.stringify(annotations));
+      }
     }
     
-    const response = await api.post("/recipes", formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
+    // Add params if provided
+    if (payload.inference_step || payload.sub_type) {
+      const params = {
+        determination_method: payload.sub_type === 'cross' ? 'center' : 'bottom_center',
+        frame_step: payload.inference_step || 5,
+      };
+      formData.append('params', JSON.stringify(params));
+    }
+    
+    const response = await api.post("/recipes", formData);
     
     // Validate and parse the response
     const apiRecipe = apiRecipeSchema.parse(response.data);
@@ -79,6 +205,8 @@ async createRecipe(
   
 
 
+
+
 // Delete recipe
 async deleteRecipe(id: string): Promise<void> {
     await api.delete(`/recipes/${id}`);
@@ -86,6 +214,7 @@ async deleteRecipe(id: string): Promise<void> {
 
   
   
+
 
 
 // Export recipe as JSON
@@ -98,6 +227,8 @@ async exportRecipe(id: string): Promise<Blob> {
 
   
   
+
+
 
 // Get single recipe
 async getRecipe(id: string): Promise<RecipeResponse> {
@@ -129,7 +260,7 @@ async getRecipe(id: string): Promise<RecipeResponse> {
     } catch (error) {
       // If axios error and 401 in development, fall back to mock data
       if (error && typeof error === 'object' && 'isAxiosError' in error && error.isAxiosError) {
-        const axiosError = error as any;
+        const axiosError = error as AxiosError;
         
         if (axiosError.response?.status === 401 && import.meta.env.DEV) {
           const { MOCK_RECIPES } = await import('../queries/recipe');
@@ -146,6 +277,8 @@ async getRecipe(id: string): Promise<RecipeResponse> {
 
   
   
+
+
 
 // Get all recipes
 async getRecipes(): Promise<RecipeResponse[]> {
@@ -166,7 +299,7 @@ async getRecipes(): Promise<RecipeResponse[]> {
     } catch (error) {
       // If axios error and 401 in development, fall back to mock data
       if (error && typeof error === 'object' && 'isAxiosError' in error && error.isAxiosError) {
-        const axiosError = error as any;
+        const axiosError = error as AxiosError;
         
         if (axiosError.response?.status === 401 && import.meta.env.DEV) {
           const { MOCK_RECIPES } = await import('../queries/recipe');
@@ -187,6 +320,7 @@ async getRecipes(): Promise<RecipeResponse[]> {
   
   
 
+
 // Get recommended models for task type
 async getRecommendedModels(
     taskType: string
@@ -199,13 +333,16 @@ async getRecommendedModels(
 
   
   
+
 // Update recipe - uses JSON format, not multipart
-async updateRecipe(id: string, payload: Partial<TrainTypePayload | IntersectionTypePayload>): Promise<RecipeResponse> {
+async updateRecipe(id: string, payload: Partial<TrainDetectionPayload | TrafficStatisticsPayload>): Promise<RecipeResponse> {
     const updateData: UpdateRecipeRequest = {};
     
-    // Add name if provided (from description in payload)
-    if (payload.description !== undefined) {
-      updateData.name = payload.description;
+    // Add name and description if provided
+    if (payload.name) {
+      updateData.name = payload.name;
+    }
+    if (payload.description) {
       updateData.description = payload.description;
     }
     
@@ -223,25 +360,25 @@ async updateRecipe(id: string, payload: Partial<TrainTypePayload | IntersectionT
       }));
     }
     
-    // Handle annotations based on recipe type
-    if (payload.kind === 'train') {
-      const trainPayload = payload as TrainTypePayload;
+    // Handle annotations based on recipe_kind
+    if (payload.recipe_kind && isTrainDetectionRecipe(payload.recipe_kind)) {
+      const trainPayload = payload as TrainDetectionPayload;
       if (trainPayload.points && trainPayload.direction) {
         updateData.annotations = {
-          points: trainPayload.points,
           direction: trainPayload.direction,
+          points: trainPayload.points,
         };
       }
-    } else if (payload.kind === 'intersection' && 'polygons' in payload) {
-      const intersectionPayload = payload as IntersectionTypePayload;
-      if (intersectionPayload.polygons && intersectionPayload.routes) {
+    } else if (payload.recipe_kind && isTrafficStatisticsRecipe(payload.recipe_kind) && 'polygons' in payload) {
+      const trafficPayload = payload as TrafficStatisticsPayload;
+      if (trafficPayload.polygons && trafficPayload.routes) {
         updateData.annotations = {
-          regions: intersectionPayload.polygons.map(p => ({
+          regions: trafficPayload.polygons.map(p => ({
             id: p.id,
             name: p.name || '',
             points: p.points,
           })),
-          routes: intersectionPayload.routes,
+          routes: trafficPayload.routes,
         };
       }
     }
@@ -275,52 +412,5 @@ async uploadVideo(file: File): Promise<{ id: string; url: string }> {
     });
 
     return response.data;
-  },
-
-  // Helper method to convert Recipe type to RecipeResponse type
-  convertRecipeToRecipeResponse(recipe: Recipe): RecipeResponse {
-    return {
-      activeUsedTasksCount: recipe.activeUsedTasksCount || 0,
-      classFilter: recipe.classFilter,
-      confidenceThreshold: recipe.confidenceThreshold,
-      connections: recipe.connections,
-      createdAt: recipe.createdAt,
-      createdBy: recipe.createdBy,
-      description: recipe.description,
-      enableTracking: recipe.enableTracking,
-      extractedFrame: recipe.extractedFrame,
-      extractedFrameTime: recipe.extractedFrameTime,
-      id: recipe.id,
-      inferenceStep: recipe.inferenceStep,
-      // Convert modelConfig structure if it exists
-      modelConfig: recipe.modelConfig ? {
-        confidence: recipe.confidenceThreshold || 0.75,
-        labels: recipe.modelConfig.labels?.map((label, index: number) => ({
-          areaThreshold: label.area_threshold || 0,
-          color: label.color,
-          confidence: label.confidence || recipe.confidenceThreshold || 0.75,
-          enabled: label.enabled !== false,
-          heightThreshold: label.height_threshold || 0,
-          id: label.id || `label_${index}`,
-          name: label.name,
-          widthThreshold: label.width_threshold || 0,
-        })) || [],
-        modelId: recipe.modelId,
-      } : undefined,
-      modelId: recipe.modelId,
-      modelName: recipe.modelName,
-      name: recipe.name,
-      regions: recipe.regions,
-      roadType: recipe.roadType,
-      roi: recipe.roi,
-      sampleFrame: recipe.sampleFrame,
-      status: recipe.status,
-      taskType: recipe.taskType,
-      totalUsedTasksCount: recipe.totalUsedTasksCount || 0,
-      trainDirections: recipe.trainDirections,
-      updatedAt: recipe.updatedAt,
-      videoId: recipe.videoId,
-      videoName: recipe.videoName,
-    };
   },
 };

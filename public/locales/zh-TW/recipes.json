@@ -101,6 +101,7 @@
     "description": "修改流程配置",
     "save": "保存更改",
     "title": "編輯流程",
+    "editBasicInfo": "編輯基本資訊",
     "unsavedChanges": {
       "message": "您有未保存的更改。是否要放棄更改並退出？",
       "title": "未保存的更改"

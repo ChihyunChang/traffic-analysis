@@ -19,9 +19,9 @@ function getDefaultRegionColor(index: number): string {
   return DEFAULT_REGION_COLORS[index % DEFAULT_REGION_COLORS.length];
 }
 
-// Type for parsed polygon data
-interface PolygonData {
-  polygons?: Array<{
+// Type for parsed annotation data
+interface AnnotationData {
+  regions?: Array<{
     id: string;
     name: string;
     points: Array<{ x: number; y: number }>;
@@ -37,16 +37,27 @@ interface PolygonData {
  * Convert API recipe response to UI recipe format
  */
 export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse {
-  // Parse polygons - it might be an array with a JSON string, or a direct object
-  let polygonsData: PolygonData | null = null;
   
-  // Check if annotations contains intersection data (routes and polygons)
+  // Parse annotations data - only support annotations.regions structure
+  let annotationData: AnnotationData | null = null;
+  
+  // Check if annotations contains intersection data (routes and regions)
   if (apiRecipe.annotations && typeof apiRecipe.annotations === 'object' && !Array.isArray(apiRecipe.annotations)) {
-    const annotationsObj = apiRecipe.annotations as any;
-    if ('routes' in annotationsObj || 'polygons' in annotationsObj) {
-      polygonsData = {
-        routes: annotationsObj.routes || [],
-        polygons: annotationsObj.polygons || []
+    const annotationsObj = apiRecipe.annotations as {
+      regions?: Array<{
+        id: string;
+        name: string;
+        points: Array<{ x: number; y: number }>;
+      }>;
+      routes?: Array<{
+        from: string;
+        to: string;
+      }>;
+    };
+    if ('routes' in annotationsObj || 'regions' in annotationsObj) {
+      annotationData = {
+        regions: annotationsObj.regions || [],
+        routes: annotationsObj.routes || []
       };
     }
   } else if (apiRecipe.polygons) {
@@ -54,13 +65,29 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
       // Handle array format from API
       if (Array.isArray(apiRecipe.polygons) && apiRecipe.polygons.length > 0) {
         const firstItem = apiRecipe.polygons[0];
-        polygonsData = typeof firstItem === 'string' ? JSON.parse(firstItem) : firstItem;
+        const parsed = typeof firstItem === 'string' ? JSON.parse(firstItem) : firstItem;
+        // Convert legacy polygons to regions
+        if (parsed.regions) {
+          annotationData = {
+            regions: parsed.regions,
+            routes: parsed.routes || []
+          };
+        }
       } else if (typeof apiRecipe.polygons === 'string') {
-        polygonsData = JSON.parse(apiRecipe.polygons);
-      } else {
-        polygonsData = apiRecipe.polygons as PolygonData;
+        const parsed = JSON.parse(apiRecipe.polygons);
+        if (parsed.regions) {
+          annotationData = {
+            regions: parsed.regions,
+            routes: parsed.routes || []
+          };
+        }
+      } else if (apiRecipe.polygons && typeof apiRecipe.polygons === 'object' && 'regions' in apiRecipe.polygons) {
+        annotationData = {
+          regions: (apiRecipe.polygons as any).regions || [],
+          routes: (apiRecipe.polygons as any).routes || []
+        };
       }
-    } catch (error) {
+    } catch {
       // Failed to parse polygons
     }
   }
@@ -69,8 +96,8 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
   const regions = [];
   const connections = [];
 
-  // Convert ROI array to object or points to ROI (declare roi early to avoid usage before declaration)
-  let roi: { x1: number; y1: number; x2: number; y2: number } | undefined = undefined;
+  // Points array for train detection
+  let points: Array<{ x: number; y: number }> | undefined = undefined;
 
   // Check if this is a train detection recipe with annotations
   const isTrainDetection = apiRecipe.recipe_kind?.startsWith('train_detection') || apiRecipe.kind === 'train';
@@ -81,7 +108,13 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
   
   if (isTrainDetection && apiRecipe.annotations) {
     // Handle both array and object formats for train detection annotations
-    let annotation: any = null;
+    let annotation: {
+      direction?: {
+        left: 'up' | 'down';
+        right: 'up' | 'down';
+      };
+      points: Point[];
+    } | null = null;
     
     if (Array.isArray(apiRecipe.annotations) && apiRecipe.annotations.length > 0) {
       annotation = apiRecipe.annotations[0];
@@ -97,54 +130,46 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
         id: 'train-detection-region',
         name: 'Detection Area',
         points: annotation.points,
-        type: 'countLine' as const,
       };
       regions.push(region);
     }
-  } else if (polygonsData?.polygons) {
+  } else if (annotationData?.regions) {
     // For intersection recipes
     regions.push(
-      ...polygonsData.polygons.map((polygon, index) => ({
-        color: polygon.color || getDefaultRegionColor(index),
-        id: polygon.id,
-        name: polygon.name || '',
-        points: polygon.points,
-        type: 'areaOfInterest' as const,
+      ...annotationData.regions.map((region, index) => ({
+        color: region.color || getDefaultRegionColor(index),
+        id: region.id,
+        name: region.name || '',
+        points: region.points,
       }))
     );
   }
   
-  // Need to process ROI here before using it
+  // Need to process points here before using it
   // Check if params is a 4-element array (legacy ROI format)
   if (apiRecipe.params && Array.isArray(apiRecipe.params) && apiRecipe.params.length === 4) {
     // Legacy format: params as [x1, y1, x2, y2]
-    roi = {
-      x1: apiRecipe.params[0],
-      y1: apiRecipe.params[1],
-      x2: apiRecipe.params[2],
-      y2: apiRecipe.params[3],
-    };
+    points = [
+      { x: apiRecipe.params[0], y: apiRecipe.params[1] },
+      { x: apiRecipe.params[2], y: apiRecipe.params[1] },
+      { x: apiRecipe.params[2], y: apiRecipe.params[3] },
+      { x: apiRecipe.params[0], y: apiRecipe.params[3] }
+    ];
   }
   
-  if (isTrafficStatistics && roi && regions.length === 0) {
-    // For legacy traffic statistics with ROI but no regions, create a region from ROI
+  if (isTrafficStatistics && points && points.length >= 3 && regions.length === 0) {
+    // For legacy traffic statistics with points but no regions, create a region from points
     regions.push({
       color: getDefaultRegionColor(0),
       id: 'traffic-region-1',
       name: 'Traffic Zone',
-      points: [
-        { x: roi.x1, y: roi.y1 },
-        { x: roi.x2, y: roi.y1 },
-        { x: roi.x2, y: roi.y2 },
-        { x: roi.x1, y: roi.y2 },
-      ],
-      type: 'areaOfInterest' as const,
+      points: points,
     });
   }
 
-  if (polygonsData?.routes) {
+  if (annotationData?.routes) {
     connections.push(
-      ...polygonsData.routes.map((route, index) => ({
+      ...annotationData.routes.map((route, index) => ({
         destinationId: route.to,
         id: `conn-${index}`,
         sourceId: route.from,
@@ -152,10 +177,16 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
     );
   }
   
-  // Process annotations for ROI if not already set
-  if (!roi && apiRecipe.annotations) {
+  // Process annotations for points if not already set
+  if (!points && apiRecipe.annotations) {
     // Try new annotations format first (OpenAPI spec)
-    let annotation: any = null;
+    let annotation: {
+      direction?: {
+        left: 'up' | 'down';
+        right: 'up' | 'down';
+      };
+      points: Point[];
+    } | null = null;
     
     // Handle both array and object formats
     if (Array.isArray(apiRecipe.annotations) && apiRecipe.annotations.length > 0) {
@@ -165,39 +196,24 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
     }
     
     if (annotation && annotation.points && annotation.points.length >= 3) {
-      // Convert points array to ROI object
-      // Find min/max x and y values to create bounding box
-      const xValues = annotation.points.map((p: Point) => p.x);
-      const yValues = annotation.points.map((p: Point) => p.y);
-      roi = {
-        x1: Math.min(...xValues),
-        x2: Math.max(...xValues),
-        y1: Math.min(...yValues),
-        y2: Math.max(...yValues),
-      };
+      // Use points directly
+      points = annotation.points;
     }
-  } else if (apiRecipe.points && apiRecipe.points.length === 4) {
-    // Legacy format: convert points array to ROI object
-    // Find min/max x and y values to create bounding box
-    const xValues = apiRecipe.points.map(p => p.x);
-    const yValues = apiRecipe.points.map(p => p.y);
-    roi = {
-      x1: Math.min(...xValues),
-      x2: Math.max(...xValues),
-      y1: Math.min(...yValues),
-      y2: Math.max(...yValues),
-    };
+  } else if (apiRecipe.points && apiRecipe.points.length >= 3) {
+    // Direct points from API
+    points = apiRecipe.points;
   } else if (apiRecipe.roi) {
-    // Legacy format: Handle array format from API
+    // Legacy format: Convert ROI to points
     const roiArray = apiRecipe.roi;
 
     if (Array.isArray(roiArray) && roiArray.length === 4) {
-      roi = {
-        x1: roiArray[0],
-        x2: roiArray[2],
-        y1: roiArray[1],
-        y2: roiArray[3],
-      };
+      // Convert [x1, y1, x2, y2] to points array
+      points = [
+        { x: roiArray[0], y: roiArray[1] },
+        { x: roiArray[2], y: roiArray[1] },
+        { x: roiArray[2], y: roiArray[3] },
+        { x: roiArray[0], y: roiArray[3] }
+      ];
     }
   }
 
@@ -327,13 +343,13 @@ modelId: apiRecipe.modelops_id.toString(),
 name: recipeName,
 
     
+points,
+
+    
 regions,
 
     
 roadType,
-
-    
-roi,
 
     
     status: 'active' as const,
@@ -351,7 +367,13 @@ totalUsedTasksCount: 0,
     trainDirections: (() => {
       // Try new annotations format first (OpenAPI spec)
       if (apiRecipe.annotations) {
-        let annotation: any = null;
+        let annotation: {
+          direction?: {
+            left: 'up' | 'down';
+            right: 'up' | 'down';
+          };
+          points: Point[];
+        } | null = null;
         
         // Handle both array and object formats
         if (Array.isArray(apiRecipe.annotations) && apiRecipe.annotations.length > 0) {

@@ -5,9 +5,11 @@ import { getBaseTaskType } from '../constants/task-types';
 import type { UIModelLabel } from '../validator/model';
 import { toAPILabel } from '../validator/model';
 import type { RecipeResponse } from '../validator/recipe';
+import { RecipeKind } from '../validator/recipe';
 
 // API payload types - updated for OpenAPI spec
-export interface TrainTypePayload {
+// TrainDetectionPayload - for train_detection_* recipes
+export interface TrainDetectionPayload {
   models: Array<{
     confidence: number;
     width_threshold: number;
@@ -17,10 +19,8 @@ export interface TrainTypePayload {
     label: string;
     categorize?: string;
   }>;
-  recipe_kind: string; // Updated to match OpenAPI spec (train_detection_*)
-  kind: 'train'; // Legacy field for backward compatibility
-  type: 'trainDetection';
-  subtype?: string; // 'tra', 'thsr', 'metro'
+  recipe_kind: RecipeKind.TRAIN_DETECTION_TRA | RecipeKind.TRAIN_DETECTION_THSR | RecipeKind.TRAIN_DETECTION_METRO; // API expects these exact values
+  // Legacy fields removed - using recipe_kind as single source of truth
   frame?: string;
   points: Array<{ x: number; y: number }>;
   direction: {
@@ -29,9 +29,13 @@ export interface TrainTypePayload {
   };
   modelops_id: number;
   description?: string;
+  name?: string;
+  inference_step?: number;
+  sub_type?: string;
 }
 
-export interface IntersectionTypePayload {
+// TrafficStatisticsPayload - for traffic_statistics_* recipes
+export interface TrafficStatisticsPayload {
   models: Array<{
     confidence: number;
     width_threshold: number;
@@ -41,10 +45,8 @@ export interface IntersectionTypePayload {
     label: string;
     categorize?: string;
   }>;
-  recipe_kind: string; // Updated to match OpenAPI spec (traffic_statistics_*)
-  kind: 'intersection'; // Legacy field for backward compatibility
-  type: 'trafficStatistics';
-  subtype: string; // e.g., "cross"
+  recipe_kind: RecipeKind.TRAFFIC_STATISTICS_STRAIGHT_ROAD | RecipeKind.TRAFFIC_STATISTICS_INTERSECTION | RecipeKind.TRAFFIC_STATISTICS_T_JUNCTION; // API expects these exact values
+  // Legacy fields removed - using recipe_kind as single source of truth
   frame?: string;
   polygons: Array<{
     id: string;
@@ -57,7 +59,14 @@ export interface IntersectionTypePayload {
   }>;
   modelops_id: number;
   description?: string;
+  name?: string;
+  inference_step?: number;
+  sub_type?: string;
 }
+
+// For backward compatibility, keep the old names as aliases
+export type TrainTypePayload = TrainDetectionPayload;
+export type IntersectionTypePayload = TrafficStatisticsPayload;
 
 // Recipe form values interface
 export interface RecipeFormValues {
@@ -83,13 +92,8 @@ export interface RecipeFormValues {
   regions: Region[];
   connections?: RegionConnection[];
 
-  // ROI for train detection (bounding box)
-  roi?: {
-    x1: number;
-    y1: number;
-    x2: number;
-    y2: number;
-  };
+  // Points for train detection region (polygon)
+  points?: Array<{ x: number; y: number }>;
 
   // Train direction configuration for train detection tasks
   // Supports multiple tracks with different directions
@@ -153,13 +157,16 @@ const initialFormState: RecipeFormValues = {
   // Basic info
   name: '',
 
-  // Regions
-  regions: [] as Region[],
+  
+  // Points for train detection
+points: undefined,
 
+  
+// Regions
+regions: [] as Region[],
+
+  
   roadType: undefined,
-
-  // ROI for train detection
-  roi: undefined,
 
   sceneType: '',
 
@@ -238,7 +245,7 @@ interface RecipeState {
   updateRegion: (region: Region) => void;
   deleteRegion: (regionId: string) => void;
   updateConnections: (connections: RegionConnection[]) => void;
-  setROI: (roi: RecipeFormValues['roi']) => void;
+  setPoints: (points: RecipeFormValues['points']) => void;
   setTrainDirections: (
     directions: { upperbound: 'upward' | 'downward'; lowerbound: 'upward' | 'downward' } | undefined
   ) => void;
@@ -302,8 +309,8 @@ export const useRecipeStore = create<RecipeState>((set) => ({
       formValues: {
         ...state.formValues,
         connections: [],
+        points: undefined,
         regions: [],
-        roi: undefined,
         trainDirections: {
           lowerbound: 'downward',
           upperbound: 'upward',
@@ -387,8 +394,8 @@ export const useRecipeStore = create<RecipeState>((set) => ({
     const baseTaskType = getBaseTaskType(formValues.taskType);
 
     if (baseTaskType === 'train_detection') {
-      // Train detection requires ROI
-      if (!formValues.roi) {
+      // Train detection requires points
+      if (!formValues.points || formValues.points.length < 3) {
         return null;
       }
 
@@ -398,13 +405,11 @@ export const useRecipeStore = create<RecipeState>((set) => ({
           (typeof formValues.extractedFrame === 'string' &&
             formValues.extractedFrame.includes('imageDataUrl')));
 
-      // Convert ROI to polygon points
-      const points: Array<{ x: number; y: number }> = [
-        { x: Math.round(formValues.roi.x1), y: Math.round(formValues.roi.y1) },
-        { x: Math.round(formValues.roi.x2), y: Math.round(formValues.roi.y1) },
-        { x: Math.round(formValues.roi.x2), y: Math.round(formValues.roi.y2) },
-        { x: Math.round(formValues.roi.x1), y: Math.round(formValues.roi.y2) },
-      ];
+      // Use points directly
+      const points = formValues.points.map(p => ({
+        x: Math.round(p.x),
+        y: Math.round(p.y)
+      }));
 
       // Map train directions from UI to API format
       // UI: upperbound/lowerbound with values 'upward'/'downward'
@@ -421,21 +426,24 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         : formValues.taskType.includes('metro') ? 'metro'
         : 'tra'; // default
 
-      const payload: TrainTypePayload = {
+      // Map task type to proper recipe_kind for API
+      const recipe_kind: TrainDetectionPayload['recipe_kind'] = 
+        subtype === 'metro' ? RecipeKind.TRAIN_DETECTION_METRO 
+        : subtype === 'thsr' ? RecipeKind.TRAIN_DETECTION_THSR
+        : RecipeKind.TRAIN_DETECTION_TRA;
+
+      const payload: TrainDetectionPayload = {
         ...(shouldIncludeFrame && { frame: formValues.extractedFrame }),
         direction,
-        // Use actual task type for OpenAPI spec
-kind: 'train', 
-        // Legacy field for backward compatibility
-modelops_id: modelId, 
+        modelops_id: modelId, 
         models,
         points,
-        recipe_kind: formValues.taskType,
-        subtype,
-        type: 'trainDetection',
+        recipe_kind,
         // Send both name and description fields
         ...(formValues.name && { name: formValues.name }),
         ...(formValues.description && { description: formValues.description }),
+        // Add inference step if provided
+        ...(formValues.inferenceStep && { inference_step: formValues.inferenceStep }),
       };
 
       return payload;
@@ -451,34 +459,34 @@ modelops_id: modelId,
           (typeof formValues.extractedFrame === 'string' &&
             formValues.extractedFrame.includes('imageDataUrl')));
 
-      const payload: IntersectionTypePayload = {
+      // Map task type to proper recipe_kind for API
+      const recipe_kind: TrafficStatisticsPayload['recipe_kind'] = 
+        formValues.taskType.includes('intersection') || formValues.taskType.includes('cross') 
+        ? RecipeKind.TRAFFIC_STATISTICS_INTERSECTION
+        : formValues.taskType.includes('t_junction')
+        ? RecipeKind.TRAFFIC_STATISTICS_T_JUNCTION 
+        : RecipeKind.TRAFFIC_STATISTICS_STRAIGHT_ROAD;
+
+      const payload: TrafficStatisticsPayload = {
         ...(shouldIncludeFrame && { frame: formValues.extractedFrame }),
-        // Use actual task type for OpenAPI spec
-kind: 'intersection', 
-        // Legacy field for backward compatibility
-modelops_id: modelId, 
+        modelops_id: modelId, 
         models,
         polygons: formValues.regions.map((region) => ({
           id: region.id,
           name: region.name,
           points: region.points,
         })),
-        recipe_kind: formValues.taskType,
+        recipe_kind,
         routes:
           formValues.connections?.map((conn) => ({
             from: conn.sourceId,
             to: conn.destinationId,
           })) || [],
-        // Extract road type from combined task type
-        subtype: (() => {
-          if (formValues.taskType.includes('intersection')) return 'cross';
-          if (formValues.taskType.includes('t_junction')) return 't';
-          return 'general'; // straight road
-        })(),
-        type: 'trafficStatistics',
         // Send both name and description fields
         ...(formValues.name && { name: formValues.name }),
         ...(formValues.description && { description: formValues.description }),
+        // Add inference step if provided
+        ...(formValues.inferenceStep && { inference_step: formValues.inferenceStep }),
       };
 
       return payload;
@@ -575,12 +583,13 @@ modelops_id: modelId,
           // Basic info
           name: existingRecipe.name,
 
+          
+          points: existingRecipe.points,
+
           // Regions and connections
-          regions: existingRecipe.regions || [],
+regions: existingRecipe.regions || [],
 
           roadType: existingRecipe.roadType,
-
-          roi: existingRecipe.roi,
 
           // Other fields
           sceneType: '',
@@ -725,11 +734,11 @@ modelops_id: modelId,
       isDirty: true,
     })),
 
-  setROI: (roi) =>
+  setPoints: (points) =>
     set((state) => ({
       formValues: {
         ...state.formValues,
-        roi,
+        points,
       },
       isDirty: true,
     })),

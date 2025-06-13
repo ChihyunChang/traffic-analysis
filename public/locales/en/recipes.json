@@ -101,6 +101,7 @@
     "description": "Modify recipe configuration",
     "save": "Save Changes",
     "title": "Edit Recipe",
+    "editBasicInfo": "Edit Basic Information",
     "unsavedChanges": {
       "message": "You have unsaved changes. Do you want to discard them and exit?",
       "title": "Unsaved Changes"

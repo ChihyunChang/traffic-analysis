@@ -25,7 +25,6 @@ export const recipeKindSchema = z.enum([
   'traffic_statistics_t_junction'
 ]);
 
-export const regionTypeSchema = z.enum(['countLine', 'areaOfInterest', 'exclusionZone']);
 
 export const roadTypeSchema = z.enum(['straight', 'tJunction', 'crossroads']);
 
@@ -55,7 +54,6 @@ export const regionSchema = z.object({
   name: z.string(),
   points: z.array(pointSchema),
   roadType: roadTypeSchema.optional(),
-  type: regionTypeSchema,
 });
 
 // Connection schema
@@ -143,7 +141,6 @@ export function createRecipeValidationSchema(t: TFunction) {
           points: z
             .array(z.object({ x: z.number(), y: z.number() }))
             .min(3, { message: t('recipes:validation.invalidRegion') }),
-          type: regionTypeSchema,
         })
       )
       .min(1, { message: t('recipes:validation.regionRequired') }),
@@ -173,12 +170,10 @@ export type RecipeFormValues = z.infer<ReturnType<typeof createRecipeValidationS
 
 // API Recipe Schema - matches the OpenAPI specification
 export const apiRecipeSchema = z.object({
-  // Recipe name field
-  name: z.string().optional(),
   
   // Annotations field - can be for train detection or intersection
-  // Can be null, undefined, a single object, an array, or intersection-specific structure
-  annotations: z.union([
+// Can be null, undefined, a single object, an array, or intersection-specific structure
+annotations: z.union([
     z.null(),
     z.undefined(),
     // Single annotation object (train detection)
@@ -199,37 +194,40 @@ export const apiRecipeSchema = z.object({
         points: z.array(pointSchema),
       })
     ),
-    // Intersection annotations structure
+    // Intersection annotations structure - only support regions field
     z.object({
-      routes: z.array(
-        z.object({
-          from: z.string(),
-          to: z.string(),
-        })
-      ).optional(),
-      polygons: z.array(
+      regions: z.array(
         z.object({
           id: z.string(),
           name: z.string(),
           points: z.array(pointSchema),
         })
       ).optional(),
+      routes: z.array(
+        z.object({
+          from: z.string(),
+          to: z.string(),
+        })
+      ).optional(),
     })
   ]).optional(),
   
+  
+  
+  
 created_time: z.string().optional(),
   
+
 created_user: z
     .object({
       id: z.string(),
       username: z.string(),
     })
     .optional(),
-
   
+
 created_user_id: z.string().optional(),
 
-  
   
 
 description: z.string().nullable().optional(),
@@ -244,6 +242,7 @@ direction: z.object({
   }).optional(),
 
   
+  
 
 
 
@@ -255,18 +254,21 @@ frame: z.string().optional(),
 
 
 // URL to the frame image
-id: z.union([z.string(), z.number()]), 
+id: z.union([z.string(), z.number()]),
 
   
+
+
 
 
 
 
 // Legacy fields for backward compatibility
-kind: z.string().optional(),
+kind: z.string().optional(), 
 
   
-  
+
+
 
 
 
@@ -287,33 +289,72 @@ labels: z.array(
 
 
 
+
+
 // Model operations ID
 modelops_id: z.union([z.number(), z.string()]).transform(val => typeof val === 'string' ? parseInt(val, 10) : val),
 
   
   
 
+
+
+
+// Recipe name field
+name: z.string().optional(),
+
+  
+  
+
+// Parameters field - can be object or array (legacy)
+params: z.union([
+    z.object({
+      determination_method: z.enum(['center', 'bottom_center']).optional(),
+      frame_step: z.number().optional(),
+    }),
+    z.array(z.number()), // Legacy format - ROI as [x1, y1, x2, y2]
+  ]).nullable().optional(),
+  
+
+
 points: z.array(pointSchema).optional(),
   
-// Polygons field for intersection
-polygons: z.any().nullable().optional(),
-  // Recipe kind field from OpenAPI spec - be more flexible
-recipe_kind: z.string().nullable().optional(),
-  
-  // ROI field - [x1, y1, x2, y2] for train
-roi: z.array(z.number()).nullable().optional(),
 
-  sub_type: z.enum(['cross', 't', 'general']).nullable().optional(),
-  updated_time: z.string().optional(),
-  
-  // Parameters field - can be object or array (legacy)
-  params: z.union([
+// Polygons field for intersection - legacy support, prefer annotations.regions
+polygons: z.union([
+    z.string(), // JSON string
+    z.array(z.string()), // Array with JSON string
     z.object({
-      frame_step: z.number().optional(),
-      determination_method: z.enum(['center', 'bottom_center']).optional(),
-    }),
-    z.array(z.any()), // Legacy format - accept any array
+      regions: z.array(
+        z.object({
+          color: z.string().optional(),
+          id: z.string(),
+          name: z.string(),
+          points: z.array(pointSchema),
+        })
+      ).optional(),
+      routes: z.array(
+        z.object({
+          from: z.string(),
+          to: z.string(),
+        })
+      ).optional(),
+    })
   ]).nullable().optional(),
+  
+  
+
+// Recipe kind field from OpenAPI spec - be more flexible
+recipe_kind: z.string().nullable().optional(),
+
+  
+// ROI field - [x1, y1, x2, y2] for train
+roi: z.array(z.number()).nullable().optional(),
+  
+sub_type: z.enum(['cross', 't', 'general']).nullable().optional(),
+  
+  
+  updated_time: z.string().optional(),
 });
 
 // UI Recipe Schema - what we use in the frontend
@@ -362,21 +403,18 @@ export const recipeSchema = z.object({
 
   name: z.string(),
 
-  // Regions and connections
-  regions: z.array(regionSchema),
+  
+  // Points for train detection region
+points: z.array(pointSchema).optional(),
 
+  
+  
+// Regions and connections
+regions: z.array(regionSchema),
+
+  
   // Road type for intersection
-  roadType: roadTypeSchema.optional(),
-
-  // ROI for train detection
-  roi: z
-    .object({
-      x1: z.number(),
-      x2: z.number(),
-      y1: z.number(),
-      y2: z.number(),
-    })
-    .optional(),
+roadType: roadTypeSchema.optional(),
     
   
   sampleFrame: z.string().optional(),
@@ -414,44 +452,57 @@ export const recipesListSchema = z.array(recipeSchema);
 export type APIRecipesListResponse = z.infer<typeof apiRecipesListSchema>;
 export type RecipesListResponse = z.infer<typeof recipesListSchema>;
 
+// Recipe kind enum - matches API expectations
+export enum RecipeKind {
+  // Train Detection Types
+  TRAIN_DETECTION_TRA = 'train_detection_tra',
+  TRAIN_DETECTION_THSR = 'train_detection_thsr',
+  TRAIN_DETECTION_METRO = 'train_detection_metro',
+  
+  // Traffic Statistics Types
+  TRAFFIC_STATISTICS_STRAIGHT_ROAD = 'traffic_statistics_straight_road',
+  TRAFFIC_STATISTICS_INTERSECTION = 'traffic_statistics_intersection',
+  TRAFFIC_STATISTICS_T_JUNCTION = 'traffic_statistics_t_junction',
+}
+
+// Helper functions to identify recipe types
+export function isTrainDetectionRecipe(recipeKind: string): boolean {
+  return recipeKind === RecipeKind.TRAIN_DETECTION_TRA || 
+         recipeKind === RecipeKind.TRAIN_DETECTION_THSR ||
+         recipeKind === RecipeKind.TRAIN_DETECTION_METRO ||
+         recipeKind.startsWith('train_detection');
+}
+
+export function isTrafficStatisticsRecipe(recipeKind: string): boolean {
+  return recipeKind === RecipeKind.TRAFFIC_STATISTICS_STRAIGHT_ROAD || 
+         recipeKind === RecipeKind.TRAFFIC_STATISTICS_INTERSECTION ||
+         recipeKind === RecipeKind.TRAFFIC_STATISTICS_T_JUNCTION ||
+         recipeKind.startsWith('traffic_statistics');
+}
+
 // API Request types based on OpenAPI spec
 export interface CreateRecipeRequest {
-  recipe_kind: string; // Updated to match OpenAPI spec
-  modelops_id: number; // Model operations ID
+  name: string; // Recipe name (required)
+  description?: string; // Optional description
+  recipe_kind: RecipeKind; // Required per API
+  modelops_id: string; // Model operations ID (sent as string in FormData)
   labels: string; // JSON string array of labels
   frame: File; // Binary file
-  description?: string;
-  annotations?: string; // JSON string for train detection (if train)
+  annotations: string; // JSON string - format depends on recipe_kind
+  params?: string; // JSON string of parameters
 }
 
 // Update Recipe Request Schema - based on OpenAPI PATCH endpoint
 export const updateRecipeRequestSchema = z.object({
-  name: z.string().optional(),
-  description: z.string().optional(),
-  
-  labels: z
-    .array(
-      z.object({
-        area_threshold: z.number(),
-        color: z.string(),
-        confidence: z.number(),
-        height_threshold: z.number(),
-        label: z.string(),
-        width_threshold: z.number(),
-        categorize: z.string().optional(), // For special vehicle categorization
-      })
-    )
-    .optional(),
-  
   // Annotations field - different structure for train vs intersection
-  annotations: z.union([
+annotations: z.union([
     // Train detection format
     z.object({
-      points: z.array(pointSchema),
       direction: z.object({
         left: z.enum(['up', 'down']),
         right: z.enum(['up', 'down']),
       }),
+      points: z.array(pointSchema),
     }),
     // Intersection format
     z.object({
@@ -471,10 +522,30 @@ export const updateRecipeRequestSchema = z.object({
     }),
   ]).optional(),
   
+description: z.string().optional(),
+  
+  
+labels: z
+    .array(
+      z.object({
+        area_threshold: z.number(),
+        categorize: z.string().optional(),
+        color: z.string(),
+        confidence: z.number(),
+        height_threshold: z.number(),
+        label: z.string(),
+        width_threshold: z.number(), // For special vehicle categorization
+      })
+    )
+    .optional(),
+  
+  
+  name: z.string().optional(),
+  
   // Parameters field
   params: z.object({
-    frame_step: z.number().optional(),
     determination_method: z.enum(['center', 'bottom_center']).optional(),
+    frame_step: z.number().optional(),
   }).optional(),
 });
 
@@ -482,7 +553,6 @@ export type UpdateRecipeRequest = z.infer<typeof updateRecipeRequestSchema>;
 
 // Export all type aliases for convenience
 export type TaskType = z.infer<typeof taskTypeSchema>;
-export type RegionType = z.infer<typeof regionTypeSchema>;
 export type RoadType = z.infer<typeof roadTypeSchema>;
 export type RecipeStatus = z.infer<typeof recipeStatusSchema>;
 export type Point = z.infer<typeof pointSchema>;

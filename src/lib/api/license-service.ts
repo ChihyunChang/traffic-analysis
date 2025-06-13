@@ -14,52 +14,52 @@ const api = clients.v1.private;
 // Mock data for development - using schema transformation
 const RAW_MOCK_LICENSES = [
   {
-    id: 1,
-    name: 'Enterprise License 2024',
-    description: 'Enterprise license for production',
-    stored_filename: 'winedge_enterprise_2024.lic',
-    is_default: true,
     created_time: '2024-01-15T10:00:00Z',
-    updated_time: '2024-01-15T10:00:00Z',
     created_user: {
       id: 'admin-001',
       username: 'admin'
     },
+    description: 'Enterprise license for production',
     expires_at: null,
     file_size: 2048,
+    id: 1,
+    is_default: true,
+    name: 'Enterprise License 2024',
     status: 'active' as const,
+    stored_filename: 'winedge_enterprise_2024.lic',
+    updated_time: '2024-01-15T10:00:00Z',
   },
   {
-    id: 2,
-    name: 'Development License 2024',
-    description: 'Development environment license',
-    stored_filename: 'winedge_development_2024.lic',
-    is_default: false,
     created_time: '2024-02-01T14:30:00Z',
-    updated_time: '2024-02-01T14:30:00Z',
     created_user: {
       id: 'dev-001',
       username: 'john.doe'
     },
+    description: 'Development environment license',
     expires_at: '2024-12-31T23:59:59Z',
     file_size: 1536,
+    id: 2,
+    is_default: false,
+    name: 'Development License 2024',
     status: 'active' as const,
+    stored_filename: 'winedge_development_2024.lic',
+    updated_time: '2024-02-01T14:30:00Z',
   },
   {
-    id: 3,
-    name: 'Trial License 2024',
-    description: 'Trial license with limited duration',
-    stored_filename: 'winedge_trial_2024.lic',
-    is_default: false,
     created_time: '2024-01-01T09:00:00Z',
-    updated_time: '2024-01-01T09:00:00Z',
     created_user: {
       id: 'trial-001',
       username: 'trial.user'
     },
+    description: 'Trial license with limited duration',
     expires_at: '2024-06-30T23:59:59Z',
     file_size: 1024,
+    id: 3,
+    is_default: false,
+    name: 'Trial License 2024',
     status: 'expired' as const,
+    stored_filename: 'winedge_trial_2024.lic',
+    updated_time: '2024-01-01T09:00:00Z',
   },
 ];
 
@@ -191,20 +191,20 @@ export const licenseService = {
         
         // Create raw license data and transform it
         const rawLicense = {
-          id: Math.max(...MOCK_LICENSES.map(l => l.id)) + 1,
-          name: data.name,
-          description: `Uploaded license: ${data.name}`,
-          stored_filename: data.file.name,
-          is_default: data.is_default,
           created_time: new Date().toISOString(),
-          updated_time: new Date().toISOString(),
           created_user: {
             id: 'current-user',
             username: 'current_user'
           },
+          description: `Uploaded license: ${data.name}`,
           expires_at: null,
           file_size: data.file.size,
+          id: Math.max(...MOCK_LICENSES.map(l => l.id)) + 1,
+          is_default: data.is_default,
+          name: data.name,
           status: 'active' as const,
+          stored_filename: data.file.name,
+          updated_time: new Date().toISOString(),
         };
         
         const newLicense = licenseSchema.parse(rawLicense);

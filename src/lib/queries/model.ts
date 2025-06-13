@@ -5,17 +5,17 @@ import { modelService } from '../api';
 import { ErrorService } from '../errors';
 import type { Model } from '../store/model-store';
 import { useModelStore } from '../store/model-store';
-import { ModelKind } from '../validator/model';
 import type { APIModelLabel, UIModelLabel } from '../validator/model';
+import { ModelKind } from '../validator/model';
 import { toAPILabels } from '../validator/model';
 
 export const modelKeys = {
   all: ['models'] as const,
   detail: (id: string) => [...modelKeys.details(), id] as const,
   details: () => [...modelKeys.all, 'detail'] as const,
+  labels: (id: string) => [...modelKeys.all, 'labels', id] as const,
   list: (filters: string) => [...modelKeys.lists(), { filters }] as const,
   lists: () => [...modelKeys.all, 'list'] as const,
-  labels: (id: string) => [...modelKeys.all, 'labels', id] as const,
 };
 
 export function useModels() {
@@ -40,9 +40,10 @@ export function useModels() {
       }
     },
     queryKey: modelKeys.lists(),
-    staleTime: 0, // Always fetch fresh data
-    refetchOnMount: true,
+    // Always fetch fresh data
+refetchOnMount: true, 
     refetchOnWindowFocus: true,
+    staleTime: 0,
   });
 }
 
@@ -187,14 +188,20 @@ export function useCreateModel() {
       const apiLabels = toAPILabels(data.labels);
 
       const newModel = await modelService.createModel(data.file, {
-        name: data.name, // New required field
-        model_kind: data.kind as ModelKind,
-        model_id: data.modelId,
+        
+description: '', 
+        
+file_name: data.file.name,
+        
+labels: JSON.stringify(apiLabels),
+        
+licenses_id: data.licenses_id,
+        
+model_id: data.modelId, 
+        // New required field
+model_kind: data.kind as ModelKind, 
         model_name: data.name,
-        file_name: data.file.name, 
-        labels: JSON.stringify(apiLabels), 
-        licenses_id: data.licenses_id,
-        description: '', // Add empty description
+        name: data.name, // Add empty description
       });
 
       // Update the store with the new model
@@ -211,7 +218,7 @@ export function useCreateModel() {
       addModel(newModel);
 
       // Immediately update the query cache with the new model
-      queryClient.setQueryData(modelKeys.lists(), (oldData: any) => {
+      queryClient.setQueryData(modelKeys.lists(), (oldData: Model[] | undefined) => {
         if (oldData && Array.isArray(oldData)) {
           return [newModel, ...oldData];
         }

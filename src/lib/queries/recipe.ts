@@ -22,7 +22,6 @@ function generateRegionsForRoadType(roadType: string, baseX = 100, baseY = 100) 
             { x: baseX + 200, y: baseY + 200 },
             { x: baseX, y: baseY + 200 },
           ],
-          type: 'areaOfInterest' as const,
         },
         {
           color: '#4ECDC4',
@@ -34,7 +33,6 @@ function generateRegionsForRoadType(roadType: string, baseX = 100, baseY = 100) 
             { x: baseX + 500, y: baseY + 200 },
             { x: baseX + 300, y: baseY + 200 },
           ],
-          type: 'areaOfInterest' as const,
         },
       ];
     case 'tJunction':
@@ -49,7 +47,6 @@ function generateRegionsForRoadType(roadType: string, baseX = 100, baseY = 100) 
             { x: baseX + 150, y: baseY + 150 },
             { x: baseX, y: baseY + 150 },
           ],
-          type: 'areaOfInterest' as const,
         },
         {
           color: '#4ECDC4',
@@ -61,7 +58,6 @@ function generateRegionsForRoadType(roadType: string, baseX = 100, baseY = 100) 
             { x: baseX + 350, y: baseY + 150 },
             { x: baseX + 200, y: baseY + 150 },
           ],
-          type: 'areaOfInterest' as const,
         },
         {
           color: '#95E1D3',
@@ -73,7 +69,6 @@ function generateRegionsForRoadType(roadType: string, baseX = 100, baseY = 100) 
             { x: baseX + 250, y: baseY + 350 },
             { x: baseX + 100, y: baseY + 350 },
           ],
-          type: 'areaOfInterest' as const,
         },
       ];
     case 'crossroads':
@@ -88,7 +83,6 @@ function generateRegionsForRoadType(roadType: string, baseX = 100, baseY = 100) 
             { x: baseX + 100, y: baseY + 200 },
             { x: baseX, y: baseY + 200 },
           ],
-          type: 'areaOfInterest' as const,
         },
         {
           color: '#4ECDC4',
@@ -100,7 +94,6 @@ function generateRegionsForRoadType(roadType: string, baseX = 100, baseY = 100) 
             { x: baseX + 300, y: baseY + 200 },
             { x: baseX + 200, y: baseY + 200 },
           ],
-          type: 'areaOfInterest' as const,
         },
         {
           color: '#95E1D3',
@@ -112,7 +105,6 @@ function generateRegionsForRoadType(roadType: string, baseX = 100, baseY = 100) 
             { x: baseX + 200, y: baseY + 100 },
             { x: baseX + 100, y: baseY + 100 },
           ],
-          type: 'areaOfInterest' as const,
         },
         {
           color: '#FFE66D',
@@ -124,7 +116,6 @@ function generateRegionsForRoadType(roadType: string, baseX = 100, baseY = 100) 
             { x: baseX + 200, y: baseY + 300 },
             { x: baseX + 100, y: baseY + 300 },
           ],
-          type: 'areaOfInterest' as const,
         },
       ];
     default:
@@ -255,7 +246,6 @@ function generateAdditionalRecipes(): Recipe[] {
             { x: 100 + ((i * 10) % 200), y: 200 + ((i * 5) % 100) },
             { x: 500 + ((i * 10) % 200), y: 200 + ((i * 5) % 100) },
           ],
-          type: 'countLine' as const,
         },
         {
           id: `region-${i * 2}`,
@@ -264,7 +254,6 @@ function generateAdditionalRecipes(): Recipe[] {
             { x: 100 + ((i * 10) % 200), y: 350 + ((i * 5) % 100) },
             { x: 500 + ((i * 10) % 200), y: 350 + ((i * 5) % 100) },
           ],
-          type: 'areaOfInterest' as const,
         },
       ],
       status: i % 3 === 0 ? 'inactive' : 'active',
@@ -293,7 +282,6 @@ function generateAdditionalRecipes(): Recipe[] {
             { x: 650 - ((i * 15) % 100), y: 450 },
             { x: 150 + ((i * 15) % 100), y: 450 },
           ],
-          type: 'areaOfInterest' as const,
         },
       ],
       status: i % 4 === 0 ? 'inactive' : 'active',
@@ -365,7 +353,6 @@ export const MOCK_RECIPES: Recipe[] = [
           { x: 276, y: 267.40625 },
           { x: 136, y: 252.40625 },
         ],
-        type: 'areaOfInterest' as const,
       },
       {
         color: '#4ECDC4',
@@ -380,7 +367,6 @@ export const MOCK_RECIPES: Recipe[] = [
           { x: 288, y: 396.40625 },
           { x: 10, y: 395.40625 },
         ],
-        type: 'areaOfInterest' as const,
       },
     ],
 
@@ -472,7 +458,6 @@ export const MOCK_RECIPES: Recipe[] = [
           { x: 139, y: 232.40625 },
           { x: 6, y: 224.40625 },
         ],
-        type: 'areaOfInterest' as const,
       },
       {
         color: '#4ECDC4',
@@ -484,7 +469,6 @@ export const MOCK_RECIPES: Recipe[] = [
           { x: 598, y: 227.40625 },
           { x: 340, y: 246.40625 },
         ],
-        type: 'areaOfInterest' as const,
       },
       {
         color: '#95E1D3',
@@ -496,7 +480,6 @@ export const MOCK_RECIPES: Recipe[] = [
           { x: 322, y: 147.40625 },
           { x: 214, y: 150.40625 },
         ],
-        type: 'areaOfInterest' as const,
       },
       {
         color: '#FFE66D',
@@ -508,7 +491,6 @@ export const MOCK_RECIPES: Recipe[] = [
           { x: 596, y: 392.40625 },
           { x: 98, y: 396.40625 },
         ],
-        type: 'areaOfInterest' as const,
       },
     ],
     roadType: 'crossroads',
@@ -533,7 +515,6 @@ export const MOCK_RECIPES: Recipe[] = [
           { x: 100, y: 300 },
           { x: 700, y: 300 },
         ],
-        type: 'countLine' as const,
       },
       {
         id: 'region-2',
@@ -542,7 +523,6 @@ export const MOCK_RECIPES: Recipe[] = [
           { x: 100, y: 400 },
           { x: 700, y: 400 },
         ],
-        type: 'countLine' as const,
       },
     ],
     status: 'active',
@@ -567,7 +547,6 @@ export const MOCK_RECIPES: Recipe[] = [
           { x: 600, y: 300 },
           { x: 200, y: 300 },
         ],
-        type: 'areaOfInterest' as const,
       },
       {
         id: 'region-4',
@@ -578,7 +557,6 @@ export const MOCK_RECIPES: Recipe[] = [
           { x: 450, y: 500 },
           { x: 350, y: 500 },
         ],
-        type: 'areaOfInterest' as const,
       },
     ],
     status: 'active',
@@ -601,7 +579,6 @@ export const MOCK_RECIPES: Recipe[] = [
           { x: 50, y: 350 },
           { x: 250, y: 350 },
         ],
-        type: 'countLine' as const,
       },
       {
         id: 'region-6',
@@ -610,7 +587,6 @@ export const MOCK_RECIPES: Recipe[] = [
           { x: 260, y: 350 },
           { x: 460, y: 350 },
         ],
-        type: 'countLine' as const,
       },
       {
         id: 'region-7',
@@ -619,7 +595,6 @@ export const MOCK_RECIPES: Recipe[] = [
           { x: 470, y: 350 },
           { x: 670, y: 350 },
         ],
-        type: 'countLine' as const,
       },
     ],
     status: 'active',
@@ -646,7 +621,6 @@ export const MOCK_RECIPES: Recipe[] = [
           { x: 700, y: 500 },
           { x: 100, y: 500 },
         ],
-        type: 'areaOfInterest' as const,
       },
     ],
     status: 'active',
@@ -671,7 +645,6 @@ export const MOCK_RECIPES: Recipe[] = [
           { x: 650, y: 450 },
           { x: 150, y: 450 },
         ],
-        type: 'areaOfInterest' as const,
       },
     ],
     status: 'active',
@@ -696,7 +669,6 @@ export const MOCK_RECIPES: Recipe[] = [
           { x: 600, y: 550 },
           { x: 200, y: 550 },
         ],
-        type: 'areaOfInterest' as const,
       },
     ],
     status: 'inactive',
@@ -754,6 +726,12 @@ export const MOCK_RECIPES: Recipe[] = [
     },
     modelId: '3',
     name: 'Urban Rail Detection System',
+    points: [
+      { x: 1, y: 136.3125 },
+      { x: 599, y: 136.3125 },
+      { x: 599, y: 343.3125 },
+      { x: 1, y: 343.3125 }
+    ],
     regions: [
       {
         id: 'region-urban-rail',
@@ -764,15 +742,8 @@ export const MOCK_RECIPES: Recipe[] = [
           { x: 599, y: 343.3125 },
           { x: 1, y: 343.3125 },
         ],
-        type: 'areaOfInterest' as const,
       },
     ],
-    roi: {
-      x1: 1,
-      x2: 599,
-      y1: 136.3125,
-      y2: 343.3125,
-    },
     status: 'active',
     taskType: RECIPE_TASK_TYPES.TRAIN_DETECTION_METRO,
     totalUsedTasksCount: 6,
@@ -1042,9 +1013,9 @@ export function useExportRecipe() {
           modelConfig: recipe.modelConfig,
           modelId: recipe.modelId,
           modelName: recipe.modelName,
+          points: recipe.points,
           regions: recipe.regions,
           roadType: recipe.roadType,
-          roi: recipe.roi,
         },
         metadata: {
           description: recipe.description,
@@ -1120,9 +1091,9 @@ export function useImportRecipe() {
         modelId: data.configuration.modelId || existingRecipe.modelId,
         modelName: data.configuration.modelName || existingRecipe.modelName,
         name: data.metadata.name,
+        points: data.configuration.points || existingRecipe.points,
         regions: data.configuration.regions || existingRecipe.regions,
         roadType: data.configuration.roadType || existingRecipe.roadType,
-        roi: data.configuration.roi || existingRecipe.roi,
         updatedAt: new Date().toISOString(),
       };
 

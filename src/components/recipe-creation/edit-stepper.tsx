@@ -87,7 +87,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
       // Region setup validation
       if (formValues.taskType?.startsWith('trainDetection')) {
         // For train detection, require ROI
-        if (!formValues.roi) {
+        if (!formValues.points || formValues.points.length === 0) {
           notifications.show({
             color: 'red',
             message: t(
@@ -436,7 +436,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
               onClick={handleNext}
               loading={isSubmitting}
               disabled={
-                currentStep === 0 && formValues.taskType?.startsWith('trainDetection') && !formValues.roi
+                currentStep === 0 && formValues.taskType?.startsWith('trainDetection') && (!formValues.points || formValues.points.length === 0)
               }
               size="md"
               style={{

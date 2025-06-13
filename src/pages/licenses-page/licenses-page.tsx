@@ -19,20 +19,20 @@ import type { UILicense } from '@/types/api';
 // Map UILicense to ValidatorLicense format
 function mapUILicenseToValidatorLicense(uiLicense: UILicense): ValidatorLicense {
   return {
+    created_time: uiLicense.created_time || '',
+    created_user: uiLicense.created_user || { id: '', username: 'unknown' },
+    description: uiLicense.description,
     expires_at: uiLicense.expires_at,
     file_name: uiLicense.file_name || uiLicense.stored_filename || '',
     file_size: uiLicense.file_size || 0,
     id: uiLicense.id,
     is_default: uiLicense.is_default,
     name: uiLicense.name,
-    description: uiLicense.description,
     status: uiLicense.status || 'active',
+    stored_filename: uiLicense.stored_filename || '',
+    updated_time: uiLicense.updated_time || '',
     uploaded_at: uiLicense.uploaded_at || uiLicense.created_time,
     uploaded_by: uiLicense.uploaded_by || uiLicense.created_user?.username || 'unknown',
-    stored_filename: uiLicense.stored_filename || '',
-    created_time: uiLicense.created_time || '',
-    updated_time: uiLicense.updated_time || '',
-    created_user: uiLicense.created_user || { id: '', username: 'unknown' },
   };
 }
 

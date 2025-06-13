@@ -23,7 +23,7 @@ import {
   useMantineTheme,
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConfirmationDialog } from '@/components/ui';
@@ -32,11 +32,17 @@ import { formatRelativeTime, formatTableTimestamp } from '@/lib/display-utils';
 import { highlightSearchTerm } from '@/lib/utils';
 
 import { useLicenses } from '../../../lib/queries/license';
-import { useCreateModel, useDeleteModel, useModelLabels, useModels } from '../../../lib/queries/model';
+import {
+  useCreateModel,
+  useDeleteModel,
+  useModelLabels,
+  useModels,
+} from '../../../lib/queries/model';
 import type { Model } from '../../../lib/store/model-store';
 import { useRecipeStore } from '../../../lib/store/recipe-store';
-import { ModelKind } from '../../../lib/validator/model';
+import type { License } from '../../../lib/validator/license';
 import type { ModelConfig, UIModelLabel } from '../../../lib/validator/model';
+import { ModelKind } from '../../../lib/validator/model';
 import { Icons } from '../../icons';
 import { LabelEditor } from '../../model-config-editor/label-editor';
 import { ModelUploadDialog } from '../../model-config-editor/model-upload-dialog';
@@ -138,7 +144,8 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
             </Text>
             {model.id && (
               <Text size="xs" c="dimmed" mt={2}>
-                ID: {searchQuery 
+                ID:{' '}
+                {searchQuery
                   ? highlightSearchTerm(model.id, searchQuery, { isDark, theme })
                   : model.id}
               </Text>
@@ -324,7 +331,8 @@ export function ModelConfigStep() {
   const isDark = computedColorScheme === 'dark';
 
   // Store
-  const { formValues, setModel, setModelConfig, setFrameFrequency, setDetectionPoint } = useRecipeStore();
+  const { formValues, setModel, setModelConfig, setFrameFrequency, setDetectionPoint } =
+    useRecipeStore();
 
   // State
   const [searchQuery, setSearchQuery] = useState('');
@@ -337,39 +345,37 @@ export function ModelConfigStep() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [uploadingFile, setUploadingFile] = useState<File | null>(null);
-  
-  // Track if we've already initialized labels from recipe to prevent loops
-  const labelsInitializedRef = useRef(false);
-  // Track the last modelConfig we synced to avoid unnecessary updates
-  const lastSyncedModelConfigRef = useRef<string | null>(null);
 
   // Data fetching
   const modelsQuery = useModels();
-  const models = modelsQuery.data || [];
   const isLoading = modelsQuery.isLoading;
   const refetch = modelsQuery.refetch;
-  
+
   // Fetch licenses
   const { data: licensesData } = useLicenses();
-  
-  
+
   // Force refetch when component mounts
   useEffect(() => {
     refetch();
-  }, []);
+  }, [refetch]);
 
   // Fetch model labels using the real API
   // Extract base task type using our helper function
   const baseTaskType = formValues.taskType ? getBaseTaskType(formValues.taskType) : undefined;
-  const baseTaskTypeString = baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS ? 'trafficStatistics' : 
-                            baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION ? 'trainDetection' : 
-                            undefined;
+  const baseTaskTypeString =
+    baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS
+      ? 'trafficStatistics'
+      : baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION
+        ? 'trainDetection'
+        : undefined;
   const {
     data: apiLabels,
     isLoading: isLoadingLabels,
     error: labelsError,
-  } = useModelLabels(formValues.modelId, baseTaskTypeString as "trafficStatistics" | "trainDetection" | undefined);
-
+  } = useModelLabels(
+    formValues.modelId,
+    baseTaskTypeString as 'trafficStatistics' | 'trainDetection' | undefined
+  );
 
   // Mutations
   const deleteModelMutation = useDeleteModel();
@@ -377,39 +383,38 @@ export function ModelConfigStep() {
 
   // Memoized values
   const filteredModels = useMemo(() => {
+    const models = modelsQuery.data || [];
     let filtered = models;
-
 
     // Filter by task type first
     if (formValues.taskType) {
       // Extract the prefix from recipe_kind (e.g., "traffic_statistics" from "traffic_statistics_straight_road")
       const recipeKindPrefix = formValues.taskType.split('_').slice(0, 2).join('_');
-      
+
       filtered = filtered.filter((model: Model) => {
         // Get the raw model_kind from the model
         const modelKind = model.model_kind;
-        
+
         // Check model compatibility based on recipe_kind prefix matching
         let matches = false;
-        
+
         if (recipeKindPrefix === 'traffic_statistics') {
           // For traffic statistics recipes, match models with:
           // - model_kind = 'traffic_statistics'
           // - model_kind = null (defaults to traffic_statistics)
-          matches = modelKind === ModelKind.TrafficStatistics || 
-                    modelKind === null || 
-                    modelKind === undefined;
+          matches =
+            modelKind === ModelKind.TrafficStatistics ||
+            modelKind === null ||
+            modelKind === undefined;
         } else if (recipeKindPrefix === 'train_detection') {
           // For train detection recipes, match models with:
           // - model_kind = 'train_detection'
           matches = modelKind === ModelKind.TrainDetection;
         }
-        
-        
+
         return matches;
       });
     }
-
 
     // Then filter by search query
     if (searchQuery) {
@@ -418,7 +423,7 @@ export function ModelConfigStep() {
     }
 
     return filtered;
-  }, [models, searchQuery, formValues.taskType]);
+  }, [modelsQuery.data, searchQuery, formValues.taskType]);
 
   const totalPages = Math.ceil(filteredModels.length / pageSize);
 
@@ -428,8 +433,6 @@ export function ModelConfigStep() {
     return filteredModels.slice(start, end);
   }, [filteredModels, currentPage, pageSize]);
 
-
-
   // Reset page when search changes
   useEffect(() => {
     setCurrentPage(1);
@@ -437,133 +440,71 @@ export function ModelConfigStep() {
 
   // Reset labels when model changes
   useEffect(() => {
-    // Clear labels when model changes to force a fresh load
     setLabels([]);
-    // Reset the initialization flag when model changes
-    labelsInitializedRef.current = false;
-    // Clear the last synced config
-    lastSyncedModelConfigRef.current = null;
   }, [formValues.modelId]);
 
-  // Sync labels with API data
+  // Initialize labels from API when model changes (avoid circular dependency)
   useEffect(() => {
-    // If no model is selected, clear labels
-    if (!formValues.modelId) {
-      setLabels([]);
-      labelsInitializedRef.current = false;
-      lastSyncedModelConfigRef.current = null;
+    if (!formValues.modelId || isLoadingLabels || !apiLabels) {
       return;
     }
-    
-    // Don't do anything while loading or if apiLabels hasn't been fetched yet
-    if (isLoadingLabels || apiLabels === undefined) {
-      return;
-    }
-    
-    // Skip re-initialization if labels have already been initialized
-    // This prevents labels from disappearing when toggled off during editing
-    if (labelsInitializedRef.current && labels.length > 0) {
-      return;
-    }
-    
-    // Check if we have existing model config with labels (from editing a recipe)
-    const hasRecipeLabels = formValues.modelConfig?.labels && 
-                           formValues.modelConfig.labels.length > 0 && 
-                           formValues.modelId === formValues.modelConfig.modelId;
-    
-    // If API returned no data or empty array
-    if (!apiLabels || !Array.isArray(apiLabels) || apiLabels.length === 0) {
-      // No labels returned from API
-      
-      // IMPORTANT: If we're editing a recipe and have existing labels, keep them as fallback
-      if (hasRecipeLabels && formValues.modelConfig) {
-        // Use the recipe's saved labels as they are (they're already in the correct format)
-        setLabels(formValues.modelConfig.labels);
-        labelsInitializedRef.current = true;
-      } else {
-        // Only clear labels if we have no recipe labels to fall back on
-        setLabels([]);
-      }
-      return;
-    }
-    
-    // API returned labels - proceed with normal logic
-    if (hasRecipeLabels && formValues.modelConfig) {
-      // Create a set of recipe label names for easy lookup (case-insensitive)
-      // Note: Recipe labels from API are only the enabled ones
-      const recipeEnabledLabelNames = new Set(
-        formValues.modelConfig.labels.map(label => label.name.toLowerCase())
+
+    // Get all labels from the model API
+    const modelLabels = apiLabels || [];
+
+    // Get enabled labels from the recipe (if editing) - only on initial load
+    const recipeLabelNames = new Set(
+      formValues.modelConfig?.labels?.map((label) => label.name.toLowerCase()) || []
+    );
+
+    // Create the UI labels with proper enabled state
+    const uiLabels = modelLabels.map((modelLabel) => {
+      const isEnabled = recipeLabelNames.has(modelLabel.name.toLowerCase());
+
+      // Find the recipe label to preserve user's custom settings
+      const recipeLabel = formValues.modelConfig?.labels?.find(
+        (label) => label.name.toLowerCase() === modelLabel.name.toLowerCase()
       );
-      
-      // Map the API labels and set enabled state based on recipe config
-      const labelsWithRecipeState = apiLabels.map((apiLabel) => {
-        // Check if this label exists in the recipe's enabled labels
-        const isEnabledInRecipe = recipeEnabledLabelNames.has(apiLabel.name.toLowerCase());
-        
-        // Find the matching recipe label for additional properties
-        const recipeLabelMatch = formValues.modelConfig?.labels.find(
-          label => label.name.toLowerCase() === apiLabel.name.toLowerCase()
-        );
-        
-        return {
-          ...apiLabel,
-          
 
-areaThreshold: recipeLabelMatch?.areaThreshold || apiLabel.areaThreshold, 
-          
-          
+      return {
+        areaThreshold: recipeLabel?.areaThreshold ?? modelLabel.areaThreshold ?? 0,
+        color: recipeLabel?.color || modelLabel.color || '#FF6B6B',
+        confidence: recipeLabel?.confidence ?? modelLabel.confidence ?? 0.75,
+        enabled: isEnabled,
+        heightThreshold: recipeLabel?.heightThreshold ?? modelLabel.heightThreshold ?? 32,
+        id: modelLabel.id || `label_${modelLabel.name.toLowerCase().replace(/\s+/g, '_')}`,
+        name: modelLabel.name || 'Unknown',
+        widthThreshold: recipeLabel?.widthThreshold ?? modelLabel.widthThreshold ?? 32,
+      };
+    });
 
-color: recipeLabelMatch?.color || apiLabel.color,
-          // Only true if label is in recipe's label list
-// Preserve confidence and color from recipe if available
-confidence: recipeLabelMatch?.confidence || apiLabel.confidence,
-          
-          enabled: isEnabledInRecipe,
-          
-heightThreshold: recipeLabelMatch?.heightThreshold || apiLabel.heightThreshold,
-          // Preserve threshold values from recipe if available
-widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
-        };
-      });
-      
-      setLabels(labelsWithRecipeState);
-      labelsInitializedRef.current = true;
-      return;
-    }
-    
-    // For new recipes, enable all labels by default
-    const labelsWithDefaultState = apiLabels.map((label) => ({
-      ...label,
-      enabled: true, // Enable all by default for new recipes
-    }));
-    
-    setLabels(labelsWithDefaultState);
-    labelsInitializedRef.current = true;
-  }, [apiLabels, formValues.modelId, formValues.modelConfig, isLoadingLabels, labels.length]); // Dependencies
-  
-  // Update model config when labels change (but avoid circular updates)
+    setLabels(uiLabels);
+  }, [apiLabels, formValues.modelId, isLoadingLabels]); // Removed formValues.modelConfig?.labels to prevent circular updates
+
+  // Update model config when labels change
   useEffect(() => {
     if (labels.length > 0 && formValues.modelId) {
-      // Filter out disabled labels - they shouldn't be sent to the API
-      const enabledLabels = labels.filter(label => label.enabled);
-      
       const newConfig = {
         confidence: formValues.confidenceThreshold || 0.7,
-        labels: enabledLabels,
+        labels: labels,
         modelId: formValues.modelId,
       };
-      
-      // Convert to JSON for comparison
-      const newConfigJson = JSON.stringify(newConfig);
-      const currentConfigJson = JSON.stringify(formValues.modelConfig);
-      
-      // Only update if the config has actually changed and we haven't just synced this exact config
-      if (newConfigJson !== currentConfigJson && newConfigJson !== lastSyncedModelConfigRef.current) {
-        lastSyncedModelConfigRef.current = newConfigJson;
+
+      // Simple comparison to avoid unnecessary updates
+      const currentLabelsJson = JSON.stringify(labels);
+      const storedLabelsJson = JSON.stringify(formValues.modelConfig?.labels || []);
+
+      if (currentLabelsJson !== storedLabelsJson) {
         setModelConfig(newConfig);
       }
     }
-  }, [labels, formValues.modelId, formValues.confidenceThreshold, formValues.modelConfig, setModelConfig]);
+  }, [
+    labels,
+    formValues.modelId,
+    formValues.confidenceThreshold,
+    formValues.modelConfig?.labels,
+    setModelConfig,
+  ]);
 
   // Handlers
   const handleSearch = useCallback(() => {
@@ -591,9 +532,16 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
   }, []);
 
   const handleToggleEnabled = useCallback((labelId: string) => {
-    setLabels((prev) =>
-      prev.map((label) => (label.id === labelId ? { ...label, enabled: !label.enabled } : label))
-    );
+    setLabels((prevLabels) => {
+      return prevLabels.map((label) => {
+        if (label.id === labelId) {
+          // Ensure we're toggling a boolean value
+          const currentEnabled = label.enabled === true;
+          return { ...label, enabled: !currentEnabled };
+        }
+        return label;
+      });
+    });
   }, []);
 
   const handleModelConfigured = useCallback(
@@ -608,17 +556,22 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
 
           // Use the file passed from the upload dialog
           // Determine model kind based on base task type - use enum values
-          const modelKind = config.kind || (baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS ? ModelKind.TrafficStatistics : 
-                                           baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION ? ModelKind.TrainDetection : ModelKind.TrafficStatistics);
-          
+          const modelKind =
+            config.kind ||
+            (baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS
+              ? ModelKind.TrafficStatistics
+              : baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION
+                ? ModelKind.TrainDetection
+                : ModelKind.TrafficStatistics);
+
           // Get the default license or first available license
           const licenses = licensesData?.results || [];
-          const defaultLicense = licenses.find((l: any) => l.is_default) || licenses[0];
-          
+          const defaultLicense = licenses.find((l: License) => l.is_default) || licenses[0];
+
           if (!defaultLicense) {
             throw new Error('No licenses available. Please upload a license first.');
           }
-          
+
           const newModel = await createModelMutation.mutateAsync({
             file,
             kind: modelKind,
@@ -655,7 +608,6 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
     [
       close,
       refetch,
-      uploadingFile,
       createModelMutation,
       setModel,
       baseTaskType,
@@ -674,7 +626,7 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
 
       setActiveTab('labels');
     },
-    [setModel, formValues.taskType]
+    [setModel]
   );
 
   const handlePageSizeChange = useCallback((newPageSize: number) => {
@@ -866,7 +818,7 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
                 >
                   {t('models:recipeCreation.configureLabels')}
                 </Tabs.Tab>
-                
+
                 <Tabs.Tab
                   value="advanced"
                   leftSection={<Icons.Settings size={16} />}
@@ -1258,8 +1210,9 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
                             <Icons.AlertCircle size={48} color="gray" />
                             <Text c="dimmed" size="sm">
                               {/* Show different message based on whether we're editing with fallback labels */}
-                              {formValues.modelConfig?.labels && formValues.modelConfig.labels.length > 0 && 
-                               formValues.modelId === formValues.modelConfig.modelId
+                              {formValues.modelConfig?.labels &&
+                              formValues.modelConfig.labels.length > 0 &&
+                              formValues.modelId === formValues.modelConfig.modelId
                                 ? t('models:recipeCreation.labelsFromRecipe')
                                 : t('models:recipeCreation.noLabelsAvailable')}
                             </Text>
@@ -1277,7 +1230,7 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
                 )}
               </div>
             </Tabs.Panel>
-            
+
             {/* Advanced Settings Panel */}
             <Tabs.Panel value="advanced" style={styles.tableContainer}>
               <div style={styles.tabContent}>
@@ -1289,11 +1242,14 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
                           {t('models:recipeCreation.advancedSettings', 'Advanced Settings')}
                         </Text>
                         <Text size="sm" c="dimmed">
-                          {t('models:recipeCreation.advancedSettingsDescription', 'Configure advanced detection parameters')}
+                          {t(
+                            'models:recipeCreation.advancedSettingsDescription',
+                            'Configure advanced detection parameters'
+                          )}
                         </Text>
                       </div>
                     </Group>
-                    
+
                     <ScrollArea style={{ flex: 1 }} offsetScrollbars>
                       <Stack gap="lg" pb="md">
                         {/* Frame Frequency Setting */}
@@ -1310,19 +1266,26 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
                               </div>
                             </Group>
                             <NumberInput
-                              value={formValues.frameFrequency || (baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS ? 2 : 5)}
-                              onChange={(value) => setFrameFrequency(typeof value === 'number' ? value : undefined)}
+                              value={
+                                formValues.frameFrequency ||
+                                (baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS ? 2 : 5)
+                              }
+                              onChange={(value) =>
+                                setFrameFrequency(typeof value === 'number' ? value : undefined)
+                              }
                               min={1}
                               max={60}
                               step={1}
                               suffix={` ${t('models:recipeCreation.frameStepUnit')}`}
-                              placeholder={baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS ? '2' : '5'}
+                              placeholder={
+                                baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS ? '2' : '5'
+                              }
                               style={{ maxWidth: 200 }}
                               size="sm"
                             />
                           </Stack>
                         </Paper>
-                        
+
                         {/* Detection Point Setting */}
                         <Paper p="md" withBorder radius="md">
                           <Stack gap="sm">

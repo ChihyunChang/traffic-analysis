@@ -91,8 +91,8 @@ export function useModelUpload() {
           createdAt: new Date().toISOString(),
           description: "",
           id,
-          name: file.name.split(".")[0],
-          model_kind: ModelKind.TrafficStatistics, // Default to traffic_statistics
+          model_kind: ModelKind.TrafficStatistics,
+          name: file.name.split(".")[0], // Default to traffic_statistics
         });
 
         notifications.show({

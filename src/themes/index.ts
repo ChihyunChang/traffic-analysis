@@ -333,12 +333,6 @@ backgrounds: {
     
     
     
-// Region colors for visualization
-regionColors: {
-      areaOfInterest: "green.5",
-      countLine: "blue.5", 
-      exclusionZone: "red.5"
-    },
     
     
     

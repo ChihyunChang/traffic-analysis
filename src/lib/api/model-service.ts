@@ -1,9 +1,8 @@
-import type { Model as UIModel } from '../store/model-store';
-import { ModelKind } from '../validator/model';
-import type { Model, CreateModelRequest, UpdateModelRequest, ModelLabel, UIModelLabel } from '../validator/model';
-
 import { USE_MOCK_API } from '../config/mock-config';
 import { ErrorService } from '../errors';
+import type { Model as UIModel } from '../store/model-store';
+import type { CreateModelRequest, Model, ModelLabel, UIModelLabel,UpdateModelRequest } from '../validator/model';
+import { ModelKind } from '../validator/model';
 import { clients } from './index';
 
 // Type for API response that may have incorrect format or missing fields
@@ -49,7 +48,7 @@ function convertModelFromAPI(
   if (typeof apiModel.labels === 'string') {
     try {
       labelsArray = JSON.parse(apiModel.labels);
-    } catch (e) {
+    } catch {
       labelsArray = [];
     }
   }
@@ -61,7 +60,7 @@ function convertModelFromAPI(
 
 
   // Convert labels from ModelLabel[] to UIModelLabel[]
-  const uiLabels = labelsArray.map((label: unknown, index: number) => {
+  const uiLabels = labelsArray.map((label: APILabelVariant | ModelLabel | UIModelLabel, index: number) => {
     const apiLabel = label as APILabelVariant;
 
     // Determine the correct field values based on what's available
@@ -98,7 +97,7 @@ function convertModelFromAPI(
       confidence: apiLabel.confidence || 0.75,
       enabled: apiLabel.enabled ?? true,
       heightThreshold,
-      id: `label_${index}`,
+      id: `label_${labelName.toLowerCase().replace(/\s+/g, '_')}`,
       name: labelName,
       widthThreshold,
     };
@@ -113,8 +112,8 @@ function convertModelFromAPI(
     fileName: apiModel.file_name,
     id: apiModel.id.toString(),
     labels: uiLabels,
-    model_kind: apiModel.model_kind,
     modelName: apiModel.model_name,
+    model_kind: apiModel.model_kind,
     name: apiModel.name || apiModel.model_name,
     updatedAt: apiModel.updated_time,
   };
@@ -190,8 +189,8 @@ export const modelService = {
           file_name: file.name,
           id: modelData.model_id,
           labels: JSON.parse(modelData.labels || '[]'),
-          model_name: modelData.model_name || file.name,
           model_kind: modelData.model_kind,
+          model_name: modelData.model_name || file.name,
           status: 'active',
         };
 
@@ -335,7 +334,6 @@ export const MOCK_MODELS: Model[] = [
     description: 'Basic vehicle detection model for traffic monitoring',
     file_name: 'traffic_vehicle_detector_v1.onnx',
     id: 1,
-    model_kind: 'traffic_statistics',
     labels: [
       {
         area_threshold: 1024,
@@ -347,6 +345,7 @@ export const MOCK_MODELS: Model[] = [
         width_threshold: 32,
       },
     ],
+    model_kind: 'traffic_statistics',
     model_name: 'Traffic Vehicle Detector v1.0',
     name: 'intersection_1_Object Detection (details)', // Inference name
     status: 'active',
@@ -360,7 +359,6 @@ export const MOCK_MODELS: Model[] = [
     description: 'Enhanced vehicle detection with improved accuracy',
     file_name: 'traffic_vehicle_detector_v2.onnx',
     id: 2,
-    model_kind: 'traffic_statistics',
     labels: [
       {
         area_threshold: 1024,
@@ -372,6 +370,7 @@ export const MOCK_MODELS: Model[] = [
         width_threshold: 32,
       },
     ],
+    model_kind: 'traffic_statistics',
     model_name: 'Traffic Vehicle Detector v2.0',
     status: 'active',
     updated_time: '2024-12-05T15:30:00Z',
@@ -385,7 +384,6 @@ export const MOCK_MODELS: Model[] = [
     description: 'High-speed vehicle detection for highway monitoring',
     file_name: 'highway_vehicle_detector_v1.5.onnx',
     id: 3,
-    model_kind: 'traffic_statistics',
     labels: [
       {
         area_threshold: 1024,
@@ -397,6 +395,7 @@ export const MOCK_MODELS: Model[] = [
         width_threshold: 32,
       },
     ],
+    model_kind: 'traffic_statistics',
     model_name: 'Highway Vehicle Detector v1.5',
     status: 'active',
   },
@@ -405,7 +404,6 @@ export const MOCK_MODELS: Model[] = [
     description: 'All-weather vehicle detection with night vision',
     file_name: 'all_weather_vehicle_detector_v3.pt',
     id: 4,
-    model_kind: 'traffic_statistics',
     labels: [
       {
         area_threshold: 1024,
@@ -417,6 +415,7 @@ export const MOCK_MODELS: Model[] = [
         width_threshold: 32,
       },
     ],
+    model_kind: 'traffic_statistics',
     model_name: 'All-Weather Vehicle Detector v3.0',
     status: 'active',
     updated_time: '2024-12-06T08:45:00Z',
@@ -432,7 +431,6 @@ export const MOCK_MODELS: Model[] = [
     description: 'Basic rail transit detection for urban transport',
     file_name: 'urban_rail_detector_v1.onnx',
     id: 5,
-    model_kind: 'train_detection',
     labels: [
       {
         area_threshold: 8000,
@@ -462,6 +460,7 @@ export const MOCK_MODELS: Model[] = [
         width_threshold: 120,
       },
     ],
+    model_kind: 'train_detection',
     model_name: 'Urban Rail Detector v1.0',
     status: 'active',
   },
@@ -470,7 +469,6 @@ export const MOCK_MODELS: Model[] = [
     description: 'Advanced rail transit with multi-class support',
     file_name: 'multi_rail_detector_v2.pt',
     id: 6,
-    model_kind: 'train_detection',
     labels: [
       {
         area_threshold: 8000,
@@ -500,6 +498,7 @@ export const MOCK_MODELS: Model[] = [
         width_threshold: 120,
       },
     ],
+    model_kind: 'train_detection',
     model_name: 'Multi-Rail Detector v2.0',
     status: 'active',
     updated_time: '2024-12-04T11:20:00Z',

@@ -89,8 +89,8 @@ export function RecipeStepper() {
 
     if (formValues.taskType?.startsWith("trainDetection")) {
       // For train detection, validate ROI
-      if (!formValues.roi) {
-        errors.roi = t(
+      if (!formValues.points || formValues.points.length === 0) {
+        errors.points = t(
           "recipes:validation.roiRequired",
           "Please draw a Region of Interest (ROI) on the frame. The ROI defines where the AI will detect trains. Draw a rectangle around the railway track."
         );

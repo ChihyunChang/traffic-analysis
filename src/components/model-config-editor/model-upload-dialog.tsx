@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next';
 import { useResponsiveModal } from '@/lib/hooks/use-responsive-modal';
 import { ModelParser } from '@/lib/model-parser';
 import { useLicenses } from '@/lib/queries/license';
+import type { License,LicensesList } from '@/lib/validator/license';
 import type { ModelConfig } from '@/lib/validator/model';
 
 import { ModelConfigEditor } from './model-config-editor';
@@ -50,11 +51,11 @@ interface ModelFormData {
 }
 
 // Convert ModelConfig to form data
-const configToFormData = (config: ModelConfig | null, licensesData?: any): ModelFormData => {
+const configToFormData = (config: ModelConfig | null, licensesData?: LicensesList): ModelFormData => {
   if (!config) {
     // Set default license for new models
     const licenses = licensesData?.results || [];
-    const defaultLicense = licenses.find((l: any) => l.is_default) || licenses[0];
+    const defaultLicense = licenses.find((l: License) => l.is_default) || licenses[0];
     
     return {
       description: '',
@@ -292,7 +293,7 @@ export function ModelUploadDialog({
         await onModelConfigured(configWithModelId as ModelConfig, !isEditMode ? uploadedFile || undefined : undefined);
         handleClose();
       }
-    } catch (error) {
+    } catch {
       // Error is handled by parent component
     }
   });
@@ -427,6 +428,13 @@ export function ModelUploadDialog({
                       pointerEvents: 'all',
                     },
                     root: {
+                      '&:hover': {
+                        backgroundColor: isDark
+                          ? theme.colors.dark?.[5] || theme.colors.gray[6]
+                          : theme.colors.blue[0],
+                        borderColor: theme.colors.blue[6],
+                        transform: 'translateY(-2px)',
+                      },
                       backgroundColor: surfaceBg,
                       border: `2px dashed ${isDark ? theme.colors.dark?.[4] || theme.colors.gray[6] : theme.colors.gray[4]}`,
                       borderRadius: theme.radius.lg,
@@ -436,13 +444,6 @@ export function ModelUploadDialog({
                       padding: `${theme.spacing.xl} ${theme.spacing.lg}`,
                       textAlign: 'center',
                       transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                      '&:hover': {
-                        backgroundColor: isDark
-                          ? theme.colors.dark?.[5] || theme.colors.gray[6]
-                          : theme.colors.blue[0],
-                        borderColor: theme.colors.blue[6],
-                        transform: 'translateY(-2px)',
-                      },
                     },
                   }}
                 >
@@ -455,12 +456,12 @@ export function ModelUploadDialog({
                           ? theme.colors.dark?.[4] || theme.colors.gray[6]
                           : theme.colors.gray[2],
                         borderRadius: '50%',
+                        boxShadow: theme.shadows.md,
                         display: 'flex',
                         height: 96,
                         justifyContent: 'center',
                         transition: 'all 0.3s ease',
                         width: 96,
-                        boxShadow: theme.shadows.md,
                       }}
                     >
                       <IconFileZip size={48} color={theme.colors.gray[6]} />
@@ -489,10 +490,10 @@ export function ModelUploadDialog({
                       loading={isUploading}
                       disabled={isUploading}
                       style={{
-                        marginTop: theme.spacing.sm,
-                        pointerEvents: 'none',
                         borderRadius: theme.radius.xl,
                         fontWeight: 600,
+                        marginTop: theme.spacing.sm,
+                        pointerEvents: 'none',
                       }}
                     >
                       {isUploading ? t('upload.processing') : t('upload.selectFile', 'Select File')}

@@ -62,8 +62,12 @@ export function RecipeNavigationGuard() {
   // Clean up store when component unmounts
   useEffect(() => {
     return () => {
-      // Only reset if we're actually leaving the recipe creation page
-      if (!window.location.pathname.includes("/recipes/create")) {
+      // Only reset if we're actually leaving the recipe creation/edit pages
+      const currentPath = window.location.pathname;
+      const isOnRecipeCreationPage = currentPath.includes("/recipes/create");
+      const isOnRecipeEditPage = currentPath.match(/\/recipes\/[^/]+\/edit/);
+      
+      if (!isOnRecipeCreationPage && !isOnRecipeEditPage) {
         const isConfirmed = sessionStorage.getItem(
           "recipe-navigation-confirmed"
         );

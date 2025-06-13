@@ -20,6 +20,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ColorPicker } from '@/components/ui/color-picker';
+import {
+  generateLabelName,
+  getAutoSuggestedCategory,
+  getCategoryOptions,
+  requiresCategorySelection,
+  type VehicleCategoryKey,
+} from '@/lib/constants/vehicle-categories';
 import type { UIModelLabel } from '@/lib/validator/model';
 
 interface LabelEditorProps {
@@ -81,10 +88,15 @@ export function LabelEditor({
       withBorder
       style={{
         backgroundColor: surfaceBg,
-        borderColor: (label.enabled === true || hideEnabledToggle) ? (isNew ? highlightBorder : borderColor) : theme.colors.gray[5],
+        borderColor:
+          label.enabled === true || hideEnabledToggle
+            ? isNew
+              ? highlightBorder
+              : borderColor
+            : theme.colors.gray[5],
         borderWidth: isNew ? '2px' : '1px',
         boxShadow: isNew ? theme.other?.shadows?.md : theme.other?.shadows?.xs,
-        opacity: (label.enabled === true || hideEnabledToggle) ? 1 : 0.7,
+        opacity: label.enabled === true || hideEnabledToggle ? 1 : 0.7,
         overflow: 'hidden',
         transition: 'all 0.2s ease',
       }}
@@ -97,7 +109,7 @@ export function LabelEditor({
             ? theme.colors.dark?.[6] || theme.colors.gray[7]
             : theme.colors.gray[0],
           borderBottom: isExpanded ? `1px solid ${borderColor}` : 'none',
-          cursor: (label.enabled === true || hideEnabledToggle) ? 'pointer' : 'default',
+          cursor: label.enabled === true || hideEnabledToggle ? 'pointer' : 'default',
         }}
         onClick={handleHeaderClick}
       >
@@ -130,8 +142,14 @@ export function LabelEditor({
               fw={600}
               size="sm"
               style={{
-                color: (label.enabled === true || hideEnabledToggle) ? (isDark ? theme.white : theme.black) : mutedTextColor,
-                textDecoration: (label.enabled === true || hideEnabledToggle) ? 'none' : 'line-through',
+                color:
+                  label.enabled === true || hideEnabledToggle
+                    ? isDark
+                      ? theme.white
+                      : theme.black
+                    : mutedTextColor,
+                textDecoration:
+                  label.enabled === true || hideEnabledToggle ? 'none' : 'line-through',
               }}
             >
               {label.name}
@@ -144,12 +162,11 @@ export function LabelEditor({
                 label={label.enabled ? t('labelEditor.disableLabel') : t('labelEditor.enableLabel')}
               >
                 <Switch
-                  checked={label.enabled === true}
-                  onChange={(e) => {
-                    e.stopPropagation();
+                  checked={label.enabled}
+                  onChange={() => {
                     onToggleEnabled(label.id || '');
                     // Collapse when disabling
-                    if (label.enabled) {
+                    if (label.enabled === true) {
                       setIsExpanded(false);
                     }
                   }}
@@ -187,7 +204,17 @@ export function LabelEditor({
           <Stack gap="md">
             {/* Name, Color, and Vehicle Category on same row */}
             <Grid gutter="md" align="flex-end">
-              <Grid.Col span={{ base: 12, sm: taskType?.startsWith('trafficStatistics') && !['機車', '小型車', '大型車'].includes(label.name) ? 4 : 8 }}>
+              {/* Label Name */}
+              <Grid.Col
+                span={{
+                  base: 12,
+                  sm:
+                    taskType?.startsWith('trafficStatistics') &&
+                    requiresCategorySelection(label.name)
+                      ? 4
+                      : 8,
+                }}
+              >
                 {readOnly || readOnlyName ? (
                   <div>
                     <Text size="sm" fw={500} mb={5}>
@@ -223,7 +250,18 @@ export function LabelEditor({
                   />
                 )}
               </Grid.Col>
-              <Grid.Col span={{ base: 12, sm: taskType?.startsWith('trafficStatistics') && !['機車', '小型車', '大型車'].includes(label.name) ? 4 : 4 }}>
+
+              {/* Color Picker */}
+              <Grid.Col
+                span={{
+                  base: 12,
+                  sm:
+                    taskType?.startsWith('trafficStatistics') &&
+                    requiresCategorySelection(label.name)
+                      ? 4
+                      : 4,
+                }}
+              >
                 {readOnly || readOnlyColor ? (
                   <div>
                     <Text size="sm" fw={500} mb={5}>
@@ -263,61 +301,41 @@ export function LabelEditor({
                   />
                 )}
               </Grid.Col>
-              
-              {/* Vehicle Category Selection - Only for traffic statistics and special labels */}
-              {taskType?.startsWith('trafficStatistics') && 
-               !['機車', '小型車', '大型車'].includes(label.name) && (
-                <Grid.Col span={{ base: 12, sm: 4 }}>
-                  <Select
-                    label={t('labelEditor.vehicleCategory')}
-                    value={(() => {
-                      const hasPrefix = label.name.includes('-');
-                      if (!hasPrefix) return '';
-                      const prefix = label.name.split('-')[0];
-                      return prefix === '特種車' ? 'special' : 
-                             prefix === '施工車輛' ? 'construction' : '';
-                    })()}
-                    onChange={(value) => {
-                      if (value === null) return;
-                      
-                      const labelName = label.name || '';
-                      if (!labelName) return;
-                      
-                      // Extract base name
-                      let baseName = labelName;
-                      if (labelName.includes('-')) {
-                        const parts = labelName.split('-');
-                        baseName = parts.slice(1).join('-') || parts[0];
-                      }
-                      
-                      // Update name with new category
-                      let newName = baseName;
-                      if (value === 'special') {
-                        newName = `特種車-${baseName}`;
-                      } else if (value === 'construction') {
-                        newName = `施工車輛-${baseName}`;
-                      }
-                      
-                      handleUpdate('name', newName);
-                    }}
-                    data={[
-                      { label: t('models:recipeCreation.noCategory', '無分類 (No Category)'), value: '' },
-                      { label: t('models:recipeCreation.specialVehicle', '特種車 (Special Vehicle)'), value: 'special' },
-                      { label: t('models:recipeCreation.constructionVehicle', '施工車輛 (Construction Vehicle)'), value: 'construction' },
-                    ]}
-                    size="sm"
-                    placeholder={t('labelEditor.selectCategory')}
-                    disabled={readOnly}
-                    styles={{
-                      input: {
-                        backgroundColor: isDark
-                          ? theme.colors.dark?.[6] || theme.colors.gray[7]
-                          : theme.colors.gray[0],
-                      },
-                    }}
-                  />
-                </Grid.Col>
-              )}
+
+              {/* Vehicle Category Selection - Only for traffic statistics and non-basic vehicles */}
+              {taskType?.startsWith('trafficStatistics') &&
+                requiresCategorySelection(label.name) && (
+                  <Grid.Col span={{ base: 12, sm: 4 }}>
+                    <Select
+                      label={t('labelEditor.vehicleCategory')}
+                      value={getAutoSuggestedCategory(label.name) || ''}
+                      onChange={(value) => {
+                        if (value === null) return;
+
+                        const labelName = label.name || '';
+                        if (!labelName) return;
+
+                        // Generate new label name based on category selection
+                        const newName = generateLabelName(
+                          labelName,
+                          value as VehicleCategoryKey | ''
+                        );
+                        handleUpdate('name', newName);
+                      }}
+                      data={getCategoryOptions()}
+                      size="sm"
+                      placeholder={t('labelEditor.selectCategory')}
+                      disabled={readOnly}
+                      styles={{
+                        input: {
+                          backgroundColor: isDark
+                            ? theme.colors.dark?.[6] || theme.colors.gray[7]
+                            : theme.colors.gray[0],
+                        },
+                      }}
+                    />
+                  </Grid.Col>
+                )}
             </Grid>
 
             <Divider />

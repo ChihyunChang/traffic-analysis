@@ -1,5 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { notifications } from '@mantine/notifications';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { licenseService } from '../api/license-service';
@@ -50,19 +50,19 @@ export function useUploadLicense() {
         is_default: data.is_default,
         name: data.name
       } as CreateLicenseRequest & { file: File }),
+    onError: (error) => {
+      notifications.show({
+        color: 'red',
+        message: error instanceof Error ? error.message : t('common:errors.API_GENERIC'),
+        title: t('common:notifications.error'),
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: licenseKeys.lists() });
       notifications.show({
-        title: t('common:notifications.success'),
-        message: t('common:success.licenseUploaded'),
         color: 'green',
-      });
-    },
-    onError: (error) => {
-      notifications.show({
-        title: t('common:notifications.error'),
-        message: error instanceof Error ? error.message : t('common:errors.API_GENERIC'),
-        color: 'red',
+        message: t('common:success.licenseUploaded'),
+        title: t('common:notifications.success'),
       });
     },
   });
@@ -76,20 +76,20 @@ export function useUpdateLicense() {
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: UpdateLicenseRequest }) => 
       licenseService.updateLicense(id, data),
+    onError: (error) => {
+      notifications.show({
+        color: 'red',
+        message: error instanceof Error ? error.message : t('common:errors.API_GENERIC'),
+        title: t('common:notifications.error'),
+      });
+    },
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: licenseKeys.detail(variables.id) });
       queryClient.invalidateQueries({ queryKey: licenseKeys.lists() });
       notifications.show({
-        title: t('common:notifications.success'),
-        message: t('common:success.licenseUpdated'),
         color: 'green',
-      });
-    },
-    onError: (error) => {
-      notifications.show({
-        title: t('common:notifications.error'),
-        message: error instanceof Error ? error.message : t('common:errors.API_GENERIC'),
-        color: 'red',
+        message: t('common:success.licenseUpdated'),
+        title: t('common:notifications.success'),
       });
     },
   });
@@ -102,19 +102,19 @@ export function useDeleteLicense() {
   
   return useMutation({
     mutationFn: (id: number) => licenseService.deleteLicense(id),
+    onError: (error) => {
+      notifications.show({
+        color: 'red',
+        message: error instanceof Error ? error.message : t('common:errors.API_GENERIC'),
+        title: t('common:notifications.error'),
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: licenseKeys.lists() });
       notifications.show({
-        title: t('common:notifications.success'),
-        message: t('common:success.licenseDeleted'),
         color: 'green',
-      });
-    },
-    onError: (error) => {
-      notifications.show({
-        title: t('common:notifications.error'),
-        message: error instanceof Error ? error.message : t('common:errors.API_GENERIC'),
-        color: 'red',
+        message: t('common:success.licenseDeleted'),
+        title: t('common:notifications.success'),
       });
     },
   });
@@ -127,19 +127,19 @@ export function useSetDefaultLicense() {
   
   return useMutation({
     mutationFn: (id: number) => licenseService.setDefaultLicense(id),
+    onError: (error) => {
+      notifications.show({
+        color: 'red',
+        message: error instanceof Error ? error.message : t('common:errors.API_GENERIC'),
+        title: t('common:notifications.error'),
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: licenseKeys.lists() });
       notifications.show({
-        title: t('common:notifications.success'),
-        message: t('common:success.defaultLicenseSet'),
         color: 'green',
-      });
-    },
-    onError: (error) => {
-      notifications.show({
-        title: t('common:notifications.error'),
-        message: error instanceof Error ? error.message : t('common:errors.API_GENERIC'),
-        color: 'red',
+        message: t('common:success.defaultLicenseSet'),
+        title: t('common:notifications.success'),
       });
     },
   });

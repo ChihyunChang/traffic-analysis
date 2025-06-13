@@ -34,15 +34,51 @@ interface DynamicTableHeightReturn {
 
 // Layout constants based on research and screenshot analysis
 const LAYOUT_CONSTANTS = {
-  APP_SHELL_HEADER: 70,          // AppShell header height
-  PAGE_LAYOUT_HEADER: 80,        // PageLayout header height (approximate)
-  PAGE_PADDING: 64,              // PageLayout padding (32px top + 32px bottom)
-  SEARCH_BAR: 60,                // Search bar height when enabled
-  PAGINATION: 60,                // Pagination height when enabled
-  BOTTOM_MARGIN: 20,             // Extra margin for better appearance
-  MOBILE_BREAKPOINT: 768,        // Mobile breakpoint
-  NAVBAR_EXPANDED: 200,          // Navbar width when expanded
-  NAVBAR_COLLAPSED: 80,          // Navbar width when collapsed
+  APP_SHELL_HEADER: 70,          
+  // Pagination height when enabled
+BOTTOM_MARGIN: 20,        
+  
+
+// Extra margin for better appearance
+MOBILE_BREAKPOINT: 768,              
+  
+
+
+
+
+// Navbar width when expanded
+NAVBAR_COLLAPSED: 80,                
+  
+
+
+
+
+
+
+// Mobile breakpoint
+NAVBAR_EXPANDED: 200,                
+  
+
+
+
+
+
+// AppShell header height
+PAGE_LAYOUT_HEADER: 80,             
+  
+
+
+
+// PageLayout header height (approximate)
+PAGE_PADDING: 64,        
+  
+
+
+// Search bar height when enabled
+PAGINATION: 60,          
+  
+// PageLayout padding (32px top + 32px bottom)
+SEARCH_BAR: 60,          // Navbar width when collapsed
 } as const;
 
 export function useDynamicTableHeight(config: DynamicTableHeightConfig = {}): DynamicTableHeightReturn {

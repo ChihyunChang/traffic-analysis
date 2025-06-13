@@ -74,7 +74,7 @@ export function useTaskStream({
           if (response.code === 500 || response.type === 'error') {
             setIsStreaming(false);
           }
-        } catch (e) {
+        } catch {
           // Error parsing JSON
         }
       }
@@ -190,8 +190,10 @@ export class MockWebSocket {
     this.listeners.close = [callback as (event: Event | MessageEvent | CloseEvent) => void];
   }
 
-  send(_data: string | ArrayBufferLike | Blob | ArrayBufferView): void {
+  send(data: string | ArrayBufferLike | Blob | ArrayBufferView): void {
     // Mock send - you can add logic to simulate responses here
+    // The data parameter is required for WebSocket interface compatibility
+    void data; // Explicitly indicate the parameter is intentionally unused
   }
 
   close() {

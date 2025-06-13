@@ -408,10 +408,16 @@ export async function setupMocks() {
           );
         }
 
+        // Extract file information for the license
+        const fileSize = file.size || 1024; // Default size if not available
+        const fileName = file.name || `${name.toLowerCase().replace(/\s+/g, '_')}.lic`;
+        
         const newLicense = uploadMockLicense({
-          file,
+          description: `License file: ${fileName}`,
+          file_size: fileSize,
           is_default,
           name,
+          stored_filename: fileName,
         });
 
         return new Response(JSON.stringify(newLicense), {

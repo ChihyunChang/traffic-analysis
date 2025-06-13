@@ -34,7 +34,6 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
 import { formatRelativeTime, formatTableTimestamp } from '../../lib/display-utils';
-
 import { useDeleteLicense, useLicenses, useSetDefaultLicense } from '../../lib/queries/license';
 import { Can, useRBAC } from '../../lib/rbac';
 import type { License } from '../../lib/validator/license';

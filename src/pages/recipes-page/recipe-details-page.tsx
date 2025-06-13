@@ -37,6 +37,21 @@ import { getRegionColor } from '@/lib/theme-utils';
 import { formatDateSimple, getTaskTypeColor } from '@/lib/utils';
 import type { Point, RecipeResponse, Region } from '@/lib/validator/recipe';
 
+// Helper function to get bounding box from points
+function getBoundingBox(points: Array<{ x: number; y: number }> | undefined) {
+  if (!points || points.length === 0) {
+    return null;
+  }
+  const xs = points.map(p => p.x);
+  const ys = points.map(p => p.y);
+  return {
+    x1: Math.min(...xs),
+    x2: Math.max(...xs),
+    y1: Math.min(...ys),
+    y2: Math.max(...ys)
+  };
+}
+
 // Canvas visualization component
 function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme: MantineTheme }) {
   const { t } = useTranslation(['recipes']);
@@ -133,23 +148,25 @@ function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme:
                   />
                   
                   {/* Train direction labels for train detection */}
-                  {isTrainDetection && recipe.trainDirections && recipe.roi && (
+                  {isTrainDetection && recipe.trainDirections && recipe.points && recipe.points.length > 0 && (() => {
+                    const bbox = getBoundingBox(recipe.points);
+                    return bbox && (
                     <>
                       {/* Left/Upper bound label */}
                       <KonvaGroup>
                         <Rect
-                          x={recipe.roi.x1 + 10}
-                          y={recipe.roi.y1 + (recipe.roi.y2 - recipe.roi.y1) / 2 - 20}
+                          x={bbox.x1 + 10}
+                          y={bbox.y1 + (bbox.y2 - bbox.y1) / 2 - 20}
                           width={100}
                           height={40}
-                          fill={theme.colors.blue[6]}
-                          stroke={theme.colors.blue[8]}
+                          fill={recipe.trainDirections.upperbound === 'upward' ? theme.colors.blue[6] : theme.colors.green[6]}
+                          stroke={recipe.trainDirections.upperbound === 'upward' ? theme.colors.blue[8] : theme.colors.green[8]}
                           strokeWidth={2}
                           cornerRadius={8}
                         />
                         <KonvaText
-                          x={recipe.roi.x1 + 10}
-                          y={recipe.roi.y1 + (recipe.roi.y2 - recipe.roi.y1) / 2 - 8}
+                          x={bbox.x1 + 10}
+                          y={bbox.y1 + (bbox.y2 - bbox.y1) / 2 - 8}
                           width={100}
                           align="center"
                           text={
@@ -166,18 +183,20 @@ function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme:
                       {/* Right/Lower bound label */}
                       <KonvaGroup>
                         <Rect
-                          x={recipe.roi.x2 - 110}
-                          y={recipe.roi.y1 + (recipe.roi.y2 - recipe.roi.y1) / 2 - 20}
+                          x={bbox.x2 - 110}
+                          y={bbox.y1 + (bbox.y2 - bbox.y1) / 2 - 20}
                           width={100}
                           height={40}
-                          fill={theme.colors.blue[6]}
-                          stroke={theme.colors.blue[8]}
+                          fill={recipe.trainDirections.lowerbound === 'upward' ? theme.colors.blue[6] : theme.colors.green[6]}
+                          stroke={recipe.trainDirections.lowerbound === 'upward' ? theme.colors.blue[8] : theme.colors.green[8]}
                           strokeWidth={2}
                           cornerRadius={8}
                         />
                         <KonvaText
-                          x={recipe.roi.x2 - 110}
-                          y={recipe.roi.y1 + (recipe.roi.y2 - recipe.roi.y1) / 2 - 8}
+                          x={recipe.points && recipe.points.length > 0 ? Math.max(...recipe.points.map(p => p.x)) - 110 : 0}
+                          y={recipe.points && recipe.points.length > 0 ? 
+                            Math.min(...recipe.points.map(p => p.y)) + 
+                            (Math.max(...recipe.points.map(p => p.y)) - Math.min(...recipe.points.map(p => p.y))) / 2 - 8 : 0}
                           width={100}
                           align="center"
                           text={
@@ -192,7 +211,8 @@ function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme:
                         />
                       </KonvaGroup>
                     </>
-                  )}
+                  );
+                  })()}
                 </React.Fragment>
               );
             })
@@ -391,7 +411,7 @@ export function RecipeDetailsPage() {
                     leftSection={<Icons.Map size={14} />}
                   >
                     {getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAIN_DETECTION &&
-                    recipe.roi &&
+                    recipe.points && recipe.points.length > 0 &&
                     (!recipe.regions || recipe.regions.length === 0)
                       ? `1 ${t('recipes:details.roi')}`
                       : `${recipe.regions?.length || 0} ${t('recipes:details.regions')}`}
@@ -456,7 +476,7 @@ export function RecipeDetailsPage() {
                 <Title order={5}>{t('recipes:details.definedRegions')}</Title>
                 <Badge size="sm" variant="light" color="blue">
                   {getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAIN_DETECTION &&
-                  recipe.roi &&
+                  recipe.points && recipe.points.length > 0 &&
                   (!recipe.regions || recipe.regions.length === 0)
                     ? `1 ${t('recipes:details.roi')}`
                     : `${recipe.regions?.length || 0} ${t('recipes:details.regions')}`}
@@ -467,8 +487,10 @@ export function RecipeDetailsPage() {
                 <Stack gap="xs" pr="xs">
                   {/* Show ROI for train detection if no regions defined */}
                   {getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAIN_DETECTION &&
-                    recipe.roi &&
-                    (!recipe.regions || recipe.regions.length === 0) && (
+                    recipe.points && recipe.points.length > 0 &&
+                    (!recipe.regions || recipe.regions.length === 0) && (() => {
+                      const bbox = getBoundingBox(recipe.points);
+                      return bbox && (
                       <Paper p="sm" radius="md" withBorder>
                         <Group gap="xs" wrap="nowrap">
                           <Box
@@ -494,14 +516,15 @@ export function RecipeDetailsPage() {
                                 •
                               </Text>
                               <Text size="xs" c="dimmed">
-                                ({recipe.roi.x1}, {recipe.roi.y1}) to ({recipe.roi.x2},{' '}
-                                {recipe.roi.y2})
+                                ({bbox.x1}, {bbox.y1}) to ({bbox.x2},{' '}
+                                {bbox.y2})
                               </Text>
                             </Group>
                           </div>
                         </Group>
                       </Paper>
-                    )}
+                    );
+                    })()}
                   {recipe.regions &&
                     recipe.regions.length > 0 &&
                     recipe.regions.map((region, index) => (
@@ -536,12 +559,6 @@ export function RecipeDetailsPage() {
                             <Group gap="xs" mt={4}>
                               <Text size="xs" c="dimmed">
                                 {region.points.length} points
-                              </Text>
-                              <Text size="xs" c="dimmed">
-                                •
-                              </Text>
-                              <Text size="xs" c="dimmed">
-                                {region.type === 'areaOfInterest' ? 'Detection area' : region.type}
                               </Text>
                             </Group>
                           </div>

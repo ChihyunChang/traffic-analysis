@@ -18,7 +18,9 @@ import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { MODEL_TASK_TYPES } from '@/lib/constants/task-types';
+import { generateLabelName,getAutoSuggestedCategory } from '@/lib/constants/vehicle-categories';
 import { useLicenses } from '@/lib/queries/license';
+import type { License } from '@/lib/validator/license';
 import type { UIModelLabel } from '@/lib/validator/model';
 
 import { LabelEditor } from './label-editor';
@@ -43,17 +45,42 @@ export function ModelConfigEditor({ readOnly = false }: ModelConfigEditorProps) 
   const labels = watch('labels') || [];
   const fileName = watch('fileName');
   const currentLicenseId = watch('licensesId');
+  const taskType = watch('kind');
 
   // Set default license when licenses data becomes available and no license is selected
   useEffect(() => {
     if (licensesData && !licensesLoading && !readOnly && !currentLicenseId) {
       const licenses = licensesData.results || [];
-      const defaultLicense = licenses.find((l: any) => l.is_default) || licenses[0];
+      const defaultLicense = licenses.find((l: License) => l.is_default) || licenses[0];
       if (defaultLicense) {
         setValue('licensesId', defaultLicense.id.toString());
       }
     }
   }, [licensesData, licensesLoading, readOnly, currentLicenseId, setValue]);
+
+  // Auto-categorize labels for traffic statistics when task type is set
+  useEffect(() => {
+    if (!readOnly && taskType?.startsWith('traffic_statistics') && labels.length > 0) {
+      let hasChanges = false;
+      const updatedLabels = labels.map((label: UIModelLabel) => {
+        const suggestion = getAutoSuggestedCategory(label.name);
+        
+        // Only auto-categorize if suggestion exists and label doesn't already have proper prefix
+        if (suggestion && !label.name.includes('-')) {
+          const newName = generateLabelName(label.name, suggestion);
+          if (newName !== label.name) {
+            hasChanges = true;
+            return { ...label, name: newName };
+          }
+        }
+        return label;
+      });
+
+      if (hasChanges) {
+        setValue('labels', updatedLabels, { shouldDirty: true });
+      }
+    }
+  }, [taskType, labels, readOnly, setValue]);
 
   const handleUpdateLabel = useCallback(
     (id: string, updates: Partial<UIModelLabel>) => {
@@ -173,7 +200,7 @@ export function ModelConfigEditor({ readOnly = false }: ModelConfigEditorProps) 
                     }}
                     render={({ field, fieldState }) => {
                       const licenses = licensesData?.results || [];
-                      const licenseOptions = licenses.map((license: any) => ({
+                      const licenseOptions = licenses.map((license: License) => ({
                         label: `${license.name}${license.is_default ? ' (Default)' : ''}`,
                         value: license.id.toString(),
                       }));
@@ -288,6 +315,7 @@ export function ModelConfigEditor({ readOnly = false }: ModelConfigEditorProps) 
                       readOnlyName={!readOnly}
                       readOnlyColor={true}
                       hideEnabledToggle={true}
+                      taskType={taskType}
                     />
                   ))}
                 </Stack>

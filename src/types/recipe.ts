@@ -9,7 +9,6 @@ export interface RegionPoint {
 export interface Region {
   id: string;
   name: string;
-  type: "countLine" | "areaOfInterest" | "exclusionZone";
   points: RegionPoint[];
   roadType?: RoadType;
   color?: string;
@@ -63,13 +62,8 @@ export interface Recipe {
   regions: Region[];
   connections?: RegionConnection[];
   
-  // ROI for train detection
-  roi?: {
-    x1: number;
-    y1: number;
-    x2: number;
-    y2: number;
-  };
+  // Points for train detection region
+  points?: Array<{ x: number; y: number }>;
   
   // Train direction configuration for train detection tasks
   // Supports multiple tracks with different directions
