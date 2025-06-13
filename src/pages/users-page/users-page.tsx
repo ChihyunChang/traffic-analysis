@@ -9,6 +9,7 @@ import { PageLayout } from '@/components/page-layout/page-layout';
 import { ConfirmationDialog,DataTable } from '@/components/ui';
 import { formatRelativeTime, formatTableTimestamp, formatUserDisplayName } from '@/lib/display-utils';
 import { handleError } from '@/lib/errors/error-handler';
+import { usePageTableHeight } from '@/lib/hooks';
 import { useDeleteUser, useToggleUserStatus, useUsers } from '@/lib/queries/user';
 import { Can, useRBAC } from '@/lib/rbac';
 import { highlightSearchTerm } from '@/lib/utils';
@@ -23,6 +24,9 @@ export function UsersPage() {
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  
+  // Dynamic table height calculation
+  const { tableHeight } = usePageTableHeight();
   const { data, isLoading } = useUsers();
   const toggleStatusMutation = useToggleUserStatus();
   const deleteUserMutation = useDeleteUser();
@@ -279,7 +283,7 @@ export function UsersPage() {
             columns={columns}
             loading={isLoading}
             actions={actions}
-            height={700}
+            height={tableHeight}
             emptyMessage={t('users:noUsers')}
             showPagination={true}
             pageSize={10}

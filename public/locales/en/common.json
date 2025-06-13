@@ -127,6 +127,7 @@
     "recipeDeleted": "Recipe deleted successfully",
     "modelUploaded": "Model uploaded successfully",
     "modelCreated": "Model created successfully",
+    "modelUpdated": "Model updated successfully",
     "modelDeleted": "Model deleted successfully",
     "videoUploaded": "Video uploaded successfully",
     "userCreated": "User created successfully",
@@ -148,7 +149,7 @@
 
   "// ========== TASK TYPES ==========": "",
   "taskType": {
-    "placeholder": "Select task type",
+    "placeholder": "Select type",
     "intersection": "Intersection Analysis",
     "train": "Train Detection",
     "trafficStatistics": "Traffic Statistics",

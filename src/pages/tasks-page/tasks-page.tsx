@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { Icons } from "@/components/icons";
 import { PageLayout } from "@/components/page-layout/page-layout";
 import { ConfirmationDialog,DataTable, type DataTableColumn } from "@/components/ui";
+import { usePageTableHeight } from "@/lib/hooks";
 import { useDeleteTask,useTasks } from "@/lib/queries/task";
 import { Can, useRBAC } from "@/lib/rbac";
 import { getTaskTypeColor, highlightSearchTerm } from "@/lib/utils";
@@ -15,6 +16,7 @@ import type { Task } from "@/types/task";
 export function TasksPage() {
   const { t } = useTranslation(["tasks", "common"]);
   const navigate = useNavigate();
+  const { tableHeight } = usePageTableHeight();
   const { data: tasks = [], isLoading } = useTasks();
   const deleteTaskMutation = useDeleteTask();
   const { permissions } = useRBAC();
@@ -221,7 +223,7 @@ export function TasksPage() {
           loading={isLoading}
           actions={actions}
           onRowClick={handleViewDetails}
-          height={700}
+          height={tableHeight}
           emptyMessage={t("tasks:noTasks")}
           defaultSort={{ direction: 'desc', key: 'createdAt' }}
           showPagination={true}

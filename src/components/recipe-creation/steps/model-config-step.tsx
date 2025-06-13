@@ -31,9 +31,11 @@ import { getBaseTaskType, MODEL_TASK_TYPES } from '@/lib/constants/task-types';
 import { formatRelativeTime, formatTableTimestamp } from '@/lib/display-utils';
 import { highlightSearchTerm } from '@/lib/utils';
 
+import { useLicenses } from '../../../lib/queries/license';
 import { useCreateModel, useDeleteModel, useModelLabels, useModels } from '../../../lib/queries/model';
 import type { Model } from '../../../lib/store/model-store';
 import { useRecipeStore } from '../../../lib/store/recipe-store';
+import { ModelKind } from '../../../lib/validator/model';
 import type { ModelConfig, UIModelLabel } from '../../../lib/validator/model';
 import { Icons } from '../../icons';
 import { LabelEditor } from '../../model-config-editor/label-editor';
@@ -153,24 +155,20 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
           <Group gap="xs">
             <Badge
               color={
-                model.kind === 'intersection' || model.task === 'trafficStatistics'
+                model.model_kind === ModelKind.TrafficStatistics
                   ? 'blue'
-                  : model.kind === 'train' || model.task === 'trainDetection'
+                  : model.model_kind === ModelKind.TrainDetection
                     ? 'green'
                     : 'gray'
               }
               variant="light"
               size="md"
             >
-              {model.kind === 'intersection'
-                ? t('common:taskType.intersection')
-                : model.kind === 'train'
-                  ? t('common:taskType.train')
-                  : model.task === 'trafficStatistics'
-                    ? t('common:taskType.trafficStatistics')
-                    : model.task === 'trainDetection'
-                      ? t('common:taskType.trainDetection')
-                      : model.type}
+              {model.model_kind === ModelKind.TrafficStatistics
+                ? t('common:taskType.trafficStatistics')
+                : model.model_kind === ModelKind.TrainDetection
+                  ? t('common:taskType.trainDetection')
+                  : 'Unknown'}
             </Badge>
           </Group>
         </Table.Td>
@@ -350,6 +348,15 @@ export function ModelConfigStep() {
   const models = modelsQuery.data || [];
   const isLoading = modelsQuery.isLoading;
   const refetch = modelsQuery.refetch;
+  
+  // Fetch licenses
+  const { data: licensesData } = useLicenses();
+  
+  
+  // Force refetch when component mounts
+  useEffect(() => {
+    refetch();
+  }, []);
 
   // Fetch model labels using the real API
   // Extract base task type using our helper function
@@ -363,17 +370,6 @@ export function ModelConfigStep() {
     error: labelsError,
   } = useModelLabels(formValues.modelId, baseTaskTypeString as "trafficStatistics" | "trainDetection" | undefined);
 
-  // Debug logging
-  useEffect(() => {
-    console.log('ModelConfigStep - modelId:', formValues.modelId);
-    console.log('ModelConfigStep - taskType:', formValues.taskType);
-    console.log('ModelConfigStep - baseTaskType:', baseTaskType);
-    console.log('ModelConfigStep - baseTaskTypeString:', baseTaskTypeString);
-    console.log('ModelConfigStep - apiLabels:', apiLabels);
-    console.log('ModelConfigStep - isLoadingLabels:', isLoadingLabels);
-    console.log('ModelConfigStep - labelsError:', labelsError);
-    console.log('ModelConfigStep - labels state:', labels);
-  }, [formValues.modelId, formValues.taskType, baseTaskType, baseTaskTypeString, apiLabels, isLoadingLabels, labelsError, labels]);
 
   // Mutations
   const deleteModelMutation = useDeleteModel();
@@ -383,25 +379,37 @@ export function ModelConfigStep() {
   const filteredModels = useMemo(() => {
     let filtered = models;
 
+
     // Filter by task type first
-    if (formValues.taskType && baseTaskType) {
+    if (formValues.taskType) {
+      // Extract the prefix from recipe_kind (e.g., "traffic_statistics" from "traffic_statistics_straight_road")
+      const recipeKindPrefix = formValues.taskType.split('_').slice(0, 2).join('_');
+      
       filtered = filtered.filter((model: Model) => {
-        // Check model compatibility using base task type
-        if (baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS) {
-          // For traffic statistics, accept models with kind='intersection' or task='trafficStatistics'
-          return model.kind === 'intersection' || 
-                 model.task === 'trafficStatistics' || 
-                 model.type === 'trafficStatistics';
-        } else if (baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION) {
-          // For train detection, accept models with kind='train' or task='trainDetection'
-          return model.kind === 'train' || 
-                 model.task === 'trainDetection' || 
-                 model.type === 'trainDetection';
+        // Get the raw model_kind from the model
+        const modelKind = model.model_kind;
+        
+        // Check model compatibility based on recipe_kind prefix matching
+        let matches = false;
+        
+        if (recipeKindPrefix === 'traffic_statistics') {
+          // For traffic statistics recipes, match models with:
+          // - model_kind = 'traffic_statistics'
+          // - model_kind = null (defaults to traffic_statistics)
+          matches = modelKind === ModelKind.TrafficStatistics || 
+                    modelKind === null || 
+                    modelKind === undefined;
+        } else if (recipeKindPrefix === 'train_detection') {
+          // For train detection recipes, match models with:
+          // - model_kind = 'train_detection'
+          matches = modelKind === ModelKind.TrainDetection;
         }
         
-        return false;
+        
+        return matches;
       });
     }
+
 
     // Then filter by search query
     if (searchQuery) {
@@ -410,7 +418,7 @@ export function ModelConfigStep() {
     }
 
     return filtered;
-  }, [models, searchQuery, formValues.taskType, baseTaskType]);
+  }, [models, searchQuery, formValues.taskType]);
 
   const totalPages = Math.ceil(filteredModels.length / pageSize);
 
@@ -589,25 +597,33 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
   }, []);
 
   const handleModelConfigured = useCallback(
-    async (config: ModelConfig, fileName?: string) => {
+    async (config: ModelConfig, file?: File) => {
       try {
-        if (uploadingFile || fileName) {
+        if (file) {
           // Ensure all labels are enabled for newly uploaded models
           const enabledLabels = config.labels.map((label) => ({
             ...label,
             enabled: true,
           }));
 
-          // Create new model
-          const file = uploadingFile || new File([], fileName || 'model.zip');
-          // Determine model kind based on base task type
-          const modelKind = config.kind || (baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS ? 'intersection' : 
-                                           baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION ? 'train' : 'intersection');
+          // Use the file passed from the upload dialog
+          // Determine model kind based on base task type - use enum values
+          const modelKind = config.kind || (baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS ? ModelKind.TrafficStatistics : 
+                                           baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION ? ModelKind.TrainDetection : ModelKind.TrafficStatistics);
+          
+          // Get the default license or first available license
+          const licenses = licensesData?.results || [];
+          const defaultLicense = licenses.find((l: any) => l.is_default) || licenses[0];
+          
+          if (!defaultLicense) {
+            throw new Error('No licenses available. Please upload a license first.');
+          }
           
           const newModel = await createModelMutation.mutateAsync({
             file,
             kind: modelKind,
             labels: enabledLabels,
+            licenses_id: defaultLicense.id.toString(),
             modelId: typeof config.id === 'number' ? config.id : undefined,
             name: config.name,
           });
@@ -645,6 +661,7 @@ widthThreshold: recipeLabelMatch?.widthThreshold || apiLabel.widthThreshold,
       baseTaskType,
       setModelConfig,
       formValues.confidenceThreshold,
+      licensesData,
     ]
   );
 

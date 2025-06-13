@@ -76,6 +76,8 @@
   "// ========== TABLE ==========": "",
   "table": {
     "actions": "操作",
+    "created": "建立時間",
+    "creator": "建立者",
     "default": "預設",
     "defaultLicense": "預設授權",
     "expiresAt": "到期時間",
@@ -85,6 +87,7 @@
     "noExpiry": "無期限",
     "setAsDefault": "設為預設",
     "status": "狀態",
+    "updated": "更新時間",
     "uploadedAt": "上傳時間",
     "uploadedBy": "上傳者"
   },

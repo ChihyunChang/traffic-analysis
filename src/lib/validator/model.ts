@@ -94,7 +94,7 @@ export const labelSchema = apiLabelSchema.extend({
   widthThreshold: z.number().optional(),
 });
 
-// Model schema based on API
+// Model schema based on OpenAPI spec
 export const modelSchema = z.object({
   // Additional fields for UI compatibility
   created_time: z.string().optional(),
@@ -111,12 +111,28 @@ export const modelSchema = z.object({
 
   id: z.number(),
 
-  kind: z.string().optional(), // Task type: 'train', 'intersection', etc.
-  labels: z.array(labelSchema),
+  
+  
+// Legacy fields for backward compatibility
+kind: z.string().optional(), 
+  
+
+labels: z.array(labelSchema),
+  
+  // Correct field name from API with enum validation
+  model_kind: z.enum(['train_detection', 'traffic_statistics']),
+  
   model_name: z.string().min(1, 'Model name is required'),
-  name: z.string().optional(), // Inference name from API
-  status: z.enum(['active', 'available', 'pending', 'failed', 'processing', 'error']).optional(),
-  task: z.string().optional(), // Deprecated - use kind instead
+  
+  // Legacy field for backward compatibility only
+  modle_kind: z.string().optional(), // Deprecated typo
+  
+  name: z.string().optional(),
+  
+  
+  // Inference name from API
+status: z.enum(['active', 'available', 'pending', 'failed', 'processing', 'error']).optional(),
+  task: z.string().optional(), // Deprecated - use model_kind instead
   updated_time: z.string().optional(),
 });
 
@@ -149,20 +165,29 @@ export type Model = z.infer<typeof modelSchema>;
 export const modelsListSchema = z.array(modelSchema);
 export type ModelsListSchema = z.infer<typeof modelsListSchema>;
 
+// Model kind enumeration - single source of truth for valid values
+export enum ModelKind {
+  TrainDetection = 'train_detection',
+  TrafficStatistics = 'traffic_statistics'
+}
+
 // Request/Response types for API - based on OpenAPI spec
 export interface CreateModelRequest {
-  model_file: File;
+  name: string; // Required per OpenAPI spec
+  model_kind: ModelKind; // Required: 'train_detection' or 'traffic_statistics'
+  model_file: File; // Required per OpenAPI spec  
   model_id: number; // Required per OpenAPI spec
   model_name: string; // Required per OpenAPI spec
   file_name: string; // Required per OpenAPI spec
   labels: string; // Required per OpenAPI spec - JSON string of labels array
-  kind: string; // Required per OpenAPI spec - 'train' or 'intersection'
+  licenses_id: string; // Required per OpenAPI spec
+  description?: string; // Optional description field
 }
 
 // Update request for PATCH /models/{id} - based on OpenAPI spec
 export interface UpdateModelRequest {
   labels?: APIModelLabel[]; // Must be API format for PATCH request
-  model_name?: string; // Optional model name update
+  name?: string; // Optional name update (based on OpenAPI example)
 }
 
 // UI Model Config (for compatibility with existing components)
@@ -172,7 +197,7 @@ export interface ModelConfig {
   description?: string;
   created_time?: string;
   updated_time?: string;
-  kind: string;
+  kind: ModelKind | string; // Accept both enum and string for flexibility
   algorithm?: {
     id: number;
     hyperparameter: Record<string, unknown>;
@@ -183,6 +208,8 @@ export interface ModelConfig {
   };
   labels: UIModelLabel[];
   fileName?: string;
+  modelId?: number; // For model ID from parsed file
+  licensesId?: string; // License ID for model creation
 }
 
 export interface ModelParseResult {

@@ -1,14 +1,9 @@
-import type {
-  APIModelLabel,
-  CreateModelRequest,
-  Model,
-  ModelLabel,
-  UIModelLabel,
-} from '@/lib/validator/model';
+import type { Model as UIModel } from '../store/model-store';
+import { ModelKind } from '../validator/model';
+import type { Model, CreateModelRequest, UpdateModelRequest, ModelLabel, UIModelLabel } from '../validator/model';
 
 import { USE_MOCK_API } from '../config/mock-config';
 import { ErrorService } from '../errors';
-import type { Model as UIModel } from '../store/model-store';
 import { clients } from './index';
 
 // Type for API response that may have incorrect format or missing fields
@@ -43,10 +38,10 @@ function hasCamelCaseFields(label: APILabelVariant): boolean {
   return typeof label.widthThreshold === 'number' && typeof label.heightThreshold === 'number';
 }
 
-// Helper to convert between legacy and new model formats
+// Helper to convert between API and UI model formats
 function convertModelFromAPI(
   apiModel: Model
-): UIModel & { labels?: UIModelLabel[]; task?: string } {
+): UIModel {
   // Handle case where labels might be a string (JSON) or missing
   let labelsArray = apiModel.labels;
 
@@ -55,23 +50,18 @@ function convertModelFromAPI(
     try {
       labelsArray = JSON.parse(apiModel.labels);
     } catch (e) {
-      console.warn('Failed to parse labels JSON string:', apiModel.labels, e);
       labelsArray = [];
     }
   }
 
   // If labels is null, undefined, or not an array, set to empty array
   if (!labelsArray || !Array.isArray(labelsArray)) {
-    console.warn('Labels is not an array or is missing:', labelsArray);
     labelsArray = [];
   }
 
-  // Log what we have after parsing
-  console.log('Model ID:', apiModel.id, 'Labels after parsing:', labelsArray);
-  console.log('Model kind:', apiModel.kind, 'Task:', apiModel.task);
 
   // Convert labels from ModelLabel[] to UIModelLabel[]
-  const uiLabels = labelsArray.map((label: unknown, index) => {
+  const uiLabels = labelsArray.map((label: unknown, index: number) => {
     const apiLabel = label as APILabelVariant;
 
     // Determine the correct field values based on what's available
@@ -121,15 +111,11 @@ function convertModelFromAPI(
     creator: apiModel.created_user?.username,
     description: apiModel.description || '',
     fileName: apiModel.file_name,
-    id: apiModel.id.toString(), // Keep original ID without prefix
-    kind: apiModel.kind || apiModel.task, // Use kind if available, fallback to task
+    id: apiModel.id.toString(),
     labels: uiLabels,
-    // Use API's 'name' field if available, fallback to model_name
+    model_kind: apiModel.model_kind,
     modelName: apiModel.model_name,
-    name:
-      'name' in apiModel && typeof apiModel.name === 'string' ? apiModel.name : apiModel.model_name, // Preserve original model_name as modelName
-    task: apiModel.task, // Keep for backward compatibility
-    type: apiModel.kind || apiModel.task || 'trafficStatistics', // Use kind for type
+    name: apiModel.name || apiModel.model_name,
     updatedAt: apiModel.updated_time,
   };
 }
@@ -165,44 +151,27 @@ export const modelService = {
    * 3. If no model_id was found in the file, generate a valid one
    * 4. Send FormData with all required fields per OpenAPI spec
    */
-  async createModel(file: File, modelData: Partial<CreateModelRequest>) {
-    // Validate required fields per OpenAPI spec
-    if (!modelData.model_name) {
-      throw new Error('model_name is required');
-    }
-    if (!modelData.file_name) {
-      throw new Error('file_name is required');
-    }
-    if (!modelData.labels) {
-      throw new Error('labels is required');
-    }
-    if (!modelData.kind) {
-      throw new Error('kind is required');
-    }
-
+  async createModel(file: File, modelData: Omit<CreateModelRequest, 'model_file'>) {
+    // All fields are required per OpenAPI spec, but TypeScript already enforces this
     const formData = new FormData();
+    
+    // Add the file first
     formData.append('model_file', file);
-
-    // model_id must come from the uploaded file - it's required
-    const modelId = modelData.model_id;
-    if (!modelId) {
-      throw new Error('model_id is required and must be extracted from the uploaded model file');
-    }
-
-    formData.append('model_id', String(modelId));
-
-    // All fields are required per OpenAPI spec
+    
+    // Add all required fields from API spec in the exact order from curl example
+    formData.append('name', modelData.name);
+    formData.append('model_kind', modelData.model_kind);
+    formData.append('model_id', String(modelData.model_id));
     formData.append('model_name', modelData.model_name);
     formData.append('file_name', modelData.file_name);
     formData.append('labels', modelData.labels);
-    formData.append('kind', modelData.kind);
+    formData.append('licenses_id', modelData.licenses_id);
+    
+    // Add description field (required by API, can be empty)
+    formData.append('description', modelData.description || '');
 
     try {
-      const { data } = await clients.v1.private.post('/models', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
+      const { data } = await clients.v1.private.post('/models', formData);
       return convertModelFromAPI(data);
     } catch (error) {
       // If we're in mock mode or the API is unavailable, use mock implementation
@@ -220,11 +189,10 @@ export const modelService = {
           created_time: new Date().toISOString(),
           file_name: file.name,
           id: modelData.model_id,
-          kind: modelData.kind,
           labels: JSON.parse(modelData.labels || '[]'),
           model_name: modelData.model_name || file.name,
+          model_kind: modelData.model_kind,
           status: 'active',
-          task: modelData.kind === 'intersection' ? 'trafficStatistics' : 'trainDetection',
         };
 
         MOCK_MODELS.push(mockModel);
@@ -261,7 +229,6 @@ export const modelService = {
 
     try {
       const { data } = await clients.v1.private.get(`/models/${modelId}`);
-      console.log('model service data', data);
       const converted = convertModelFromAPI(data);
       return converted;
     } catch (error) {
@@ -293,27 +260,20 @@ export const modelService = {
     } catch (error) {
       // If we're in mock mode or the API is unavailable, use mock implementation
       if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
-        return getMockModels();
+        const mockData = getMockModels();
+        return mockData;
       }
       // Re-throw the error if it's not a network error and we're not in mock mode
       throw error;
     }
   },
 
-  async updateModel(id: string, updateData: { labels?: APIModelLabel[]; name?: string }) {
+  async updateModel(id: string, updateData: UpdateModelRequest) {
     const modelId = id;
 
     try {
       // PATCH /models/{id} endpoint per OpenAPI spec
-      const patchData: { labels?: APIModelLabel[]; model_name?: string } = {};
-      if (updateData.labels) {
-        patchData.labels = updateData.labels; // Send labels in API format (snake_case)
-      }
-      if (updateData.name) {
-        patchData.model_name = updateData.name; // Send model_name to API
-      }
-      
-      const { data } = await clients.v1.private.patch(`/models/${modelId}`, patchData);
+      const { data } = await clients.v1.private.patch(`/models/${modelId}`, updateData);
       return convertModelFromAPI(data);
     } catch (error) {
       // If we're in mock mode or the API is unavailable, use mock implementation
@@ -330,7 +290,7 @@ export const modelService = {
         MOCK_MODELS[modelIndex] = {
           ...MOCK_MODELS[modelIndex],
           ...(updateData.labels && { labels: updateData.labels }),
-          ...(updateData.name && { model_name: updateData.name }),
+          ...(updateData.name && { name: updateData.name }), // Updated to use 'name' field per OpenAPI spec
           updated_time: new Date().toISOString(),
         };
 
@@ -341,13 +301,24 @@ export const modelService = {
     }
   },
 
-  async uploadModel(file: File, config?: { name?: string; labels?: ModelLabel[] }) {
+  async uploadModel(file: File, config?: { name?: string; labels?: ModelLabel[]; modelId?: number; licenses_id?: string }) {
     // This uses the createModel endpoint with file upload
     // Note: Progress tracking would be implemented if the API supported it
+    if (!config?.modelId) {
+      throw new Error('model_id must be extracted from the uploaded model file');
+    }
+    if (!config?.licenses_id) {
+      throw new Error('licenses_id is required');
+    }
+    
     return this.createModel(file, {
       file_name: file.name,
       labels: JSON.stringify(config?.labels || []),
+      licenses_id: config.licenses_id,
+      model_id: config.modelId,
+      model_kind: ModelKind.TrafficStatistics, // Default, should be provided by caller
       model_name: config?.name || file.name.replace(/\.[^/.]+$/, ''),
+      name: config?.name || file.name.replace(/\.[^/.]+$/, ''),
     });
   },
 };
@@ -364,7 +335,7 @@ export const MOCK_MODELS: Model[] = [
     description: 'Basic vehicle detection model for traffic monitoring',
     file_name: 'traffic_vehicle_detector_v1.onnx',
     id: 1,
-    kind: 'intersection',
+    model_kind: 'traffic_statistics',
     labels: [
       {
         area_threshold: 1024,
@@ -379,7 +350,6 @@ export const MOCK_MODELS: Model[] = [
     model_name: 'Traffic Vehicle Detector v1.0',
     name: 'intersection_1_Object Detection (details)', // Inference name
     status: 'active',
-    task: 'trafficStatistics', // Deprecated
   },
   {
     created_time: '2024-06-11T10:00:00Z',
@@ -390,7 +360,7 @@ export const MOCK_MODELS: Model[] = [
     description: 'Enhanced vehicle detection with improved accuracy',
     file_name: 'traffic_vehicle_detector_v2.onnx',
     id: 2,
-    kind: 'intersection',
+    model_kind: 'traffic_statistics',
     labels: [
       {
         area_threshold: 1024,
@@ -404,7 +374,7 @@ export const MOCK_MODELS: Model[] = [
     ],
     model_name: 'Traffic Vehicle Detector v2.0',
     status: 'active',
-    task: 'trafficStatistics',
+    updated_time: '2024-12-05T15:30:00Z',
   },
   {
     created_time: '2024-06-12T11:30:00Z',
@@ -415,7 +385,7 @@ export const MOCK_MODELS: Model[] = [
     description: 'High-speed vehicle detection for highway monitoring',
     file_name: 'highway_vehicle_detector_v1.5.onnx',
     id: 3,
-    kind: 'intersection',
+    model_kind: 'traffic_statistics',
     labels: [
       {
         area_threshold: 1024,
@@ -429,14 +399,13 @@ export const MOCK_MODELS: Model[] = [
     ],
     model_name: 'Highway Vehicle Detector v1.5',
     status: 'active',
-    task: 'trafficStatistics',
   },
   {
     created_time: '2024-06-13T12:00:00Z',
     description: 'All-weather vehicle detection with night vision',
     file_name: 'all_weather_vehicle_detector_v3.pt',
     id: 4,
-    kind: 'intersection',
+    model_kind: 'traffic_statistics',
     labels: [
       {
         area_threshold: 1024,
@@ -450,7 +419,7 @@ export const MOCK_MODELS: Model[] = [
     ],
     model_name: 'All-Weather Vehicle Detector v3.0',
     status: 'active',
-    task: 'trafficStatistics',
+    updated_time: '2024-12-06T08:45:00Z',
   },
 
   // Train Detection Models
@@ -463,7 +432,7 @@ export const MOCK_MODELS: Model[] = [
     description: 'Basic rail transit detection for urban transport',
     file_name: 'urban_rail_detector_v1.onnx',
     id: 5,
-    kind: 'train',
+    model_kind: 'train_detection',
     labels: [
       {
         area_threshold: 8000,
@@ -495,14 +464,13 @@ export const MOCK_MODELS: Model[] = [
     ],
     model_name: 'Urban Rail Detector v1.0',
     status: 'active',
-    task: 'trainDetection',
   },
   {
     created_time: '2024-06-15T14:00:00Z',
     description: 'Advanced rail transit with multi-class support',
     file_name: 'multi_rail_detector_v2.pt',
     id: 6,
-    kind: 'train',
+    model_kind: 'train_detection',
     labels: [
       {
         area_threshold: 8000,
@@ -534,7 +502,7 @@ export const MOCK_MODELS: Model[] = [
     ],
     model_name: 'Multi-Rail Detector v2.0',
     status: 'active',
-    task: 'trainDetection',
+    updated_time: '2024-12-04T11:20:00Z',
   },
 ];
 

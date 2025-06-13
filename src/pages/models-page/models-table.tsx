@@ -9,15 +9,17 @@ import { formatRelativeTime, formatTableTimestamp } from '../../lib/display-util
 import { Can, useRBAC } from '../../lib/rbac';
 import type { Model } from '../../lib/store/model-store';
 import { highlightSearchTerm } from '../../lib/utils';
+import { ModelKind } from '../../lib/validator/model';
 
 interface ModelTableProps {
   models: Model[];
   isLoading: boolean;
   onDelete?: (id: string) => void;
   onEdit?: (model: Model) => void;
+  height?: number;
 }
 
-export function ModelsTable({ models, isLoading, onDelete, onEdit }: ModelTableProps) {
+export function ModelsTable({ models, isLoading, onDelete, onEdit, height = 700 }: ModelTableProps) {
   const { t, i18n } = useTranslation(['models', 'common']);
   const { permissions } = useRBAC();
 
@@ -86,20 +88,20 @@ export function ModelsTable({ models, isLoading, onDelete, onEdit }: ModelTableP
       key: 'type',
       label: t('models:list.columns.type'),
       render: (model) => {
-        // Show kind if available, otherwise fall back to task or type
-        const extendedModel = model as Model & { kind?: string; task?: string; format?: string };
-        const taskType = extendedModel.kind || extendedModel.task || model.type;
-        const typeInfo = getTaskTypeInfo(taskType);
+        // Map model_kind to display type
+        let displayType = 'unknown';
+        if (model.model_kind === ModelKind.TrafficStatistics) {
+          displayType = 'trafficStatistics';
+        } else if (model.model_kind === ModelKind.TrainDetection) {
+          displayType = 'trainDetection';
+        }
+        
+        const typeInfo = getTaskTypeInfo(displayType);
         return (
           <Group gap="xs">
             <Badge color={typeInfo.color} variant="light" size="md">
               {typeInfo.label}
             </Badge>
-            {extendedModel.format && (
-              <Badge color="gray" variant="outline" size="sm">
-                {extendedModel.format?.toUpperCase()}
-              </Badge>
-            )}
           </Group>
         );
       },
@@ -223,7 +225,7 @@ export function ModelsTable({ models, isLoading, onDelete, onEdit }: ModelTableP
       emptyMessage={t('models:list.empty')}
       defaultSort={{ direction: 'desc', key: 'createdAt' }}
       stickyHeader={true}
-      height={700}
+      height={height}
       enableGlobalFilter={true}
     />
   );

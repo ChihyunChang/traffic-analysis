@@ -1,6 +1,5 @@
 import { Button, Divider, Group, Modal, Stack, Switch, Text, TextInput, useComputedColorScheme, useMantineTheme } from "@mantine/core";
 import { useForm } from "@mantine/form";
-import { notifications } from '@mantine/notifications';
 import { useTranslation } from "react-i18next";
 
 import { Icons } from "@/components/icons";
@@ -35,11 +34,7 @@ export function LicenseEditDialog({ license, opened, onClose, onSuccess }: Licen
         data: values,
         id: license.id,
       });
-      notifications.show({
-        color: 'green',
-        message: t('licenses:notifications.updateSuccessMessage'),
-        title: t('licenses:notifications.updateSuccess'),
-      });
+      // Notification is handled by the mutation hook
       onSuccess?.();
       onClose();
     } catch (error) {
@@ -88,8 +83,8 @@ export function LicenseEditDialog({ license, opened, onClose, onSuccess }: Licen
 
           <TextInput
             label={t("licenses:form.fileName")}
-            value={license.file_name}
-            disabled
+            value={license.stored_filename || license.file_name}
+            readOnly
             leftSection={<Icons.File size={16} />}
           />
 

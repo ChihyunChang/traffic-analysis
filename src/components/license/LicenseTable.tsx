@@ -33,7 +33,9 @@ import { useMemo,useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
-import { useDeleteKey,useKeys, useSetDefaultKey } from '../../lib/queries/settings';
+import { formatRelativeTime, formatTableTimestamp } from '../../lib/display-utils';
+
+import { useDeleteLicense, useLicenses, useSetDefaultLicense } from '../../lib/queries/license';
 import { Can, useRBAC } from '../../lib/rbac';
 import type { License } from '../../lib/validator/license';
 import { Icons } from '../icons';
@@ -45,13 +47,13 @@ interface LicenseTableProps {
 }
 
 export function LicenseTable({ onEditLicense, isLoading: externalIsLoading }: LicenseTableProps) {
-  const { t } = useTranslation(['licenses', 'common']);
+  const { t, i18n } = useTranslation(['licenses', 'common']);
   const navigate = useNavigate();
   const { permissions } = useRBAC();
   const [page] = useState(1);
   const [size] = useState(10);
   const [sorting, setSorting] = useState<SortingState>([
-    { desc: true, id: 'uploaded_at' },
+    { desc: true, id: 'created_time' },
   ]);
   const [globalFilter, setGlobalFilter] = useState('');
   const [pagination, setPagination] = useState<PaginationState>({
@@ -61,9 +63,9 @@ export function LicenseTable({ onEditLicense, isLoading: externalIsLoading }: Li
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [licenseToDelete, setLicenseToDelete] = useState<License | null>(null);
 
-  const { data, isLoading: queryIsLoading } = useKeys({ page, size });
-  const setDefaultMutation = useSetDefaultKey();
-  const deleteMutation = useDeleteKey();
+  const { data, isLoading: queryIsLoading } = useLicenses({ page, size });
+  const setDefaultMutation = useSetDefaultLicense();
+  const deleteMutation = useDeleteLicense();
   
   // Use external loading state if provided, otherwise use query loading state
   const isLoading = externalIsLoading !== undefined ? externalIsLoading : queryIsLoading;
@@ -82,78 +84,87 @@ export function LicenseTable({ onEditLicense, isLoading: externalIsLoading }: Li
     }
   };
 
-  const formatFileSize = (bytes: number) => {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(2)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-  };
-
-  // Format date to human readable
-  const formatDate = (dateString: string | undefined) => {
-    if (!dateString) return '';
-
-    try {
-      const date = new Date(dateString);
-      const now = new Date();
-      const diffTime = Math.abs(now.getTime() - date.getTime());
-      const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-
-      if (diffDays === 0) {
-        return 'Today';
-      } else if (diffDays === 1) {
-        return 'Yesterday';
-      } else if (diffDays < 7) {
-        return `${diffDays} days ago`;
-      } else if (diffDays < 30) {
-        return `${Math.floor(diffDays / 7)} weeks ago`;
-      } else {
-        return date.toLocaleDateString();
-      }
-    } catch {
-      return dateString;
-    }
-  };
 
   const columns = useMemo<ColumnDef<License>[]>(
     () => [
       {
         accessorKey: 'name',
         cell: (info) => {
-          const name = info.getValue() as string;
+          const license = info.row.original;
           return (
             <Box>
-              <Text fw={500}>{name}</Text>
+              <Text fw={500}>{license.name}</Text>
               <Text size="xs" c="dimmed">
-                {info.row.original.file_name}
+                {license.stored_filename || license.file_name}
               </Text>
+              {license.description && (
+                <Text size="xs" c="dimmed" lineClamp={1}>
+                  {license.description}
+                </Text>
+              )}
             </Box>
           );
         },
         header: t('licenses:table.name'),
       },
       {
-        accessorKey: 'file_size',
+        accessorKey: 'created_user',
         cell: (info) => {
-          const fileSize = info.getValue() as number;
-          return <Text size="sm">{formatFileSize(fileSize)}</Text>;
+          const license = info.row.original;
+          return (
+            <Box>
+              <Text size="sm">{license.created_user?.username || license.uploaded_by}</Text>
+              <Text size="xs" c="dimmed">
+                {t('licenses:table.creator')}
+              </Text>
+            </Box>
+          );
         },
-        header: t('licenses:table.fileSize'),
+        header: t('licenses:table.creator'),
       },
       {
-        accessorKey: 'uploaded_by',
+        accessorKey: 'created_time',
         cell: (info) => {
-          const uploadedBy = info.getValue() as string;
-          return <Text size="sm">{uploadedBy}</Text>;
+          const license = info.row.original;
+          const createdTime = license.created_time || license.uploaded_at;
+          const locale = i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US';
+          const relativeTime = formatRelativeTime(createdTime, locale);
+          const absoluteTime = formatTableTimestamp(createdTime, true, locale);
+
+          return (
+            <Tooltip label={absoluteTime} withArrow>
+              <Text size="sm" c="dimmed">
+                {relativeTime}
+              </Text>
+            </Tooltip>
+          );
         },
-        header: t('licenses:table.uploadedBy'),
+        header: t('licenses:table.created'),
+        sortable: true,
+        width: 140,
       },
       {
-        accessorKey: 'uploaded_at',
+        accessorKey: 'updated_time',
         cell: (info) => {
-          const uploadedAt = info.getValue() as string;
-          return <Text size="sm" c="dimmed">{formatDate(uploadedAt)}</Text>;
+          const license = info.row.original;
+          const updatedTime = license.updated_time;
+          if (!updatedTime) return <Text size="sm" c="dimmed">-</Text>;
+          
+          const locale = i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US';
+          const relativeTime = formatRelativeTime(updatedTime, locale);
+          const absoluteTime = formatTableTimestamp(updatedTime, true, locale);
+
+          return (
+            <Tooltip label={absoluteTime} withArrow>
+              <Text size="sm" c="dimmed">
+                {relativeTime}
+              </Text>
+            </Tooltip>
+          );
         },
-        header: t('licenses:table.uploadedAt'),
+        header: t('licenses:table.updated'),
+        sortable: true,
+        width: 140,
       },
       {
         accessorKey: 'is_default',

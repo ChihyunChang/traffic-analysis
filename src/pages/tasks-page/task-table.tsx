@@ -12,6 +12,7 @@ import {
   Table,
   Text,
   Title,
+  Tooltip,
   useComputedColorScheme,
   useMantineTheme,
 } from "@mantine/core";
@@ -30,6 +31,7 @@ import { useNavigate } from "react-router-dom";
 
 import { Icons } from "../../components/icons";
 import { TableLoading } from "../../components/ui";
+import { formatRelativeTime, formatTableTimestamp } from "../../lib/display-utils";
 import { Can, useRBAC } from "../../lib/rbac";
 import { highlightSearchTerm } from "../../lib/utils";
 import type { Task } from "../../types/task";
@@ -47,7 +49,7 @@ export function TaskTable({
   onCancel,
   onDelete,
 }: TaskTableProps) {
-  const { t } = useTranslation(["tasks", "common"]);
+  const { t, i18n } = useTranslation(["tasks", "common"]);
   const navigate = useNavigate();
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
@@ -96,32 +98,6 @@ export function TaskTable({
     }
   };
 
-  // Format date to human readable
-  const formatDate = (dateString: string | undefined) => {
-    if (!dateString) return "";
-
-    try {
-      const date = new Date(dateString);
-      // Format as relative time
-      const now = new Date();
-      const diffTime = Math.abs(now.getTime() - date.getTime());
-      const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-
-      if (diffDays === 0) {
-        return "Today";
-      } else if (diffDays === 1) {
-        return "Yesterday";
-      } else if (diffDays < 7) {
-        return `${diffDays} days ago`;
-      } else if (diffDays < 30) {
-        return `${Math.floor(diffDays / 7)} weeks ago`;
-      } else {
-        return date.toLocaleDateString();
-      }
-    } catch {
-      return dateString;
-    }
-  };
 
   const columns = useMemo<ColumnDef<Task>[]>(
     () => [
@@ -205,9 +181,21 @@ export function TaskTable({
         accessorKey: "createdAt",
         cell: (info) => {
           const createdAt = info.getValue() as string;
-          return <Text size="sm">{formatDate(createdAt)}</Text>;
+          const locale = i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US';
+          const relativeTime = formatRelativeTime(createdAt, locale);
+          const absoluteTime = formatTableTimestamp(createdAt, true, locale);
+
+          return (
+            <Tooltip label={absoluteTime} withArrow>
+              <Text size="sm" c="dimmed">
+                {relativeTime}
+              </Text>
+            </Tooltip>
+          );
         },
         header: t("tasks:table.createdAt"),
+        sortable: true,
+        width: 140,
       },
       {
         accessorKey: "id",

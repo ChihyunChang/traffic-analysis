@@ -22,9 +22,9 @@ import {
   useMantineTheme,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Arrow, Image as KonvaImage, Layer, Line, Stage,Text as KonvaText } from 'react-konva';
+import { Arrow, Group as KonvaGroup, Image as KonvaImage, Layer, Line, Rect, Stage, Text as KonvaText } from 'react-konva';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { Icons } from '@/components/icons';
@@ -39,6 +39,7 @@ import type { Point, RecipeResponse, Region } from '@/lib/validator/recipe';
 
 // Canvas visualization component
 function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme: MantineTheme }) {
+  const { t } = useTranslation(['recipes']);
   const [hoveredRegion, setHoveredRegion] = useState<string | null>(null);
 
   // Fixed canvas dimensions - same as region setup step
@@ -107,29 +108,108 @@ function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme:
             </>
           )}
 
-          {/* Draw regions using coordinate scaling */}
-          {recipe.regions &&
-            recipe.regions.length > 0 &&
+          {/* Draw regions for all tasks including train detection */}
+          {recipe.regions && recipe.regions.length > 0 ? (
+            // Draw regions as polygons
             recipe.regions.map((region) => {
               const points = region.points.flatMap((p) => [p.x * coordScaleX, p.y * coordScaleY]);
+              const isTrainDetection = getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAIN_DETECTION;
+              const regionColor = isTrainDetection ? theme.colors.orange[5] : (region.color || theme.colors.blue[5]);
 
               return (
-                <Line
-                  key={region.id}
-                  points={points}
-                  closed
-                  fill={region.color ? region.color + '20' : theme.colors.blue[5] + '20'}
-                  stroke={region.color || theme.colors.blue[5]}
-                  strokeWidth={hoveredRegion === region.id ? 4 : 2.5}
-                  opacity={hoveredRegion && hoveredRegion !== region.id ? 0.5 : 1}
-                  onMouseEnter={() => setHoveredRegion(region.id)}
-                  onMouseLeave={() => setHoveredRegion(null)}
-                  shadowBlur={hoveredRegion === region.id ? 8 : 0}
-                  shadowColor={region.color || theme.colors.blue[5]}
-                  shadowOpacity={0.3}
-                />
+                <React.Fragment key={region.id}>
+                  <Line
+                    points={points}
+                    closed
+                    fill={regionColor + '20'}
+                    stroke={regionColor}
+                    strokeWidth={hoveredRegion === region.id ? 4 : 2.5}
+                    opacity={hoveredRegion && hoveredRegion !== region.id ? 0.5 : 1}
+                    onMouseEnter={() => setHoveredRegion(region.id)}
+                    onMouseLeave={() => setHoveredRegion(null)}
+                    shadowBlur={hoveredRegion === region.id ? 8 : 0}
+                    shadowColor={regionColor}
+                    shadowOpacity={0.3}
+                  />
+                  
+                  {/* Train direction labels for train detection */}
+                  {isTrainDetection && recipe.trainDirections && recipe.roi && (
+                    <>
+                      {/* Left/Upper bound label */}
+                      <KonvaGroup>
+                        <Rect
+                          x={recipe.roi.x1 + 10}
+                          y={recipe.roi.y1 + (recipe.roi.y2 - recipe.roi.y1) / 2 - 20}
+                          width={100}
+                          height={40}
+                          fill={theme.colors.blue[6]}
+                          stroke={theme.colors.blue[8]}
+                          strokeWidth={2}
+                          cornerRadius={8}
+                        />
+                        <KonvaText
+                          x={recipe.roi.x1 + 10}
+                          y={recipe.roi.y1 + (recipe.roi.y2 - recipe.roi.y1) / 2 - 8}
+                          width={100}
+                          align="center"
+                          text={
+                        recipe.trainDirections.upperbound === 'upward'
+                          ? t('recipes:region.upward')
+                          : t('recipes:region.downward')
+                      }
+                          fontSize={16}
+                          fontFamily="Arial"
+                          fill="white"
+                          fontStyle="bold"
+                        />
+                      </KonvaGroup>
+                      {/* Right/Lower bound label */}
+                      <KonvaGroup>
+                        <Rect
+                          x={recipe.roi.x2 - 110}
+                          y={recipe.roi.y1 + (recipe.roi.y2 - recipe.roi.y1) / 2 - 20}
+                          width={100}
+                          height={40}
+                          fill={theme.colors.blue[6]}
+                          stroke={theme.colors.blue[8]}
+                          strokeWidth={2}
+                          cornerRadius={8}
+                        />
+                        <KonvaText
+                          x={recipe.roi.x2 - 110}
+                          y={recipe.roi.y1 + (recipe.roi.y2 - recipe.roi.y1) / 2 - 8}
+                          width={100}
+                          align="center"
+                          text={
+                        recipe.trainDirections.lowerbound === 'upward'
+                          ? t('recipes:region.upward')
+                          : t('recipes:region.downward')
+                      }
+                          fontSize={16}
+                          fontFamily="Arial"
+                          fill="white"
+                          fontStyle="bold"
+                        />
+                      </KonvaGroup>
+                    </>
+                  )}
+                </React.Fragment>
               );
-            })}
+            })
+          ) : (
+            // No regions - this shouldn't happen but handle gracefully
+            <KonvaText
+              x={CANVAS_WIDTH / 2}
+              y={CANVAS_HEIGHT / 2}
+              text="No regions defined"
+              fontSize={16}
+              fill="#999"
+              align="center"
+              verticalAlign="middle"
+              offsetX={60}
+              offsetY={8}
+            />
+          )}
 
           {/* Draw connections */}
           {recipe.connections &&
@@ -185,8 +265,10 @@ export function RecipeDetailsPage() {
   const exportRecipe = useExportRecipe();
   const deleteRecipeMutation = useDeleteRecipe();
 
+
   // Get recipe from API
   const { data: recipe, isLoading, error } = useRecipe(recipeId || '');
+  
 
   const handleBack = () => {
     navigate('/recipes');

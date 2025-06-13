@@ -9,6 +9,7 @@ import { LicenseCreateDialog, LicenseEditDialog } from '@/components/license';
 import { PageLayout } from '@/components/page-layout/page-layout';
 import { ConfirmationDialog,DataTable } from '@/components/ui';
 import { handleError } from '@/lib/errors/error-handler';
+import { usePageTableHeight } from '@/lib/hooks';
 import { useDeleteLicense, useLicenses, useUpdateLicense } from '@/lib/queries/license';
 import { Can, useRBAC } from '@/lib/rbac';
 import { highlightSearchTerm } from '@/lib/utils';
@@ -24,14 +25,20 @@ function mapUILicenseToValidatorLicense(uiLicense: UILicense): ValidatorLicense 
     id: uiLicense.id,
     is_default: uiLicense.is_default,
     name: uiLicense.name,
+    description: uiLicense.description,
     status: uiLicense.status || 'active',
     uploaded_at: uiLicense.uploaded_at || uiLicense.created_time,
     uploaded_by: uiLicense.uploaded_by || uiLicense.created_user?.username || 'unknown',
+    stored_filename: uiLicense.stored_filename || '',
+    created_time: uiLicense.created_time || '',
+    updated_time: uiLicense.updated_time || '',
+    created_user: uiLicense.created_user || { id: '', username: 'unknown' },
   };
 }
 
 export function LicensesPage() {
   const { t } = useTranslation(['licenses', 'common']);
+  const { tableHeight } = usePageTableHeight();
   const { data, isLoading } = useLicenses();
   
   // Map the response to UILicense format
@@ -66,7 +73,7 @@ export function LicensesPage() {
       name: apiLicense.name,
       
 // UI specific fields
-status: apiLicense.expires_at && new Date(apiLicense.expires_at) < new Date() ? 'expired' : 'active',
+status: (apiLicense.expires_at && new Date(apiLicense.expires_at) < new Date() ? 'expired' : 'active') as 'active' | 'expired' | 'invalid',
       
 
 stored_filename: apiLicense.stored_filename || '',
@@ -186,24 +193,25 @@ updated_time: apiLicense.updated_time,
       key: 'file_name',
       label: t('licenses:table.fileName'),
       render: (license: UILicense, globalFilter?: string) => {
+        const fileName = license.stored_filename || license.file_name || '';
         // Return highlighted content directly without Text wrapper to preserve highlight styles
         if (globalFilter) {
           return (
             <div style={{ color: 'var(--mantine-color-dimmed)', fontSize: '14px' }}>
-              {highlightSearchTerm(license.file_name || '', globalFilter)}
+              {highlightSearchTerm(fileName, globalFilter)}
             </div>
           );
         }
         return (
           <Text size="sm" c="dimmed">
-            {license.file_name || ''}
+            {fileName}
           </Text>
         );
       },
     },
     {
       key: 'uploaded_by',
-      label: t('licenses:table.uploadedBy'),
+      label: t('licenses:table.creator'),
       render: (license: UILicense, globalFilter?: string) => {
         // Return highlighted content directly without Text wrapper to preserve highlight styles
         if (globalFilter) {
@@ -217,11 +225,30 @@ updated_time: apiLicense.updated_time,
       },
     },
     {
-      key: 'uploaded_at',
-      label: t('licenses:table.uploadedAt'),
-      render: (license: UILicense) => (
-        <Text size="sm">{new Date(license.uploaded_at!).toLocaleDateString()}</Text>
-      ),
+      key: 'created_time',
+      label: t('licenses:table.created'),
+      render: (license: UILicense) => {
+        const createdTime = license.created_time || license.uploaded_at;
+        return createdTime ? (
+          <Text size="sm">{new Date(createdTime).toLocaleDateString()}</Text>
+        ) : (
+          <Text size="sm" c="dimmed">-</Text>
+        );
+      },
+      sortable: true,
+      width: 120,
+    },
+    {
+      key: 'updated_time',
+      label: t('licenses:table.updated'),
+      render: (license: UILicense) => {
+        return license.updated_time ? (
+          <Text size="sm">{new Date(license.updated_time).toLocaleDateString()}</Text>
+        ) : (
+          <Text size="sm" c="dimmed">-</Text>
+        );
+      },
+      sortable: true,
       width: 120,
     },
   ];
@@ -286,9 +313,9 @@ updated_time: apiLicense.updated_time,
             columns={columns}
             loading={isLoading}
             actions={actions}
-            height={700}
+            height={tableHeight}
             emptyMessage={t('licenses:noLicenses')}
-            defaultSort={{ direction: 'desc', key: 'is_default' }}
+            defaultSort={{ direction: 'desc', key: 'created_time' }}
             showPagination={true}
             pageSize={10}
             enableGlobalFilter={true}

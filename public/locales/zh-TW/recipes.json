@@ -24,8 +24,8 @@
     "description": "設置AI驅動的影片分析工作流程",
     "exitMessage": "確定要退出嗎？所有進度將會遺失。",
     "exitTitle": "退出流程創建？",
-    "changeTaskType": "更改任務類型",
-    "changeTaskTypeMessage": "更改任務類型將會移除已擷取的影格和影片。確定要繼續嗎？",
+    "changeTaskType": "更改類型",
+    "changeTaskTypeMessage": "更改類型將會移除已擷取的影格和影片。確定要繼續嗎？",
     "basicInfo": {
       "title": "基本資訊",
       "description": "提供此流程的基本詳細資訊",
@@ -35,7 +35,7 @@
       "descriptionLabel": "描述",
       "descriptionPlaceholder": "輸入流程描述（選填）"
     },
-    "changeTaskTypeTitle": "更改任務類型？",
+    "changeTaskTypeTitle": "更改類型？",
     "changeVideo": "更改影片",
     "changeVideoMessage": "更改影片將會移除已擷取的影格。確定要繼續嗎？",
     "changeVideoTitle": "更改影片？",
@@ -47,8 +47,8 @@
       "description": "上傳要分析的影片檔案。支援格式：MP4、AVI、MOV、WebM。此影片將用於物件偵測和追蹤。",
       "dragDrop": "拖放影片至此處",
       "or": "或",
-      "selectTaskFirst": "請先選擇任務類型",
-      "selectTaskToBegin": "選擇任務類型以開始影片匯入",
+      "selectTaskFirst": "請先選擇類型",
+      "selectTaskToBegin": "選擇類型以開始影片匯入",
       "supportedFormats": "支援 MP4、MKV 和 WebM 格式",
       "time": "時間",
       "title": "導入影片",
@@ -64,7 +64,7 @@
     "stepper": {
       "modelConfig": "模型配置",
       "regionSetup": "設置區域",
-      "taskWithVideo": "任務與影片"
+      "taskWithVideo": "類型與影片"
     },
     "taskType": {
       "description": "選擇此流程的分析任務類型",
@@ -78,7 +78,7 @@
         "highSpeedRail": "偵測高鐵軌道上的列車",
         "mrt": "偵測捷運軌道上的列車"
       },
-      "title": "選擇任務類型",
+      "title": "選擇類型",
       "types": {
         "trafficStatistics": "交通統計",
         "trainDetection": "火車偵測",

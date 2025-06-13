@@ -120,8 +120,16 @@ export class ModelParser {
                 ? ['vehicle']
                 : []; // No labels when task type is unknown - user must select task first
 
+          // Try to extract model_id from filename
+          let modelId: number | undefined;
+          const filenameMatch = file.name.match(/model[_-]?(\d+)/i);
+          if (filenameMatch) {
+            modelId = parseInt(filenameMatch[1], 10);
+          }
+
           // Create a minimal config
           const modelConfig: ModelConfig = {
+            id: modelId,
             kind: taskType || '',
             // No default description - let user decide
             labels: defaultLabels.map((name, index) => ({
@@ -152,7 +160,11 @@ export class ModelParser {
 
       // Parse available files
       let labels: string[] = [];
-      let configJson: Partial<ModelConfig> & { labels?: (string | ModelLabel)[] } = {};
+      let configJson: Partial<ModelConfig> & { 
+        labels?: (string | ModelLabel)[];
+        model_id?: number | string;
+        modelId?: number;
+      } = {};
 
       // Parse label file if available
       if (labelFile) {
@@ -197,12 +209,26 @@ export class ModelParser {
       // Create model config with defaults
       const baseName = configJson.name || file.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' ');
       
+      // Extract model_id from config if available, otherwise try to extract from filename
+      let modelId = configJson.id || configJson.model_id;
+      if (!modelId && typeof configJson.modelId === 'number') {
+        modelId = configJson.modelId;
+      }
+      
+      // If still no model_id, try to extract from filename (e.g., "model_1234.zip" -> 1234)
+      if (!modelId) {
+        const filenameMatch = file.name.match(/model[_-]?(\d+)/i);
+        if (filenameMatch) {
+          modelId = parseInt(filenameMatch[1], 10);
+        }
+      }
+      
       const modelConfig: ModelConfig = {
         algorithm: configJson.algorithm,
         created_time: configJson.created_time,
         deployment: configJson.deployment,
         description: configJson.description, // Only use description if provided in config
-        id: configJson.id,
+        id: modelId,
         kind: configJson.kind || '',
         labels: this.mergeLabelsWithConfig(labels, configJson.labels),
         name: baseName,

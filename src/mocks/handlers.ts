@@ -337,7 +337,15 @@ export async function setupMocks() {
       const page = parseInt(params.page || "1");
       const size = parseInt(params.size || "10");
 
-      const result = getMockLicenses(page, size);
+      const allLicenses = getMockLicenses();
+      const start = (page - 1) * size;
+      const end = start + size;
+      const result = {
+        count: allLicenses.length,
+        next: end < allLicenses.length ? `?page=${page + 1}&size=${size}` : null,
+        previous: page > 1 ? `?page=${page - 1}&size=${size}` : null,
+        results: allLicenses.slice(start, end)
+      };
       return new Response(JSON.stringify(result), {
         headers: { "Content-Type": "application/json" },
         status: 200,

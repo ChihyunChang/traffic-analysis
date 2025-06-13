@@ -1,57 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { notifications } from '@mantine/notifications';
+import { useTranslation } from 'react-i18next';
 
 import { licenseService } from '../api/license-service';
-import type { License, LicensesList,UpdateLicenseRequest } from '../validator/license';
-
-// Mock data generation based on validator schema
-const generateMockLicenses = (): License[] => {
-  const licenseTypes = ['Production', 'Development', 'Testing', 'Enterprise', 'Trial', 'Partner', 'Staging', 'Demo'];
-  const fileExtensions = ['.lic', '.key', '.pem', '.rsa', '.cert'];
-  const uploaders = ['admin', 'john.developer', 'sarah.ops', 'mike.devops', 'emily.qa', 'david.admin', 'lisa.partner'];
-  
-  return Array.from({ length: 20 }, (_, i) => {
-    const type = licenseTypes[i % licenseTypes.length];
-    const year = 2024 + Math.floor(i / 8);
-    const extension = fileExtensions[i % fileExtensions.length];
-    const uploader = uploaders[i % uploaders.length];
-    
-    const uploadedDate = new Date();
-    uploadedDate.setDate(uploadedDate.getDate() - Math.floor(Math.random() * 365));
-    
-    const expiresDate = new Date(uploadedDate);
-    expiresDate.setFullYear(expiresDate.getFullYear() + 1);
-    // 30% have no expiry
-    const hasExpiry = Math.random() > 0.3;
-    
-    // Determine status
-    let status: 'active' | 'expired' | 'invalid' = 'active';
-    if (hasExpiry && expiresDate < new Date()) {
-      status = 'expired';
-    } else if (Math.random() < 0.1) { // 10% chance of invalid
-      status = 'invalid';
-    }
-    
-    return {
-      expires_at: hasExpiry ? expiresDate.toISOString() : null,
-      file_name: `winedge_${type.toLowerCase()}_${year}${extension}`,
-      file_size: Math.floor(Math.random() * 4096) + 1024,
-      
-id: i + 1, 
-      // 1KB to 5KB
-is_default: i === 0, 
-      name: `${type} License ${year}`,
-      
-status,
-      
-uploaded_at: uploadedDate.toISOString(),
-      // First license is default
-uploaded_by: uploader,
-    };
-  });
-};
-
-// Create a persistent mock data store
-const mockLicenses = generateMockLicenses();
+import type { CreateLicenseRequest, License, LicensesList, UpdateLicenseRequest } from '../validator/license';
 
 // Query keys
 export const licenseKeys = {
@@ -63,33 +15,12 @@ export const licenseKeys = {
 };
 
 // Get licenses list with pagination
-export function useLicenses(params?: { page?: number; size?: number }, useMockData = false) {
-  return useQuery({
+export function useLicenses(params?: { page?: number; size?: number }) {
+  return useQuery<LicensesList>({
     queryFn: async () => {
-      if (useMockData) {
-        // Simulate network delay
-        await new Promise(resolve => setTimeout(resolve, 800));
-        
-        const page = params?.page || 1;
-        const size = params?.size || 10;
-        const start = (page - 1) * size;
-        const end = start + size;
-        
-        const paginatedLicenses = mockLicenses.slice(start, end);
-        
-        const result: LicensesList = {
-          count: mockLicenses.length,
-          next: end < mockLicenses.length ? `/api/v1/license?page=${page + 1}&size=${size}` : null,
-          previous: page > 1 ? `/api/v1/license?page=${page - 1}&size=${size}` : null,
-          results: paginatedLicenses,
-        };
-        
-        return result;
-      }
-      
       return licenseService.getLicenses({
         page: params?.page?.toString(),
-        page_size: params?.size?.toString() || '10'
+        page_size: params?.size?.toString() || 'all'
       });
     },
     queryKey: licenseKeys.list(params),
@@ -97,16 +28,10 @@ export function useLicenses(params?: { page?: number; size?: number }, useMockDa
 }
 
 // Get single license details
-export function useLicenseDetails(id: number, useMockData = false) {
-  return useQuery({
+export function useLicenseDetails(id: number) {
+  return useQuery<License>({
     enabled: !!id,
     queryFn: async () => {
-      if (useMockData) {
-        await new Promise(resolve => setTimeout(resolve, 500));
-        const license = mockLicenses.find(l => l.id === id);
-        if (!license) throw new Error('License not found');
-        return license;
-      }
       return licenseService.getLicense(id);
     },
     queryKey: licenseKeys.detail(id),
@@ -116,17 +41,29 @@ export function useLicenseDetails(id: number, useMockData = false) {
 // Upload license mutation
 export function useUploadLicense() {
   const queryClient = useQueryClient();
+  const { t } = useTranslation(['common', 'licenses']);
   
-  return useMutation({
+  return useMutation<License, Error, { name: string; is_default: boolean; file: File }>({
     mutationFn: (data: { name: string; is_default: boolean; file: File }) => 
       licenseService.uploadLicense({
-        description: '',
         file: data.file,
-        is_default: data.is_default ? 'true' : 'false',
+        is_default: data.is_default,
         name: data.name
-      }),
+      } as CreateLicenseRequest & { file: File }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: licenseKeys.lists() });
+      notifications.show({
+        title: t('common:notifications.success'),
+        message: t('common:success.licenseUploaded'),
+        color: 'green',
+      });
+    },
+    onError: (error) => {
+      notifications.show({
+        title: t('common:notifications.error'),
+        message: error instanceof Error ? error.message : t('common:errors.API_GENERIC'),
+        color: 'red',
+      });
     },
   });
 }
@@ -134,6 +71,7 @@ export function useUploadLicense() {
 // Update license mutation
 export function useUpdateLicense() {
   const queryClient = useQueryClient();
+  const { t } = useTranslation(['common', 'licenses']);
   
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: UpdateLicenseRequest }) => 
@@ -141,6 +79,18 @@ export function useUpdateLicense() {
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: licenseKeys.detail(variables.id) });
       queryClient.invalidateQueries({ queryKey: licenseKeys.lists() });
+      notifications.show({
+        title: t('common:notifications.success'),
+        message: t('common:success.licenseUpdated'),
+        color: 'green',
+      });
+    },
+    onError: (error) => {
+      notifications.show({
+        title: t('common:notifications.error'),
+        message: error instanceof Error ? error.message : t('common:errors.API_GENERIC'),
+        color: 'red',
+      });
     },
   });
 }
@@ -148,11 +98,24 @@ export function useUpdateLicense() {
 // Delete license mutation
 export function useDeleteLicense() {
   const queryClient = useQueryClient();
+  const { t } = useTranslation(['common', 'licenses']);
   
   return useMutation({
     mutationFn: (id: number) => licenseService.deleteLicense(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: licenseKeys.lists() });
+      notifications.show({
+        title: t('common:notifications.success'),
+        message: t('common:success.licenseDeleted'),
+        color: 'green',
+      });
+    },
+    onError: (error) => {
+      notifications.show({
+        title: t('common:notifications.error'),
+        message: error instanceof Error ? error.message : t('common:errors.API_GENERIC'),
+        color: 'red',
+      });
     },
   });
 }
@@ -160,11 +123,24 @@ export function useDeleteLicense() {
 // Set default license mutation
 export function useSetDefaultLicense() {
   const queryClient = useQueryClient();
+  const { t } = useTranslation(['common', 'licenses']);
   
   return useMutation({
     mutationFn: (id: number) => licenseService.setDefaultLicense(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: licenseKeys.lists() });
+      notifications.show({
+        title: t('common:notifications.success'),
+        message: t('common:success.defaultLicenseSet'),
+        color: 'green',
+      });
+    },
+    onError: (error) => {
+      notifications.show({
+        title: t('common:notifications.error'),
+        message: error instanceof Error ? error.message : t('common:errors.API_GENERIC'),
+        color: 'red',
+      });
     },
   });
 }

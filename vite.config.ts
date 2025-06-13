@@ -43,8 +43,9 @@ export default defineConfig(({ mode }) => {
       '/api/v1': {
         changeOrigin: true,
         rewrite: (path) => {
-          console.log(`[${apiCount++}] ${path}`);
-          return path.replace('/api/v1', '');
+          const rewritten = path.replace('/api/v1', '');
+          console.log(`[${apiCount++}] Proxy: ${path} -> ${env.VITE_BACKEND_URL}/winedge-v/api/v1${rewritten}`);
+          return rewritten;
         },
         secure: false,
         target: env.VITE_BACKEND_URL + '/winedge-v/api/v1',

@@ -10,6 +10,7 @@ import {
   Select,
   Table,
   Text,
+  Tooltip,
   useComputedColorScheme,
   useMantineTheme,
 } from "@mantine/core";
@@ -27,6 +28,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import { TASK_TYPE_TRANSLATION_KEYS } from "@/lib/constants/task-types";
+import { formatRelativeTime, formatTableTimestamp } from "@/lib/display-utils";
 import { useModelDetails } from "@/lib/queries/model";
 import { Can, useRBAC } from "@/lib/rbac";
 import { getTaskTypeColor, highlightSearchTerm } from "@/lib/utils";
@@ -68,7 +70,7 @@ export function RecipesTable({
   isLoading,
   onDelete,
 }: RecipesTableProps) {
-  const { t } = useTranslation(["recipes", "common"]);
+  const { t, i18n } = useTranslation(["recipes", "common"]);
   const navigate = useNavigate();
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
@@ -110,37 +112,6 @@ export function RecipesTable({
   //   return regions.length;
   // };
 
-  // Format date to relative time (same as model list)
-  const formatRelativeTime = (dateString: string | undefined) => {
-    if (!dateString) return "";
-
-    try {
-      const date = new Date(dateString);
-      const now = new Date();
-      const diffTime = Math.abs(now.getTime() - date.getTime());
-      const diffMinutes = Math.floor(diffTime / (1000 * 60));
-      const diffHours = Math.floor(diffTime / (1000 * 60 * 60));
-      const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-
-      if (diffMinutes < 1) {
-        return 'Just now';
-      } else if (diffMinutes < 60) {
-        return `${diffMinutes} minute${diffMinutes > 1 ? 's' : ''} ago`;
-      } else if (diffHours < 24) {
-        return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
-      } else if (diffDays < 30) {
-        return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
-      } else {
-        return date.toLocaleDateString('en-US', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric'
-        });
-      }
-    } catch {
-      return dateString;
-    }
-  };
 
   const columns = useMemo<ColumnDef<RecipeResponse>[]>(
     () => [
@@ -198,13 +169,50 @@ export function RecipesTable({
       },
       {
         accessorKey: "createdAt",
-        cell: (info) => <Text size="sm">{formatRelativeTime(info.getValue() as string)}</Text>,
+        cell: (info) => {
+          const createdAt = info.getValue() as string;
+          const locale = i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US';
+          const relativeTime = formatRelativeTime(createdAt, locale);
+          const absoluteTime = formatTableTimestamp(createdAt, true, locale);
+
+          return (
+            <Tooltip label={absoluteTime} withArrow>
+              <Text size="sm" c="dimmed">
+                {relativeTime}
+              </Text>
+            </Tooltip>
+          );
+        },
         header: t("recipes:table.created"),
+        sortable: true,
+        width: 140,
       },
       {
         accessorKey: "updatedAt",
-        cell: (info) => <Text size="sm">{formatRelativeTime(info.getValue() as string)}</Text>,
+        cell: (info) => {
+          const updatedAt = info.getValue() as string;
+          if (!updatedAt) {
+            return (
+              <Text size="sm" c="dimmed">
+                —
+              </Text>
+            );
+          }
+          const locale = i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US';
+          const relativeTime = formatRelativeTime(updatedAt, locale);
+          const absoluteTime = formatTableTimestamp(updatedAt, true, locale);
+
+          return (
+            <Tooltip label={absoluteTime} withArrow>
+              <Text size="sm" c="dimmed">
+                {relativeTime}
+              </Text>
+            </Tooltip>
+          );
+        },
         header: t("recipes:table.updated"),
+        sortable: true,
+        width: 140,
       },
       {
         accessorKey: "id",

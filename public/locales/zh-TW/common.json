@@ -125,6 +125,7 @@
     "recipeDeleted": "流程刪除成功",
     "modelUploaded": "模型上傳成功",
     "modelCreated": "模型建立成功",
+    "modelUpdated": "模型更新成功",
     "modelDeleted": "模型刪除成功",
     "videoUploaded": "影片上傳成功",
     "userCreated": "使用者建立成功",
@@ -146,7 +147,7 @@
 
   "// ========== TASK TYPES ==========": "",
   "taskType": {
-    "placeholder": "選擇任務類型",
+    "placeholder": "選擇類型",
     "intersection": "路口分析",
     "train": "列車偵測",
     "trafficStatistics": "交通量統計",

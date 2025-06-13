@@ -5,10 +5,9 @@ import type { UIModelLabel } from '../validator/model';
 export interface Model {
   id: string;
   name: string;
-  modelName?: string; // Original model_name from API (source name)
+  modelName?: string; // Original model_name from API
   fileName?: string;
-  type: string;
-  kind?: string; // Task type: 'train', 'intersection', etc.
+  model_kind: string; // Required: 'train_detection' or 'traffic_statistics'
   createdAt?: string;
   updatedAt?: string;
   creator?: string; // Username of the model creator
@@ -16,8 +15,7 @@ export interface Model {
   error?: string;
   uploadedAt?: string;
   parameters?: Record<string, string>;
-  task?: string; // Deprecated - use kind instead
-  labels?: UIModelLabel[]; // Optional labels array for models that have them
+  labels?: UIModelLabel[]; // Model labels
 }
 
 // ModelState interface is defined below after UploadProgress
@@ -28,59 +26,59 @@ const MOCK_MODELS: Model[] = [
   {
     createdAt: '2024-06-10T09:30:00Z',
     description: 'Basic vehicle detection model for traffic monitoring',
-    id: 'model_traffic_1',
+    id: '1',
     name: 'Traffic Vehicle Detector v1.0',
-    type: 'trafficStatistics',
+    model_kind: 'traffic_statistics',
   },
   {
     createdAt: '2024-06-11T10:00:00Z',
     description: 'Enhanced vehicle detection with improved accuracy',
-    id: 'model_traffic_2',
+    id: '2',
     name: 'Traffic Vehicle Detector v2.0',
-    type: 'trafficStatistics',
+    model_kind: 'traffic_statistics',
   },
   {
     createdAt: '2024-06-12T11:30:00Z',
     description: 'High-speed vehicle detection for highway monitoring',
-    id: 'model_traffic_3',
+    id: '3',
     name: 'Highway Vehicle Detector v1.5',
-    type: 'trafficStatistics',
+    model_kind: 'traffic_statistics',
   },
   {
     createdAt: '2024-06-13T12:00:00Z',
     description: 'All-weather vehicle detection with night vision',
-    id: 'model_traffic_4',
+    id: '4',
     name: 'All-Weather Vehicle Detector v3.0',
-    type: 'trafficStatistics',
+    model_kind: 'traffic_statistics',
   },
   // Train Detection Models
   {
     createdAt: '2024-06-14T13:00:00Z',
     description: 'Basic rail transit detection for urban transport',
-    id: 'model_train_1',
+    id: '5',
     name: 'Urban Rail Detector v1.0',
-    type: 'trainDetection',
+    model_kind: 'train_detection',
   },
   {
     createdAt: '2024-06-15T14:00:00Z',
     description: 'Advanced rail transit with multi-class support',
-    id: 'model_train_2',
+    id: '6',
     name: 'Multi-Rail Detector v2.0',
-    type: 'trainDetection',
+    model_kind: 'train_detection',
   },
   {
     createdAt: '2024-06-16T15:00:00Z',
     description: 'High-precision rail detection for safety monitoring',
-    id: 'model_train_3',
+    id: '7',
     name: 'Rail Safety Monitor v1.5',
-    type: 'trainDetection',
+    model_kind: 'train_detection',
   },
   {
     createdAt: '2024-06-17T16:00:00Z',
     description: 'Real-time rail transit tracking system',
-    id: 'model_train_4',
+    id: '8',
     name: 'Rail Transit Tracker v3.0',
-    type: 'trainDetection',
+    model_kind: 'train_detection',
   },
 ];
 

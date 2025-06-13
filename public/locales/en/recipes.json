@@ -24,8 +24,8 @@
     "description": "Set up AI-powered video analysis workflows",
     "exitMessage": "Are you sure you want to exit? All your progress will be lost.",
     "exitTitle": "Exit Recipe Creation?",
-    "changeTaskType": "Change Task Type",
-    "changeTaskTypeMessage": "Changing the task type will remove the captured frame and video. Are you sure you want to continue?",
+    "changeTaskType": "Change Type",
+    "changeTaskTypeMessage": "Changing the type will remove the captured frame and video. Are you sure you want to continue?",
     "basicInfo": {
       "title": "Basic Information",
       "description": "Provide basic details for this recipe",
@@ -35,7 +35,7 @@
       "descriptionLabel": "Description",
       "descriptionPlaceholder": "Enter recipe description (optional)"
     },
-    "changeTaskTypeTitle": "Change Task Type?",
+    "changeTaskTypeTitle": "Change Type?",
     "changeVideo": "Change Video",
     "changeVideoMessage": "Changing the video will remove the captured frame. Are you sure you want to continue?",
     "changeVideoTitle": "Change Video?",
@@ -47,8 +47,8 @@
       "description": "Upload a video file to analyze. Supported formats: MP4, AVI, MOV, WebM. The video will be used for object detection and tracking.",
       "dragDrop": "Drag & drop video here",
       "or": "or",
-      "selectTaskFirst": "Please select a task type first",
-      "selectTaskToBegin": "Select a task type to begin video import",
+      "selectTaskFirst": "Please select a type first",
+      "selectTaskToBegin": "Select a type to begin video import",
       "supportedFormats": "Supports MP4, MKV, and WebM formats",
       "time": "Time",
       "title": "Import Video",
@@ -78,7 +78,7 @@
         "highSpeedRail": "Detect trains on High-Speed Rail tracks",
         "mrt": "Detect trains on MRT tracks"
       },
-      "title": "Select Task Type",
+      "title": "Select Type",
       "types": {
         "trafficStatistics": "Traffic Statistics",
         "trainDetection": "Train Detection",

@@ -6,7 +6,7 @@ import type { UIModelLabel } from '../validator/model';
 import { toAPILabel } from '../validator/model';
 import type { RecipeResponse } from '../validator/recipe';
 
-// API payload types
+// API payload types - updated for OpenAPI spec
 export interface TrainTypePayload {
   models: Array<{
     confidence: number;
@@ -15,8 +15,10 @@ export interface TrainTypePayload {
     area_threshold?: number;
     color: string;
     label: string;
+    categorize?: string;
   }>;
-  kind: 'train';
+  recipe_kind: string; // Updated to match OpenAPI spec (train_detection_*)
+  kind: 'train'; // Legacy field for backward compatibility
   type: 'trainDetection';
   subtype?: string; // 'tra', 'thsr', 'metro'
   frame?: string;
@@ -37,8 +39,10 @@ export interface IntersectionTypePayload {
     area_threshold?: number;
     color: string;
     label: string;
+    categorize?: string;
   }>;
-  kind: 'intersection';
+  recipe_kind: string; // Updated to match OpenAPI spec (traffic_statistics_*)
+  kind: 'intersection'; // Legacy field for backward compatibility
   type: 'trafficStatistics';
   subtype: string; // e.g., "cross"
   frame?: string;
@@ -420,14 +424,18 @@ export const useRecipeStore = create<RecipeState>((set) => ({
       const payload: TrainTypePayload = {
         ...(shouldIncludeFrame && { frame: formValues.extractedFrame }),
         direction,
-        kind: 'train',
-        modelops_id: modelId,
+        // Use actual task type for OpenAPI spec
+kind: 'train', 
+        // Legacy field for backward compatibility
+modelops_id: modelId, 
         models,
         points,
+        recipe_kind: formValues.taskType,
         subtype,
         type: 'trainDetection',
-        // API only has description field, so we send the name as description
-        ...(formValues.name && { description: formValues.name }),
+        // Send both name and description fields
+        ...(formValues.name && { name: formValues.name }),
+        ...(formValues.description && { description: formValues.description }),
       };
 
       return payload;
@@ -445,14 +453,17 @@ export const useRecipeStore = create<RecipeState>((set) => ({
 
       const payload: IntersectionTypePayload = {
         ...(shouldIncludeFrame && { frame: formValues.extractedFrame }),
-        kind: 'intersection',
-        modelops_id: modelId,
+        // Use actual task type for OpenAPI spec
+kind: 'intersection', 
+        // Legacy field for backward compatibility
+modelops_id: modelId, 
         models,
         polygons: formValues.regions.map((region) => ({
           id: region.id,
           name: region.name,
           points: region.points,
         })),
+        recipe_kind: formValues.taskType,
         routes:
           formValues.connections?.map((conn) => ({
             from: conn.sourceId,
@@ -465,8 +476,9 @@ export const useRecipeStore = create<RecipeState>((set) => ({
           return 'general'; // straight road
         })(),
         type: 'trafficStatistics',
-        // API only has description field, so we send the name as description
-        ...(formValues.name && { description: formValues.name }),
+        // Send both name and description fields
+        ...(formValues.name && { name: formValues.name }),
+        ...(formValues.description && { description: formValues.description }),
       };
 
       return payload;

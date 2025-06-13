@@ -4,7 +4,7 @@ import { useCallback, useEffect,useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useModelStore } from "../lib/store/model-store";
-import { validateModelFile } from "../lib/validator/model";
+import { ModelKind, validateModelFile } from "../lib/validator/model";
 
 interface UploadProgressState {
   fileName: string;
@@ -92,7 +92,7 @@ export function useModelUpload() {
           description: "",
           id,
           name: file.name.split(".")[0],
-          type: file.name.split(".").pop() || "unknown",
+          model_kind: ModelKind.TrafficStatistics, // Default to traffic_statistics
         });
 
         notifications.show({

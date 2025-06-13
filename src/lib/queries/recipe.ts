@@ -330,7 +330,7 @@ export const MOCK_RECIPES: Recipe[] = [
     id: 'recipe-demo-cross',
 
     modelConfig: {
-      id: 'model_traffic_1',
+      id: '1',
       labels: [
         {
           area_threshold: 1024,
@@ -349,7 +349,7 @@ export const MOCK_RECIPES: Recipe[] = [
       version: 'v1.0.0',
     },
 
-    modelId: 'model_traffic_1',
+    modelId: '1',
 
     name: 'Cross Intersection Traffic Analysis',
 
@@ -421,7 +421,7 @@ export const MOCK_RECIPES: Recipe[] = [
     frameWidth: 600,
     id: 'recipe-cross-custom',
     modelConfig: {
-      id: 'model_traffic_2',
+      id: '2',
       labels: [
         {
           area_threshold: 1024,
@@ -459,7 +459,7 @@ export const MOCK_RECIPES: Recipe[] = [
       type: 'object_detection',
       version: 'v2.0.0',
     },
-    modelId: 'model_traffic_2',
+    modelId: '2',
     name: 'Cross Intersection Multi-Zone Analysis',
     regions: [
       {
@@ -523,7 +523,7 @@ export const MOCK_RECIPES: Recipe[] = [
     createdAt: '2024-01-15T08:00:00Z',
     description: '用於監測市區主要道路的車流量統計',
     id: 'recipe-1',
-    modelId: 'yolov8-traffic',
+    modelId: '1',
     name: '市區主幹道交通流量監測',
     regions: [
       {
@@ -555,7 +555,7 @@ export const MOCK_RECIPES: Recipe[] = [
     createdAt: '2024-01-20T10:30:00Z',
     description: '複雜十字路口的多向車流統計分析',
     id: 'recipe-2',
-    modelId: 'yolov8-traffic',
+    modelId: '1',
     name: '十字路口車流分析',
     regions: [
       {
@@ -591,7 +591,7 @@ export const MOCK_RECIPES: Recipe[] = [
     createdAt: '2024-02-01T14:00:00Z',
     description: '高速公路多車道車流量即時統計',
     id: 'recipe-3',
-    modelId: 'yolov8-highway',
+    modelId: '2',
     name: '高速公路車流監測',
     regions: [
       {
@@ -634,7 +634,7 @@ export const MOCK_RECIPES: Recipe[] = [
     createdAt: '2024-01-25T09:00:00Z',
     description: '監測列車進出站狀態及停靠時間',
     id: 'recipe-4',
-    modelId: 'yolov8-train',
+    modelId: '3',
     name: '台北車站月台監測',
     regions: [
       {
@@ -659,7 +659,7 @@ export const MOCK_RECIPES: Recipe[] = [
     createdAt: '2024-02-05T11:30:00Z',
     description: '偵測平交道區域的列車通過情況',
     id: 'recipe-5',
-    modelId: 'yolov8-train',
+    modelId: '3',
     name: '鐵路平交道安全監測',
     regions: [
       {
@@ -684,7 +684,7 @@ export const MOCK_RECIPES: Recipe[] = [
     createdAt: '2024-01-18T13:45:00Z',
     description: '監測高速鐵路隧道進出口的列車狀態',
     id: 'recipe-6',
-    modelId: 'yolov8-hsr',
+    modelId: '4',
     name: '高鐵隧道監測系統',
     regions: [
       {
@@ -714,7 +714,7 @@ export const MOCK_RECIPES: Recipe[] = [
     frameWidth: 600,
     id: 'recipe-urban-rail',
     modelConfig: {
-      id: 'model_train_1',
+      id: '3',
       labels: [
         {
           area_threshold: 8000,
@@ -752,7 +752,7 @@ export const MOCK_RECIPES: Recipe[] = [
       type: 'object_detection',
       version: 'v1.0.0',
     },
-    modelId: 'model_train_1',
+    modelId: '3',
     name: 'Urban Rail Detection System',
     regions: [
       {
@@ -847,13 +847,39 @@ export function useRecipe(id: string) {
   return useQuery({
     enabled: !!id,
     queryFn: async () => {
-      if (!id) return null;
+      console.log('useRecipe queryFn called with id:', id);
+      if (!id) {
+        console.log('No ID provided, returning null');
+        return null;
+      }
 
-      const result = await recipeService.getRecipe(id);
-      updateRecipe(id, result);
-      return result;
+      try {
+        console.log('Calling recipeService.getRecipe with id:', id);
+        const result = await recipeService.getRecipe(id);
+        console.log('Recipe fetched successfully:', result);
+        updateRecipe(id, result);
+        return result;
+      } catch (error) {
+        console.error('Error in useRecipe queryFn:', error);
+        throw error;
+      }
     },
     queryKey: recipeKeys.detail(id),
+    retry: (failureCount, error) => {
+      console.log('Retry logic - failureCount:', failureCount, 'error:', error);
+      // Don't retry if it's a 404 or if we're using mock mode
+      if (import.meta.env.VITE_USE_MOCK_API === 'true') {
+        console.log('Mock mode enabled, not retrying');
+        return false;
+      }
+      if (error && typeof error === 'object' && 'status' in error && error.status === 404) {
+        console.log('404 error, not retrying');
+        return false;
+      }
+      const shouldRetry = failureCount < 2;
+      console.log('Should retry:', shouldRetry);
+      return shouldRetry;
+    },
   });
 }
 
@@ -870,7 +896,6 @@ export function useCreateRecipe() {
       const payload = generateAPIPayload();
 
       if (!payload) {
-        console.error('Failed to generate API payload');
         throw new Error(
           'Failed to generate API payload. Please ensure all required fields are filled.'
         );

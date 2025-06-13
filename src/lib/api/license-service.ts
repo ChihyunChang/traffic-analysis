@@ -1,123 +1,218 @@
-import { deleteMockLicense,getMockLicense, getMockLicenses, updateMockLicense, uploadMockLicense } from '../../mocks/data/licenses';
+import { USE_MOCK_API } from '../config/mock-config';
+import { ErrorService } from '../errors';
 import type { 
   CreateLicenseRequest, 
   License, 
-  LicensesResponse, 
-  UILicense,
-  UpdateLicenseRequest} from '../../types/api';
-import { USE_MOCK_DATA } from '../config/mock-data';
+  LicensesList,
+  UpdateLicenseRequest
+} from '../validator/license';
+import { licenseSchema, licensesListSchema } from '../validator/license';
 import { clients } from './index';
 
 const api = clients.v1.private;
 
+// Mock data for development - using schema transformation
+const RAW_MOCK_LICENSES = [
+  {
+    id: 1,
+    name: 'Enterprise License 2024',
+    description: 'Enterprise license for production',
+    stored_filename: 'winedge_enterprise_2024.lic',
+    is_default: true,
+    created_time: '2024-01-15T10:00:00Z',
+    updated_time: '2024-01-15T10:00:00Z',
+    created_user: {
+      id: 'admin-001',
+      username: 'admin'
+    },
+    expires_at: null,
+    file_size: 2048,
+    status: 'active' as const,
+  },
+  {
+    id: 2,
+    name: 'Development License 2024',
+    description: 'Development environment license',
+    stored_filename: 'winedge_development_2024.lic',
+    is_default: false,
+    created_time: '2024-02-01T14:30:00Z',
+    updated_time: '2024-02-01T14:30:00Z',
+    created_user: {
+      id: 'dev-001',
+      username: 'john.doe'
+    },
+    expires_at: '2024-12-31T23:59:59Z',
+    file_size: 1536,
+    status: 'active' as const,
+  },
+  {
+    id: 3,
+    name: 'Trial License 2024',
+    description: 'Trial license with limited duration',
+    stored_filename: 'winedge_trial_2024.lic',
+    is_default: false,
+    created_time: '2024-01-01T09:00:00Z',
+    updated_time: '2024-01-01T09:00:00Z',
+    created_user: {
+      id: 'trial-001',
+      username: 'trial.user'
+    },
+    expires_at: '2024-06-30T23:59:59Z',
+    file_size: 1024,
+    status: 'expired' as const,
+  },
+];
+
+// Transform using the schema to ensure type compatibility
+const MOCK_LICENSES = RAW_MOCK_LICENSES.map(license => licenseSchema.parse(license));
+
 export const licenseService = {
   
   // Delete a license
-  deleteLicense: async (id: number): Promise<void> => {
-    if (USE_MOCK_DATA.licenses) {
-      await new Promise(resolve => setTimeout(resolve, 500));
-      const success = deleteMockLicense(id);
-      if (!success) throw new Error('License not found');
-      return;
+  async deleteLicense(id: number): Promise<void> {
+    try {
+      await api.delete(`/licenses/${id}`);
+    } catch (error) {
+      if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        const index = MOCK_LICENSES.findIndex(l => l.id === id);
+        if (index === -1) {
+          throw new Error('License not found');
+        }
+        MOCK_LICENSES.splice(index, 1);
+        return;
+      }
+      throw error;
     }
-    await api.delete(`/licenses/${id}`);
   },
 
   // Get a single license by ID
-  getLicense: async (id: number): Promise<UILicense> => {
-    if (USE_MOCK_DATA.licenses) {
-      await new Promise(resolve => setTimeout(resolve, 300));
-      const license = getMockLicense(id);
-      if (!license) throw new Error('License not found');
-      return license as UILicense;
+  async getLicense(id: number): Promise<License> {
+    try {
+      const { data } = await api.get(`/licenses/${id}`);
+      return licenseSchema.parse(data);
+    } catch (error) {
+      if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const license = MOCK_LICENSES.find(l => l.id === id);
+        if (!license) {
+          throw new Error('License not found');
+        }
+        return license;
+      }
+      throw error;
     }
-    const response = await api.get<License>(`/licenses/${id}`);
-    // Map API response to UI format
-    return {
-      ...response.data,
-      file_name: response.data.stored_filename,
-      uploaded_at: response.data.created_time,
-      uploaded_by: response.data.created_user.username
-    };
   },
 
   // Get all licenses with pagination
-  getLicenses: async (params?: { page?: string; page_size?: string }): Promise<LicensesResponse> => {
-    if (USE_MOCK_DATA.licenses) {
-      await new Promise(resolve => setTimeout(resolve, 500));
-      const mockResult = getMockLicenses(
-        params?.page ? parseInt(params.page) : 1, 
-        params?.page_size === 'all' ? 999 : (params?.page_size ? parseInt(params.page_size) : 10)
-      );
-      // Map mock results to include both UI and API fields
-      return {
-        ...mockResult,
-        results: mockResult.results.map(license => ({
-          ...license,
-          created_time: license.uploaded_at || new Date().toISOString(),
-          created_user: {
-            id: '1',
-            username: license.uploaded_by || 'admin'
-          },
-          description: license.name,
-          stored_filename: license.file_name || '',
-          updated_time: license.uploaded_at || new Date().toISOString()
-        }))
-      } as LicensesResponse;
+  async getLicenses(params?: { page?: string; page_size?: string }): Promise<LicensesList> {
+    try {
+      const { data } = await api.get('/licenses', { params });
+      return licensesListSchema.parse(data);
+    } catch (error) {
+      if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        const page = params?.page ? parseInt(params.page) : 1;
+        const pageSize = params?.page_size === 'all' ? 999 : (params?.page_size ? parseInt(params.page_size) : 10);
+        const start = (page - 1) * pageSize;
+        const end = start + pageSize;
+        
+        const paginatedLicenses = MOCK_LICENSES.slice(start, end);
+        
+        return {
+          count: MOCK_LICENSES.length,
+          next: end < MOCK_LICENSES.length ? `/api/v1/licenses?page=${page + 1}&page_size=${pageSize}` : null,
+          previous: page > 1 ? `/api/v1/licenses?page=${page - 1}&page_size=${pageSize}` : null,
+          results: paginatedLicenses,
+        };
+      }
+      throw error;
     }
-    const response = await api.get<LicensesResponse>('/licenses', { params });
-    return response.data;
   },
 
   // Set license as default
-  setDefaultLicense: async (id: number): Promise<UILicense> => {
-    return licenseService.updateLicense(id, { is_default: true });
+  async setDefaultLicense(id: number): Promise<License> {
+    return this.updateLicense(id, { is_default: true });
   },
 
   // Update a license
-  updateLicense: async (id: number, data: UpdateLicenseRequest): Promise<UILicense> => {
-    if (USE_MOCK_DATA.licenses) {
-      await new Promise(resolve => setTimeout(resolve, 600));
-      const license = updateMockLicense(id, data);
-      if (!license) throw new Error('License not found');
-      return license as UILicense;
+  async updateLicense(id: number, updateData: UpdateLicenseRequest): Promise<License> {
+    try {
+      const { data } = await api.patch(`/licenses/${id}`, updateData);
+      return licenseSchema.parse(data);
+    } catch (error) {
+      if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
+        await new Promise(resolve => setTimeout(resolve, 600));
+        
+        const licenseIndex = MOCK_LICENSES.findIndex(l => l.id === id);
+        if (licenseIndex === -1) {
+          throw new Error('License not found');
+        }
+        
+        // If setting as default, remove default from other licenses
+        if (updateData.is_default) {
+          MOCK_LICENSES.forEach(l => l.is_default = false);
+        }
+        
+        MOCK_LICENSES[licenseIndex] = {
+          ...MOCK_LICENSES[licenseIndex],
+          ...updateData,
+        };
+        
+        return MOCK_LICENSES[licenseIndex];
+      }
+      throw error;
     }
-    const response = await api.patch<License>(`/licenses/${id}`, data);
-    // Map API response to UI format
-    return {
-      ...response.data,
-      file_name: response.data.stored_filename,
-      uploaded_at: response.data.created_time,
-      uploaded_by: response.data.created_user.username
-    };
   },
 
   // Upload a new license
-  uploadLicense: async (data: CreateLicenseRequest & { file: File }): Promise<UILicense> => {
-    if (USE_MOCK_DATA.licenses) {
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      return uploadMockLicense(data) as UILicense;
-    }
-    const formData = new FormData();
-    formData.append('name', data.name);
-    formData.append('file', data.file);
-    if (data.description) {
-      formData.append('description', data.description);
-    }
-    formData.append('is_default', data.is_default || 'false');
+  async uploadLicense(data: CreateLicenseRequest & { file: File }): Promise<License> {
+    try {
+      const formData = new FormData();
+      formData.append('name', data.name);
+      formData.append('file', data.file);
+      formData.append('is_default', data.is_default.toString());
 
-    const response = await api.post<License>('/licenses', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
-    // Map API response to UI format
-    return {
-      ...response.data,
-      file_name: response.data.stored_filename,
-      file_size: data.file.size,
-      uploaded_at: response.data.created_time,
-      uploaded_by: response.data.created_user.username
-    };
+      const { data: responseData } = await api.post('/licenses', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      return licenseSchema.parse(responseData);
+    } catch (error) {
+      if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        // If setting as default, remove default from existing licenses
+        if (data.is_default) {
+          MOCK_LICENSES.forEach(l => l.is_default = false);
+        }
+        
+        // Create raw license data and transform it
+        const rawLicense = {
+          id: Math.max(...MOCK_LICENSES.map(l => l.id)) + 1,
+          name: data.name,
+          description: `Uploaded license: ${data.name}`,
+          stored_filename: data.file.name,
+          is_default: data.is_default,
+          created_time: new Date().toISOString(),
+          updated_time: new Date().toISOString(),
+          created_user: {
+            id: 'current-user',
+            username: 'current_user'
+          },
+          expires_at: null,
+          file_size: data.file.size,
+          status: 'active' as const,
+        };
+        
+        const newLicense = licenseSchema.parse(rawLicense);
+        
+        MOCK_LICENSES.push(newLicense);
+        return newLicense;
+      }
+      throw error;
+    }
   },
 };

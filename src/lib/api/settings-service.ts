@@ -87,7 +87,7 @@ list: async (params?: { page?: number; size?: number }): Promise<LicensesList> =
       if (USE_MOCK_API) {
         // Simulate network delay
         await new Promise(resolve => setTimeout(resolve, 500));
-        return licensesListSchema.parse(getMockKeys(params?.page, params?.size));
+        return licensesListSchema.parse({ count: getMockKeys().length, next: null, previous: null, results: getMockKeys() });
       }
       
       const response = await api.get('/key', { params });

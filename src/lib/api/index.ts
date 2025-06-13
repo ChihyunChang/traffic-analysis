@@ -9,9 +9,8 @@ const API_BASE_URL = '/api/v1';
 const createClient = (baseURL: string, useAuth = true) => {
   const client = axios.create({
     baseURL,
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    // Don't set default Content-Type - let requests set their own
+    // FormData needs multipart/form-data, JSON needs application/json
     timeout: 30000,
   });
 
@@ -23,6 +22,25 @@ const createClient = (baseURL: string, useAuth = true) => {
         if (token) {
           config.headers['Authorization'] = `Token ${token}`;
         }
+        
+        // Set Content-Type for JSON requests only (not for FormData)
+        if (config.data && !(config.data instanceof FormData) && !config.headers['Content-Type']) {
+          config.headers['Content-Type'] = 'application/json';
+        }
+        
+        return config;
+      },
+      (error) => Promise.reject(error)
+    );
+  } else {
+    // Add request interceptor for non-auth clients too (for Content-Type handling)
+    client.interceptors.request.use(
+      (config) => {
+        // Set Content-Type for JSON requests only (not for FormData)
+        if (config.data && !(config.data instanceof FormData) && !config.headers['Content-Type']) {
+          config.headers['Content-Type'] = 'application/json';
+        }
+        
         return config;
       },
       (error) => Promise.reject(error)
@@ -31,7 +49,9 @@ const createClient = (baseURL: string, useAuth = true) => {
 
   // Add response interceptor for error handling
   client.interceptors.response.use(
-    (response) => response,
+    (response) => {
+      return response;
+    },
     (error) => {
       // Handle auth errors
       if (error.response && error.response.status === 401) {

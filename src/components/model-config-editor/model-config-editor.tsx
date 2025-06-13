@@ -13,11 +13,12 @@ import {
   useComputedColorScheme,
   useMantineTheme,
 } from '@mantine/core';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { MODEL_TASK_TYPES } from '@/lib/constants/task-types';
+import { useLicenses } from '@/lib/queries/license';
 import type { UIModelLabel } from '@/lib/validator/model';
 
 import { LabelEditor } from './label-editor';
@@ -31,13 +32,28 @@ export function ModelConfigEditor({ readOnly = false }: ModelConfigEditorProps) 
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
-  
+
   // Get form context from parent FormProvider
   const { control, watch, setValue, getValues } = useFormContext();
-  
+
+  // Fetch licenses for the selector
+  const { data: licensesData, isLoading: licensesLoading } = useLicenses();
+
   // Watch form fields
   const labels = watch('labels') || [];
   const fileName = watch('fileName');
+  const currentLicenseId = watch('licensesId');
+
+  // Set default license when licenses data becomes available and no license is selected
+  useEffect(() => {
+    if (licensesData && !licensesLoading && !readOnly && !currentLicenseId) {
+      const licenses = licensesData.results || [];
+      const defaultLicense = licenses.find((l: any) => l.is_default) || licenses[0];
+      if (defaultLicense) {
+        setValue('licensesId', defaultLicense.id.toString());
+      }
+    }
+  }, [licensesData, licensesLoading, readOnly, currentLicenseId, setValue]);
 
   const handleUpdateLabel = useCallback(
     (id: string, updates: Partial<UIModelLabel>) => {
@@ -51,12 +67,9 @@ export function ModelConfigEditor({ readOnly = false }: ModelConfigEditorProps) 
   );
 
   // Toggling is disabled in model configuration - labels are always treated as enabled
-  const handleToggleEnabled = useCallback(
-    () => {
-      // No-op - toggling is disabled in this context
-    },
-    []
-  );
+  const handleToggleEnabled = useCallback(() => {
+    // No-op - toggling is disabled in this context
+  }, []);
 
   const cardBg = isDark ? theme.colors.dark?.[7] || theme.colors.gray[8] : theme.white;
   const surfaceBg = isDark ? theme.colors.dark?.[6] || theme.colors.gray[7] : theme.colors.gray[0];
@@ -96,7 +109,9 @@ export function ModelConfigEditor({ readOnly = false }: ModelConfigEditorProps) 
                       label={
                         <>
                           {t('form.modelName')}
-                          <Text component="span" c="red" ml={2}>*</Text>
+                          <Text component="span" c="red" ml={2}>
+                            *
+                          </Text>
                         </>
                       }
                       placeholder={t('form.modelNamePlaceholder')}
@@ -115,17 +130,25 @@ export function ModelConfigEditor({ readOnly = false }: ModelConfigEditorProps) 
                       {...field}
                       label={
                         <>
-                          {t('form.taskType')}
-                          <Text component="span" c="red" ml={2}>*</Text>
+                          {t('form.type')}
+                          <Text component="span" c="red" ml={2}>
+                            *
+                          </Text>
                         </>
                       }
                       value={field.value || null}
                       onChange={(value) => field.onChange(value || '')}
                       data={[
-                        { label: t('models:taskType.trafficStatistics'), value: MODEL_TASK_TYPES.TRAFFIC_STATISTICS },
-                        { label: t('models:taskType.trainDetection'), value: MODEL_TASK_TYPES.TRAIN_DETECTION },
+                        {
+                          label: t('models:type.trafficStatistics'),
+                          value: MODEL_TASK_TYPES.TRAFFIC_STATISTICS,
+                        },
+                        {
+                          label: t('models:type.trainDetection'),
+                          value: MODEL_TASK_TYPES.TRAIN_DETECTION,
+                        },
                       ]}
-                      placeholder={t('form.selectTaskType')}
+                      placeholder={t('form.selectType')}
                       clearable={false}
                       searchable={false}
                       comboboxProps={{
@@ -138,25 +161,84 @@ export function ModelConfigEditor({ readOnly = false }: ModelConfigEditorProps) 
                 />
               </Group>
 
-              {fileName && (
-                <div>
-                  <Text size="sm" fw={500} mb={5}>
-                    {t('form.fileName')}
-                  </Text>
-                  <Paper
-                    p="sm"
-                    withBorder
-                    style={{
-                      backgroundColor: surfaceBg,
-                      borderColor: isDark
-                        ? theme.colors.dark?.[4] || theme.colors.gray[6]
-                        : theme.colors.gray[3],
+              {/* License and File Name Row */}
+              <Group grow align="flex-start">
+                {/* License Selector */}
+                {!readOnly && (
+                  <Controller
+                    name="licensesId"
+                    control={control}
+                    rules={{
+                      required: t('validation.licenseRequired', 'License selection is required'),
                     }}
-                  >
-                    <Text size="sm">{fileName}</Text>
-                  </Paper>
-                </div>
-              )}
+                    render={({ field, fieldState }) => {
+                      const licenses = licensesData?.results || [];
+                      const licenseOptions = licenses.map((license: any) => ({
+                        label: `${license.name}${license.is_default ? ' (Default)' : ''}`,
+                        value: license.id.toString(),
+                      }));
+
+                      return (
+                        <Select
+                          {...field}
+                          label={
+                            <>
+                              {t('form.license', 'License')}
+                              <Text component="span" c="red" ml={2}>
+                                *
+                              </Text>
+                            </>
+                          }
+                          value={field.value || null}
+                          onChange={(value) => field.onChange(value || '')}
+                          data={licenseOptions}
+                          placeholder={t('form.selectLicense', 'Select a license')}
+                          clearable={false}
+                          searchable={true}
+                          comboboxProps={{
+                            withinPortal: true,
+                          }}
+                          error={fieldState.error?.message}
+                          disabled={licenses.length === 0}
+                          description={
+                            licenses.length === 0
+                              ? t(
+                                  'form.noLicensesAvailable',
+                                  'No licenses available. Please upload a license first.'
+                                )
+                              : undefined
+                          }
+                        />
+                      );
+                    }}
+                  />
+                )}
+
+                {/* File Name Display */}
+                {fileName && (
+                  <div>
+                    <Text size="sm" fw={500} mb={5}>
+                      {t('form.fileName')}
+                    </Text>
+                    <Paper
+                      p="sm"
+                      withBorder
+                      style={{
+                        alignItems: 'center',
+                        backgroundColor: surfaceBg,
+
+                        borderColor: isDark
+                          ? theme.colors.dark?.[4] || theme.colors.gray[6]
+                          : theme.colors.gray[3],
+                        display: 'flex',
+                        height: 36,
+                      }}
+                    >
+                      <Text size="sm">{fileName}</Text>
+                    </Paper>
+                  </div>
+                )}
+              </Group>
 
               <Controller
                 name="description"
@@ -164,8 +246,8 @@ export function ModelConfigEditor({ readOnly = false }: ModelConfigEditorProps) 
                 rules={{
                   maxLength: {
                     message: t('validation.descriptionTooLong'),
-                    value: 500
-                  }
+                    value: 500,
+                  },
                 }}
                 render={({ field, fieldState }) => (
                   <Textarea

@@ -551,7 +551,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
             </Button>
             <Button
               onClick={() => {
-                const updates: any = {};
+                const updates: { name?: string; description?: string } = {};
                 const newName = tempRecipeName || formValues.name;
                 const newDescription = tempRecipeDescription || formValues.description;
                 

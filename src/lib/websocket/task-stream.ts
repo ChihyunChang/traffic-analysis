@@ -75,7 +75,7 @@ export function useTaskStream({
             setIsStreaming(false);
           }
         } catch (e) {
-          console.error('Error parsing JSON:', e);
+          // Error parsing JSON
         }
       }
     };

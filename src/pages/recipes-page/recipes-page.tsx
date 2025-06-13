@@ -21,6 +21,7 @@ import { PageLayout } from '@/components/page-layout/page-layout';
 import { ConfirmationDialog, DataTable } from '@/components/ui';
 import { TASK_TYPE_TRANSLATION_KEYS } from '@/lib/constants/task-types';
 import { formatRelativeTime } from '@/lib/display-utils';
+import { usePageTableHeight } from '@/lib/hooks';
 import { useModelDetails } from '@/lib/queries/model';
 import {
   useDeleteRecipe,
@@ -141,6 +142,7 @@ export function RecipesPage() {
   const { t } = useTranslation(['recipes', 'common']);
   const navigate = useNavigate();
   const theme = useMantineTheme();
+  const { tableHeight } = usePageTableHeight();
   const { data: recipesData, isLoading, refetch } = useRecipes();
   const recipes = useRecipeStore((state) => state.recipes);
   const deleteRecipeMutation = useDeleteRecipe();
@@ -316,6 +318,7 @@ export function RecipesPage() {
       render: (recipe: DisplayRecipe) => (
         <Text size="sm">{formatRelativeTime(recipe.createdAt)}</Text>
       ),
+      sortable: true,
       width: 120,
     },
     {
@@ -324,6 +327,7 @@ export function RecipesPage() {
       render: (recipe: DisplayRecipe) => (
         <Text size="sm">{formatRelativeTime(recipe.updatedAt)}</Text>
       ),
+      sortable: true,
       width: 120,
     },
     {
@@ -476,7 +480,7 @@ export function RecipesPage() {
           loading={isLoading}
           actions={actions}
           onRowClick={handleViewDetails}
-          height={700}
+          height={tableHeight}
           emptyMessage={t('recipes:noRecipes')}
           defaultSort={{ direction: 'desc', key: 'createdAt' }}
           showPagination={true}

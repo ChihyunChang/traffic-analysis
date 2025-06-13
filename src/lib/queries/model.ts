@@ -5,6 +5,7 @@ import { modelService } from '../api';
 import { ErrorService } from '../errors';
 import type { Model } from '../store/model-store';
 import { useModelStore } from '../store/model-store';
+import { ModelKind } from '../validator/model';
 import type { APIModelLabel, UIModelLabel } from '../validator/model';
 import { toAPILabels } from '../validator/model';
 
@@ -14,6 +15,7 @@ export const modelKeys = {
   details: () => [...modelKeys.all, 'detail'] as const,
   list: (filters: string) => [...modelKeys.lists(), { filters }] as const,
   lists: () => [...modelKeys.all, 'list'] as const,
+  labels: (id: string) => [...modelKeys.all, 'labels', id] as const,
 };
 
 export function useModels() {
@@ -38,6 +40,9 @@ export function useModels() {
       }
     },
     queryKey: modelKeys.lists(),
+    staleTime: 0, // Always fetch fresh data
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
   });
 }
 
@@ -71,8 +76,8 @@ export function useUploadModel() {
       const tempModel: Model = {
         createdAt: new Date().toISOString(),
         id: tempId,
+        model_kind: ModelKind.TrafficStatistics, // Default for temporary
         name: file.name,
-        type: file.type || 'application/octet-stream',
         uploadedAt: new Date().toISOString(),
       };
 
@@ -142,7 +147,7 @@ export function useDeleteModel() {
       queryClient.invalidateQueries({
         queryKey: modelKeys.lists(),
       });
-      ErrorService.showSuccess('Model deleted successfully');
+      ErrorService.showSuccess({ key: 'success.modelDeleted' });
     },
   });
 }
@@ -157,7 +162,8 @@ export function useCreateModel() {
       name: string;
       labels: UIModelLabel[];
       modelId?: number;
-      kind: string;
+      kind: ModelKind | string; // Accept ModelKind enum or string
+      licenses_id?: string; // New required field from OpenAPI spec
     }) => {
       // Validate required fields per OpenAPI spec
       if (!data.name || data.name.trim().length === 0) {
@@ -174,15 +180,21 @@ export function useCreateModel() {
           'Model ID must be extracted from the uploaded model file. Please ensure the model file contains a valid model_id in its configuration.'
         );
       }
+      if (!data.licenses_id) {
+        throw new Error('License ID is required');
+      }
 
       const apiLabels = toAPILabels(data.labels);
 
       const newModel = await modelService.createModel(data.file, {
-        file_name: data.file.name,
-        kind: data.kind,
-        labels: JSON.stringify(apiLabels),
+        name: data.name, // New required field
+        model_kind: data.kind as ModelKind,
         model_id: data.modelId,
         model_name: data.name,
+        file_name: data.file.name, 
+        labels: JSON.stringify(apiLabels), 
+        licenses_id: data.licenses_id,
+        description: '', // Add empty description
       });
 
       // Update the store with the new model
@@ -194,13 +206,25 @@ export function useCreateModel() {
         title: 'Failed to create model',
       });
     },
-    onSuccess: () => {
-      // Invalidate and refetch the models list
+    onSuccess: (newModel) => {
+      // Update the store immediately
+      addModel(newModel);
+
+      // Immediately update the query cache with the new model
+      queryClient.setQueryData(modelKeys.lists(), (oldData: any) => {
+        if (oldData && Array.isArray(oldData)) {
+          return [newModel, ...oldData];
+        }
+        return [newModel];
+      });
+
+      // Show success notification
+      ErrorService.showSuccess({ key: 'success.modelCreated' });
+
+      // Trigger background refetch to ensure data consistency  
       queryClient.invalidateQueries({
         queryKey: modelKeys.lists(),
       });
-
-      ErrorService.showSuccess('Model created successfully');
     },
   });
 }
@@ -237,7 +261,7 @@ export function useUpdateModel() {
         queryKey: modelKeys.lists(),
       });
 
-      ErrorService.showSuccess('Model updated successfully');
+      ErrorService.showSuccess({ key: 'success.modelUpdated' });
     },
   });
 }
@@ -247,23 +271,18 @@ export function useModelLabels(modelId: string, taskType?: string) {
   return useQuery({
     enabled: !!modelId,
     queryFn: async () => {
-      console.log('useModelLabels - fetching model:', modelId, 'taskType:', taskType);
       const model = await modelService.getModel(modelId);
-      console.log('useModelLabels - model received:', model);
-      console.log('useModelLabels - model.labels:', model.labels);
 
       // Return the labels from the model if available
       if (model.labels && Array.isArray(model.labels) && model.labels.length > 0) {
-        console.log('useModelLabels - returning model labels:', model.labels);
         return model.labels;
       }
 
       // If no labels from API, provide sensible defaults based on model kind
       const fallbackLabels: UIModelLabel[] = [];
       
-      // Check if it's an intersection/traffic model
-      if (model.kind === 'intersection' || model.task === 'trafficStatistics' || taskType === 'trafficStatistics') {
-        console.log('useModelLabels - providing fallback labels for intersection model');
+      // Check if it's a traffic statistics model
+      if (model.model_kind === ModelKind.TrafficStatistics || taskType === 'trafficStatistics') {
         // Common traffic detection labels
         const trafficLabels = [
           { color: '#FF6B6B', id: 'car', name: 'car' },
@@ -287,14 +306,13 @@ export function useModelLabels(modelId: string, taskType?: string) {
           });
         });
         
-        console.log('useModelLabels - returning fallback labels:', fallbackLabels);
         return fallbackLabels;
       }
       
       // Return empty array if no labels and no applicable fallbacks
       return [];
     },
-    queryKey: modelKeys.detail(modelId),
+    queryKey: modelKeys.labels(modelId),
     // Cache for 5 minutes
     staleTime: 5 * 60 * 1000,
   });

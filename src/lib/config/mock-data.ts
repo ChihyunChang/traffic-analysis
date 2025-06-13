@@ -3,7 +3,7 @@
 // Set to false to use real API endpoints
 
 export const USE_MOCK_DATA = {
-  licenses: true,
+  licenses: false,
   models: false,
   recipes: false,
   tasks: true,
