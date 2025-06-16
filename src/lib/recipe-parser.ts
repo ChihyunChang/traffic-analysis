@@ -1,5 +1,11 @@
 import { getProxiedImageUrl } from './utils/image-proxy';
-import type { APIRecipeResponse, Point, RecipeResponse, RoadType, TaskType } from './validator/recipe';
+import type {
+  APIRecipeResponse,
+  Point,
+  RecipeResponse,
+  RoadType,
+  TaskType,
+} from './validator/recipe';
 
 /**
  * Default region colors
@@ -37,17 +43,21 @@ interface AnnotationData {
  * Convert API recipe response to UI recipe format
  */
 export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse {
-  
   // Parse annotations data - only support annotations.regions structure
   let annotationData: AnnotationData | null = null;
-  
+
   // Check if annotations contains intersection data (routes and regions)
-  if (apiRecipe.annotations && typeof apiRecipe.annotations === 'object' && !Array.isArray(apiRecipe.annotations)) {
+  if (
+    apiRecipe.annotations &&
+    typeof apiRecipe.annotations === 'object' &&
+    !Array.isArray(apiRecipe.annotations)
+  ) {
     const annotationsObj = apiRecipe.annotations as {
       regions?: Array<{
         id: string;
         name: string;
         points: Array<{ x: number; y: number }>;
+        color?: string;
       }>;
       routes?: Array<{
         from: string;
@@ -57,38 +67,8 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
     if ('routes' in annotationsObj || 'regions' in annotationsObj) {
       annotationData = {
         regions: annotationsObj.regions || [],
-        routes: annotationsObj.routes || []
+        routes: annotationsObj.routes || [],
       };
-    }
-  } else if (apiRecipe.polygons) {
-    try {
-      // Handle array format from API
-      if (Array.isArray(apiRecipe.polygons) && apiRecipe.polygons.length > 0) {
-        const firstItem = apiRecipe.polygons[0];
-        const parsed = typeof firstItem === 'string' ? JSON.parse(firstItem) : firstItem;
-        // Convert legacy polygons to regions
-        if (parsed.regions) {
-          annotationData = {
-            regions: parsed.regions,
-            routes: parsed.routes || []
-          };
-        }
-      } else if (typeof apiRecipe.polygons === 'string') {
-        const parsed = JSON.parse(apiRecipe.polygons);
-        if (parsed.regions) {
-          annotationData = {
-            regions: parsed.regions,
-            routes: parsed.routes || []
-          };
-        }
-      } else if (apiRecipe.polygons && typeof apiRecipe.polygons === 'object' && 'regions' in apiRecipe.polygons) {
-        annotationData = {
-          regions: (apiRecipe.polygons as any).regions || [],
-          routes: (apiRecipe.polygons as any).routes || []
-        };
-      }
-    } catch {
-      // Failed to parse polygons
     }
   }
 
@@ -100,12 +80,16 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
   let points: Array<{ x: number; y: number }> | undefined = undefined;
 
   // Check if this is a train detection recipe with annotations
-  const isTrainDetection = apiRecipe.recipe_kind?.startsWith('train_detection') || apiRecipe.kind === 'train';
+  const isTrainDetection =
+    apiRecipe.recipe_kind?.startsWith('train_detection') || apiRecipe.kind === 'train';
   // Check if this is traffic statistics based on recipe_kind or other indicators
-  const isTrafficStatistics = apiRecipe.recipe_kind?.startsWith('traffic_statistics') || 
-                             (!apiRecipe.recipe_kind && !apiRecipe.kind && apiRecipe.params && Array.isArray(apiRecipe.params));
-  
-  
+  const isTrafficStatistics =
+    apiRecipe.recipe_kind?.startsWith('traffic_statistics') ||
+    (!apiRecipe.recipe_kind &&
+      !apiRecipe.kind &&
+      apiRecipe.params &&
+      Array.isArray(apiRecipe.params));
+
   if (isTrainDetection && apiRecipe.annotations) {
     // Handle both array and object formats for train detection annotations
     let annotation: {
@@ -115,15 +99,14 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
       };
       points: Point[];
     } | null = null;
-    
+
     if (Array.isArray(apiRecipe.annotations) && apiRecipe.annotations.length > 0) {
       annotation = apiRecipe.annotations[0];
     } else if (typeof apiRecipe.annotations === 'object' && 'points' in apiRecipe.annotations) {
       // Handle single object format
       annotation = apiRecipe.annotations;
     }
-    
-    
+
     if (annotation && annotation.points && annotation.points.length >= 3) {
       const region = {
         color: getDefaultRegionColor(0),
@@ -144,7 +127,7 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
       }))
     );
   }
-  
+
   // Need to process points here before using it
   // Check if params is a 4-element array (legacy ROI format)
   if (apiRecipe.params && Array.isArray(apiRecipe.params) && apiRecipe.params.length === 4) {
@@ -153,10 +136,10 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
       { x: apiRecipe.params[0], y: apiRecipe.params[1] },
       { x: apiRecipe.params[2], y: apiRecipe.params[1] },
       { x: apiRecipe.params[2], y: apiRecipe.params[3] },
-      { x: apiRecipe.params[0], y: apiRecipe.params[3] }
+      { x: apiRecipe.params[0], y: apiRecipe.params[3] },
     ];
   }
-  
+
   if (isTrafficStatistics && points && points.length >= 3 && regions.length === 0) {
     // For legacy traffic statistics with points but no regions, create a region from points
     regions.push({
@@ -176,7 +159,7 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
       }))
     );
   }
-  
+
   // Process annotations for points if not already set
   if (!points && apiRecipe.annotations) {
     // Try new annotations format first (OpenAPI spec)
@@ -187,14 +170,14 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
       };
       points: Point[];
     } | null = null;
-    
+
     // Handle both array and object formats
     if (Array.isArray(apiRecipe.annotations) && apiRecipe.annotations.length > 0) {
       annotation = apiRecipe.annotations[0];
     } else if (typeof apiRecipe.annotations === 'object' && 'points' in apiRecipe.annotations) {
       annotation = apiRecipe.annotations;
     }
-    
+
     if (annotation && annotation.points && annotation.points.length >= 3) {
       // Use points directly
       points = annotation.points;
@@ -212,7 +195,7 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
         { x: roiArray[0], y: roiArray[1] },
         { x: roiArray[2], y: roiArray[1] },
         { x: roiArray[2], y: roiArray[3] },
-        { x: roiArray[0], y: roiArray[3] }
+        { x: roiArray[0], y: roiArray[3] },
       ];
     }
   }
@@ -223,16 +206,30 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
   const labels = apiRecipe.labels || [];
   const modelConfig = {
     confidence: labels[0]?.confidence || 0.75,
-    labels: labels.map((label, index) => ({
-      areaThreshold: label.area_threshold || 0,
-      color: label.color || '#FF6B6B', // Default color if missing
-      confidence: label.confidence || 0.75,
-      enabled: true, // These are the enabled labels from the recipe
-      heightThreshold: label.height_threshold || 0,
-      id: `label_${index}`,
-      name: label.label,
-      widthThreshold: label.width_threshold || 0,
-    })),
+    labels: labels.map((label, index) => {
+      // Map vehicleCategory from categorize field
+      let vehicleCategory: string | undefined;
+      if (label.categorize === 'special_vehicle') {
+        vehicleCategory = 'special';
+      } else if (label.categorize === 'construction_vehicle') {
+        vehicleCategory = 'construction';
+      }
+
+      return {
+        areaThreshold: label.area_threshold || 0,
+        color: label.color || '#FF6B6B', // Default color if missing
+        confidence: label.confidence || 0.75,
+        enabled: true, // These are the enabled labels from the recipe
+        heightThreshold: label.height_threshold || 0,
+        id: `label_${index}`,
+        name: label.label,
+        widthThreshold: label.width_threshold || 0,
+        // Include categorize field if present
+        ...(label.categorize && { categorize: label.categorize }),
+        // Include vehicleCategory if mapped
+        ...(vehicleCategory && { vehicleCategory }),
+      };
+    }),
     modelId: apiRecipe.modelops_id.toString(),
   };
 
@@ -246,7 +243,8 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
     taskType = 'traffic_statistics_straight_road';
   } else if (apiRecipe.kind === 'train') {
     // Legacy fallback for older API responses
-    const trainSubtype = (apiRecipe as APIRecipeResponse & { train_subtype?: string }).train_subtype || 'tra'; // default to TRA
+    const trainSubtype =
+      (apiRecipe as APIRecipeResponse & { train_subtype?: string }).train_subtype || 'tra'; // default to TRA
     if (trainSubtype === 'tra') {
       taskType = 'train_detection_tra';
     } else if (trainSubtype === 'thsr') {
@@ -270,9 +268,12 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
   // Map sub_type to roadType for traffic tasks
   let roadType: RoadType | undefined = undefined;
   // Check if it's a traffic statistics task (either by recipe_kind or legacy kind)
-  const isTrafficTask = (apiRecipe.recipe_kind && apiRecipe.recipe_kind !== null && apiRecipe.recipe_kind.startsWith('traffic_statistics')) || 
-                       (apiRecipe.kind && apiRecipe.kind !== 'train');
-  
+  const isTrafficTask =
+    (apiRecipe.recipe_kind &&
+      apiRecipe.recipe_kind !== null &&
+      apiRecipe.recipe_kind.startsWith('traffic_statistics')) ||
+    (apiRecipe.kind && apiRecipe.kind !== 'train');
+
   if (isTrafficTask) {
     if (apiRecipe.sub_type === 'cross' || taskType.includes('intersection')) {
       roadType = 'crossroads';
@@ -305,7 +306,6 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
         : `Traffic Statistics Recipe ${apiRecipe.id}`;
     })();
 
-  
   const result = {
     // Add task count fields for table display
     activeUsedTasksCount: 0,
@@ -319,50 +319,35 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
     // Assume HD video frame height
     createdAt: apiRecipe.created_time || new Date().toISOString(),
 
-    
     // Map creator info if available
-createdBy: apiRecipe.created_user,
+    createdBy: apiRecipe.created_user,
 
-    
-// Use the description from API as the recipe name for UI
-description: '',
+    // Use the description from API as the recipe name for UI
+    description: '',
 
-    
-extractedFrame: frameUrl,
+    extractedFrame: frameUrl,
 
-    
-id: apiRecipe.id.toString(),
+    id: apiRecipe.id.toString(),
 
-    
-modelConfig,
+    modelConfig,
 
-    
-modelId: apiRecipe.modelops_id.toString(),
+    modelId: apiRecipe.modelops_id.toString(),
 
-    
-name: recipeName,
+    name: recipeName,
 
-    
-points,
+    points,
 
-    
-regions,
+    regions,
 
-    
-roadType,
+    roadType,
 
-    
     status: 'active' as const,
 
-    
+    taskType: taskType as TaskType,
 
-taskType: taskType as TaskType,
+    totalUsedTasksCount: 0,
 
-    
-
-totalUsedTasksCount: 0,
-    
-// Map API direction format to UI trainDirections format
+    // Map API direction format to UI trainDirections format
     // Check both new annotations format and legacy direction field
     trainDirections: (() => {
       // Try new annotations format first (OpenAPI spec)
@@ -374,37 +359,43 @@ totalUsedTasksCount: 0,
           };
           points: Point[];
         } | null = null;
-        
+
         // Handle both array and object formats
         if (Array.isArray(apiRecipe.annotations) && apiRecipe.annotations.length > 0) {
           annotation = apiRecipe.annotations[0];
-        } else if (typeof apiRecipe.annotations === 'object' && 'direction' in apiRecipe.annotations) {
+        } else if (
+          typeof apiRecipe.annotations === 'object' &&
+          'direction' in apiRecipe.annotations
+        ) {
           annotation = apiRecipe.annotations;
         }
-        
+
         if (annotation && annotation.direction) {
           return {
             // When API right is 'up', UI lowerbound (right) is 'upward'
-            lowerbound: annotation.direction.right === 'up' ? ('upward' as const) : ('downward' as const),
-            // When API left is 'up', UI upperbound (left) is 'upward'  
-            upperbound: annotation.direction.left === 'up' ? ('upward' as const) : ('downward' as const),
+            lowerbound:
+              annotation.direction.right === 'up' ? ('upward' as const) : ('downward' as const),
+            // When API left is 'up', UI upperbound (left) is 'upward'
+            upperbound:
+              annotation.direction.left === 'up' ? ('upward' as const) : ('downward' as const),
           };
         }
       }
       // Fallback to legacy direction field
       if (apiRecipe.direction) {
         return {
-          lowerbound: apiRecipe.direction.right === 'up' ? ('upward' as const) : ('downward' as const),
-          upperbound: apiRecipe.direction.left === 'up' ? ('upward' as const) : ('downward' as const),
+          lowerbound:
+            apiRecipe.direction.right === 'up' ? ('upward' as const) : ('downward' as const),
+          upperbound:
+            apiRecipe.direction.left === 'up' ? ('upward' as const) : ('downward' as const),
         };
       }
       return undefined;
     })(),
-    
-    
+
     updatedAt: apiRecipe.updated_time,
   };
-  
+
   return result;
 }
 

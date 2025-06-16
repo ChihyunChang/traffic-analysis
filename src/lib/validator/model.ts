@@ -57,13 +57,15 @@ export function validateModelFile(file: File): void {
 // API Label schema (snake_case) - matches API structure from OpenAPI spec
 export const apiLabelSchema = z.object({
   area_threshold: z.number().optional(),
+  categorize: z.enum(['special_vehicle', 'construction_vehicle']).optional(),
   color: z.string(),
+  
   confidence: z.number().min(0).max(1),
+
   // Optional based on API spec - not shown in PATCH example
-  enabled: z.boolean().optional(),
+enabled: z.boolean().optional(),
 
   height_threshold: z.number(),
-
   label: z.string(),
   width_threshold: z.number(),
 });
@@ -71,13 +73,15 @@ export const apiLabelSchema = z.object({
 // UI Label schema (camelCase) - for UI components
 export const uiLabelSchema = z.object({
   areaThreshold: z.number(),
+  categorize: z.enum(['special_vehicle', 'construction_vehicle']).optional(),
   color: z.string(),
   confidence: z.number().min(0).max(1),
   enabled: z.boolean().optional(),
   heightThreshold: z.number(),
   id: z.string().optional(),
   name: z.string(),
-  widthThreshold: z.number(),
+  vehicleCategory: z.string().optional(),
+  widthThreshold: z.number(), // For storing user's category selection
 });
 
 // For backward compatibility during migration
@@ -221,6 +225,14 @@ export interface ModelParseResult {
 
 // Conversion functions between UI and API formats
 export function toAPILabel(uiLabel: UIModelLabel): APIModelLabel {
+  // Map vehicleCategory to API's categorize field
+  let categorize: 'special_vehicle' | 'construction_vehicle' | undefined;
+  if (uiLabel.vehicleCategory === 'special') {
+    categorize = 'special_vehicle';
+  } else if (uiLabel.vehicleCategory === 'construction') {
+    categorize = 'construction_vehicle';
+  }
+
   return {
     area_threshold: uiLabel.areaThreshold,
     color: uiLabel.color,
@@ -232,10 +244,21 @@ export function toAPILabel(uiLabel: UIModelLabel): APIModelLabel {
 
     label: uiLabel.name,
     width_threshold: uiLabel.widthThreshold,
+    // Include categorize field if present (from either vehicleCategory or categorize)
+    ...(categorize && { categorize }),
+    ...(uiLabel.categorize && !categorize && { categorize: uiLabel.categorize }),
   };
 }
 
 export function toUILabel(apiLabel: APIModelLabel, index?: number): UIModelLabel {
+  // Map API's categorize field to vehicleCategory
+  let vehicleCategory: string | undefined;
+  if (apiLabel.categorize === 'special_vehicle') {
+    vehicleCategory = 'special';
+  } else if (apiLabel.categorize === 'construction_vehicle') {
+    vehicleCategory = 'construction';
+  }
+
   return {
     areaThreshold: apiLabel.area_threshold ?? 0, // Default to 0 if not specified
     color: apiLabel.color,
@@ -245,6 +268,10 @@ export function toUILabel(apiLabel: APIModelLabel, index?: number): UIModelLabel
     id: `label_${index ?? Date.now()}`,
     name: apiLabel.label,
     widthThreshold: apiLabel.width_threshold,
+    // Include categorize field if present
+    ...(apiLabel.categorize && { categorize: apiLabel.categorize }),
+    // Include vehicleCategory if mapped
+    ...(vehicleCategory && { vehicleCategory }),
   };
 }
 

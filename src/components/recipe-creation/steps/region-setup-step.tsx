@@ -1,5 +1,6 @@
 import {
   ActionIcon,
+  Alert,
   Badge,
   Box,
   Button,
@@ -1190,7 +1191,11 @@ export function RegionSetupStep() {
                     <Tabs.Tab
                       value="connections"
                       leftSection={
-                        <Badge size="xs" variant="filled" color="green">
+                        <Badge 
+                          size="xs" 
+                          variant="filled" 
+                          color={regions.length > 1 && connections.length === 0 ? "red" : "green"}
+                        >
                           {connections.length}
                         </Badge>
                       }
@@ -1475,6 +1480,20 @@ export function RegionSetupStep() {
                               ? t('recipes:region.needTwoRegions')
                               : t('recipes:region.noConnectionsYet')}
                           </Text>
+                          {regions.length > 1 && (
+                            <Alert
+                              icon={<Icons.AlertCircle size={16} />}
+                              color="yellow"
+                              variant="light"
+                              mt="md"
+                              maw={400}
+                            >
+                              {t(
+                                'recipes:validation.connectionsRequired',
+                                'Please define at least one route between regions. Routes determine valid traffic flow paths for vehicle tracking.'
+                              )}
+                            </Alert>
+                          )}
                         </Stack>
                       </Center>
                     ) : (

@@ -6,10 +6,13 @@
 // Basic vehicles - NO category selection field shown
 export const BASIC_VEHICLES = ['機車', '小型車', '大型車'] as const;
 
+// Vehicles that require category selection but might not have a specific subcategory
+export const VEHICLES_REQUIRING_CATEGORY = ['聯結車'] as const;
+
 // Vehicle categories with their subcategories
 export const VEHICLE_CATEGORIES = {
   construction: {
-    label: '施工車輛 (Construction Vehicle)',
+    label: '施工車輛',
     prefix: '施工車輛',
     subcategories: [
       '吊車',
@@ -21,7 +24,7 @@ export const VEHICLE_CATEGORIES = {
     ]
   },
   special: {
-    label: '特種車 (Special Vehicle)',
+    label: '特種車',
     prefix: '特種車',
     subcategories: [
       '消防車',
@@ -70,9 +73,14 @@ export function getAutoSuggestedCategory(labelName: string): VehicleCategoryKey 
     return 'construction';
   }
   
+  // Special case: "聯結車" without specific type needs category selection
+  if (labelName === '聯結車') {
+    return ''; // Show dropdown with no pre-selection
+  }
+  
   // Check if it matches any known subcategory pattern
   for (const [key, category] of Object.entries(VEHICLE_CATEGORIES)) {
-    if (category.subcategories.some(sub => labelName.includes(sub))) {
+    if (category.subcategories.some(sub => labelName === sub)) {
       return key as VehicleCategoryKey;
     }
   }
@@ -86,7 +94,18 @@ export function getAutoSuggestedCategory(labelName: string): VehicleCategoryKey 
  * @returns true if category selection is required
  */
 export function requiresCategorySelection(labelName: string): boolean {
-  return !BASIC_VEHICLES.includes(labelName as BasicVehicle);
+  // Basic vehicles don't need category selection
+  if (BASIC_VEHICLES.includes(labelName as BasicVehicle)) {
+    return false;
+  }
+  
+  // Vehicles in the requiring category list always need selection
+  if (VEHICLES_REQUIRING_CATEGORY.includes(labelName as typeof VEHICLES_REQUIRING_CATEGORY[number])) {
+    return true;
+  }
+  
+  // All other non-basic vehicles need category selection
+  return true;
 }
 
 /**
@@ -132,15 +151,25 @@ export function extractBaseName(labelName: string): string {
 
 /**
  * Get category options for dropdown
+ * @param t - i18n translation function
  * @returns Array of category options for Select component
  */
-export function getCategoryOptions() {
+export function getCategoryOptions(t?: (key: string) => string) {
+  if (!t) {
+    // Fallback to hardcoded values if no translation function provided
+    return [
+      { label: '無分類', value: '' },
+      ...Object.entries(VEHICLE_CATEGORIES).map(([key, category]) => ({
+        label: category.label,
+        value: key
+      }))
+    ];
+  }
+  
   return [
-    { label: '無分類 (No Category)', value: '' },
-    ...Object.entries(VEHICLE_CATEGORIES).map(([key, category]) => ({
-      label: category.label,
-      value: key
-    }))
+    { label: t('recipeCreation.noCategory'), value: '' },
+    { label: t('recipeCreation.constructionVehicle'), value: 'construction' },
+    { label: t('recipeCreation.specialVehicle'), value: 'special' }
   ];
 }
 

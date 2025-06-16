@@ -1,10 +1,12 @@
 import {
+  ActionIcon,
   Box,
   Button,
   Container,
   Group,
   Modal,
   rem,
+  ScrollArea,
   Stack,
   Text,
   Title,
@@ -18,6 +20,7 @@ import { useNavigate } from "react-router-dom";
 
 import { useCreateRecipe } from "../../lib/queries/recipe";
 import { useRecipeStore } from "../../lib/store/recipe-store";
+import { ErrorFormatter, formatLongMessage } from "../../lib/utils/error-formatter";
 import { showValidationErrors } from "../../lib/utils/notification-utils";
 import { Icons } from "../icons";
 import { ModelConfigStep } from "./steps/model-config-step";
@@ -48,6 +51,14 @@ export function RecipeStepper() {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showBackModal, setShowBackModal] = useState(false);
   const [, setValidationErrors] = useState<Record<string, string>>({});
+  const [showErrorModal, setShowErrorModal] = useState(false);
+  const [errorDetails, setErrorDetails] = useState<{
+    title: string;
+    message: string;
+    details: string[];
+    type: string;
+  } | null>(null);
+  const [copiedMessage, setCopiedMessage] = useState(false);
 
   // Step validation functions
   const validateStep0 = () => {
@@ -108,7 +119,7 @@ export function RecipeStepper() {
 
       // For traffic statistics with multiple regions, validate connections
       if (
-        formValues.taskType?.startsWith("trafficStatistics") &&
+        formValues.taskType?.startsWith("traffic_statistics") &&
         formValues.regions.length > 1
       ) {
         if (!formValues.connections || formValues.connections.length === 0) {
@@ -131,35 +142,20 @@ export function RecipeStepper() {
     if (!formValues.modelId) {
       errors.model = t(
         "recipes:validation.modelRequired",
-        "Please select an AI model for object detection. Choose a model that matches your task type (traffic or train detection)."
+        "Please select an AI model for object detection."
       );
     }
 
     if (!formValues.modelConfig || formValues.modelConfig.labels.length === 0) {
       errors.labels = t(
         "recipes:validation.labelsRequired",
-        "Please configure at least one detection label. Enable the object types you want to detect (e.g., car, truck, bus for traffic)."
+        "Please configure at least one detection label. Enable the object types you want to detect."
       );
     }
     
     // Frame frequency validation removed - it has a default value of 5
     
-    // Validate vehicle categories for special labels in traffic statistics
-    if (formValues.taskType?.startsWith("trafficStatistics") && formValues.modelConfig) {
-      const specialLabels = formValues.modelConfig.labels.filter(label => 
-        label.enabled && 
-        !['機車', '小型車', '大型車'].includes(label.name) &&
-        !label.name.startsWith('特種車-') &&
-        !label.name.startsWith('施工車輛-')
-      );
-      
-      if (specialLabels.length > 0) {
-        errors.vehicleCategory = t(
-          "recipes:validation.vehicleCategoryRequired",
-          "Please assign categories to all special vehicle labels (e.g., select 'Special Vehicle' or 'Construction Vehicle')."
-        );
-      }
-    }
+    // Vehicle category validation removed - "no category" is now allowed for all labels
 
     return errors;
   };
@@ -252,17 +248,50 @@ export function RecipeStepper() {
     // Submit the recipe - the mutation will get the payload from the store
     createRecipe.mutate(undefined, {
       onError: (error) => {
+        // Use the error formatter to parse the error
+        const fullDetails = ErrorFormatter.getFullDetails(error);
+        const shortSummary = ErrorFormatter.getShortSummary(error);
+        const formattedMessage = formatLongMessage(fullDetails.message, 80);
+        
+        // Store error details for modal
+        setErrorDetails(fullDetails);
+        
+        // Show notification with shortened message and view details action
         notifications.show({
-          autoClose: 8000,
-          color: "red",
+          autoClose: 10000,
+          // Auto-close after 10 seconds
+color: "red", 
           icon: <Icons.X size={20} />,
-          message:
-            error.message ||
-            "Unable to create recipe. Please check your configuration and try again. If the problem persists, contact support.",
-          title: "Recipe Creation Failed",
+          id: 'recipe-creation-error',
+          message: (
+            <Stack gap="xs">
+              <Text size="sm">{formattedMessage}</Text>
+              <Button
+                size="xs"
+                variant="light"
+                color="red"
+                onClick={() => {
+                  setShowErrorModal(true);
+                  notifications.hide('recipe-creation-error');
+                }}
+              >
+                View Details
+              </Button>
+            </Stack>
+          ),
+          title: shortSummary,
         });
       },
       onSuccess: () => {
+        // Show success notification
+        notifications.show({
+          autoClose: 5000,
+          color: "green",
+          icon: <Icons.Check size={20} />,
+          message: t("recipes:creation.successMessage", "Your recipe has been created and is ready to use."),
+          title: t("recipes:creation.success", "Recipe Created Successfully"),
+        });
+        
         // Set flag to prevent navigation guard from showing confirmation
         sessionStorage.setItem("recipe-navigation-confirmed", "true");
         resetForm();
@@ -645,6 +674,110 @@ position: "relative",
             </Button>
           </Group>
         </Stack>
+      </Modal>
+
+      {/* Error Details Modal */}
+      <Modal
+        opened={showErrorModal}
+        onClose={() => {
+          setShowErrorModal(false);
+          setCopiedMessage(false);
+        }}
+        withCloseButton={false}
+        centered
+        size="lg"
+        styles={{
+          body: {
+            paddingTop: 0,
+          },
+          content: {
+            backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+          },
+          header: {
+            backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+            paddingBottom: 0,
+          },
+        }}
+      >
+        {/* Custom header */}
+        <Group justify="space-between" align="center" mb="md">
+          <Group gap="xs">
+            <Icons.AlertCircle size={20} color={theme.colors.red[6]} />
+            <Text fw={500}>Error</Text>
+          </Group>
+          <ActionIcon
+            onClick={() => {
+              setShowErrorModal(false);
+              setCopiedMessage(false);
+            }}
+            variant="subtle"
+            color="gray"
+          >
+            <Icons.X size={18} />
+          </ActionIcon>
+        </Group>
+        {errorDetails && (
+          <Stack gap="md">
+            {/* Main error message */}
+            <Box
+              p="md"
+              style={{
+                backgroundColor: isDark ? theme.colors.dark[6] : theme.colors.gray[0],
+                borderRadius: theme.radius.sm,
+              }}
+            >
+              <Group justify="space-between" align="center" mb="xs">
+                <Text size="sm" fw={500}>
+                  Error Message
+                </Text>
+                <ActionIcon
+                  size="sm"
+                  variant="subtle"
+                  color="gray"
+                  onClick={() => {
+                    navigator.clipboard.writeText(errorDetails.message);
+                    setCopiedMessage(true);
+                    setTimeout(() => setCopiedMessage(false), 2000);
+                  }}
+                >
+                  {copiedMessage ? <Icons.Check size={16} /> : <Icons.CopyCheck size={16} />}
+                </ActionIcon>
+              </Group>
+              <Text size="sm" style={{ wordBreak: 'break-word' }}>
+                {errorDetails.message}
+              </Text>
+            </Box>
+
+            {/* Additional details if available */}
+            {errorDetails.details && errorDetails.details.length > 0 && (
+              <Box>
+                <Text size="sm" fw={500} mb="xs">
+                  Additional Details
+                </Text>
+                <ScrollArea.Autosize
+                  mah={300}
+                  offsetScrollbars
+                  styles={{
+                    viewport: {
+                      backgroundColor: isDark ? theme.colors.dark[6] : theme.colors.gray[0],
+                      borderRadius: theme.radius.sm,
+                      padding: theme.spacing.md,
+                    },
+                  }}
+                >
+                  <Stack gap="xs">
+                    {errorDetails.details.map((detail, index) => (
+                      <Text key={index} size="sm" style={{ wordBreak: 'break-word' }}>
+                        • {detail}
+                      </Text>
+                    ))}
+                  </Stack>
+                </ScrollArea.Autosize>
+              </Box>
+            )}
+
+          </Stack>
+        )}
       </Modal>
     </Box>
   );

@@ -67,6 +67,7 @@ export const connectionSchema = z.object({
 export const modelLabelSchema = z.object({
   areaThreshold: z.number().optional(),
   area_threshold: z.number().optional(),
+  categorize: z.enum(['special_vehicle', 'construction_vehicle']).optional(),
   color: z.string(),
   confidence: z.number().optional(),
   enabled: z.boolean().optional(),
@@ -74,6 +75,7 @@ export const modelLabelSchema = z.object({
   height_threshold: z.number().optional(),
   id: z.string(),
   name: z.string(),
+  vehicleCategory: z.string().optional(),
   widthThreshold: z.number().optional(),
   width_threshold: z.number().optional(),
 });
@@ -84,12 +86,14 @@ export const modelConfigSchema = z.object({
   labels: z.array(
     z.object({
       areaThreshold: z.number(),
+      categorize: z.enum(['special_vehicle', 'construction_vehicle']).optional(),
       color: z.string(),
       confidence: z.number(),
       enabled: z.boolean().optional(),
       heightThreshold: z.number(),
       id: z.string(),
       name: z.string(),
+      vehicleCategory: z.string().optional(),
       widthThreshold: z.number(),
     })
   ),
@@ -276,6 +280,7 @@ kind: z.string().optional(),
 labels: z.array(
     z.object({
       area_threshold: z.number().optional(),
+      categorize: z.enum(['special_vehicle', 'construction_vehicle']).optional(),
       color: z.string().optional(),
       confidence: z.number().optional(),
       height_threshold: z.number().optional(),

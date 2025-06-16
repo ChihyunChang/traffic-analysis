@@ -84,7 +84,7 @@ export function TaskControlPanel({
     return () => {
       disconnect();
     };
-  }, [task.status, websocketUrl]);
+  }, [task.status, websocketUrl, connect, disconnect]);
 
   const formatETA = (seconds: number) => {
     const hours = Math.floor(seconds / 3600);

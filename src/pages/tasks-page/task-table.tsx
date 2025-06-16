@@ -261,7 +261,7 @@ export function TaskTable({
         header: "",
       },
     ],
-    [t, navigate, onCancel, onDelete, globalFilter, theme, isDark]
+    [t, navigate, onCancel, onDelete, globalFilter, theme, isDark, i18n.language, permissions.tasks.delete, permissions.tasks.stop, permissions.tasks.view]
   );
 
   const table = useReactTable({

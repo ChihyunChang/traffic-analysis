@@ -4,10 +4,21 @@ import type { Recipe } from '@/types/recipe';
 
 import { parseAPIRecipeListToUI, parseAPIRecipeToUI } from "../recipe-parser";
 import type { TrafficStatisticsPayload, TrainDetectionPayload } from "../store/recipe-store";
+import { formatAPIError, logAPIError } from "../utils/error-formatter";
 import { convertExtractedFrameToFile } from "../utils/image-utils";
-import type { RecipeResponse, UpdateRecipeRequest } from "../validator/recipe";
-import { apiRecipeSchema, isTrafficStatisticsRecipe, isTrainDetectionRecipe, updateRecipeRequestSchema } from "../validator/recipe";
+import type { Point,RecipeResponse } from "../validator/recipe";
+import { apiRecipeSchema, isTrafficStatisticsRecipe, isTrainDetectionRecipe, RecipeKind } from "../validator/recipe";
 import { api } from "./index";
+
+// Type for points that can be either object format or array format from API
+type ApiPoint = Point | [number, number];
+
+// Type for region from API response
+type ApiRegion = {
+  id: string;
+  name: string;
+  points?: ApiPoint[];
+};
 
 export const recipeService = {
   
@@ -63,7 +74,7 @@ convertRecipeToRecipeResponse(recipe: Recipe): RecipeResponse {
 
 
 // Helper method to convert UI format to API format for train detection
-convertUIToAPIFormat(uiRecipe: any): TrainDetectionPayload | TrafficStatisticsPayload {
+convertUIToAPIFormat(uiRecipe: RecipeResponse): TrainDetectionPayload | TrafficStatisticsPayload {
     // Determine recipe type
     const isTrainDetection = uiRecipe.taskType?.startsWith('train_detection');
     
@@ -79,8 +90,8 @@ convertUIToAPIFormat(uiRecipe: any): TrainDetectionPayload | TrafficStatisticsPa
       
       // Convert modelConfig to models array
       const models = uiRecipe.modelConfig?.labels
-        ?.filter((label: any) => label.enabled === true)
-        ?.map((label: any) => ({
+        ?.filter((label) => label.enabled === true)
+        ?.map((label) => ({
           area_threshold: label.areaThreshold || 1024,
           color: label.color || '#FF6B6B',
           confidence: label.confidence || 0.75,
@@ -90,7 +101,7 @@ convertUIToAPIFormat(uiRecipe: any): TrainDetectionPayload | TrafficStatisticsPa
         })) || [];
       
       // Convert taskType to recipe_kind
-      const recipe_kind = uiRecipe.taskType as any;
+      const recipe_kind = uiRecipe.taskType as RecipeKind;
       
       return {
         description: uiRecipe.description || '',
@@ -120,85 +131,181 @@ convertUIToAPIFormat(uiRecipe: any): TrainDetectionPayload | TrafficStatisticsPa
 async createRecipe(
     payload: TrainDetectionPayload | TrafficStatisticsPayload
   ): Promise<RecipeResponse> {
-    const formData = new FormData();
-    
-    // Add common fields - updated to use recipe_kind from OpenAPI spec
-    formData.append('recipe_kind', payload.recipe_kind);
-    formData.append('modelops_id', payload.modelops_id.toString());
-    
-    // Add name field - required by API
-    if (!payload.name) {
-      throw new Error('Recipe name is required');
-    }
-    formData.append('name', payload.name);
-    
-    // Add description if provided
-    if (payload.description) {
-      formData.append('description', payload.description);
-    }
-    
-    // Add labels as JSON string array - matching OpenAPI spec format
-    const labels = payload.models.map(model => ({
-      area_threshold: model.area_threshold || (model.width_threshold * model.height_threshold),
-      color: model.color,
-      confidence: model.confidence,
-      height_threshold: model.height_threshold,
-      label: model.label,
-      width_threshold: model.width_threshold,
-    }));
-    formData.append('labels', JSON.stringify(labels));
-    
-    // Add frame file - required field
-    if (!payload.frame) {
-      throw new Error('Frame is required for recipe creation');
-    }
-    
-    const frameFile = await convertExtractedFrameToFile(payload.frame);
-    if (!frameFile) {
-      throw new Error('Failed to convert frame data to file');
-    }
-    formData.append('frame', frameFile, 'frame.jpg');
-    
-    // Add annotations based on recipe kind - updated for OpenAPI spec
-    const recipeKind = payload.recipe_kind;
-    if (isTrainDetectionRecipe(recipeKind)) {
-      const trainPayload = payload as TrainDetectionPayload;
-      // Create annotations object for train detection as per API spec
-      const annotations = {
-        direction: trainPayload.direction,
-        points: trainPayload.points,
-      };
-      formData.append('annotations', JSON.stringify(annotations));
-    } else if (isTrafficStatisticsRecipe(recipeKind)) {
-      const trafficPayload = payload as TrafficStatisticsPayload;
-      if (trafficPayload.polygons && trafficPayload.routes) {
-        // Create annotations object for traffic statistics as per API spec
+    try {
+      // Log the payload for debugging
+      console.group('🚀 Creating Recipe');
+      console.log('Payload:', payload);
+      
+      const formData = new FormData();
+      
+      // Add common fields - updated to use recipe_kind from OpenAPI spec
+      formData.append('recipe_kind', payload.recipe_kind);
+      formData.append('modelops_id', payload.modelops_id.toString());
+      
+      // Add name field - required by API
+      if (!payload.name) {
+        throw new Error('Recipe name is required');
+      }
+      formData.append('name', payload.name);
+      
+      // Add description if provided
+      if (payload.description) {
+        formData.append('description', payload.description);
+      }
+      
+      // Add labels as JSON string array - matching OpenAPI spec format
+      const labels = payload.models.map(model => ({
+        area_threshold: model.area_threshold || (model.width_threshold * model.height_threshold),
+        color: model.color,
+        confidence: model.confidence,
+        height_threshold: model.height_threshold,
+        label: model.label,
+        width_threshold: model.width_threshold,
+        // Include categorize field if present (for special vehicles)
+        ...(model.categorize && { categorize: model.categorize }),
+      }));
+      formData.append('labels', JSON.stringify(labels));
+      console.log('Labels:', labels);
+      
+      // Add frame file - required field
+      if (!payload.frame) {
+        throw new Error('Frame is required for recipe creation');
+      }
+      
+      const frameFile = await convertExtractedFrameToFile(payload.frame);
+      if (!frameFile) {
+        throw new Error('Failed to convert frame data to file');
+      }
+      formData.append('frame', frameFile, 'frame.jpg');
+      
+      // Add annotations based on recipe kind - updated for OpenAPI spec
+      const recipeKind = payload.recipe_kind;
+      if (isTrainDetectionRecipe(recipeKind)) {
+        const trainPayload = payload as TrainDetectionPayload;
+        // Create annotations object for train detection as per API spec
         const annotations = {
-          regions: trafficPayload.polygons.map(p => ({
-            id: p.id,
-            name: p.name,
-            points: p.points,
-          })),
-          routes: trafficPayload.routes,
+          direction: trainPayload.direction,
+          points: trainPayload.points.map(point => {
+            // Handle both object and array formats
+            if (Array.isArray(point)) {
+              console.warn('Train point is array format:', point);
+              return { x: Math.round(point[0] || 0), y: Math.round(point[1] || 0) };
+            }
+            return {
+              x: Math.round(point.x || 0),
+              y: Math.round(point.y || 0)
+            };
+          }),
         };
         formData.append('annotations', JSON.stringify(annotations));
+        console.log('Train annotations:', annotations);
+      } else if (isTrafficStatisticsRecipe(recipeKind)) {
+        const trafficPayload = payload as TrafficStatisticsPayload;
+        // Only add annotations if we have polygons or routes
+        if (trafficPayload.polygons && trafficPayload.polygons.length > 0) {
+          // Filter out regions without points and remove duplicates
+          const validRegions = trafficPayload.polygons
+            .filter(p => p.points && p.points.length > 0)
+            .reduce((acc, region) => {
+              // Remove duplicates by ID - keep the one with points
+              const existing = acc.find(r => r.id === region.id);
+              if (!existing || (existing.points.length === 0 && region.points.length > 0)) {
+                return [...acc.filter(r => r.id !== region.id), region];
+              }
+              return acc;
+            }, [] as typeof trafficPayload.polygons);
+
+          const annotations = {
+            regions: validRegions.map(p => ({
+              id: p.id,
+              name: p.name || '', // Ensure name is always a string
+              points: p.points.map(point => {
+                // Handle both object and array formats
+                if (Array.isArray(point)) {
+                  console.warn('Point is array format:', point);
+                  return { x: Math.round(point[0] || 0), y: Math.round(point[1] || 0) };
+                }
+                return {
+                  x: Math.round(point.x || 0), // Round to integer
+                  y: Math.round(point.y || 0)  // Round to integer
+                };
+              }),
+            })),
+            routes: trafficPayload.routes || [],
+          };
+          formData.append('annotations', JSON.stringify(annotations));
+          console.log('Traffic annotations:', annotations);
+        } else {
+          // For straight road without regions/routes, don't send annotations
+          console.log('No annotations for straight road recipe without regions');
+        }
       }
-    }
-    
-    // Add params if provided
-    if (payload.inference_step || payload.sub_type) {
-      const params = {
-        determination_method: payload.sub_type === 'cross' ? 'center' : 'bottom_center',
+      
+      // Add params based on recipe kind
+      const params: { frame_step: number; determination_method?: string } = {
         frame_step: payload.inference_step || 5,
       };
+      
+      // Set determination_method based on recipe_kind
+      if (isTrafficStatisticsRecipe(recipeKind)) {
+        if (recipeKind.includes('intersection')) {
+          params.determination_method = 'center';
+        } else {
+          params.determination_method = 'bottom_center';
+        }
+      }
+      
       formData.append('params', JSON.stringify(params));
+      console.log('Params:', params);
+      
+      // Log FormData contents for debugging
+      console.log('FormData entries:');
+      for (const [key, value] of formData.entries()) {
+        if (value instanceof File) {
+          console.log(`  ${key}: [File] ${value.name} (${value.size} bytes)`);
+        } else {
+          console.log(`  ${key}:`, value);
+        }
+      }
+      console.groupEnd();
+      
+      const response = await api.post("/recipes", formData);
+      
+      console.log('API Response:', response.data);
+      
+      // Transform response if needed to fix annotations format
+      const transformedResponse = { ...response.data };
+      if (transformedResponse.annotations && typeof transformedResponse.annotations === 'object') {
+        // For traffic statistics annotations
+        if (transformedResponse.annotations.regions && Array.isArray(transformedResponse.annotations.regions)) {
+          transformedResponse.annotations.regions = transformedResponse.annotations.regions.map((region: ApiRegion) => ({
+            ...region,
+            points: region.points ? region.points.map((point: ApiPoint) => 
+              Array.isArray(point) ? { x: point[0], y: point[1] } : point
+            ) : []
+          }));
+        }
+        // For train detection annotations
+        if (transformedResponse.annotations.points && Array.isArray(transformedResponse.annotations.points)) {
+          transformedResponse.annotations.points = transformedResponse.annotations.points.map((point: ApiPoint) =>
+            Array.isArray(point) ? { x: point[0], y: point[1] } : point
+          );
+        }
+      }
+      
+      // Validate and parse the response
+      const apiRecipe = apiRecipeSchema.parse(transformedResponse);
+      return parseAPIRecipeToUI(apiRecipe);
+    } catch (error) {
+      logAPIError('Create Recipe', error, { payload });
+      
+      // Re-throw with formatted error
+      const formatted = formatAPIError(error);
+      throw new Error(formatted.details ? 
+        `${formatted.message}\n${formatted.details.join('\n')}` : 
+        formatted.message
+      );
     }
-    
-    const response = await api.post("/recipes", formData);
-    
-    // Validate and parse the response
-    const apiRecipe = apiRecipeSchema.parse(response.data);
-    return parseAPIRecipeToUI(apiRecipe);
   },
 
   
@@ -334,69 +441,184 @@ async getRecommendedModels(
   
   
 
-// Update recipe - uses JSON format, not multipart
+// Update recipe - uses FormData format, same as create
 async updateRecipe(id: string, payload: Partial<TrainDetectionPayload | TrafficStatisticsPayload>): Promise<RecipeResponse> {
-    const updateData: UpdateRecipeRequest = {};
-    
-    // Add name and description if provided
-    if (payload.name) {
-      updateData.name = payload.name;
-    }
-    if (payload.description) {
-      updateData.description = payload.description;
-    }
-    
-    // Convert labels to API format if provided
-    if (payload.models) {
-      updateData.labels = payload.models.map(model => ({
-        area_threshold: model.area_threshold || (model.width_threshold * model.height_threshold),
-        color: model.color,
-        confidence: model.confidence,
-        height_threshold: model.height_threshold,
-        label: model.label,
-        width_threshold: model.width_threshold,
-        // Add categorize field if present
-        ...(model.categorize && { categorize: model.categorize }),
-      }));
-    }
-    
-    // Handle annotations based on recipe_kind
-    if (payload.recipe_kind && isTrainDetectionRecipe(payload.recipe_kind)) {
-      const trainPayload = payload as TrainDetectionPayload;
-      if (trainPayload.points && trainPayload.direction) {
-        updateData.annotations = {
-          direction: trainPayload.direction,
-          points: trainPayload.points,
-        };
+    try {
+      console.group('🔄 Updating Recipe');
+      console.log('Recipe ID:', id);
+      console.log('Payload:', payload);
+      
+      const formData = new FormData();
+      
+      // Add recipe_kind - required for update
+      if (payload.recipe_kind) {
+        formData.append('recipe_kind', payload.recipe_kind);
       }
-    } else if (payload.recipe_kind && isTrafficStatisticsRecipe(payload.recipe_kind) && 'polygons' in payload) {
-      const trafficPayload = payload as TrafficStatisticsPayload;
-      if (trafficPayload.polygons && trafficPayload.routes) {
-        updateData.annotations = {
-          regions: trafficPayload.polygons.map(p => ({
-            id: p.id,
-            name: p.name || '',
-            points: p.points,
-          })),
-          routes: trafficPayload.routes,
-        };
+      
+      // Add name and description if provided
+      if (payload.name) {
+        formData.append('name', payload.name);
       }
+      if (payload.description !== undefined) {
+        formData.append('description', payload.description);
+      }
+      
+      // Add modelops_id if provided
+      if (payload.modelops_id) {
+        formData.append('modelops_id', payload.modelops_id.toString());
+      }
+      
+      // Add labels as JSON string array - same format as create
+      if (payload.models) {
+        const labels = payload.models.map(model => ({
+          area_threshold: model.area_threshold || (model.width_threshold * model.height_threshold),
+          color: model.color,
+          confidence: model.confidence,
+          height_threshold: model.height_threshold,
+          label: model.label,
+          width_threshold: model.width_threshold,
+          // Include categorize field if present
+          ...(model.categorize && { categorize: model.categorize }),
+        }));
+        formData.append('labels', JSON.stringify(labels));
+        console.log('Labels:', labels);
+      }
+      
+      // Add frame if provided (for updates with new frame)
+      if (payload.frame && payload.frame.startsWith('data:')) {
+        const frameFile = await convertExtractedFrameToFile(payload.frame);
+        if (frameFile) {
+          formData.append('frame', frameFile, 'frame.jpg');
+        }
+      }
+      
+      // Add annotations based on recipe kind - same logic as create
+      const recipeKind = payload.recipe_kind;
+      if (recipeKind && isTrainDetectionRecipe(recipeKind)) {
+        const trainPayload = payload as TrainDetectionPayload;
+        if (trainPayload.points && trainPayload.direction) {
+          const annotations = {
+            direction: trainPayload.direction,
+            points: trainPayload.points.map(point => {
+              // Handle both object and array formats
+              if (Array.isArray(point)) {
+                console.warn('Train point is array format:', point);
+                return { x: Math.round(point[0] || 0), y: Math.round(point[1] || 0) };
+              }
+              return {
+                x: Math.round(point.x || 0),
+                y: Math.round(point.y || 0)
+              };
+            }),
+          };
+          formData.append('annotations', JSON.stringify(annotations));
+          console.log('Train annotations:', annotations);
+        }
+      } else if (recipeKind && isTrafficStatisticsRecipe(recipeKind)) {
+        const trafficPayload = payload as TrafficStatisticsPayload;
+        if (trafficPayload.polygons && trafficPayload.polygons.length > 0) {
+          // Filter out regions without points and remove duplicates
+          const validRegions = trafficPayload.polygons
+            .filter(p => p.points && p.points.length > 0)
+            .reduce((acc, region) => {
+              // Remove duplicates by ID - keep the one with points
+              const existing = acc.find(r => r.id === region.id);
+              if (!existing || (existing.points.length === 0 && region.points.length > 0)) {
+                return [...acc.filter(r => r.id !== region.id), region];
+              }
+              return acc;
+            }, [] as typeof trafficPayload.polygons);
+
+          const annotations = {
+            regions: validRegions.map(p => ({
+              id: p.id,
+              name: p.name || '', // Ensure name is always a string
+              points: p.points.map(point => {
+                // Handle both object and array formats
+                if (Array.isArray(point)) {
+                  console.warn('Point is array format:', point);
+                  return { x: Math.round(point[0] || 0), y: Math.round(point[1] || 0) };
+                }
+                return {
+                  x: Math.round(point.x || 0), // Round to integer
+                  y: Math.round(point.y || 0)  // Round to integer
+                };
+              }),
+            })),
+            routes: trafficPayload.routes || [],
+          };
+          formData.append('annotations', JSON.stringify(annotations));
+          console.log('Traffic annotations:', annotations);
+        }
+      }
+      
+      // Add params if provided
+      if (payload.inference_step) {
+        const params: { frame_step: number; determination_method?: string } = {
+          frame_step: payload.inference_step,
+        };
+        
+        // Set determination_method based on recipe_kind
+        if (recipeKind && isTrafficStatisticsRecipe(recipeKind)) {
+          if (recipeKind.includes('intersection')) {
+            params.determination_method = 'center';
+          } else {
+            params.determination_method = 'bottom_center';
+          }
+        }
+        
+        formData.append('params', JSON.stringify(params));
+        console.log('Params:', params);
+      }
+      
+      // Log FormData contents for debugging
+      console.log('FormData entries:');
+      for (const [key, value] of formData.entries()) {
+        if (value instanceof File) {
+          console.log(`  ${key}: [File] ${value.name} (${value.size} bytes)`);
+        } else {
+          console.log(`  ${key}:`, value);
+        }
+      }
+      console.groupEnd();
+      
+      const response = await api.patch(`/recipes/${id}`, formData);
+      
+      console.log('API Response:', response.data);
+      
+      // Transform response if needed to fix annotations format
+      const transformedResponse = { ...response.data };
+      if (transformedResponse.annotations && typeof transformedResponse.annotations === 'object') {
+        // For traffic statistics annotations
+        if (transformedResponse.annotations.regions && Array.isArray(transformedResponse.annotations.regions)) {
+          transformedResponse.annotations.regions = transformedResponse.annotations.regions.map((region: ApiRegion) => ({
+            ...region,
+            points: region.points ? region.points.map((point: ApiPoint) => 
+              Array.isArray(point) ? { x: point[0], y: point[1] } : point
+            ) : []
+          }));
+        }
+        // For train detection annotations
+        if (transformedResponse.annotations.points && Array.isArray(transformedResponse.annotations.points)) {
+          transformedResponse.annotations.points = transformedResponse.annotations.points.map((point: ApiPoint) =>
+            Array.isArray(point) ? { x: point[0], y: point[1] } : point
+          );
+        }
+      }
+      
+      // Validate and parse the response
+      const apiRecipe = apiRecipeSchema.parse(transformedResponse);
+      return parseAPIRecipeToUI(apiRecipe);
+    } catch (error) {
+      logAPIError('Update Recipe', error, { id, payload });
+      
+      // Re-throw with formatted error
+      const formatted = formatAPIError(error);
+      throw new Error(formatted.details ? 
+        `${formatted.message}\n${formatted.details.join('\n')}` : 
+        formatted.message
+      );
     }
-    
-    // Add params if needed (frame_step, determination_method)
-    // TODO: Add params support when UI supports it
-    
-    // Validate the update data against the schema
-    const validatedData = updateRecipeRequestSchema.parse(updateData);
-    
-    const response = await api.patch(`/recipes/${id}`, validatedData, {
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-    
-    const apiRecipe = apiRecipeSchema.parse(response.data);
-    return parseAPIRecipeToUI(apiRecipe);
   },
 
   

@@ -347,7 +347,7 @@ export function UnifiedVideoPlayer({
         });
       }
     },
-    [t]
+    [t, fastMode]
   );
 
   // Process video when file changes

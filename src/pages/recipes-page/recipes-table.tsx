@@ -264,7 +264,7 @@ export function RecipesTable({
         header: "",
       },
     ],
-    [t, getTaskTypeLabel, navigate, onDelete, globalFilter, theme, isDark, formatRelativeTime, permissions]
+    [t, getTaskTypeLabel, navigate, onDelete, globalFilter, theme, isDark, permissions, i18n.language]
   );
 
   const table = useReactTable({

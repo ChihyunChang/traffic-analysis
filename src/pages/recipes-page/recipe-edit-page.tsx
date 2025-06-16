@@ -2,7 +2,6 @@ import * as React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { RecipeEditStepper } from "@/components/recipe-creation/edit-stepper";
-import { RecipeNavigationGuard } from "@/components/recipe-creation/navigation-guard";
 import { PageLoader } from "@/components/ui";
 import { useRBAC } from "@/lib/rbac";
 
@@ -36,12 +35,7 @@ function RecipeEditPageInner() {
     return null;
   }
 
-  return (
-    <>
-      <RecipeNavigationGuard />
-      <RecipeEditStepper recipeId={recipeId} />
-    </>
-  );
+  return <RecipeEditStepper recipeId={recipeId} />;
 }
 
 export function RecipeEditPage() {

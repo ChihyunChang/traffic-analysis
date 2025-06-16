@@ -239,7 +239,7 @@ export function LicenseTable({ onEditLicense, isLoading: externalIsLoading }: Li
         header: '',
       },
     ],
-    [t, navigate, onEditLicense, setDefaultMutation, handleDelete]
+    [t, onEditLicense, setDefaultMutation, handleDelete, i18n.language, permissions.licenses.delete, permissions.licenses.update]
   );
 
   const licenses = data?.results || [];

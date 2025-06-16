@@ -272,7 +272,7 @@ function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme:
 }
 
 export function RecipeDetailsPage() {
-  const { t } = useTranslation(['recipes', 'common']);
+  const { t } = useTranslation(['recipes', 'common', 'models']);
   const { recipeId } = useParams<{ recipeId: string }>();
   const navigate = useNavigate();
   const theme = useMantineTheme();
@@ -689,8 +689,8 @@ export function RecipeDetailsPage() {
         <Grid gutter="lg">
           {/* Model Information */}
           <Grid.Col span={{ base: 12, lg: 5 }}>
-            <Card withBorder p="lg" h="100%">
-              <Stack gap="md">
+            <Card withBorder p="lg" h="552px">
+              <Stack gap="md" h="100%">
                 <Group gap="sm">
                   <Icons.Brain size={24} />
                   <div style={{ flex: 1 }}>
@@ -758,8 +758,8 @@ export function RecipeDetailsPage() {
 
           {/* Detection Configuration */}
           <Grid.Col span={{ base: 12, lg: 7 }}>
-            <Card withBorder p="lg" h="100%">
-              <Stack gap="md">
+            <Card withBorder p="lg" h="552px" style={{ display: 'flex', flexDirection: 'column' }}>
+              <Stack gap="md" h="100%" style={{ display: 'flex', flexDirection: 'column' }}>
                 <div>
                   <Text fw={600} size="lg">
                     {t('recipes:modelConfig.detectionConfiguration')}
@@ -774,8 +774,9 @@ export function RecipeDetailsPage() {
                 <Divider />
 
                 {recipe.modelConfig?.labels && recipe.modelConfig.labels.length > 0 ? (
-                  <Stack gap="md">
-                    {recipe.modelConfig.labels.map((label, index) => (
+                  <ScrollArea h="100%" offsetScrollbars scrollbarSize={6} style={{ flex: 1 }}>
+                    <Stack gap="md" pr="xs">
+                      {recipe.modelConfig.labels.map((label, index) => (
                       <Paper key={label.id || `label-${index}`} p="md" radius="md" withBorder>
                         <Group gap="md" wrap="nowrap">
                           <Box
@@ -794,9 +795,35 @@ export function RecipeDetailsPage() {
                           </Box>
 
                           <div style={{ flex: 1 }}>
-                            <Text fw={500} size="md">
-                              {label.name}
-                            </Text>
+                            <Group gap="xs" align="center">
+                              <Text fw={500} size="md">
+                                {label.name}
+                              </Text>
+                              {/* Display vehicle category if it exists */}
+                              {label.vehicleCategory && (
+                                <Badge 
+                                  size="sm" 
+                                  variant="light" 
+                                  color={label.vehicleCategory === 'special' ? 'blue' : 'orange'}
+                                >
+                                  {label.vehicleCategory === 'special' 
+                                    ? t('models:recipeCreation.specialVehicle') 
+                                    : t('models:recipeCreation.constructionVehicle')}
+                                </Badge>
+                              )}
+                              {/* Also check for categorize field from API */}
+                              {!label.vehicleCategory && label.categorize && (
+                                <Badge 
+                                  size="sm" 
+                                  variant="light" 
+                                  color={label.categorize === 'special_vehicle' ? 'blue' : 'orange'}
+                                >
+                                  {label.categorize === 'special_vehicle' 
+                                    ? t('models:recipeCreation.specialVehicle') 
+                                    : t('models:recipeCreation.constructionVehicle')}
+                                </Badge>
+                              )}
+                            </Group>
                             <Group gap="lg" mt="xs" wrap="wrap">
                               <Group gap="xs">
                                 <Icons.Target size={14} style={{ opacity: 0.6 }} />
@@ -829,10 +856,11 @@ export function RecipeDetailsPage() {
                           </div>
                         </Group>
                       </Paper>
-                    ))}
-                  </Stack>
+                      ))}
+                    </Stack>
+                  </ScrollArea>
                 ) : (
-                  <Center style={{ height: 200 }}>
+                  <Center style={{ flex: 1, minHeight: 200 }}>
                     <Stack align="center" gap="md">
                       <Icons.InfoCircle size={48} style={{ opacity: 0.3 }} />
                       <Text c="dimmed">No detection labels configured</Text>

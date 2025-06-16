@@ -160,7 +160,7 @@ processing_fps: data.data.fps,
   };
 
   // Render frame on canvas
-  const renderFrame = () => {
+  const renderFrame = useCallback(() => {
     if (!canvasRef.current || !imageRef.current || !imageRef.current.complete) return;
 
     const canvas = canvasRef.current;
@@ -195,7 +195,7 @@ processing_fps: data.data.fps,
         drawInfoOverlay(overlayCtx);
       }
     }
-  };
+  }, [drawInfo, drawInfoOverlay, isDark, theme.colors.dark]);
 
   // Draw info overlay
   const drawInfoOverlay = (ctx: CanvasRenderingContext2D) => {
@@ -221,7 +221,7 @@ processing_fps: data.data.fps,
   };
 
   // Render video frame to canvas
-  const renderVideoFrame = () => {
+  const renderVideoFrame = useCallback(() => {
     if (!videoRef.current || !canvasRef.current) return;
     
     const video = videoRef.current;
@@ -280,7 +280,7 @@ timing: {
     if (isPlayingDemo && !video.paused) {
       animationFrameRef.current = requestAnimationFrame(renderVideoFrame);
     }
-  };
+  }, [demoMode, drawInfoOverlay, isPlayingDemo, isDark, theme.colors.dark]);
 
   // Handle start streaming
   const handleStartStreaming = async () => {
@@ -308,7 +308,7 @@ timing: {
   };
 
   // Handle stop streaming
-  const handleStopStreaming = async () => {
+  const handleStopStreaming = useCallback(async () => {
     if (taskStatus === "running" && onStop) {
       // Stop the task
       await onStop();
@@ -332,7 +332,7 @@ timing: {
       // Stop WebSocket stream
       stopStreaming();
     }
-  };
+  }, [taskStatus, onStop, demoMode, stopStreaming]);
 
   // Effect for blob URL changes
   useEffect(() => {
@@ -350,7 +350,7 @@ timing: {
       };
       imageRef.current.src = blobUrl;
     }
-  }, [blobUrl]);
+  }, [blobUrl, renderFrame]);
 
   // Effect for canvas resize
   useEffect(() => {
@@ -367,7 +367,7 @@ timing: {
     return () => {
       window.removeEventListener("resize", handleResize);
     };
-  }, []);
+  }, [renderFrame]);
 
   // Auto-start/stop based on task status
   useEffect(() => {
@@ -407,7 +407,7 @@ timing: {
       // Stop streaming when task stops
       handleStopStreaming();
     }
-  }, [isTaskRunning, websocketUrl, isStreaming, isPlayingDemo, demoMode, isManuallyStarted]);
+  }, [isTaskRunning, websocketUrl, isStreaming, isPlayingDemo, demoMode, isManuallyStarted, handleStopStreaming, renderVideoFrame, startStreaming, t]);
 
 
   // Cleanup on unmount

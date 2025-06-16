@@ -21,11 +21,9 @@ import { useTranslation } from 'react-i18next';
 
 import { ColorPicker } from '@/components/ui/color-picker';
 import {
-  generateLabelName,
   getAutoSuggestedCategory,
   getCategoryOptions,
   requiresCategorySelection,
-  type VehicleCategoryKey,
 } from '@/lib/constants/vehicle-categories';
 import type { UIModelLabel } from '@/lib/validator/model';
 
@@ -81,6 +79,8 @@ export function LabelEditor({
       setIsExpanded(!isExpanded);
     }
   };
+
+  console.log('label', label);
 
   return (
     <Paper
@@ -209,10 +209,10 @@ export function LabelEditor({
                 span={{
                   base: 12,
                   sm:
-                    taskType?.startsWith('trafficStatistics') &&
+                    taskType?.startsWith('traffic_statistics') &&
                     requiresCategorySelection(label.name)
                       ? 4
-                      : 8,
+                      : 6,
                 }}
               >
                 {readOnly || readOnlyName ? (
@@ -256,10 +256,10 @@ export function LabelEditor({
                 span={{
                   base: 12,
                   sm:
-                    taskType?.startsWith('trafficStatistics') &&
+                    taskType?.startsWith('traffic_statistics') &&
                     requiresCategorySelection(label.name)
                       ? 4
-                      : 4,
+                      : 6,
                 }}
               >
                 {readOnly || readOnlyColor ? (
@@ -303,26 +303,20 @@ export function LabelEditor({
               </Grid.Col>
 
               {/* Vehicle Category Selection - Only for traffic statistics and non-basic vehicles */}
-              {taskType?.startsWith('trafficStatistics') &&
+              {taskType?.startsWith('traffic_statistics') &&
                 requiresCategorySelection(label.name) && (
                   <Grid.Col span={{ base: 12, sm: 4 }}>
                     <Select
                       label={t('labelEditor.vehicleCategory')}
-                      value={getAutoSuggestedCategory(label.name) || ''}
+                      value={label.vehicleCategory || getAutoSuggestedCategory(label.name) || ''}
                       onChange={(value) => {
-                        if (value === null) return;
-
-                        const labelName = label.name || '';
-                        if (!labelName) return;
-
-                        // Generate new label name based on category selection
-                        const newName = generateLabelName(
-                          labelName,
-                          value as VehicleCategoryKey | ''
-                        );
-                        handleUpdate('name', newName);
+                        // Store the vehicle category selection without modifying the label name
+                        // This can be used later when saving/processing the data
+                        if (value !== null) {
+                          handleUpdate('vehicleCategory', value);
+                        }
                       }}
-                      data={getCategoryOptions()}
+                      data={getCategoryOptions(t)}
                       size="sm"
                       placeholder={t('labelEditor.selectCategory')}
                       disabled={readOnly}
@@ -331,6 +325,16 @@ export function LabelEditor({
                           backgroundColor: isDark
                             ? theme.colors.dark?.[6] || theme.colors.gray[7]
                             : theme.colors.gray[0],
+                          fontSize: '14px',
+                          // Force same height as TextInput sm
+                          height: 46,
+                          paddingLeft: '12px',
+                          paddingRight: '32px',
+                        },
+                        label: {
+                          fontSize: '14px',
+                          fontWeight: 500,
+                          marginBottom: '4px',
                         },
                       }}
                     />

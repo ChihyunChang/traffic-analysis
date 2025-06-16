@@ -2,7 +2,7 @@ import { USE_MOCK_API } from '../config/mock-config';
 import { ErrorService } from '../errors';
 import type { Model as UIModel } from '../store/model-store';
 import type { CreateModelRequest, Model, ModelLabel, UIModelLabel,UpdateModelRequest } from '../validator/model';
-import { ModelKind } from '../validator/model';
+import { ModelKind, toUILabel } from '../validator/model';
 import { clients } from './index';
 
 // Type for API response that may have incorrect format or missing fields
@@ -17,6 +17,7 @@ type APILabelVariant = {
   // Optional fields
   area_threshold?: number;
   enabled?: boolean;
+  categorize?: 'special_vehicle' | 'construction_vehicle';
 
   // Incorrect camelCase fields (from buggy API)
   widthThreshold?: number;
@@ -71,11 +72,18 @@ function convertModelFromAPI(
 
     // Check which format we have
     if (hasSnakeCaseFields(apiLabel)) {
-      // Correct snake_case format
-      widthThreshold = apiLabel.width_threshold!;
-      heightThreshold = apiLabel.height_threshold!;
-      areaThreshold = apiLabel.area_threshold ?? widthThreshold * heightThreshold;
-      labelName = apiLabel.label;
+      // Correct snake_case format - use toUILabel for proper conversion
+      const properAPILabel = {
+        area_threshold: apiLabel.area_threshold,
+        categorize: apiLabel.categorize,
+        color: apiLabel.color,
+        confidence: apiLabel.confidence,
+        enabled: apiLabel.enabled,
+        height_threshold: apiLabel.height_threshold!,
+        label: apiLabel.label,
+        width_threshold: apiLabel.width_threshold!,
+      };
+      return toUILabel(properAPILabel, index);
     } else if (hasCamelCaseFields(apiLabel)) {
       // Incorrect camelCase format from buggy API
       widthThreshold = apiLabel.widthThreshold!;
@@ -90,7 +98,7 @@ function convertModelFromAPI(
       labelName = apiLabel.name || apiLabel.label || `Label ${index + 1}`;
     }
 
-    // Create UI label with normalized data
+    // Create UI label with normalized data (for legacy/buggy formats)
     const uiLabel: UIModelLabel = {
       areaThreshold,
       color: apiLabel.color || '#FF6B6B',

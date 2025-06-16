@@ -13,12 +13,12 @@ import {
   useComputedColorScheme,
   useMantineTheme,
 } from '@mantine/core';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { MODEL_TASK_TYPES } from '@/lib/constants/task-types';
-import { generateLabelName,getAutoSuggestedCategory } from '@/lib/constants/vehicle-categories';
+import { getAutoSuggestedCategory } from '@/lib/constants/vehicle-categories';
 import { useLicenses } from '@/lib/queries/license';
 import type { License } from '@/lib/validator/license';
 import type { UIModelLabel } from '@/lib/validator/model';
@@ -42,7 +42,8 @@ export function ModelConfigEditor({ readOnly = false }: ModelConfigEditorProps) 
   const { data: licensesData, isLoading: licensesLoading } = useLicenses();
 
   // Watch form fields
-  const labels = watch('labels') || [];
+  const watchedLabels = watch('labels');
+  const labels = useMemo(() => watchedLabels || [], [watchedLabels]);
   const fileName = watch('fileName');
   const currentLicenseId = watch('licensesId');
   const taskType = watch('kind');
@@ -63,16 +64,19 @@ export function ModelConfigEditor({ readOnly = false }: ModelConfigEditorProps) 
     if (!readOnly && taskType?.startsWith('traffic_statistics') && labels.length > 0) {
       let hasChanges = false;
       const updatedLabels = labels.map((label: UIModelLabel) => {
+        // Skip if label already has a vehicleCategory set (from API or user selection)
+        if (label.vehicleCategory) {
+          return label;
+        }
+        
         const suggestion = getAutoSuggestedCategory(label.name);
         
-        // Only auto-categorize if suggestion exists and label doesn't already have proper prefix
-        if (suggestion && !label.name.includes('-')) {
-          const newName = generateLabelName(label.name, suggestion);
-          if (newName !== label.name) {
-            hasChanges = true;
-            return { ...label, name: newName };
-          }
+        // Only auto-categorize if we have a valid category suggestion (not null or empty string)
+        if (suggestion !== null && suggestion !== '') {
+          hasChanges = true;
+          return { ...label, vehicleCategory: suggestion };
         }
+        
         return label;
       });
 

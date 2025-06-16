@@ -10,6 +10,7 @@ import {
   Loader,
   Modal,
   rem,
+  ScrollArea,
   Stack,
   Text,
   Textarea,
@@ -26,6 +27,7 @@ import { useNavigate } from 'react-router-dom';
 import { useUpdateRecipe } from '../../lib/queries/recipe';
 import { useRecipeStore } from '../../lib/store/recipe-store';
 import { getTaskTypeColor } from '../../lib/utils';
+import { ErrorFormatter, formatLongMessage } from '../../lib/utils/error-formatter';
 import { Icons } from '../icons';
 import { RecipeNavigationGuard } from './navigation-guard';
 import { ModelConfigStep } from './steps/model-config-step';
@@ -60,6 +62,15 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
   const [tempRecipeName, setTempRecipeName] = useState('');
   const [tempRecipeDescription, setTempRecipeDescription] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isNavigating, setIsNavigating] = useState(false);
+  const [showErrorModal, setShowErrorModal] = useState(false);
+  const [errorDetails, setErrorDetails] = useState<{
+    title: string;
+    message: string;
+    details: string[];
+    type: string;
+  } | null>(null);
+  const [copiedMessage, setCopiedMessage] = useState(false);
 
   const { formValues, isDirty, isLoadingEdit, error, markStepCompleted, loadRecipeForEdit } =
     useRecipeStore();
@@ -98,7 +109,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
           });
           return;
         }
-      } else if (formValues.taskType?.startsWith('trafficStatistics')) {
+      } else if (formValues.taskType?.startsWith('traffic_statistics')) {
         // For traffic statistics, require at least one region
         if (!formValues.regions || formValues.regions.length === 0) {
           notifications.show({
@@ -106,6 +117,19 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
             message: t(
               'errors.regionsRequired',
               'Please define at least one region before proceeding'
+            ),
+            title: t('errors.validationFailed', 'Validation Failed'),
+          });
+          return;
+        }
+        
+        // For traffic statistics with multiple regions, validate connections
+        if (formValues.regions.length > 1 && (!formValues.connections || formValues.connections.length === 0)) {
+          notifications.show({
+            color: 'red',
+            message: t(
+              'recipes:validation.connectionsRequired',
+              'Please define at least one route between regions. Routes determine valid traffic flow paths for vehicle tracking.'
             ),
             title: t('errors.validationFailed', 'Validation Failed'),
           });
@@ -142,6 +166,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
+    setIsNavigating(true); // Disable blocker before navigation
     try {
       // The generateAPIPayload in the store will create the proper format
       await updateRecipe.mutateAsync({
@@ -149,22 +174,55 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
       });
 
       notifications.show({
+        autoClose: 5000,
         color: 'green',
-        message: t('notifications.updateSuccessMessage'),
-        title: t('notifications.updateSuccess'),
+        icon: <Icons.Check size={20} />,
+        message: t('notifications.updateSuccessMessage', 'Your recipe has been updated successfully.'),
+        title: t('notifications.updateSuccess', 'Recipe Updated'),
       });
 
       // Set flag to prevent navigation guard
       sessionStorage.setItem('recipe-navigation-confirmed', 'true');
       navigate(`/recipes/${recipeId}`);
     } catch (error) {
+      // Use the error formatter to parse the error
+      const fullDetails = ErrorFormatter.getFullDetails(error);
+      const shortSummary = ErrorFormatter.getShortSummary(error);
+      const formattedMessage = formatLongMessage(fullDetails.message, 80);
+      
+      // Store error details for modal
+      setErrorDetails(fullDetails);
+      
+      // Show notification with shortened message and view details action
       notifications.show({
-        color: 'red',
-        message: error instanceof Error ? error.message : 'Unknown error',
-        title: t('errors.updateFailed'),
+        autoClose: 10000,
+        // Auto-close after 10 seconds
+color: "red", 
+        icon: <Icons.X size={20} />,
+        id: 'recipe-update-error',
+        message: (
+          <Stack gap="xs">
+            <Text size="sm">{formattedMessage}</Text>
+            <Button
+              size="xs"
+              variant="light"
+              color="red"
+              onClick={() => {
+                setShowErrorModal(true);
+                notifications.hide('recipe-update-error');
+              }}
+            >
+              View Details
+            </Button>
+          </Stack>
+        ),
+        title: shortSummary,
       });
     } finally {
       setIsSubmitting(false);
+      if (!navigate) {
+        setIsNavigating(false); // Only reset if navigation didn't happen
+      }
     }
   };
 
@@ -578,8 +636,112 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
         </Stack>
       </Modal>
 
-      {/* Navigation Guard */}
-      <RecipeNavigationGuard />
+      {/* Error Details Modal */}
+      <Modal
+        opened={showErrorModal}
+        onClose={() => {
+          setShowErrorModal(false);
+          setCopiedMessage(false);
+        }}
+        withCloseButton={false}
+        centered
+        size="lg"
+        styles={{
+          body: {
+            paddingTop: 0,
+          },
+          content: {
+            backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+          },
+          header: {
+            backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+            paddingBottom: 0,
+          },
+        }}
+      >
+        {/* Custom header */}
+        <Group justify="space-between" align="center" mb="md">
+          <Group gap="xs">
+            <Icons.AlertCircle size={20} color={theme.colors.red[6]} />
+            <Text fw={500}>Error</Text>
+          </Group>
+          <ActionIcon
+            onClick={() => {
+              setShowErrorModal(false);
+              setCopiedMessage(false);
+            }}
+            variant="subtle"
+            color="gray"
+          >
+            <Icons.X size={18} />
+          </ActionIcon>
+        </Group>
+        {errorDetails && (
+          <Stack gap="md">
+            {/* Main error message */}
+            <Box
+              p="md"
+              style={{
+                backgroundColor: isDark ? theme.colors.dark[6] : theme.colors.gray[0],
+                borderRadius: theme.radius.sm,
+              }}
+            >
+              <Group justify="space-between" align="center" mb="xs">
+                <Text size="sm" fw={500}>
+                  Error Message
+                </Text>
+                <ActionIcon
+                  size="sm"
+                  variant="subtle"
+                  color="gray"
+                  onClick={() => {
+                    navigator.clipboard.writeText(errorDetails.message);
+                    setCopiedMessage(true);
+                    setTimeout(() => setCopiedMessage(false), 2000);
+                  }}
+                >
+                  {copiedMessage ? <Icons.Check size={16} /> : <Icons.CopyCheck size={16} />}
+                </ActionIcon>
+              </Group>
+              <Text size="sm" style={{ wordBreak: 'break-word' }}>
+                {errorDetails.message}
+              </Text>
+            </Box>
+
+            {/* Additional details if available */}
+            {errorDetails.details && errorDetails.details.length > 0 && (
+              <Box>
+                <Text size="sm" fw={500} mb="xs">
+                  Additional Details
+                </Text>
+                <ScrollArea.Autosize
+                  mah={300}
+                  offsetScrollbars
+                  styles={{
+                    viewport: {
+                      backgroundColor: isDark ? theme.colors.dark[6] : theme.colors.gray[0],
+                      borderRadius: theme.radius.sm,
+                      padding: theme.spacing.md,
+                    },
+                  }}
+                >
+                  <Stack gap="xs">
+                    {errorDetails.details.map((detail, index) => (
+                      <Text key={index} size="sm" style={{ wordBreak: 'break-word' }}>
+                        • {detail}
+                      </Text>
+                    ))}
+                  </Stack>
+                </ScrollArea.Autosize>
+              </Box>
+            )}
+
+          </Stack>
+        )}
+      </Modal>
+
+      {/* Navigation Guard - disabled when navigating after submit */}
+      {!isNavigating && <RecipeNavigationGuard />}
     </Box>
   );
 }

@@ -2,8 +2,53 @@ import { create } from 'zustand';
 
 import type { Region, RegionConnection, RoadType, TaskType } from '../../types/recipe';
 import { getBaseTaskType } from '../constants/task-types';
-import type { UIModelLabel } from '../validator/model';
-import { toAPILabel } from '../validator/model';
+import type { APIModelLabel, UIModelLabel } from '../validator/model';
+import { toAPILabel, toUILabel } from '../validator/model';
+
+// Type guards to determine label format
+function isAPIFormatLabel(label: unknown): label is APIModelLabel {
+  return typeof label === 'object' && 
+         label !== null && 
+         'label' in label && 
+         'area_threshold' in label && 
+         'height_threshold' in label && 
+         'width_threshold' in label;
+}
+
+function isUIFormatLabel(label: unknown): label is UIModelLabel {
+  return typeof label === 'object' && 
+         label !== null && 
+         'name' in label && 
+         'areaThreshold' in label && 
+         'heightThreshold' in label && 
+         'widthThreshold' in label;
+}
+
+// Helper function to convert any label format to UI format
+function normalizeToUILabel(label: unknown, index: number): UIModelLabel {
+  if (isAPIFormatLabel(label)) {
+    return toUILabel(label, index);
+  }
+  
+  if (isUIFormatLabel(label)) {
+    return label;
+  }
+  
+  // Fallback for partial/legacy formats - assume it's a partial UI label
+  const partialLabel = label as Partial<UIModelLabel & APIModelLabel>;
+  return {
+    areaThreshold: partialLabel.areaThreshold || partialLabel.area_threshold || 0,
+    color: partialLabel.color || '#1890ff',
+    confidence: partialLabel.confidence || 0.75,
+    enabled: partialLabel.enabled !== false,
+    heightThreshold: partialLabel.heightThreshold || partialLabel.height_threshold || 32,
+    id: partialLabel.id || `label_${index}`,
+    name: partialLabel.name || partialLabel.label || `Label ${index + 1}`,
+    widthThreshold: partialLabel.widthThreshold || partialLabel.width_threshold || 32,
+    ...(partialLabel.vehicleCategory && { vehicleCategory: partialLabel.vehicleCategory }),
+    ...(partialLabel.categorize && { categorize: partialLabel.categorize }),
+  };
+}
 import type { RecipeResponse } from '../validator/recipe';
 import { RecipeKind } from '../validator/recipe';
 
@@ -365,13 +410,23 @@ export const useRecipeStore = create<RecipeState>((set) => ({
     const state = useRecipeStore.getState();
     const { formValues } = state;
 
+    console.group('🔧 Generating API Payload');
+    console.log('Form Values:', formValues);
+
     if (!formValues.modelConfig || !formValues.extractedFrame) {
+      console.error('Missing required data:', {
+        hasExtractedFrame: !!formValues.extractedFrame,
+        hasModelConfig: !!formValues.modelConfig
+      });
+      console.groupEnd();
       return null;
     }
 
     // Parse model ID - it should be a number for the API
     const modelId = parseInt(formValues.modelId, 10);
     if (isNaN(modelId) || modelId <= 0) {
+      console.error('Invalid model ID:', formValues.modelId);
+      console.groupEnd();
       return null;
     }
 
@@ -387,6 +442,8 @@ export const useRecipeStore = create<RecipeState>((set) => ({
           height_threshold: apiLabel.height_threshold,
           label: apiLabel.label,
           width_threshold: apiLabel.width_threshold,
+          // Include categorize field if present after conversion
+          ...(apiLabel.categorize && { categorize: apiLabel.categorize }),
         };
       });
 
@@ -446,10 +503,14 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         ...(formValues.inferenceStep && { inference_step: formValues.inferenceStep }),
       };
 
+      console.log('Generated Train Detection Payload:', payload);
+      console.groupEnd();
       return payload;
     } else if (baseTaskType === 'traffic_statistics') {
       // Traffic statistics requires polygons and routes
       if (!formValues.regions || formValues.regions.length === 0) {
+        console.error('No regions defined for traffic statistics');
+        console.groupEnd();
         return null;
       }
 
@@ -489,6 +550,8 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         ...(formValues.inferenceStep && { inference_step: formValues.inferenceStep }),
       };
 
+      console.log('Generated Traffic Statistics Payload:', payload);
+      console.groupEnd();
       return payload;
     }
 
@@ -561,16 +624,9 @@ export const useRecipeStore = create<RecipeState>((set) => ({
           modelConfig: existingRecipe.modelConfig
             ? {
                 confidence: existingRecipe.confidenceThreshold || 0.5,
-                labels: existingRecipe.modelConfig.labels.map((label, index) => ({
-                  areaThreshold: label.areaThreshold || 0,
-                  color: label.color,
-                  confidence: label.confidence || 0.75,
-                  enabled: label.enabled !== false,
-                  heightThreshold: label.heightThreshold || 32,
-                  id: label.id || `label_${index}`,
-                  name: label.name,
-                  widthThreshold: label.widthThreshold || 32,
-                })),
+                labels: existingRecipe.modelConfig.labels.map((label, index) => 
+                  normalizeToUILabel(label, index)
+                ),
                 modelId: existingRecipe.modelId,
               }
             : undefined,

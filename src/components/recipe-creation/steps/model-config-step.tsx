@@ -438,12 +438,18 @@ export function ModelConfigStep() {
     setCurrentPage(1);
   }, [searchQuery]);
 
+  // Create a stable reference for recipe labels to avoid circular dependencies
+  const recipeLabelsJson = useMemo(
+    () => JSON.stringify(formValues.modelConfig?.labels || []),
+    [formValues.modelConfig?.labels]
+  );
+
   // Reset labels when model changes
   useEffect(() => {
     setLabels([]);
   }, [formValues.modelId]);
 
-  // Initialize labels from API when model changes (avoid circular dependency)
+  // Initialize labels from API when model changes
   useEffect(() => {
     if (!formValues.modelId || isLoadingLabels || !apiLabels) {
       return;
@@ -451,7 +457,7 @@ export function ModelConfigStep() {
 
     // Get all labels from the model API
     const modelLabels = apiLabels || [];
-
+    
     // Get enabled labels from the recipe (if editing) - only on initial load
     const recipeLabelNames = new Set(
       formValues.modelConfig?.labels?.map((label) => label.name.toLowerCase()) || []
@@ -468,18 +474,23 @@ export function ModelConfigStep() {
 
       return {
         areaThreshold: recipeLabel?.areaThreshold ?? modelLabel.areaThreshold ?? 0,
+        categorize: recipeLabel?.categorize ?? modelLabel.categorize,
         color: recipeLabel?.color || modelLabel.color || '#FF6B6B',
         confidence: recipeLabel?.confidence ?? modelLabel.confidence ?? 0.75,
         enabled: isEnabled,
         heightThreshold: recipeLabel?.heightThreshold ?? modelLabel.heightThreshold ?? 32,
         id: modelLabel.id || `label_${modelLabel.name.toLowerCase().replace(/\s+/g, '_')}`,
-        name: modelLabel.name || 'Unknown',
+        
+name: modelLabel.name || 'Unknown',
+        
+        // Preserve vehicleCategory and categorize fields
+vehicleCategory: recipeLabel?.vehicleCategory ?? modelLabel.vehicleCategory,
         widthThreshold: recipeLabel?.widthThreshold ?? modelLabel.widthThreshold ?? 32,
       };
     });
 
     setLabels(uiLabels);
-  }, [apiLabels, formValues.modelId, isLoadingLabels]); // Removed formValues.modelConfig?.labels to prevent circular updates
+  }, [apiLabels, formValues.modelId, isLoadingLabels, recipeLabelsJson]); // Use JSON string to avoid circular updates
 
   // Update model config when labels change
   useEffect(() => {
@@ -502,7 +513,6 @@ export function ModelConfigStep() {
     labels,
     formValues.modelId,
     formValues.confidenceThreshold,
-    formValues.modelConfig?.labels,
     setModelConfig,
   ]);
 
@@ -1314,7 +1324,7 @@ export function ModelConfigStep() {
                             <Select
                               value={
                                 formValues.detectionPoint ||
-                                (formValues.taskType?.startsWith('trafficStatistics')
+                                (formValues.taskType?.startsWith('traffic_statistics')
                                   ? 'bottom-center'
                                   : 'center')
                               }

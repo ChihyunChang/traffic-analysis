@@ -1,7 +1,7 @@
-import { notifications } from "@mantine/notifications";
-import { useCallback, useEffect, useState } from "react";
+import { notifications } from '@mantine/notifications';
+import { useCallback, useEffect, useState } from 'react';
 
-import { useTaskStream } from "@/lib/websocket/task-stream";
+import { useTaskStream } from '@/lib/websocket/task-stream';
 import type {
   TaskLog,
   TaskProgress,
@@ -9,7 +9,7 @@ import type {
   TaskWebSocketConfig,
   TaskWebSocketEvent,
   WebSocketState,
-} from "@/types/task-websocket";
+} from '@/types/task-websocket';
 
 interface UseTaskWebSocketReturn {
   state: WebSocketState;
@@ -24,7 +24,7 @@ interface UseTaskWebSocketReturn {
 }
 
 export function useTaskWebSocket(config: TaskWebSocketConfig): UseTaskWebSocketReturn {
-  const [state, setState] = useState<WebSocketState>("disconnected");
+  const [state, setState] = useState<WebSocketState>('disconnected');
   const [progress, setProgress] = useState<TaskProgress | null>(null);
   const [logs, setLogs] = useState<TaskLog[]>([]);
   const [latestFrame, setLatestFrame] = useState<TaskStreamFrame | null>(null);
@@ -38,68 +38,63 @@ export function useTaskWebSocket(config: TaskWebSocketConfig): UseTaskWebSocketR
 
     // Handle JSON messages
     switch (data.type) {
-      case "connected":
-        setState("connected");
-        // Notification is already shown in TaskStreamViewer onOpen
-        break;
-        
-      case "successfully":
-        setState("connected");
+      case 'connected':
+        setState('connected');
         // Notification is already shown in TaskStreamViewer onOpen
         break;
 
-      case "progress":
+      case 'successfully':
+        setState('connected');
+        // Notification is already shown in TaskStreamViewer onOpen
+        break;
+
+      case 'progress':
         setProgress(data.data);
         break;
 
-      case "log":
-        setLogs(prev => [data.data, ...prev].slice(0, 100)); // Keep last 100 logs
+      case 'log':
+        setLogs((prev) => [data.data, ...prev].slice(0, 100)); // Keep last 100 logs
         break;
 
-      case "frame":
+      case 'frame':
         setLatestFrame(data.data);
         break;
 
-      case "error":
-        setState("error");
+      case 'error':
+        setState('error');
         notifications.show({
-          color: "red",
+          color: 'red',
           message: data.error || data.message,
-          title: "WebSocket Error",
+          title: 'WebSocket Error',
         });
         break;
 
-      case "complete":
-        setState("disconnected");
+      case 'complete':
+        setState('disconnected');
         break;
 
-      case "status":
+      case 'status':
         // Handle status updates
         break;
     }
   }, []);
 
   // Use the winedge-v style websocket hook
-  const {
-    isStreaming,
-    blobUrl,
-    startStreaming,
-    stopStreaming
-  } = useTaskStream({
+  const { isStreaming, blobUrl, startStreaming, stopStreaming } = useTaskStream({
     autoConnect: false,
     onClose: () => {
-      setState("disconnected");
+      setState('disconnected');
     },
     onError: (error) => {
-      setState("error");
-      console.error("WebSocket error:", error);
+      setState('error');
+      console.error('WebSocket error:', error);
     },
     onMessage: handleMessage,
     onOpen: () => {
-      setState("connected");
+      setState('connected');
     },
     taskId: config.taskId,
-    url: config.url
+    url: config.url,
   });
 
   const connect = useCallback(() => {
