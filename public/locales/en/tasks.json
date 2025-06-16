@@ -45,6 +45,11 @@
     "updateTask": "Update Task"
   },
   
+  "// ========== FILTERS ==========": "",
+  "filters": {
+    "status": "Status"
+  },
+  
   "// ========== MODALS ==========": "",
   "modals": {
     "deleteTask": {

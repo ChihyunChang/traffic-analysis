@@ -68,9 +68,12 @@
       "size": "Size",
       "status": "Status",
       "type": "Type",
-      "updated": "Updated"
+      "updated": "Updated",
+      "labels": "Labels"
     },
-    "empty": "No models available. Upload your first model above."
+    "empty": "No models available. Upload your first model above.",
+    "labels": "labels",
+    "noModels": "No models found"
   },
 
   "// ========== PAGE ==========": "",
@@ -333,5 +336,10 @@
   "taskType": {
     "trafficStatistics": "Traffic Statistics",
     "trainDetection": "Train Detection"
+  },
+
+  "// ========== FILTERS ==========": "",
+  "filters": {
+    "type": "Model Type"
   }
 }

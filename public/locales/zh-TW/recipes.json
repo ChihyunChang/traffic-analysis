@@ -428,6 +428,7 @@
     "status": "狀態",
     "created": "創建時間",
     "lastModified": "最後修改",
+    "creator": "創建者",
     "model": "模型",
     "straight": "直路",
     "tJunction": "T字路口",
@@ -461,5 +462,10 @@
   "// ========== COMMON ==========": "",
   "common": {
     "recipe": "流程"
+  },
+
+  "// ========== FILTERS ==========": "",
+  "filters": {
+    "type": "方案類型"
   }
 }

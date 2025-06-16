@@ -39,6 +39,13 @@
     "uploadedByUser": "by {{user}}"
   },
   
+  "// ========== FILTERS ==========": "",
+  "filters": {
+    "status": "Status",
+    "default": "Default",
+    "nonDefault": "Non-Default"
+  },
+  
   "// ========== FORM ==========": "",
   "form": {
     "editLicense": "Edit License",

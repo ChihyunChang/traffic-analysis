@@ -412,23 +412,14 @@ export const useRecipeStore = create<RecipeState>((set) => ({
     const state = useRecipeStore.getState();
     const { formValues } = state;
 
-    console.group('🔧 Generating API Payload');
-    console.log('Form Values:', formValues);
 
     if (!formValues.modelConfig || !formValues.extractedFrame) {
-      console.error('Missing required data:', {
-        hasExtractedFrame: !!formValues.extractedFrame,
-        hasModelConfig: !!formValues.modelConfig
-      });
-      console.groupEnd();
       return null;
     }
 
     // Parse model ID - it should be a number for the API
     const modelId = parseInt(formValues.modelId, 10);
     if (isNaN(modelId) || modelId <= 0) {
-      console.error('Invalid model ID:', formValues.modelId);
-      console.groupEnd();
       return null;
     }
 
@@ -507,14 +498,10 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         ...(formValues.regions && formValues.regions.length > 0 && formValues.regions[0].color && { color: formValues.regions[0].color }),
       };
 
-      console.log('Generated Train Detection Payload:', payload);
-      console.groupEnd();
       return payload;
     } else if (baseTaskType === 'traffic_statistics') {
       // Traffic statistics requires polygons and routes
       if (!formValues.regions || formValues.regions.length === 0) {
-        console.error('No regions defined for traffic statistics');
-        console.groupEnd();
         return null;
       }
 
@@ -555,8 +542,6 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         ...(formValues.inferenceStep && { inference_step: formValues.inferenceStep }),
       };
 
-      console.log('Generated Traffic Statistics Payload:', payload);
-      console.groupEnd();
       return payload;
     }
 
@@ -672,7 +657,6 @@ regions: existingRecipe.regions || [],
         },
       });
     } catch (error) {
-      console.error('Failed to load recipe:', error);
       set({
         error: error instanceof Error ? error.message : 'Failed to load recipe',
         isLoadingEdit: false,

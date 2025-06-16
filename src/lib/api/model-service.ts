@@ -1,3 +1,4 @@
+import type { ModelPaginationParams, PaginatedResponse } from '../../types/pagination';
 import { USE_MOCK_API } from '../config/mock-config';
 import { ErrorService } from '../errors';
 import type { Model as UIModel } from '../store/model-store';
@@ -269,6 +270,70 @@ export const modelService = {
       if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
         const mockData = getMockModels();
         return mockData;
+      }
+      // Re-throw the error if it's not a network error and we're not in mock mode
+      throw error;
+    }
+  },
+
+  async getModelsPaginated(params: ModelPaginationParams = {}): Promise<PaginatedResponse<UIModel>> {
+    try {
+      const { data } = await clients.v1.private.get('/models', { params });
+
+      // Handle both paginated and non-paginated responses
+      if (data.results) {
+        // Paginated response
+        const converted = data.results.map(convertModelFromAPI);
+        return {
+          count: data.count,
+          next: data.next,
+          previous: data.previous,
+          results: converted,
+        };
+      } else {
+        // Non-paginated response (fallback)
+        const converted = data.map(convertModelFromAPI);
+        return {
+          count: converted.length,
+          next: null,
+          previous: null,
+          results: converted,
+        };
+      }
+    } catch (error) {
+      // If we're in mock mode or the API is unavailable, use mock implementation
+      if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
+        const mockData = getMockModels();
+        
+        // Apply client-side filtering for mock data
+        let filteredModels = mockData;
+        
+        if (params.name) {
+          filteredModels = mockData.filter(model => 
+            model.name.toLowerCase().includes(params.name!.toLowerCase()) ||
+            model.modelName?.toLowerCase().includes(params.name!.toLowerCase())
+          );
+        }
+        
+        if (params.model_kind) {
+          filteredModels = filteredModels.filter(model => 
+            model.model_kind === params.model_kind
+          );
+        }
+        
+        // Apply pagination for mock data
+        const page = parseInt(params.page || '1', 10);
+        const pageSize = params.page_size === 'all' ? filteredModels.length : parseInt(params.page_size || '10', 10);
+        const startIndex = (page - 1) * pageSize;
+        const endIndex = params.page_size === 'all' ? filteredModels.length : startIndex + pageSize;
+        const paginatedModels = filteredModels.slice(startIndex, endIndex);
+        
+        return {
+          count: filteredModels.length,
+          next: endIndex < filteredModels.length ? `page=${page + 1}` : null,
+          previous: page > 1 ? `page=${page - 1}` : null,
+          results: paginatedModels,
+        };
       }
       // Re-throw the error if it's not a network error and we're not in mock mode
       throw error;

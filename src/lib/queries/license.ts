@@ -2,6 +2,7 @@ import { notifications } from '@mantine/notifications';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
+import type { LicensePaginationParams } from '../../types/pagination';
 import { licenseService } from '../api/license-service';
 import type { CreateLicenseRequest, License, LicensesList, UpdateLicenseRequest } from '../validator/license';
 
@@ -12,6 +13,7 @@ export const licenseKeys = {
   details: () => [...licenseKeys.all, 'detail'] as const,
   list: (params?: { page?: number; size?: number }) => [...licenseKeys.lists(), params] as const,
   lists: () => [...licenseKeys.all, 'list'] as const,
+  paginated: (params?: LicensePaginationParams) => [...licenseKeys.all, 'paginated', params] as const,
 };
 
 // Get licenses list with pagination
@@ -142,5 +144,22 @@ export function useSetDefaultLicense() {
         title: t('common:notifications.success'),
       });
     },
+  });
+}
+
+// Get licenses with server-side pagination
+export function useLicensesPaginated(params?: LicensePaginationParams) {
+  return useQuery<LicensesList>({
+    queryFn: async () => {
+      // Build query params
+      const queryParams: Record<string, string> = {};
+      
+      if (params?.page) queryParams.page = params.page.toString();
+      if (params?.page_size) queryParams.page_size = params.page_size.toString();
+      if (params?.name) queryParams.search = params.name;
+      
+      return licenseService.getLicenses(queryParams);
+    },
+    queryKey: licenseKeys.paginated(params),
   });
 }

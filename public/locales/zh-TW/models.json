@@ -68,9 +68,12 @@
       "size": "大小",
       "status": "狀態",
       "type": "類型",
-      "updated": "更新時間"
+      "updated": "更新時間",
+      "labels": "標籤"
     },
-    "empty": "沒有可用的模型。請在上方上傳您的第一個模型。"
+    "empty": "沒有可用的模型。請在上方上傳您的第一個模型。",
+    "labels": "個標籤",
+    "noModels": "找不到模型"
   },
   
   "// ========== PAGE ==========": "",
@@ -334,5 +337,10 @@
   "taskType": {
     "trafficStatistics": "車流量統計",
     "trainDetection": "列車偵測"
+  },
+
+  "// ========== FILTERS ==========": "",
+  "filters": {
+    "type": "模型類型"
   }
 }

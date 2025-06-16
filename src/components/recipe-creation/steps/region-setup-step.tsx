@@ -151,6 +151,7 @@ export function RegionSetupStep() {
     }
   }, [formValues.connections]); // Include formValues.connections in dependencies
 
+
   // Define 20 distinct colors for regions
   const REGION_PALETTE = [
     theme.colors.blue[5],
@@ -193,6 +194,17 @@ export function RegionSetupStep() {
   const [frameImage] = useAuthenticatedImage(imageUrl);
 
   const regions = formValues.regions || [];
+
+  // Initialize region color for train detection when editing
+  useEffect(() => {
+    if (isTrainDetection && regions.length > 0 && !editingRegion) {
+      // Set the color from the first (and only) region for train detection
+      const firstRegion = regions[0];
+      if (firstRegion.color) {
+        setRegionColor(firstRegion.color);
+      }
+    }
+  }, [isTrainDetection, regions, editingRegion]);
 
   // Event handlers
 
@@ -324,7 +336,8 @@ export function RegionSetupStep() {
     setEditingRegion(region.id);
     setSelectedRegion(region);
     setRegionName(region.name);
-    setRegionColor(region.color || (baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION ? theme.colors.orange[5] : DEFAULT_REGION_COLORS[regions.indexOf(region) % DEFAULT_REGION_COLORS.length]));
+    // Use the region's saved color if available, otherwise use defaults
+    setRegionColor(region.color || DEFAULT_REGION_COLORS[regions.indexOf(region) % DEFAULT_REGION_COLORS.length]);
     setEditablePoints([...region.points]);
     setShowNameError(false);
   };

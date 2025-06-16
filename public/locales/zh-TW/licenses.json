@@ -39,6 +39,13 @@
     "uploadedByUser": "由 {{user}} 上傳"
   },
   
+  "// ========== FILTERS ==========": "",
+  "filters": {
+    "status": "狀態",
+    "default": "預設",
+    "nonDefault": "非預設"
+  },
+  
   "// ========== FORM ==========": "",
   "form": {
     "editLicense": "編輯授權",

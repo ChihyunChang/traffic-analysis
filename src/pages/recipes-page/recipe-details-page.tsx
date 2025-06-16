@@ -140,9 +140,9 @@ function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme:
               const points = region.points.flatMap((p) => [p.x * coordScaleX, p.y * coordScaleY]);
               const isTrainDetection =
                 getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAIN_DETECTION;
-              const regionColor = isTrainDetection
+              const regionColor = region.color || (isTrainDetection
                 ? theme.colors.orange[5]
-                : region.color || theme.colors.blue[5];
+                : theme.colors.blue[5]);
 
               return (
                 <React.Fragment key={region.id}>
@@ -560,7 +560,7 @@ export function RecipeDetailsPage() {
                                 </Group>
                                 <Group gap="xs" mt={4}>
                                   <Text size="xs" c="dimmed">
-                                    Detection area
+                                    {t('recipes:region.detectionArea')}
                                   </Text>
                                   <Text size="xs" c="dimmed">
                                     •
@@ -1036,7 +1036,7 @@ export function RecipeDetailsPage() {
                 {t('recipes:labels.created')}:
               </Text>
               <Tooltip label={formatDate(recipe.createdAt)}>
-                <Text size="sm" fw={500} style={{ cursor: 'help' }}>
+                <Text size="sm" fw={500}>
                   {t('common:time.ago', { time: formatDistanceToNow(new Date(recipe.createdAt)) })}
                 </Text>
               </Tooltip>
@@ -1049,7 +1049,7 @@ export function RecipeDetailsPage() {
               </Text>
               {recipe.updatedAt ? (
                 <Tooltip label={formatDate(recipe.updatedAt)}>
-                  <Text size="sm" fw={500} style={{ cursor: 'help' }}>
+                  <Text size="sm" fw={500}>
                     {t('common:time.ago', { time: formatDistanceToNow(new Date(recipe.updatedAt)) })}
                   </Text>
                 </Tooltip>

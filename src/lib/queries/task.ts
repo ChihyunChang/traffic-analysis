@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { UpdateTaskRequest } from '../../types/api';
+import type { TaskPaginationParams } from '../../types/pagination';
 import type { 
   Task, 
   TaskFilter, 
@@ -618,6 +619,31 @@ export function useTasks(filter?: TaskFilter) {
       return filterMockTasks(tasks, filter);
     },
     queryKey: ['tasks', filter]
+  });
+}
+
+// Get paginated tasks
+export function useTasksPaginated(params: TaskPaginationParams = {}) {
+  return useQuery({
+    queryFn: async () => {
+      // Use task service for consistency
+      const { taskService } = await import('../api/task-service');
+      const result = await taskService.getTasksPaginated(params);
+
+      // Sort tasks by creation date in descending order (newest first)
+      const sortedTasks = [...result.results].sort((a, b) => {
+        const dateA = new Date(a.createdAt || 0).getTime();
+        const dateB = new Date(b.createdAt || 0).getTime();
+        return dateB - dateA; // Descending order (newest first)
+      });
+
+      return {
+        ...result,
+        results: sortedTasks,
+      };
+    },
+    queryKey: ['tasks', 'paginated', params],
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 }
 

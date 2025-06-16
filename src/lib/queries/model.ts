@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { v4 as uuidv4 } from 'uuid';
 
+import type { ModelPaginationParams } from '../../types/pagination';
 import { modelService } from '../api';
 import { ErrorService } from '../errors';
 import type { Model } from '../store/model-store';
@@ -16,6 +17,7 @@ export const modelKeys = {
   labels: (id: string) => [...modelKeys.all, 'labels', id] as const,
   list: (filters: string) => [...modelKeys.lists(), { filters }] as const,
   lists: () => [...modelKeys.all, 'list'] as const,
+  paginated: (params: ModelPaginationParams) => [...modelKeys.all, 'paginated', params] as const,
 };
 
 export function useModels() {
@@ -44,6 +46,29 @@ export function useModels() {
 refetchOnMount: true, 
     refetchOnWindowFocus: true,
     staleTime: 0,
+  });
+}
+
+// Get paginated models
+export function useModelsPaginated(params: ModelPaginationParams = {}) {
+  return useQuery({
+    queryFn: async () => {
+      const result = await modelService.getModelsPaginated(params);
+
+      // Sort models by creation date in descending order (newest first)
+      const sortedModels = [...result.results].sort((a, b) => {
+        const dateA = new Date(a.createdAt || 0).getTime();
+        const dateB = new Date(b.createdAt || 0).getTime();
+        return dateB - dateA; // Descending order (newest first)
+      });
+
+      return {
+        ...result,
+        results: sortedModels,
+      };
+    },
+    queryKey: modelKeys.paginated(params),
+    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 }
 

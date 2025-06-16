@@ -193,3 +193,64 @@ export function useDeleteUser() {
     },
   });
 }
+
+// Get users with server-side pagination and filters
+export function useUsersPaginated(params: Record<string, string>, useMockData = USE_MOCK_DATA.users) {
+  return useQuery({
+    queryFn: async () => {
+      if (useMockData) {
+        // Simulate network delay
+        await new Promise(resolve => setTimeout(resolve, 800));
+        
+        const page = parseInt(params.page || '1', 10);
+        const size = parseInt(params.page_size || '10', 10);
+        
+        // Apply filters to mock data
+        let filteredUsers = [...mockUsers];
+        
+        // Filter by search term (name or email)
+        if (params.name) {
+          const searchLower = params.name.toLowerCase();
+          filteredUsers = filteredUsers.filter(user => 
+            user.username.toLowerCase().includes(searchLower) ||
+            user.email.toLowerCase().includes(searchLower) ||
+            (user.first_name && user.first_name.toLowerCase().includes(searchLower)) ||
+            (user.last_name && user.last_name.toLowerCase().includes(searchLower))
+          );
+        }
+        
+        
+        // Calculate pagination
+        const start = (page - 1) * size;
+        const end = start + size;
+        const paginatedUsers = filteredUsers.slice(start, end);
+        
+        const result: UsersList = {
+          count: filteredUsers.length,
+          next: end < filteredUsers.length ? `/api/v1/user?page=${page + 1}&size=${size}` : null,
+          previous: page > 1 ? `/api/v1/user?page=${page - 1}&size=${size}` : null,
+          results: paginatedUsers,
+        };
+        
+        return result;
+      }
+      
+      const apiResponse = await userManagementService.getUsersPaginated(params);
+      
+      // Map API response to validator type, ensuring email is always present
+      const result: UsersList = {
+        count: apiResponse.count,
+        next: apiResponse.next,
+        previous: apiResponse.previous,
+        results: apiResponse.results.map(user => ({
+          ...user,
+          email: user.email || '', // Ensure email is always a string
+          groups: (user.groups || []) as ('admin' | 'operator')[]
+        }))
+      };
+      
+      return result;
+    },
+    queryKey: userKeys.list(params),
+  });
+}

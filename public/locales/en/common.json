@@ -101,8 +101,11 @@
   },
 
   "// ========== MISC ==========": "",
+  "all": "All",
   "cancel": "Cancel",
+  "clearFilters": "Clear filters",
   "clearSearch": "Clear search",
+  "filters": "Filters",
   "saving": "Saving",
 
   "// ========== NOTIFICATIONS ==========": "",

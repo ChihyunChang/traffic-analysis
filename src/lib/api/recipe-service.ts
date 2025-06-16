@@ -2,6 +2,7 @@ import type { AxiosError } from 'axios';
 
 import type { Recipe } from '@/types/recipe';
 
+import type { PaginatedResponse, RecipePaginationParams } from '../../types/pagination';
 import { parseAPIRecipeListToUI, parseAPIRecipeToUI } from "../recipe-parser";
 import type { TrafficStatisticsPayload, TrainDetectionPayload } from "../store/recipe-store";
 import { formatAPIError, logAPIError } from "../utils/error-formatter";
@@ -133,8 +134,6 @@ async createRecipe(
   ): Promise<RecipeResponse> {
     try {
       // Log the payload for debugging
-      console.group('🚀 Creating Recipe');
-      console.log('Payload:', payload);
       
       const formData = new FormData();
       
@@ -165,7 +164,6 @@ async createRecipe(
         ...(model.categorize && { categorize: model.categorize }),
       }));
       formData.append('labels', JSON.stringify(labels));
-      console.log('Labels:', labels);
       
       // Add frame file - required field
       if (!payload.frame) {
@@ -188,7 +186,6 @@ async createRecipe(
           points: trainPayload.points.map(point => {
             // Handle both object and array formats
             if (Array.isArray(point)) {
-              console.warn('Train point is array format:', point);
               return { x: Math.round(point[0] || 0), y: Math.round(point[1] || 0) };
             }
             return {
@@ -200,7 +197,6 @@ async createRecipe(
           ...(trainPayload.color && { color: trainPayload.color }),
         };
         formData.append('annotations', JSON.stringify(annotations));
-        console.log('Train annotations:', annotations);
       } else if (isTrafficStatisticsRecipe(recipeKind)) {
         const trafficPayload = payload as TrafficStatisticsPayload;
         // Only add annotations if we have polygons or routes
@@ -224,7 +220,6 @@ async createRecipe(
               points: p.points.map(point => {
                 // Handle both object and array formats
                 if (Array.isArray(point)) {
-                  console.warn('Point is array format:', point);
                   return { x: Math.round(point[0] || 0), y: Math.round(point[1] || 0) };
                 }
                 return {
@@ -237,10 +232,8 @@ async createRecipe(
             routes: trafficPayload.routes || [],
           };
           formData.append('annotations', JSON.stringify(annotations));
-          console.log('Traffic annotations:', annotations);
         } else {
           // For straight road without regions/routes, don't send annotations
-          console.log('No annotations for straight road recipe without regions');
         }
       }
       
@@ -259,22 +252,10 @@ async createRecipe(
       }
       
       formData.append('params', JSON.stringify(params));
-      console.log('Params:', params);
       
       // Log FormData contents for debugging
-      console.log('FormData entries:');
-      for (const [key, value] of formData.entries()) {
-        if (value instanceof File) {
-          console.log(`  ${key}: [File] ${value.name} (${value.size} bytes)`);
-        } else {
-          console.log(`  ${key}:`, value);
-        }
-      }
-      console.groupEnd();
       
       const response = await api.post("/recipes", formData);
-      
-      console.log('API Response:', response.data);
       
       // Transform response if needed to fix annotations format
       const transformedResponse = { ...response.data };
@@ -427,9 +408,109 @@ async getRecipes(): Promise<RecipeResponse[]> {
     }
   },
 
-  
-  
-
+  // Get paginated recipes
+  async getRecipesPaginated(params: RecipePaginationParams = {}): Promise<PaginatedResponse<RecipeResponse>> {
+    try {
+      const response = await api.get("/recipes", { params });
+      
+      // Handle both paginated and non-paginated responses
+      if (response.data.results) {
+        // Paginated response
+        const parsedRecipes = parseAPIRecipeListToUI(response.data.results);
+        return {
+          count: response.data.count,
+          next: response.data.next,
+          previous: response.data.previous,
+          results: parsedRecipes,
+        };
+      } else {
+        // Non-paginated response (fallback)
+        const parsedRecipes = parseAPIRecipeListToUI(response.data);
+        return {
+          count: parsedRecipes.length,
+          next: null,
+          previous: null,
+          results: parsedRecipes,
+        };
+      }
+    } catch (error) {
+      // If axios error and 401 in development, fall back to mock data
+      if (error && typeof error === 'object' && 'isAxiosError' in error && error.isAxiosError) {
+        const axiosError = error as AxiosError;
+        
+        if (axiosError.response?.status === 401 && import.meta.env.DEV) {
+          const { MOCK_RECIPES } = await import('../queries/recipe');
+          const recipes = MOCK_RECIPES.map(recipe => this.convertRecipeToRecipeResponse(recipe));
+          
+          // Apply client-side filtering for mock data
+          let filteredRecipes = recipes;
+          
+          if (params.name) {
+            filteredRecipes = recipes.filter(recipe => 
+              recipe.name.toLowerCase().includes(params.name!.toLowerCase())
+            );
+          }
+          
+          if (params.recipe_kind) {
+            filteredRecipes = filteredRecipes.filter(recipe => 
+              recipe.taskType === params.recipe_kind
+            );
+          }
+          
+          // Apply pagination for mock data
+          const page = parseInt(params.page || '1', 10);
+          const pageSize = params.page_size === 'all' ? filteredRecipes.length : parseInt(params.page_size || '10', 10);
+          const startIndex = (page - 1) * pageSize;
+          const endIndex = params.page_size === 'all' ? filteredRecipes.length : startIndex + pageSize;
+          const paginatedRecipes = filteredRecipes.slice(startIndex, endIndex);
+          
+          return {
+            count: filteredRecipes.length,
+            next: endIndex < filteredRecipes.length ? `page=${page + 1}` : null,
+            previous: page > 1 ? `page=${page - 1}` : null,
+            results: paginatedRecipes,
+          };
+        }
+      }
+      
+      // In development, fallback to mock data if API is not available
+      if (import.meta.env.DEV) {
+        const { MOCK_RECIPES } = await import('../queries/recipe');
+        const recipes = MOCK_RECIPES.map(recipe => this.convertRecipeToRecipeResponse(recipe));
+        
+        // Apply client-side filtering for mock data
+        let filteredRecipes = recipes;
+        
+        if (params.name) {
+          filteredRecipes = recipes.filter(recipe => 
+            recipe.name.toLowerCase().includes(params.name!.toLowerCase())
+          );
+        }
+        
+        if (params.recipe_kind) {
+          filteredRecipes = filteredRecipes.filter(recipe => 
+            recipe.taskType === params.recipe_kind
+          );
+        }
+        
+        // Apply pagination for mock data
+        const page = parseInt(params.page || '1', 10);
+        const pageSize = params.page_size === 'all' ? filteredRecipes.length : parseInt(params.page_size || '10', 10);
+        const startIndex = (page - 1) * pageSize;
+        const endIndex = params.page_size === 'all' ? filteredRecipes.length : startIndex + pageSize;
+        const paginatedRecipes = filteredRecipes.slice(startIndex, endIndex);
+        
+        return {
+          count: filteredRecipes.length,
+          next: endIndex < filteredRecipes.length ? `page=${page + 1}` : null,
+          previous: page > 1 ? `page=${page - 1}` : null,
+          results: paginatedRecipes,
+        };
+      }
+      
+      throw error;
+    }
+  },
 
 // Get recommended models for task type
 async getRecommendedModels(
@@ -447,9 +528,6 @@ async getRecommendedModels(
 // Update recipe - uses FormData format, same as create
 async updateRecipe(id: string, payload: Partial<TrainDetectionPayload | TrafficStatisticsPayload>): Promise<RecipeResponse> {
     try {
-      console.group('🔄 Updating Recipe');
-      console.log('Recipe ID:', id);
-      console.log('Payload:', payload);
       
       const formData = new FormData();
       
@@ -484,7 +562,6 @@ async updateRecipe(id: string, payload: Partial<TrainDetectionPayload | TrafficS
           ...(model.categorize && { categorize: model.categorize }),
         }));
         formData.append('labels', JSON.stringify(labels));
-        console.log('Labels:', labels);
       }
       
       // Add frame if provided (for updates with new frame)
@@ -505,17 +582,17 @@ async updateRecipe(id: string, payload: Partial<TrainDetectionPayload | TrafficS
             points: trainPayload.points.map(point => {
               // Handle both object and array formats
               if (Array.isArray(point)) {
-                console.warn('Train point is array format:', point);
-                return { x: Math.round(point[0] || 0), y: Math.round(point[1] || 0) };
+                  return { x: Math.round(point[0] || 0), y: Math.round(point[1] || 0) };
               }
               return {
                 x: Math.round(point.x || 0),
                 y: Math.round(point.y || 0)
               };
             }),
+            // Include color if available in the payload
+            ...(trainPayload.color && { color: trainPayload.color }),
           };
           formData.append('annotations', JSON.stringify(annotations));
-          console.log('Train annotations:', annotations);
         }
       } else if (recipeKind && isTrafficStatisticsRecipe(recipeKind)) {
         const trafficPayload = payload as TrafficStatisticsPayload;
@@ -539,7 +616,6 @@ async updateRecipe(id: string, payload: Partial<TrainDetectionPayload | TrafficS
               points: p.points.map(point => {
                 // Handle both object and array formats
                 if (Array.isArray(point)) {
-                  console.warn('Point is array format:', point);
                   return { x: Math.round(point[0] || 0), y: Math.round(point[1] || 0) };
                 }
                 return {
@@ -552,7 +628,6 @@ async updateRecipe(id: string, payload: Partial<TrainDetectionPayload | TrafficS
             routes: trafficPayload.routes || [],
           };
           formData.append('annotations', JSON.stringify(annotations));
-          console.log('Traffic annotations:', annotations);
         }
       }
       
@@ -572,23 +647,11 @@ async updateRecipe(id: string, payload: Partial<TrainDetectionPayload | TrafficS
         }
         
         formData.append('params', JSON.stringify(params));
-        console.log('Params:', params);
       }
       
       // Log FormData contents for debugging
-      console.log('FormData entries:');
-      for (const [key, value] of formData.entries()) {
-        if (value instanceof File) {
-          console.log(`  ${key}: [File] ${value.name} (${value.size} bytes)`);
-        } else {
-          console.log(`  ${key}:`, value);
-        }
-      }
-      console.groupEnd();
       
       const response = await api.patch(`/recipes/${id}`, formData);
-      
-      console.log('API Response:', response.data);
       
       // Transform response if needed to fix annotations format
       const transformedResponse = { ...response.data };

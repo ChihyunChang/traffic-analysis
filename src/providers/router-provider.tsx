@@ -9,13 +9,7 @@ import { Layout } from '@/components/layout/layout';
 import { LoginLayout } from '@/components/layout/login-layout';
 import { AppLoader } from '@/components/ui/app-loader';
 import { ErrorPage } from '@/pages/error-page/error-page';
-import { LicensesPage } from '@/pages/licenses-page/licenses-page';
 import LoginPage from '@/pages/login-page/login-page';
-import { ModelsPage } from '@/pages/models-page';
-import { RecipeCreationPage } from '@/pages/recipe-creation-page';
-import { RecipesPage } from '@/pages/recipes-page';
-import { TaskDetailsPage,TasksPage } from '@/pages/tasks-page';
-import { UsersPage } from '@/pages/users-page/users-page';
 
 const LoadingFallback = () => <AppLoader />;
 
@@ -48,8 +42,9 @@ const router = createBrowserRouter([
       // Users page
       {
         async lazy() {
+          const { UsersPagePaginated } = await import('../pages/users-page');
           return {
-            Component: UsersPage,
+            Component: UsersPagePaginated,
             HydrateFallback: LoadingFallback,
           };
         },
@@ -58,8 +53,9 @@ const router = createBrowserRouter([
       // License page
       {
         async lazy() {
+          const { LicensesPagePaginated } = await import('../pages/licenses-page');
           return {
-            Component: LicensesPage,
+            Component: LicensesPagePaginated,
             HydrateFallback: LoadingFallback,
           };
         },
@@ -68,8 +64,9 @@ const router = createBrowserRouter([
       // Tasks routes
       {
         async lazy() {
+          const { TasksPagePaginated } = await import('../pages/tasks-page');
           return {
-            Component: TasksPage,
+            Component: TasksPagePaginated,
             HydrateFallback: LoadingFallback,
           };
         },
@@ -87,6 +84,7 @@ const router = createBrowserRouter([
       },
       {
         async lazy() {
+          const { TaskDetailsPage } = await import('../pages/tasks-page');
           return {
             Component: TaskDetailsPage,
             HydrateFallback: LoadingFallback,
@@ -106,8 +104,9 @@ const router = createBrowserRouter([
       },
       {
         async lazy() {
+          const { RecipesPagePaginated } = await import('../pages/recipes-page');
           return {
-            Component: RecipesPage,
+            Component: RecipesPagePaginated,
             HydrateFallback: LoadingFallback,
           };
         },
@@ -115,6 +114,7 @@ const router = createBrowserRouter([
       },
       {
         async lazy() {
+          const { RecipeCreationPage } = await import('../pages/recipe-creation-page');
           return {
             Component: RecipeCreationPage,
             HydrateFallback: LoadingFallback,
@@ -144,8 +144,9 @@ const router = createBrowserRouter([
       },
       {
         async lazy() {
+          const { ModelsPagePaginated } = await import('../pages/models-page');
           return {
-            Component: ModelsPage,
+            Component: ModelsPagePaginated,
             HydrateFallback: LoadingFallback,
           };
         },

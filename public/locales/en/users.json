@@ -78,6 +78,14 @@
   
   "// ========== TITLE ==========": "",
   "title": "User Management",
+  
+  "// ========== FILTERS ==========": "",
+  "filters": {
+    "status": "Status",
+    "role": "Role",
+    "type": "User Type",
+    "regularUser": "Regular User"
+  },
 
   "// ========== PROFILE ==========": "",
   "profile": {

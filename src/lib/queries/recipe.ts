@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { Recipe } from '@/types/recipe';
 
+import type { RecipePaginationParams } from '../../types/pagination';
 import { recipeService } from '../api/recipe-service';
 import { RECIPE_TASK_TYPES } from '../constants/task-types';
 import { useRecipeStore } from '../store/recipe-store';
@@ -772,6 +773,7 @@ export const recipeKeys = {
   details: () => [...recipeKeys.all, 'detail'] as const,
   list: (filters: string) => [...recipeKeys.lists(), { filters }] as const,
   lists: () => [...recipeKeys.all, 'list'] as const,
+  paginated: (params: RecipePaginationParams) => [...recipeKeys.all, 'paginated', params] as const,
 };
 
 // Get all recipes
@@ -797,7 +799,6 @@ export function useRecipes() {
         setError(null);
         return sortedRecipes;
       } catch (error) {
-        console.error('Error in useRecipes:', error);
         setError(error instanceof Error ? error.message : 'Failed to fetch recipes');
         throw error;
       } finally {
@@ -811,6 +812,29 @@ export function useRecipes() {
   });
 }
 
+// Get paginated recipes
+export function useRecipesPaginated(params: RecipePaginationParams = {}) {
+  return useQuery({
+    queryFn: async () => {
+      const result = await recipeService.getRecipesPaginated(params);
+
+      // Sort recipes by createdAt date in descending order (newest first)
+      const sortedRecipes = [...result.results].sort((a, b) => {
+        const dateA = new Date(a.createdAt).getTime();
+        const dateB = new Date(b.createdAt).getTime();
+        return dateB - dateA; // Descending order (newest first)
+      });
+
+      return {
+        ...result,
+        results: sortedRecipes,
+      };
+    },
+    queryKey: recipeKeys.paginated(params),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
 // Get a single recipe by ID
 export function useRecipe(id: string) {
   const updateRecipe = useRecipeStore((state) => state.updateRecipe);
@@ -818,37 +842,28 @@ export function useRecipe(id: string) {
   return useQuery({
     enabled: !!id,
     queryFn: async () => {
-      console.log('useRecipe queryFn called with id:', id);
       if (!id) {
-        console.log('No ID provided, returning null');
         return null;
       }
 
       try {
-        console.log('Calling recipeService.getRecipe with id:', id);
         const result = await recipeService.getRecipe(id);
-        console.log('Recipe fetched successfully:', result);
         updateRecipe(id, result);
         return result;
       } catch (error) {
-        console.error('Error in useRecipe queryFn:', error);
         throw error;
       }
     },
     queryKey: recipeKeys.detail(id),
     retry: (failureCount, error) => {
-      console.log('Retry logic - failureCount:', failureCount, 'error:', error);
       // Don't retry if it's a 404 or if we're using mock mode
       if (import.meta.env.VITE_USE_MOCK_API === 'true') {
-        console.log('Mock mode enabled, not retrying');
         return false;
       }
       if (error && typeof error === 'object' && 'status' in error && error.status === 404) {
-        console.log('404 error, not retrying');
         return false;
       }
       const shouldRetry = failureCount < 2;
-      console.log('Should retry:', shouldRetry);
       return shouldRetry;
     },
   });

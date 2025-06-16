@@ -6,6 +6,7 @@ import type {
   TasksResponse, 
   UpdateTaskRequest 
 } from '../../types/api';
+import type { PaginatedResponse, TaskPaginationParams } from '../../types/pagination';
 import type { Task as UITask } from '../../types/task';
 import { USE_MOCK_API } from '../config/mock-config';
 import { api } from './index';
@@ -161,6 +162,45 @@ export const taskService = {
       params: { page_size: 'all' }
     });
     return data.results.map(mapFromAPITask);
+  },
+
+  async getTasksPaginated(params: TaskPaginationParams = {}): Promise<PaginatedResponse<UITask>> {
+    if (USE_MOCK_API) {
+      // Mock implementation for development
+      let filteredTasks = MOCK_TASKS;
+      
+      // Apply client-side filtering for mock data
+      if (params.name) {
+        filteredTasks = MOCK_TASKS.filter(task => 
+          task.name.toLowerCase().includes(params.name!.toLowerCase())
+        );
+      }
+      
+      
+      // Apply pagination for mock data
+      const page = parseInt(params.page || '1', 10);
+      const pageSize = params.page_size === 'all' ? filteredTasks.length : parseInt(params.page_size || '10', 10);
+      const startIndex = (page - 1) * pageSize;
+      const endIndex = params.page_size === 'all' ? filteredTasks.length : startIndex + pageSize;
+      const paginatedTasks = filteredTasks.slice(startIndex, endIndex);
+      
+      return {
+        count: filteredTasks.length,
+        next: endIndex < filteredTasks.length ? `page=${page + 1}` : null,
+        previous: page > 1 ? `page=${page - 1}` : null,
+        results: paginatedTasks,
+      };
+    }
+
+    const { data } = await api.get<TasksResponse>('/tasks', { params });
+    
+    // API should always return TasksResponse format
+    return {
+      count: data.count || 0,
+      next: data.next || null,
+      previous: data.previous || null,
+      results: data.results.map(mapFromAPITask),
+    };
   },
 
   async startTask(taskId: string, config?: AxiosRequestConfig): Promise<UITask> {

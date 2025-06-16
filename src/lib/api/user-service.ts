@@ -45,6 +45,16 @@ export const userService = {
     return response.data;
   },
 
+  // Get users with pagination and search
+  getUsersPaginated: async (params?: { 
+    page?: string; 
+    page_size?: string;
+    name?: string;
+  }): Promise<UsersResponse> => {
+    const response = await api.get<UsersResponse>('/users', { params });
+    return response.data;
+  },
+
   // Toggle user active status
   toggleUserStatus: async (id: string, active: boolean): Promise<User> => {
     return userService.updateUser(id, { is_active: active });

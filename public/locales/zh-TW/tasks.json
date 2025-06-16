@@ -45,6 +45,11 @@
     "updateTask": "更新任務"
   },
   
+  "// ========== FILTERS ==========": "",
+  "filters": {
+    "status": "狀態"
+  },
+  
   "// ========== MODALS ==========": "",
   "modals": {
     "deleteTask": {

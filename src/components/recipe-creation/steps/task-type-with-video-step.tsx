@@ -34,8 +34,15 @@ const STAGE_HEIGHT = 300;
 
 export function TaskTypeWithVideoStep() {
   const { t } = useTranslation(['recipes', 'common']);
-  const { formValues, setTaskType, setVideo, setExtractedFrame, clearVideoData, updateForm, setShowNameError } =
-    useRecipeStore();
+  const {
+    formValues,
+    setTaskType,
+    setVideo,
+    setExtractedFrame,
+    clearVideoData,
+    updateForm,
+    setShowNameError,
+  } = useRecipeStore();
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
@@ -273,12 +280,7 @@ export function TaskTypeWithVideoStep() {
                     )}
                   </Text>
                 </div>
-                <ScrollArea.Autosize
-                  mah={280}
-                  style={{ flex: 1 }}
-                  scrollbarSize={8}
-                  type="scroll"
-                >
+                <ScrollArea.Autosize mah={200} style={{ flex: 1 }} scrollbarSize={8} type="scroll">
                   <Stack gap="sm">
                     {taskTypes.map((item) => (
                       <Paper

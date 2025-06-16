@@ -182,6 +182,7 @@ annotations: z.union([
     z.undefined(),
     // Single annotation object (train detection)
     z.object({
+      color: z.string().optional(),
       direction: z.object({
         left: z.enum(['up', 'down']),
         right: z.enum(['up', 'down']),
@@ -191,6 +192,7 @@ annotations: z.union([
     // Array of annotations (train detection)
     z.array(
       z.object({
+        color: z.string().optional(),
         direction: z.object({
           left: z.enum(['up', 'down']),
           right: z.enum(['up', 'down']),
@@ -220,8 +222,14 @@ annotations: z.union([
   
   
   
+// Color field for train detection recipes (some APIs return it at root level)
+color: z.string().optional(),
+  
+
+
 created_time: z.string().optional(),
   
+
 
 created_user: z
     .object({
@@ -229,19 +237,21 @@ created_user: z
       username: z.string(),
     })
     .optional(),
+
   
+
 
 created_user_id: z.string().optional(),
 
   
+  
+
+
 
 description: z.string().nullable().optional(),
-
   
   
-
-
-direction: z.object({
+  direction: z.object({
     left: z.enum(['up', 'down']),
     right: z.enum(['up', 'down']),
   }).optional(),

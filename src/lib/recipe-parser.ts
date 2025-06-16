@@ -109,10 +109,13 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
     }
 
     if (annotation && annotation.points && annotation.points.length >= 3) {
+      // Check if color might be at recipe level or in annotation for train detection
+      const regionColor = annotation.color || apiRecipe.color || getDefaultRegionColor(0);
+      
       const region = {
-        color: annotation.color || getDefaultRegionColor(0),
+        color: regionColor,
         id: 'train-detection-region',
-        name: 'Detection Area',
+        name: 'Detection Area', // This will be translated in the UI
         points: annotation.points,
       };
       regions.push(region);

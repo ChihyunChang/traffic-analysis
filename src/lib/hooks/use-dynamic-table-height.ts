@@ -101,7 +101,8 @@ export function useDynamicTableHeight(config: DynamicTableHeightConfig = {}): Dy
   );
 
   const [containerHeight, setContainerHeight] = useState(0);
-  const [isReady, setIsReady] = useState(false);
+  // Set isReady to true initially since we calculate height immediately
+  const [isReady, setIsReady] = useState(true);
   const debounceTimerRef = useRef<number | undefined>(undefined);
 
   const calculateHeight = useCallback(() => {
@@ -163,7 +164,34 @@ export function useDynamicTableHeight(config: DynamicTableHeightConfig = {}): Dy
     containerSelector,
   ]);
 
-  const [tableHeight, setTableHeight] = useState(minHeight);
+  // Initialize with calculated height instead of minHeight to prevent jump
+  const [tableHeight, setTableHeight] = useState(() => {
+    // Calculate initial height immediately without debounce
+    if (typeof window === 'undefined') return minHeight;
+    
+    // Use the same calculation logic as calculateHeight but inline
+    let totalOffset = 
+      LAYOUT_CONSTANTS.APP_SHELL_HEADER +
+      LAYOUT_CONSTANTS.PAGE_LAYOUT_HEADER +
+      LAYOUT_CONSTANTS.PAGE_PADDING +
+      LAYOUT_CONSTANTS.BOTTOM_MARGIN +
+      additionalOffset;
+
+    if (hasSearch) totalOffset += LAYOUT_CONSTANTS.SEARCH_BAR;
+    if (hasPagination) totalOffset += LAYOUT_CONSTANTS.PAGINATION;
+
+    const viewportHeightInit = window.innerHeight;
+    const viewportWidthInit = window.innerWidth;
+    
+    if (viewportWidthInit < LAYOUT_CONSTANTS.MOBILE_BREAKPOINT) {
+      totalOffset -= 30;
+    } else {
+      totalOffset -= 50;
+    }
+
+    const availableHeight = viewportHeightInit - totalOffset;
+    return Math.min(Math.max(availableHeight, minHeight), maxHeight);
+  });
 
   const debouncedCalculate = useCallback(() => {
     if (debounceTimerRef.current) {
@@ -199,12 +227,6 @@ export function useDynamicTableHeight(config: DynamicTableHeightConfig = {}): Dy
     debouncedCalculate();
   }, [debouncedCalculate]);
 
-  // Initial ready state
-  useEffect(() => {
-    if (!isReady) {
-      setIsReady(true);
-    }
-  }, [isReady]);
 
   // Cleanup debounce timer
   useEffect(() => {
