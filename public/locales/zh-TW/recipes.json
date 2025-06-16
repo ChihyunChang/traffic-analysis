@@ -102,6 +102,8 @@
     "save": "保存更改",
     "title": "編輯流程",
     "editBasicInfo": "編輯基本資訊",
+    "editingRecipe": "編輯流程",
+    "taskType": "任務類型",
     "unsavedChanges": {
       "message": "您有未保存的更改。是否要放棄更改並退出？",
       "title": "未保存的更改"
@@ -268,6 +270,8 @@
     "addRegion": "添加區域",
     "upward": "上行",
     "downward": "下行",
+    "regionColor": "顏色",
+    "detectionAreaColor": "偵測區域顏色",
     "changeRoadTypeConfirm": "更改道路類型",
     "changeRoadTypeMessage": "更改道路類型將會移除所有現有區域和連接。確定要繼續嗎？",
     "changeRoadTypeTitle": "更改道路類型？",

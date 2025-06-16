@@ -202,6 +202,7 @@ annotations: z.union([
     z.object({
       regions: z.array(
         z.object({
+          color: z.string().optional(),
           id: z.string(),
           name: z.string(),
           points: z.array(pointSchema),
@@ -513,6 +514,7 @@ annotations: z.union([
     z.object({
       regions: z.array(
         z.object({
+          color: z.string().optional(),
           id: z.string(),
           name: z.string(),
           points: z.array(pointSchema),

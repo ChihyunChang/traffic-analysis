@@ -303,7 +303,8 @@
     "yearsAgo": "{{count}} years ago",
     "yesterday": "Yesterday",
     "today": "Today",
-    "tomorrow": "Tomorrow"
+    "tomorrow": "Tomorrow",
+    "ago": "{{time}} ago"
   },
 
   "// ========== HOME PAGE ==========": "",

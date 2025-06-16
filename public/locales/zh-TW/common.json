@@ -301,7 +301,8 @@
     "yearsAgo": "{{count}} 年前",
     "yesterday": "昨天",
     "today": "今天",
-    "tomorrow": "明天"
+    "tomorrow": "明天",
+    "ago": "{{time}}前"
   },
 
   "// ========== HOME PAGE ==========": "",

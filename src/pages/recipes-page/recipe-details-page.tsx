@@ -24,17 +24,27 @@ import {
 import { notifications } from '@mantine/notifications';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Arrow, Group as KonvaGroup, Image as KonvaImage, Layer, Line, Rect, Stage, Text as KonvaText } from 'react-konva';
+import {
+  Arrow,
+  Group as KonvaGroup,
+  Image as KonvaImage,
+  Layer,
+  Line,
+  Rect,
+  Stage,
+  Text as KonvaText,
+} from 'react-konva';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { Icons } from '@/components/icons';
 import { ConfirmationDialog } from '@/components/ui';
 import { useAuthenticatedImage } from '@/hooks/use-authenticated-image';
 import { getBaseTaskType, MODEL_TASK_TYPES } from '@/lib/constants/task-types';
+import { formatDate } from '@/lib/display-utils';
 import { useDeleteRecipe, useExportRecipe, useRecipe } from '@/lib/queries/recipe';
 import { Can } from '@/lib/rbac';
 import { getRegionColor } from '@/lib/theme-utils';
-import { formatDateSimple, getTaskTypeColor } from '@/lib/utils';
+import { formatDistanceToNow, getTaskTypeColor } from '@/lib/utils';
 import type { Point, RecipeResponse, Region } from '@/lib/validator/recipe';
 
 // Helper function to get bounding box from points
@@ -42,13 +52,13 @@ function getBoundingBox(points: Array<{ x: number; y: number }> | undefined) {
   if (!points || points.length === 0) {
     return null;
   }
-  const xs = points.map(p => p.x);
-  const ys = points.map(p => p.y);
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
   return {
     x1: Math.min(...xs),
     x2: Math.max(...xs),
     y1: Math.min(...ys),
-    y2: Math.max(...ys)
+    y2: Math.max(...ys),
   };
 }
 
@@ -128,8 +138,11 @@ function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme:
             // Draw regions as polygons
             recipe.regions.map((region) => {
               const points = region.points.flatMap((p) => [p.x * coordScaleX, p.y * coordScaleY]);
-              const isTrainDetection = getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAIN_DETECTION;
-              const regionColor = isTrainDetection ? theme.colors.orange[5] : (region.color || theme.colors.blue[5]);
+              const isTrainDetection =
+                getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAIN_DETECTION;
+              const regionColor = isTrainDetection
+                ? theme.colors.orange[5]
+                : region.color || theme.colors.blue[5];
 
               return (
                 <React.Fragment key={region.id}>
@@ -146,73 +159,105 @@ function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme:
                     shadowColor={regionColor}
                     shadowOpacity={0.3}
                   />
-                  
+
                   {/* Train direction labels for train detection */}
-                  {isTrainDetection && recipe.trainDirections && recipe.points && recipe.points.length > 0 && (() => {
-                    const bbox = getBoundingBox(recipe.points);
-                    return bbox && (
-                    <>
-                      {/* Left/Upper bound label */}
-                      <KonvaGroup>
-                        <Rect
-                          x={bbox.x1 + 10}
-                          y={bbox.y1 + (bbox.y2 - bbox.y1) / 2 - 20}
-                          width={100}
-                          height={40}
-                          fill={recipe.trainDirections.upperbound === 'upward' ? theme.colors.blue[6] : theme.colors.green[6]}
-                          stroke={recipe.trainDirections.upperbound === 'upward' ? theme.colors.blue[8] : theme.colors.green[8]}
-                          strokeWidth={2}
-                          cornerRadius={8}
-                        />
-                        <KonvaText
-                          x={bbox.x1 + 10}
-                          y={bbox.y1 + (bbox.y2 - bbox.y1) / 2 - 8}
-                          width={100}
-                          align="center"
-                          text={
-                        recipe.trainDirections.upperbound === 'upward'
-                          ? t('recipes:region.upward')
-                          : t('recipes:region.downward')
-                      }
-                          fontSize={16}
-                          fontFamily="Arial"
-                          fill="white"
-                          fontStyle="bold"
-                        />
-                      </KonvaGroup>
-                      {/* Right/Lower bound label */}
-                      <KonvaGroup>
-                        <Rect
-                          x={bbox.x2 - 110}
-                          y={bbox.y1 + (bbox.y2 - bbox.y1) / 2 - 20}
-                          width={100}
-                          height={40}
-                          fill={recipe.trainDirections.lowerbound === 'upward' ? theme.colors.blue[6] : theme.colors.green[6]}
-                          stroke={recipe.trainDirections.lowerbound === 'upward' ? theme.colors.blue[8] : theme.colors.green[8]}
-                          strokeWidth={2}
-                          cornerRadius={8}
-                        />
-                        <KonvaText
-                          x={recipe.points && recipe.points.length > 0 ? Math.max(...recipe.points.map(p => p.x)) - 110 : 0}
-                          y={recipe.points && recipe.points.length > 0 ? 
-                            Math.min(...recipe.points.map(p => p.y)) + 
-                            (Math.max(...recipe.points.map(p => p.y)) - Math.min(...recipe.points.map(p => p.y))) / 2 - 8 : 0}
-                          width={100}
-                          align="center"
-                          text={
-                        recipe.trainDirections.lowerbound === 'upward'
-                          ? t('recipes:region.upward')
-                          : t('recipes:region.downward')
-                      }
-                          fontSize={16}
-                          fontFamily="Arial"
-                          fill="white"
-                          fontStyle="bold"
-                        />
-                      </KonvaGroup>
-                    </>
-                  );
-                  })()}
+                  {isTrainDetection &&
+                    recipe.trainDirections &&
+                    recipe.points &&
+                    recipe.points.length > 0 &&
+                    (() => {
+                      const bbox = getBoundingBox(recipe.points);
+                      return (
+                        bbox && (
+                          <>
+                            {/* Left/Upper bound label */}
+                            <KonvaGroup>
+                              <Rect
+                                x={bbox.x1 + 10}
+                                y={bbox.y1 + (bbox.y2 - bbox.y1) / 2 - 20}
+                                width={100}
+                                height={40}
+                                fill={
+                                  recipe.trainDirections.upperbound === 'upward'
+                                    ? theme.colors.blue[6]
+                                    : theme.colors.green[6]
+                                }
+                                stroke={
+                                  recipe.trainDirections.upperbound === 'upward'
+                                    ? theme.colors.blue[8]
+                                    : theme.colors.green[8]
+                                }
+                                strokeWidth={2}
+                                cornerRadius={8}
+                              />
+                              <KonvaText
+                                x={bbox.x1 + 10}
+                                y={bbox.y1 + (bbox.y2 - bbox.y1) / 2 - 8}
+                                width={100}
+                                align="center"
+                                text={
+                                  recipe.trainDirections.upperbound === 'upward'
+                                    ? t('recipes:region.upward')
+                                    : t('recipes:region.downward')
+                                }
+                                fontSize={16}
+                                fontFamily="Arial"
+                                fill="white"
+                                fontStyle="bold"
+                              />
+                            </KonvaGroup>
+                            {/* Right/Lower bound label */}
+                            <KonvaGroup>
+                              <Rect
+                                x={bbox.x2 - 110}
+                                y={bbox.y1 + (bbox.y2 - bbox.y1) / 2 - 20}
+                                width={100}
+                                height={40}
+                                fill={
+                                  recipe.trainDirections.lowerbound === 'upward'
+                                    ? theme.colors.blue[6]
+                                    : theme.colors.green[6]
+                                }
+                                stroke={
+                                  recipe.trainDirections.lowerbound === 'upward'
+                                    ? theme.colors.blue[8]
+                                    : theme.colors.green[8]
+                                }
+                                strokeWidth={2}
+                                cornerRadius={8}
+                              />
+                              <KonvaText
+                                x={
+                                  recipe.points && recipe.points.length > 0
+                                    ? Math.max(...recipe.points.map((p) => p.x)) - 110
+                                    : 0
+                                }
+                                y={
+                                  recipe.points && recipe.points.length > 0
+                                    ? Math.min(...recipe.points.map((p) => p.y)) +
+                                      (Math.max(...recipe.points.map((p) => p.y)) -
+                                        Math.min(...recipe.points.map((p) => p.y))) /
+                                        2 -
+                                      8
+                                    : 0
+                                }
+                                width={100}
+                                align="center"
+                                text={
+                                  recipe.trainDirections.lowerbound === 'upward'
+                                    ? t('recipes:region.upward')
+                                    : t('recipes:region.downward')
+                                }
+                                fontSize={16}
+                                fontFamily="Arial"
+                                fill="white"
+                                fontStyle="bold"
+                              />
+                            </KonvaGroup>
+                          </>
+                        )
+                      );
+                    })()}
                 </React.Fragment>
               );
             })
@@ -264,7 +309,6 @@ function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme:
                 />
               );
             })}
-
         </Layer>
       </Stage>
     </Box>
@@ -285,10 +329,8 @@ export function RecipeDetailsPage() {
   const exportRecipe = useExportRecipe();
   const deleteRecipeMutation = useDeleteRecipe();
 
-
   // Get recipe from API
   const { data: recipe, isLoading, error } = useRecipe(recipeId || '');
-  
 
   const handleBack = () => {
     navigate('/recipes');
@@ -363,7 +405,10 @@ export function RecipeDetailsPage() {
     };
 
     // Get the road type from the recipe level
-    const roadType = 'roadType' in recipe && typeof recipe === 'object' ? (recipe as Record<string, unknown>).roadType as string | undefined : undefined;
+    const roadType =
+      'roadType' in recipe && typeof recipe === 'object'
+        ? ((recipe as Record<string, unknown>).roadType as string | undefined)
+        : undefined;
 
     return (
       <Grid gutter="lg">
@@ -411,7 +456,8 @@ export function RecipeDetailsPage() {
                     leftSection={<Icons.Map size={14} />}
                   >
                     {getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAIN_DETECTION &&
-                    recipe.points && recipe.points.length > 0 &&
+                    recipe.points &&
+                    recipe.points.length > 0 &&
                     (!recipe.regions || recipe.regions.length === 0)
                       ? `1 ${t('recipes:details.roi')}`
                       : `${recipe.regions?.length || 0} ${t('recipes:details.regions')}`}
@@ -476,7 +522,8 @@ export function RecipeDetailsPage() {
                 <Title order={5}>{t('recipes:details.definedRegions')}</Title>
                 <Badge size="sm" variant="light" color="blue">
                   {getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAIN_DETECTION &&
-                  recipe.points && recipe.points.length > 0 &&
+                  recipe.points &&
+                  recipe.points.length > 0 &&
                   (!recipe.regions || recipe.regions.length === 0)
                     ? `1 ${t('recipes:details.roi')}`
                     : `${recipe.regions?.length || 0} ${t('recipes:details.regions')}`}
@@ -487,43 +534,46 @@ export function RecipeDetailsPage() {
                 <Stack gap="xs" pr="xs">
                   {/* Show ROI for train detection if no regions defined */}
                   {getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAIN_DETECTION &&
-                    recipe.points && recipe.points.length > 0 &&
-                    (!recipe.regions || recipe.regions.length === 0) && (() => {
+                    recipe.points &&
+                    recipe.points.length > 0 &&
+                    (!recipe.regions || recipe.regions.length === 0) &&
+                    (() => {
                       const bbox = getBoundingBox(recipe.points);
-                      return bbox && (
-                      <Paper p="sm" radius="md" withBorder>
-                        <Group gap="xs" wrap="nowrap">
-                          <Box
-                            style={{
-                              backgroundColor: theme.colors.orange[5],
-                              borderRadius: '4px',
-                              flexShrink: 0,
-                              height: 28,
-                              width: 4,
-                            }}
-                          />
-                          <div style={{ flex: 1, minWidth: 0 }}>
+                      return (
+                        bbox && (
+                          <Paper p="sm" radius="md" withBorder>
                             <Group gap="xs" wrap="nowrap">
-                              <Text fw={500} size="sm">
-                                {t('recipes:details.regionOfInterest')}
-                              </Text>
+                              <Box
+                                style={{
+                                  backgroundColor: theme.colors.orange[5],
+                                  borderRadius: '4px',
+                                  flexShrink: 0,
+                                  height: 28,
+                                  width: 4,
+                                }}
+                              />
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                <Group gap="xs" wrap="nowrap">
+                                  <Text fw={500} size="sm">
+                                    {t('recipes:details.regionOfInterest')}
+                                  </Text>
+                                </Group>
+                                <Group gap="xs" mt={4}>
+                                  <Text size="xs" c="dimmed">
+                                    Detection area
+                                  </Text>
+                                  <Text size="xs" c="dimmed">
+                                    •
+                                  </Text>
+                                  <Text size="xs" c="dimmed">
+                                    ({bbox.x1}, {bbox.y1}) to ({bbox.x2}, {bbox.y2})
+                                  </Text>
+                                </Group>
+                              </div>
                             </Group>
-                            <Group gap="xs" mt={4}>
-                              <Text size="xs" c="dimmed">
-                                Detection area
-                              </Text>
-                              <Text size="xs" c="dimmed">
-                                •
-                              </Text>
-                              <Text size="xs" c="dimmed">
-                                ({bbox.x1}, {bbox.y1}) to ({bbox.x2},{' '}
-                                {bbox.y2})
-                              </Text>
-                            </Group>
-                          </div>
-                        </Group>
-                      </Paper>
-                    );
+                          </Paper>
+                        )
+                      );
                     })()}
                   {recipe.regions &&
                     recipe.regions.length > 0 &&
@@ -695,7 +745,9 @@ export function RecipeDetailsPage() {
                   <Icons.Brain size={24} />
                   <div style={{ flex: 1 }}>
                     <Text fw={500} size="lg">
-                      {recipe.modelConfig && 'name' in recipe.modelConfig ? (recipe.modelConfig as Record<string, unknown>).name as string : recipe.modelName || 'Traffic Vehicle Detector'}
+                      {recipe.modelConfig && 'name' in recipe.modelConfig
+                        ? ((recipe.modelConfig as Record<string, unknown>).name as string)
+                        : recipe.modelName || 'Traffic Vehicle Detector'}
                     </Text>
                     <Text size="sm" c="dimmed">
                       {getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAFFIC_STATISTICS
@@ -777,85 +829,87 @@ export function RecipeDetailsPage() {
                   <ScrollArea h="100%" offsetScrollbars scrollbarSize={6} style={{ flex: 1 }}>
                     <Stack gap="md" pr="xs">
                       {recipe.modelConfig.labels.map((label, index) => (
-                      <Paper key={label.id || `label-${index}`} p="md" radius="md" withBorder>
-                        <Group gap="md" wrap="nowrap">
-                          <Box
-                            style={{
-                              alignItems: 'center',
-                              backgroundColor: label.color,
-                              borderRadius: theme.radius.sm,
-                              display: 'flex',
-                              flexShrink: 0,
-                              height: 40,
-                              justifyContent: 'center',
-                              width: 40,
-                            }}
-                          >
-                            <Icons.Car size={20} color="white" />
-                          </Box>
+                        <Paper key={label.id || `label-${index}`} p="md" radius="md" withBorder>
+                          <Group gap="md" wrap="nowrap">
+                            <Box
+                              style={{
+                                alignItems: 'center',
+                                backgroundColor: label.color,
+                                borderRadius: theme.radius.sm,
+                                display: 'flex',
+                                flexShrink: 0,
+                                height: 40,
+                                justifyContent: 'center',
+                                width: 40,
+                              }}
+                            >
+                              <Icons.Car size={20} color="white" />
+                            </Box>
 
-                          <div style={{ flex: 1 }}>
-                            <Group gap="xs" align="center">
-                              <Text fw={500} size="md">
-                                {label.name}
-                              </Text>
-                              {/* Display vehicle category if it exists */}
-                              {label.vehicleCategory && (
-                                <Badge 
-                                  size="sm" 
-                                  variant="light" 
-                                  color={label.vehicleCategory === 'special' ? 'blue' : 'orange'}
-                                >
-                                  {label.vehicleCategory === 'special' 
-                                    ? t('models:recipeCreation.specialVehicle') 
-                                    : t('models:recipeCreation.constructionVehicle')}
-                                </Badge>
-                              )}
-                              {/* Also check for categorize field from API */}
-                              {!label.vehicleCategory && label.categorize && (
-                                <Badge 
-                                  size="sm" 
-                                  variant="light" 
-                                  color={label.categorize === 'special_vehicle' ? 'blue' : 'orange'}
-                                >
-                                  {label.categorize === 'special_vehicle' 
-                                    ? t('models:recipeCreation.specialVehicle') 
-                                    : t('models:recipeCreation.constructionVehicle')}
-                                </Badge>
-                              )}
-                            </Group>
-                            <Group gap="lg" mt="xs" wrap="wrap">
-                              <Group gap="xs">
-                                <Icons.Target size={14} style={{ opacity: 0.6 }} />
-                                <Text size="sm" c="dimmed">
-                                  Confidence: {((label.confidence || 0.75) * 100).toFixed(0)}%
+                            <div style={{ flex: 1 }}>
+                              <Group gap="xs" align="center">
+                                <Text fw={500} size="md">
+                                  {label.name}
                                 </Text>
+                                {/* Display vehicle category if it exists */}
+                                {label.vehicleCategory && (
+                                  <Badge
+                                    size="sm"
+                                    variant="light"
+                                    color={label.vehicleCategory === 'special' ? 'blue' : 'orange'}
+                                  >
+                                    {label.vehicleCategory === 'special'
+                                      ? t('models:recipeCreation.specialVehicle')
+                                      : t('models:recipeCreation.constructionVehicle')}
+                                  </Badge>
+                                )}
+                                {/* Also check for categorize field from API */}
+                                {!label.vehicleCategory && label.categorize && (
+                                  <Badge
+                                    size="sm"
+                                    variant="light"
+                                    color={
+                                      label.categorize === 'special_vehicle' ? 'blue' : 'orange'
+                                    }
+                                  >
+                                    {label.categorize === 'special_vehicle'
+                                      ? t('models:recipeCreation.specialVehicle')
+                                      : t('models:recipeCreation.constructionVehicle')}
+                                  </Badge>
+                                )}
                               </Group>
-                              <Group gap="xs">
-                                <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
-                                <Text size="sm" c="dimmed">
-                                  Width: {label.widthThreshold || 32}px
-                                </Text>
+                              <Group gap="lg" mt="xs" wrap="wrap">
+                                <Group gap="xs">
+                                  <Icons.Target size={14} style={{ opacity: 0.6 }} />
+                                  <Text size="sm" c="dimmed">
+                                    Confidence: {((label.confidence || 0.75) * 100).toFixed(0)}%
+                                  </Text>
+                                </Group>
+                                <Group gap="xs">
+                                  <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
+                                  <Text size="sm" c="dimmed">
+                                    Width: {label.widthThreshold || 32}px
+                                  </Text>
+                                </Group>
+                                <Group gap="xs">
+                                  <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
+                                  <Text size="sm" c="dimmed">
+                                    Height: {label.heightThreshold || 32}px
+                                  </Text>
+                                </Group>
+                                <Group gap="xs">
+                                  <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
+                                  <Text size="sm" c="dimmed">
+                                    Area:{' '}
+                                    {label.areaThreshold ||
+                                      (label.widthThreshold || 32) * (label.heightThreshold || 32)}
+                                    px²
+                                  </Text>
+                                </Group>
                               </Group>
-                              <Group gap="xs">
-                                <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
-                                <Text size="sm" c="dimmed">
-                                  Height: {label.heightThreshold || 32}px
-                                </Text>
-                              </Group>
-                              <Group gap="xs">
-                                <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
-                                <Text size="sm" c="dimmed">
-                                  Area:{' '}
-                                  {label.areaThreshold ||
-                                    (label.widthThreshold || 32) * (label.heightThreshold || 32)}
-                                  px²
-                                </Text>
-                              </Group>
-                            </Group>
-                          </div>
-                        </Group>
-                      </Paper>
+                            </div>
+                          </Group>
+                        </Paper>
                       ))}
                     </Stack>
                   </ScrollArea>
@@ -878,7 +932,10 @@ export function RecipeDetailsPage() {
   const renderContent = () => {
     if (!recipe) return null;
 
-    const taskTypeIcon = getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAFFIC_STATISTICS ? Icons.ChartBar : Icons.Train;
+    const taskTypeIcon =
+      getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAFFIC_STATISTICS
+        ? Icons.ChartBar
+        : Icons.Train;
     const TaskTypeIcon = taskTypeIcon;
 
     return (
@@ -964,21 +1021,6 @@ export function RecipeDetailsPage() {
 
           <Group gap="xl" wrap="nowrap" style={{ overflowX: 'auto' }}>
             <Group gap="xs">
-              <Icons.Tag size={16} style={{ opacity: 0.6 }} />
-              <Text size="sm" c="dimmed">
-                {t('recipes:labels.status')}:
-              </Text>
-              <Badge
-                color={
-                  recipe.status === 'active' ? 'green' : recipe.status === 'error' ? 'red' : 'gray'
-                }
-                variant="filled"
-              >
-                {t(`recipes:status.${recipe.status}`)}
-              </Badge>
-            </Group>
-
-            <Group gap="xs">
               <TaskTypeIcon size={16} style={{ opacity: 0.6 }} />
               <Text size="sm" c="dimmed">
                 {t('recipes:labels.taskType')}:
@@ -993,9 +1035,11 @@ export function RecipeDetailsPage() {
               <Text size="sm" c="dimmed">
                 {t('recipes:labels.created')}:
               </Text>
-              <Text size="sm" fw={500}>
-                {formatDateSimple(recipe.createdAt)}
-              </Text>
+              <Tooltip label={formatDate(recipe.createdAt)}>
+                <Text size="sm" fw={500} style={{ cursor: 'help' }}>
+                  {t('common:time.ago', { time: formatDistanceToNow(new Date(recipe.createdAt)) })}
+                </Text>
+              </Tooltip>
             </Group>
 
             <Group gap="xs">
@@ -1003,10 +1047,30 @@ export function RecipeDetailsPage() {
               <Text size="sm" c="dimmed">
                 {t('recipes:labels.lastModified')}:
               </Text>
-              <Text size="sm" fw={500}>
-                {recipe.updatedAt ? formatDateSimple(recipe.updatedAt) : t('common:labels.na')}
-              </Text>
+              {recipe.updatedAt ? (
+                <Tooltip label={formatDate(recipe.updatedAt)}>
+                  <Text size="sm" fw={500} style={{ cursor: 'help' }}>
+                    {t('common:time.ago', { time: formatDistanceToNow(new Date(recipe.updatedAt)) })}
+                  </Text>
+                </Tooltip>
+              ) : (
+                <Text size="sm" fw={500}>
+                  N/A
+                </Text>
+              )}
             </Group>
+
+            {recipe.createdBy && (
+              <Group gap="xs">
+                <Icons.User size={16} style={{ opacity: 0.6 }} />
+                <Text size="sm" c="dimmed">
+                  {t('recipes:labels.creator')}:
+                </Text>
+                <Text size="sm" fw={500}>
+                  {recipe.createdBy.username}
+                </Text>
+              </Group>
+            )}
           </Group>
         </Card>
 

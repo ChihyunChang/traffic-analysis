@@ -43,6 +43,7 @@ import { getBaseTaskType, MODEL_TASK_TYPES } from '../../../lib/constants/task-t
 import { useRecipeStore } from '../../../lib/store/recipe-store';
 import type { FrameData, Region, RegionConnection, RegionPoint } from '../../../types/recipe';
 import { Icons } from '../../icons';
+import { ColorPicker } from '../../ui/color-picker';
 
 export function RegionSetupStep() {
   const { t } = useTranslation(['recipes', 'common']);
@@ -69,9 +70,22 @@ export function RegionSetupStep() {
   const baseTaskType = formValues.taskType ? getBaseTaskType(formValues.taskType) : null;
   const isTrainDetection = baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION;
 
+  // Default region colors
+  const DEFAULT_REGION_COLORS = [
+    '#FF6B6B', // Red
+    '#4ECDC4', // Teal
+    '#95E1D3', // Light teal
+    '#FFE66D', // Yellow
+    '#6C5CE7', // Purple
+    '#A8E6CF', // Light green
+    '#FFD3B6', // Light orange
+    '#FFA8B8', // Light pink
+  ];
+
   // State management
   const [, setSelectedRegion] = useState<Region | null>(null);
   const [regionName, setRegionName] = useState('');
+  const [regionColor, setRegionColor] = useState('');
   const [editingRegion, setEditingRegion] = useState<string | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [currentPoints, setCurrentPoints] = useState<RegionPoint[]>([]);
@@ -228,6 +242,7 @@ export function RegionSetupStep() {
       setIsDrawing(false);
       setCurrentPoints([]);
       setRegionName(existingRegion.name);
+      setRegionColor(existingRegion.color || theme.colors.orange[5]);
     } else {
       // New region
       setSelectedRegion(null);
@@ -238,6 +253,8 @@ export function RegionSetupStep() {
       if (!isTrainDetection) {
         setRegionName('');
       }
+      // Set a new random color for each new region
+      setRegionColor(isTrainDetection ? theme.colors.orange[5] : DEFAULT_REGION_COLORS[regions.length % DEFAULT_REGION_COLORS.length]);
     }
   };
 
@@ -264,6 +281,7 @@ export function RegionSetupStep() {
     if (editingRegion) {
       // Update existing region
       const updatedRegion: Region = {
+        color: regionColor || DEFAULT_REGION_COLORS[regions.length % DEFAULT_REGION_COLORS.length],
         id: editingRegion,
         name: trimmedName,
         points: currentPoints,
@@ -278,6 +296,7 @@ export function RegionSetupStep() {
       }
 
       const newRegion: Region = {
+        color: regionColor || DEFAULT_REGION_COLORS[regions.length % DEFAULT_REGION_COLORS.length],
         id: uuidv4(),
         name: trimmedName,
         points: currentPoints,
@@ -289,6 +308,7 @@ export function RegionSetupStep() {
     setIsDrawing(false);
     setCurrentPoints([]);
     setRegionName('');
+    // Don't clear regionColor here - keep it for next region
     setEditingRegion(null);
     setSelectedRegion(null);
     setShowNameError(false);
@@ -304,6 +324,7 @@ export function RegionSetupStep() {
     setEditingRegion(region.id);
     setSelectedRegion(region);
     setRegionName(region.name);
+    setRegionColor(region.color || (baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION ? theme.colors.orange[5] : DEFAULT_REGION_COLORS[regions.indexOf(region) % DEFAULT_REGION_COLORS.length]));
     setEditablePoints([...region.points]);
     setShowNameError(false);
   };
@@ -327,6 +348,7 @@ export function RegionSetupStep() {
       }
 
       const updatedRegion: Region = {
+        color: regionColor || DEFAULT_REGION_COLORS[regions.findIndex(r => r.id === editingRegion) % DEFAULT_REGION_COLORS.length],
         id: editingRegion,
         name: trimmedName,
         points: editablePoints,
@@ -354,6 +376,7 @@ export function RegionSetupStep() {
     setIsDrawing(false);
     setCurrentPoints([]);
     setRegionName('');
+    // Don't clear regionColor when canceling - keep user's color selection
     setIsDraggingRegion(false);
     setDragStartPos({ x: 0, y: 0 });
     setOriginalPoints([]);
@@ -757,7 +780,7 @@ export function RegionSetupStep() {
                     {/* Draw existing regions */}
                     {regions.map((region) => {
                       const isHighlighted = hoveredRegion === region.id;
-                      const regionColor = getRegionColor(region.id);
+                      const savedRegionColor = region.color || getRegionColor(region.id);
                       const isBeingEdited = editingRegion === region.id && isEditMode;
 
                       // Ensure all points are within canvas bounds
@@ -771,8 +794,8 @@ export function RegionSetupStep() {
                           <Line
                             points={constrainedPoints.flatMap((p) => [p.x, p.y])}
                             closed={true}
-                            fill={regionColor + (isHighlighted ? '30' : '20')}
-                            stroke={regionColor}
+                            fill={savedRegionColor + (isHighlighted ? '30' : '20')}
+                            stroke={savedRegionColor}
                             strokeWidth={isHighlighted ? STROKE_WIDTH_HOVER : STROKE_WIDTH}
                             onMouseEnter={() => handleRegionHover(region, true)}
                             onMouseLeave={() => handleRegionHover(region, false)}
@@ -787,7 +810,7 @@ export function RegionSetupStep() {
                                 y={point.y}
                                 radius={POINT_RADIUS}
                                 fill={isDark ? theme.colors.gray[4] : 'white'}
-                                stroke={regionColor}
+                                stroke={savedRegionColor}
                                 strokeWidth={2}
                                 visible={!isBeingEdited}
                               />
@@ -802,8 +825,8 @@ export function RegionSetupStep() {
                         <Line
                           points={editablePoints.flatMap((p) => [p.x, p.y])}
                           closed={true}
-                          fill={getRegionColor(editingRegion) + '30'}
-                          stroke={getRegionColor(editingRegion)}
+                          fill={(regionColor || getRegionColor(editingRegion)) + '30'}
+                          stroke={regionColor || getRegionColor(editingRegion)}
                           strokeWidth={STROKE_WIDTH}
                           strokeDasharray={[5, 5]}
                           onMouseDown={handleRegionMouseDown}
@@ -828,7 +851,7 @@ export function RegionSetupStep() {
                             y={point.y}
                             radius={POINT_HOVER_RADIUS}
                             fill={isDark ? theme.colors.gray[4] : 'white'}
-                            stroke={getRegionColor(editingRegion)}
+                            stroke={regionColor || getRegionColor(editingRegion)}
                             strokeWidth={2}
                             draggable
                             onDragMove={(e) => {
@@ -860,8 +883,8 @@ export function RegionSetupStep() {
                         <Line
                           points={currentPoints.flatMap((p) => [p.x, p.y])}
                           closed={currentPoints.length > 2}
-                          fill={getRegionColor('new-region') + '25'}
-                          stroke={getRegionColor('new-region')}
+                          fill={(regionColor || getRegionColor('new-region')) + '25'}
+                          stroke={regionColor || getRegionColor('new-region')}
                           strokeWidth={STROKE_WIDTH}
                           strokeDasharray={[8, 4]}
                         />
@@ -873,7 +896,7 @@ export function RegionSetupStep() {
                             y={point.y}
                             radius={POINT_RADIUS}
                             fill={isDark ? theme.colors.gray[4] : 'white'}
-                            stroke={getRegionColor('new-region')}
+                            stroke={regionColor || getRegionColor('new-region')}
                             strokeWidth={2}
                           />
                         ))}
@@ -887,7 +910,7 @@ export function RegionSetupStep() {
                         y={mousePos.y}
                         radius={POINT_RADIUS}
                         fill={isDark ? theme.colors.gray[4] : 'white'}
-                        stroke={getRegionColor('new-region')}
+                        stroke={regionColor || getRegionColor('new-region')}
                         strokeWidth={2}
                         opacity={0.6}
                         listening={false}
@@ -1080,8 +1103,8 @@ export function RegionSetupStep() {
             width: '450px',
           }}
         >
-          {/* Region Name Input - Shows when drawing/editing (not for rectangle mode) */}
-          {(isDrawing || isEditMode) && !isTrainDetection && (
+          {/* Region Name and Color Input - Shows when drawing/editing */}
+          {(isDrawing || isEditMode) && (
             <Card
               withBorder
               p="sm"
@@ -1095,29 +1118,42 @@ export function RegionSetupStep() {
               }}
             >
               <Stack gap="sm">
-                <TextInput
-                  label={t('recipes:region.regionName')}
-                  value={regionName}
-                  onChange={(e) => {
-                    setRegionName(e.currentTarget.value);
-                    setShowNameError(false);
-                  }}
-                  placeholder={t('recipes:region.regionNamePlaceholder')}
-                  size="sm"
-                  error={
-                    showNameError
-                      ? regionName.trim() === ''
-                        ? t('recipes:region.regionNameRequired')
-                        : regions.some(
-                              (r) =>
-                                r.name.toLowerCase() === regionName.trim().toLowerCase() &&
-                                r.id !== editingRegion
-                            )
-                          ? t('recipes:region.regionNameExists')
-                          : null
-                      : null
-                  }
-                />
+                <Group gap="md" align="flex-end">
+                  {!isTrainDetection && (
+                    <Box style={{ flex: 1 }}>
+                      <TextInput
+                        label={t('recipes:region.regionName')}
+                        value={regionName}
+                        onChange={(e) => {
+                          setRegionName(e.currentTarget.value);
+                          setShowNameError(false);
+                        }}
+                        placeholder={t('recipes:region.regionNamePlaceholder')}
+                        size="sm"
+                        error={
+                          showNameError
+                            ? regionName.trim() === ''
+                              ? t('recipes:region.regionNameRequired')
+                              : regions.some(
+                                    (r) =>
+                                      r.name.toLowerCase() === regionName.trim().toLowerCase() &&
+                                      r.id !== editingRegion
+                                  )
+                                ? t('recipes:region.regionNameExists')
+                                : null
+                            : null
+                        }
+                      />
+                    </Box>
+                  )}
+                  <Box style={{ flexShrink: 0, ...(isTrainDetection ? { flex: 1 } : {}) }}>
+                    <ColorPicker
+                      label={isTrainDetection ? t('recipes:region.detectionAreaColor', 'Detection Area Color') : t('recipes:region.regionColor', 'Color')}
+                      value={regionColor}
+                      onChange={setRegionColor}
+                    />
+                  </Box>
+                </Group>
                 <Group justify="space-between">
                   <Text size="xs" c="dimmed">
                     {t('recipes:region.points')}:{' '}
@@ -1235,14 +1271,14 @@ export function RegionSetupStep() {
                             withBorder
                             radius="sm"
                             style={{
-                              borderLeft: `3px solid ${getRegionColor(region.id)}`,
+                              borderLeft: `3px solid ${region.color || getRegionColor(region.id)}`,
                             }}
                           >
                             <Group justify="space-between" wrap="nowrap">
                               <Group gap="xs" style={{ flex: 1, minWidth: 0 }} wrap="nowrap">
                                 <Box
                                   style={{
-                                    backgroundColor: getRegionColor(region.id),
+                                    backgroundColor: region.color || getRegionColor(region.id),
                                     borderRadius: '50%',
                                     flexShrink: 0,
                                     height: 12,
@@ -1526,7 +1562,7 @@ export function RegionSetupStep() {
                                 <Group gap="xs" style={{ flex: 1, minWidth: 0 }} wrap="nowrap">
                                   <Box
                                     style={{
-                                      backgroundColor: getRegionColor(conn.sourceId),
+                                      backgroundColor: regions.find(r => r.id === conn.sourceId)?.color || getRegionColor(conn.sourceId),
                                       borderRadius: '50%',
                                       flexShrink: 0,
                                       height: 10,
@@ -1557,7 +1593,7 @@ export function RegionSetupStep() {
                                   />
                                   <Box
                                     style={{
-                                      backgroundColor: getRegionColor(conn.destinationId),
+                                      backgroundColor: regions.find(r => r.id === conn.destinationId)?.color || getRegionColor(conn.destinationId),
                                       borderRadius: '50%',
                                       flexShrink: 0,
                                       height: 10,

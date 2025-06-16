@@ -12,7 +12,7 @@ import {
   useMantineTheme,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Icons } from "@/components/icons";
@@ -159,6 +159,29 @@ processing_fps: data.data.fps,
     }
   };
 
+  // Draw info overlay
+  const drawInfoOverlay = useCallback((ctx: CanvasRenderingContext2D) => {
+    if (!drawInfo) return;
+
+    const frameCount = drawInfo.frame_count || 0;
+    const fps = drawInfo.timing?.processing_fps?.toFixed(1) || "0.0";
+    const totalTime = drawInfo.timing?.total_time?.toFixed(1) || "0.0";
+    const detectionCount = Object.values(drawInfo.detections || {}).reduce((a, b) => a + b, 0);
+
+    // Background
+    ctx.fillStyle = isDark ? "rgba(26, 27, 30, 0.9)" : "rgba(248, 249, 250, 0.9)";
+    ctx.fillRect(0, 0, ctx.canvas.width, 30);
+
+    // Text
+    ctx.fillStyle = isDark ? "#c1c2c5" : "#495057";
+    ctx.font = "14px system-ui, -apple-system, sans-serif";
+    ctx.fillText(
+      `Frame: ${frameCount}  |  FPS: ${fps}  |  ${totalTime}ms  |  Detections: ${detectionCount}`,
+      10,
+      20
+    );
+  }, [drawInfo, isDark]);
+
   // Render frame on canvas
   const renderFrame = useCallback(() => {
     if (!canvasRef.current || !imageRef.current || !imageRef.current.complete) return;
@@ -196,29 +219,6 @@ processing_fps: data.data.fps,
       }
     }
   }, [drawInfo, drawInfoOverlay, isDark, theme.colors.dark]);
-
-  // Draw info overlay
-  const drawInfoOverlay = (ctx: CanvasRenderingContext2D) => {
-    if (!drawInfo) return;
-
-    const frameCount = drawInfo.frame_count || 0;
-    const fps = drawInfo.timing?.processing_fps?.toFixed(1) || "0.0";
-    const totalTime = drawInfo.timing?.total_time?.toFixed(1) || "0.0";
-    const detectionCount = Object.values(drawInfo.detections || {}).reduce((a, b) => a + b, 0);
-
-    // Background
-    ctx.fillStyle = isDark ? "rgba(26, 27, 30, 0.9)" : "rgba(248, 249, 250, 0.9)";
-    ctx.fillRect(0, 0, ctx.canvas.width, 30);
-
-    // Text
-    ctx.fillStyle = isDark ? "#c1c2c5" : "#495057";
-    ctx.font = "14px system-ui, -apple-system, sans-serif";
-    ctx.fillText(
-      `Frame: ${frameCount}  |  FPS: ${fps}  |  ${totalTime}ms  |  Detections: ${detectionCount}`,
-      10,
-      20
-    );
-  };
 
   // Render video frame to canvas
   const renderVideoFrame = useCallback(() => {

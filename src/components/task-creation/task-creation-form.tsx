@@ -4,12 +4,13 @@ import { TaskForm } from "./task-form";
 
 interface TaskCreationFormProps {
   editTask?: Task;
+  preSelectedRecipeId?: string;
 }
 
-export function TaskCreationForm({ editTask }: TaskCreationFormProps) {
+export function TaskCreationForm({ editTask, preSelectedRecipeId }: TaskCreationFormProps) {
   if (editTask) {
     return <TaskForm mode="edit" task={editTask} />;
   }
   
-  return <TaskForm mode="create" />;
+  return <TaskForm mode="create" preSelectedRecipeId={preSelectedRecipeId} />;
 }

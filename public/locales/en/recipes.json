@@ -102,6 +102,8 @@
     "save": "Save Changes",
     "title": "Edit Recipe",
     "editBasicInfo": "Edit Basic Information",
+    "editingRecipe": "Editing Recipe",
+    "taskType": "Task Type",
     "unsavedChanges": {
       "message": "You have unsaved changes. Do you want to discard them and exit?",
       "title": "Unsaved Changes"
@@ -268,6 +270,8 @@
     "addRegion": "Add Region",
     "upward": "Upward",
     "downward": "Downward",
+    "regionColor": "Color",
+    "detectionAreaColor": "Detection Area Color",
     "changeRoadTypeConfirm": "Change Road Type",
     "changeRoadTypeMessage": "Changing the road type will remove all existing regions and connections. Are you sure you want to continue?",
     "changeRoadTypeTitle": "Change Road Type?",

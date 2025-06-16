@@ -77,6 +77,7 @@ export interface TrainDetectionPayload {
   name?: string;
   inference_step?: number;
   sub_type?: string;
+  color?: string; // Color for the detection area
 }
 
 // TrafficStatisticsPayload - for traffic_statistics_* recipes
@@ -97,6 +98,7 @@ export interface TrafficStatisticsPayload {
     id: string;
     name?: string;
     points: Array<{ x: number; y: number }>;
+    color?: string;
   }>;
   routes: Array<{
     from: string;
@@ -501,6 +503,8 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         ...(formValues.description && { description: formValues.description }),
         // Add inference step if provided
         ...(formValues.inferenceStep && { inference_step: formValues.inferenceStep }),
+        // Include color from the first region if available
+        ...(formValues.regions && formValues.regions.length > 0 && formValues.regions[0].color && { color: formValues.regions[0].color }),
       };
 
       console.log('Generated Train Detection Payload:', payload);
@@ -536,6 +540,7 @@ export const useRecipeStore = create<RecipeState>((set) => ({
           id: region.id,
           name: region.name,
           points: region.points,
+          ...(region.color && { color: region.color }),
         })),
         recipe_kind,
         routes:

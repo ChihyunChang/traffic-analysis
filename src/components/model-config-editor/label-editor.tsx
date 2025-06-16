@@ -80,8 +80,6 @@ export function LabelEditor({
     }
   };
 
-  console.log('label', label);
-
   return (
     <Paper
       radius="md"

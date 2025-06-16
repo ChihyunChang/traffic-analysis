@@ -196,6 +196,8 @@ async createRecipe(
               y: Math.round(point.y || 0)
             };
           }),
+          // Include color if available in the payload
+          ...(trainPayload.color && { color: trainPayload.color }),
         };
         formData.append('annotations', JSON.stringify(annotations));
         console.log('Train annotations:', annotations);
@@ -230,6 +232,7 @@ async createRecipe(
                   y: Math.round(point.y || 0)  // Round to integer
                 };
               }),
+              ...(p.color && { color: p.color }),
             })),
             routes: trafficPayload.routes || [],
           };
@@ -544,6 +547,7 @@ async updateRecipe(id: string, payload: Partial<TrainDetectionPayload | TrafficS
                   y: Math.round(point.y || 0)  // Round to integer
                 };
               }),
+              ...(p.color && { color: p.color }),
             })),
             routes: trafficPayload.routes || [],
           };

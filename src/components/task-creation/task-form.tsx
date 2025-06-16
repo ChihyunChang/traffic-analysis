@@ -63,9 +63,10 @@ interface TaskFormProps {
   mode: "create" | "edit";
   task?: Task;
   onSuccess?: (task: Task) => void;
+  preSelectedRecipeId?: string;
 }
 
-export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
+export function TaskForm({ mode, task, onSuccess, preSelectedRecipeId }: TaskFormProps) {
   const { t } = useTranslation(["tasks", "common", "recipes"]);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -115,6 +116,29 @@ export function TaskForm({ mode, task, onSuccess }: TaskFormProps) {
       }
     }
   }, [mode, task, form]); // Add form dependency
+
+  // Handle pre-selected recipe from navigation state
+  useEffect(() => {
+    if (mode === "create" && preSelectedRecipeId) {
+      const recipe = MOCK_RECIPES.find(r => r.id === preSelectedRecipeId);
+      if (recipe) {
+        // Determine task type from recipe
+        const taskType = recipe.taskType?.startsWith('traffic_statistics') || recipe.taskType?.includes('traffic') 
+          ? BASE_TASK_TYPES.TRAFFIC_STATISTICS 
+          : BASE_TASK_TYPES.TRAIN_DETECTION;
+        
+        // Set form values
+        form.setValues({
+          ...form.values,
+          recipeId: preSelectedRecipeId,
+          taskType,
+        });
+        
+        // Set selected recipe
+        setSelectedRecipe(recipe);
+      }
+    }
+  }, [mode, preSelectedRecipeId, form]);
 
   // Filter recipes based on selected task type
   const filteredRecipes = useMemo(

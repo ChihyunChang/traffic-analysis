@@ -98,6 +98,7 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
         right: 'up' | 'down';
       };
       points: Point[];
+      color?: string;
     } | null = null;
 
     if (Array.isArray(apiRecipe.annotations) && apiRecipe.annotations.length > 0) {
@@ -109,7 +110,7 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
 
     if (annotation && annotation.points && annotation.points.length >= 3) {
       const region = {
-        color: getDefaultRegionColor(0),
+        color: annotation.color || getDefaultRegionColor(0),
         id: 'train-detection-region',
         name: 'Detection Area',
         points: annotation.points,
