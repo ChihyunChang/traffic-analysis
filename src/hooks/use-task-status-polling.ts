@@ -41,7 +41,6 @@ export function useTaskStatusPolling({
       try {
         // Get detailed status with progress from the status endpoint
         const statusData = await taskService.getTaskStatus(taskId);
-        console.log(`Task ${taskId} status API response:`, statusData);
         
         // Also get basic task data to update the cache
         const updatedTask = await queryClient.fetchQuery<Task>({
@@ -94,12 +93,10 @@ export function useTaskStatusPolling({
 
           // Update the task in cache with progress data
           queryClient.setQueryData(['task', taskId], taskWithProgress);
-          console.log(`Task ${taskId} updated in cache:`, { status: taskWithProgress.status, progress: taskWithProgress.progress });
           
           // Check if status changed
           if (previousStatusRef.current && 
               previousStatusRef.current !== taskWithProgress.status) {
-            console.log(`Task ${taskId} status changed: ${previousStatusRef.current} -> ${taskWithProgress.status}`);
             
             // Status changed, trigger callback
             onStatusChange?.(taskWithProgress.status, previousStatusRef.current);
@@ -122,7 +119,6 @@ export function useTaskStatusPolling({
 
           // Check if we should stop polling
           if (TERMINAL_STATUSES.includes(taskWithProgress.status)) {
-            console.log(`Task ${taskId} reached terminal status: ${taskWithProgress.status}. Stopping polling.`);
             if (intervalRef.current) {
               clearInterval(intervalRef.current);
               intervalRef.current = null;
@@ -135,7 +131,6 @@ export function useTaskStatusPolling({
         
         // Stop polling after max retries
         if (retryCountRef.current >= maxRetries && intervalRef.current) {
-          console.log(`Max retries (${maxRetries}) reached for task ${taskId}. Stopping polling.`);
           clearInterval(intervalRef.current);
           intervalRef.current = null;
         }
@@ -148,7 +143,6 @@ export function useTaskStatusPolling({
     // Start polling interval only if not already running
     if (!intervalRef.current) {
       intervalRef.current = setInterval(checkStatus, pollingInterval);
-      console.log(`Started polling for task ${taskId} every ${pollingInterval}ms`);
     }
 
     // Cleanup function
@@ -156,7 +150,6 @@ export function useTaskStatusPolling({
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
         intervalRef.current = null;
-        console.log(`Stopped polling for task ${taskId}`);
       }
     };
   }, [taskId, enabled, pollingInterval, maxRetries, onStatusChange, queryClient]);
@@ -175,8 +168,7 @@ export function useTaskAutoRefresh(task: Task | undefined) {
   
   useTaskStatusPolling({
     enabled: shouldPoll,
-    onStatusChange: (newStatus, prevStatus) => {
-      console.log(`Task ${task?.id} status changed from ${prevStatus} to ${newStatus}`);
+    onStatusChange: () => {
     },
     taskId: String(task?.id || ''),
   });

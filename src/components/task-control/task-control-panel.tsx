@@ -63,7 +63,6 @@ export function TaskControlPanel({
           taskStartedAt={task.startedAt || task.createdAt}
           getStatusColor={getStatusColor}
           taskProgress={task.progress}
-          taskName={task.name}
         />
       )}
 

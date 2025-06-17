@@ -10,49 +10,55 @@ import {
   Tabs,
   Text,
   Title,
-} from "@mantine/core";
-import { useComputedColorScheme,useMantineTheme } from '@mantine/core';
-import { notifications } from "@mantine/notifications";
-import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { useNavigate,useParams } from "react-router-dom";
+  Tooltip,
+  useComputedColorScheme,
+  useMantineTheme,
+} from '@mantine/core';
+import { notifications } from '@mantine/notifications';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate, useParams } from 'react-router-dom';
 
-import { Icons } from "@/components/icons";
-import { TaskControlPanel } from "@/components/task-control";
-import { TaskStatusBadge } from "@/components/task-dashboard/task-status-badge";
-import { TaskRecipeModelTab } from "@/components/task-details/task-recipe-model-tab";
-import { TaskRecipeRegionsTab } from "@/components/task-details/task-recipe-regions-tab";
-import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
-import { useOptimisticTaskUpdate } from "@/hooks/use-optimistic-task-update";
-import { useTaskStatusPolling } from "@/hooks/use-task-status-polling";
+import { Icons } from '@/components/icons';
+import { TaskControlPanel } from '@/components/task-control';
+import { TaskRecipeModelTab } from '@/components/task-details/task-recipe-model-tab';
+import { TaskRecipeRegionsTab } from '@/components/task-details/task-recipe-regions-tab';
+import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
+import { useOptimisticTaskUpdate } from '@/hooks/use-optimistic-task-update';
+import { useTaskStatusPolling } from '@/hooks/use-task-status-polling';
+import { formatDate } from '@/lib/display-utils';
 import {
   useDeleteTask,
   useStartTask,
   useStopTask,
   useTask,
   useTaskRecipe,
-} from "@/lib/queries/task";
-import { Can } from "@/lib/rbac";
-import { useTaskStore } from "@/lib/store/task-store";
-import { formatDistanceToNow, getTaskTypeColor } from "@/lib/utils";
+} from '@/lib/queries/task';
+import { Can } from '@/lib/rbac';
+import { useTaskStore } from '@/lib/store/task-store';
+import { formatDistanceToNow, getTaskTypeColor } from '@/lib/utils';
 
 export function TaskDetailsPage() {
-  const { t } = useTranslation(["tasks", "common"]);
+  const { t } = useTranslation(['tasks', 'common']);
   const { taskId } = useParams<{ taskId: string }>();
   const navigate = useNavigate();
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
   const { selectTask } = useTaskStore();
-  const { data: task, isLoading, error, refetch } = useTask(taskId || "");
-  const { data: taskRecipe, isLoading: recipeLoading, error: recipeError } = useTaskRecipe(taskId || "");
+  const { data: task, isLoading, error, refetch } = useTask(taskId || '');
+  const {
+    data: taskRecipe,
+    isLoading: recipeLoading,
+    error: recipeError,
+  } = useTaskRecipe(taskId || '');
   const { mutate: stopTask, isPending: isStoppingTask } = useStopTask();
   const { mutate: deleteTask, isPending: isDeletingTask } = useDeleteTask();
   const { mutate: startTask, isPending: isStartingTask } = useStartTask();
   const { startTaskOptimistically, stopTaskOptimistically } = useOptimisticTaskUpdate();
   const [showStopModal, setShowStopModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [activeTab, setActiveTab] = useState("task-info");
+  const [activeTab, setActiveTab] = useState('task-info');
 
   // Enable polling for active tasks
   useTaskStatusPolling({
@@ -88,7 +94,7 @@ export function TaskDetailsPage() {
   }, [task, selectTask]);
 
   const handleBack = () => {
-    navigate("/tasks");
+    navigate('/tasks');
   };
 
   const handleStartTask = () => {
@@ -102,19 +108,18 @@ export function TaskDetailsPage() {
         // Revert on error by refetching
         refetch();
         notifications.show({
-          color: "red",
-          message:
-            error instanceof Error ? error.message : t("common:errorOccurred"),
-          title: t("tasks:notifications.taskStartError"),
+          color: 'red',
+          message: error instanceof Error ? error.message : t('common:errorOccurred'),
+          title: t('tasks:notifications.taskStartError'),
         });
       },
       onSuccess: () => {
         notifications.show({
-          color: "green",
-          message: t("tasks:notifications.taskStartedMessage", {
+          color: 'green',
+          message: t('tasks:notifications.taskStartedMessage', {
             name: task.name,
           }),
-          title: t("tasks:notifications.taskStarted"),
+          title: t('tasks:notifications.taskStarted'),
         });
         refetch();
       },
@@ -133,17 +138,16 @@ export function TaskDetailsPage() {
         // Revert on error by refetching
         refetch();
         notifications.show({
-          color: "red",
-          message:
-            error instanceof Error ? error.message : t("common:errorOccurred"),
-          title: t("tasks:details.restartFailed"),
+          color: 'red',
+          message: error instanceof Error ? error.message : t('common:errorOccurred'),
+          title: t('tasks:details.restartFailed'),
         });
       },
       onSuccess: () => {
         notifications.show({
-          color: "blue",
-          message: t("tasks:details.taskRestartedMessage", { name: task.name }),
-          title: t("tasks:details.taskRestarted"),
+          color: 'blue',
+          message: t('tasks:details.taskRestartedMessage', { name: task.name }),
+          title: t('tasks:details.taskRestarted'),
         });
         refetch();
       },
@@ -157,31 +161,28 @@ export function TaskDetailsPage() {
 
   const confirmStopTask = () => {
     if (!task) return;
-    
+
     // Apply optimistic update immediately
     stopTaskOptimistically(String(task.id));
     setShowStopModal(false);
-    
+
     stopTask(String(task.id), {
       onError: (error) => {
         // Revert on error by refetching
         refetch();
         notifications.show({
-          color: "red",
-          message:
-            error instanceof Error
-              ? error.message
-              : t("common:errorOccurred"),
-          title: t("tasks:notifications.taskStopError"),
+          color: 'red',
+          message: error instanceof Error ? error.message : t('common:errorOccurred'),
+          title: t('tasks:notifications.taskStopError'),
         });
       },
       onSuccess: () => {
         notifications.show({
-          color: "yellow",
-          message: t("tasks:notifications.taskStoppedMessage", {
+          color: 'yellow',
+          message: t('tasks:notifications.taskStoppedMessage', {
             name: task.name,
           }),
-          title: t("tasks:notifications.taskStopped"),
+          title: t('tasks:notifications.taskStopped'),
         });
       },
     });
@@ -194,27 +195,24 @@ export function TaskDetailsPage() {
 
   const confirmDeleteTask = () => {
     if (!task) return;
-    
+
     deleteTask(String(task.id), {
       onError: (error) => {
         notifications.show({
-          color: "red",
-          message:
-            error instanceof Error
-              ? error.message
-              : t("common:errorOccurred"),
-          title: t("tasks:notifications.taskDeleteError"),
+          color: 'red',
+          message: error instanceof Error ? error.message : t('common:errorOccurred'),
+          title: t('tasks:notifications.taskDeleteError'),
         });
       },
       onSuccess: () => {
         notifications.show({
-          color: "green",
-          message: t("tasks:notifications.taskDeletedMessage", {
+          color: 'green',
+          message: t('tasks:notifications.taskDeletedMessage', {
             name: task.name,
           }),
-          title: t("tasks:notifications.taskDeleted"),
+          title: t('tasks:notifications.taskDeleted'),
         });
-        navigate("/tasks");
+        navigate('/tasks');
       },
     });
     setShowDeleteModal(false);
@@ -222,7 +220,7 @@ export function TaskDetailsPage() {
 
   if (isLoading) {
     return (
-      <div style={{ padding: "2rem" }}>
+      <div style={{ padding: '2rem' }}>
         <Center style={{ height: 300 }}>
           <Loader size="md" />
         </Center>
@@ -232,17 +230,17 @@ export function TaskDetailsPage() {
 
   if (error || !task) {
     return (
-      <div style={{ padding: "2rem" }}>
-        <Center style={{ flexDirection: "column", height: 300 }}>
+      <div style={{ padding: '2rem' }}>
+        <Center style={{ flexDirection: 'column', height: 300 }}>
           <Text c="red" mb="md">
-            {error instanceof Error ? error.message : t("tasks:taskNotFound")}
+            {error instanceof Error ? error.message : t('tasks:taskNotFound')}
           </Text>
           <Button
             variant="outline"
             leftSection={<Icons.ArrowLeft size={16} />}
             onClick={handleBack}
           >
-            {t("tasks:backToTasks")}
+            {t('tasks:backToTasks')}
           </Button>
         </Center>
       </div>
@@ -252,10 +250,10 @@ export function TaskDetailsPage() {
   return (
     <div
       style={{
-        margin: "0 auto",
-        maxWidth: "1200px",
-        minHeight: "100vh",
-        padding: "1rem",
+        margin: '0 auto',
+        maxWidth: '1200px',
+        minHeight: '100vh',
+        padding: '1rem',
       }}
     >
       {/* Page Header */}
@@ -265,59 +263,25 @@ export function TaskDetailsPage() {
         withBorder
         mb="lg"
         style={{
-          backgroundColor: isDark
-            ? theme.colors.dark?.[8] || theme.colors.gray[9]
-            : theme.white,
+          backgroundColor: isDark ? theme.colors.dark?.[8] || theme.colors.gray[9] : theme.white,
           borderColor: isDark
             ? theme.colors.dark?.[5] || theme.colors.gray[6]
             : theme.colors.gray[2],
         }}
       >
         <Stack gap="md">
-          {/* Top Row: Navigation and Actions */}
+          {/* First Row: Navigation, Title, Description, and Actions */}
           <Group justify="space-between" align="flex-start">
-            <Group gap="md">
-              <ActionIcon
-                variant="subtle"
-                color="gray"
-                size="xl"
-                onClick={handleBack}
-              >
+            <Group gap="md" align="flex-start">
+              <ActionIcon variant="subtle" color="gray" size="xl" onClick={handleBack}>
                 <Icons.ArrowLeft size={24} />
               </ActionIcon>
               <div>
-                <Group gap="sm" mb="xs">
-                  <Title order={1} size="h2">
-                    {task.name}
-                  </Title>
-                  <TaskStatusBadge status={task.status} size="lg" />
-                </Group>
-                <Group gap="md">
-                  <Badge
-                    size="md"
-                    color={getTaskTypeColor(
-                      task.resultType || "trafficStatistics"
-                    )}
-                    variant="light"
-                  >
-                    {t(`tasks:taskType.${task.resultType || "trafficStatistics"}`)}
-                  </Badge>
-                  <Text size="sm" c="dimmed">
-                    {t("tasks:details.createdAgo", { time: formatDistanceToNow(new Date(task.createdAt || task.created_time || new Date())) })}
-                  </Text>
-                  {task.startedAt && (
-                    <Text size="sm" c="dimmed">
-                      • {t("tasks:details.startedAgo", { time: formatDistanceToNow(new Date(task.startedAt)) })}
-                    </Text>
-                  )}
-                </Group>
+                <Title order={1} size="h2">
+                  {task.name}
+                </Title>
                 {task.description && (
-                  <Text
-                    size="sm"
-                    c="dimmed"
-                    mt="xs"
-                    style={{ maxWidth: "600px" }}
-                  >
+                  <Text size="sm" c="dimmed" mt="xs" style={{ maxWidth: '600px' }}>
                     {task.description}
                   </Text>
                 )}
@@ -326,49 +290,119 @@ export function TaskDetailsPage() {
 
             <Group gap="sm">
               {/* Edit button - disabled while running */}
-              <Can perform="update" on="tasks" yes={
-                <Button
-                  variant="outline"
-                  leftSection={<Icons.Edit size={16} />}
-                  onClick={() => navigate(`/tasks/${taskId}/edit`, { replace: true })}
-                  disabled={task.status === "running"}
-                  size="md"
-                >
-                  {t("tasks:action.edit")}
-                </Button>
-              } />
+              <Can
+                perform="update"
+                on="tasks"
+                yes={
+                  <Button
+                    leftSection={<Icons.Edit size={16} />}
+                    variant="light"
+                    onClick={() => navigate(`/tasks/${taskId}/edit`, { replace: true })}
+                    disabled={task.status === 'running'}
+                  >
+                    {t('tasks:action.edit')}
+                  </Button>
+                }
+              />
 
               {/* Delete button - disabled while running */}
-              <Can perform="delete" on="tasks" yes={
-                <Button
-                  color="red"
-                  variant="outline"
-                  leftSection={<Icons.Trash size={16} />}
-                  onClick={handleDeleteTask}
-                  loading={isDeletingTask}
-                  disabled={isDeletingTask || task.status === "running"}
-                  size="md"
-                >
-                  {t("tasks:deleteTask")}
-                </Button>
-              } />
+              <Can
+                perform="delete"
+                on="tasks"
+                yes={
+                  <ActionIcon
+                    variant="light"
+                    color="red"
+                    size="lg"
+                    onClick={handleDeleteTask}
+                    loading={isDeletingTask}
+                    disabled={isDeletingTask || task.status === 'running'}
+                  >
+                    <Icons.Trash size={18} />
+                  </ActionIcon>
+                }
+              />
             </Group>
           </Group>
 
+          {/* Second Row: Metadata */}
+          <Group gap="md" wrap="nowrap" style={{ overflowX: 'auto' }}>
+            {taskRecipe?.taskType && (
+              <Group gap="xs">
+                <Icons.Tag size={16} style={{ opacity: 0.6 }} />
+                <Text size="sm" c="dimmed">
+                  {t('recipes:labels.taskType')}:
+                </Text>
+                <Badge color={getTaskTypeColor(taskRecipe.taskType)} variant="light">
+                  {t(`recipes:taskTypes.${taskRecipe.taskType}`)}
+                </Badge>
+              </Group>
+            )}
+
+            <Group gap="xs">
+              <Icons.Calendar size={16} style={{ opacity: 0.6 }} />
+              <Text size="sm" c="dimmed">
+                {t('recipes:labels.created')}:
+              </Text>
+              <Tooltip
+                label={formatDate(task.createdAt || task.created_time || new Date().toISOString())}
+              >
+                <Text size="sm" fw={500}>
+                  {t('common:time.ago', {
+                    time: formatDistanceToNow(
+                      new Date(task.createdAt || task.created_time || new Date())
+                    ),
+                  })}
+                </Text>
+              </Tooltip>
+            </Group>
+
+            <Group gap="xs">
+              <Icons.Clock size={16} style={{ opacity: 0.6 }} />
+              <Text size="sm" c="dimmed">
+                {t('recipes:labels.lastModified')}:
+              </Text>
+              {task.updated_time ? (
+                <Tooltip label={formatDate(task.updated_time)}>
+                  <Text size="sm" fw={500}>
+                    {t('common:time.ago', {
+                      time: formatDistanceToNow(new Date(task.updated_time)),
+                    })}
+                  </Text>
+                </Tooltip>
+              ) : (
+                <Text size="sm" fw={500}>
+                  N/A
+                </Text>
+              )}
+            </Group>
+
+            {task.created_user && (
+              <Group gap="xs">
+                <Icons.User size={16} style={{ opacity: 0.6 }} />
+                <Text size="sm" c="dimmed">
+                  {t('tasks:table.creator')}:
+                </Text>
+                <Text size="sm" fw={500}>
+                  {task.created_user.username}
+                </Text>
+              </Group>
+            )}
+          </Group>
         </Stack>
       </Paper>
 
       {/* Tabs for different sections */}
-      <Tabs value={activeTab} onChange={(value) => setActiveTab(value || "task-info")}>
+      <Tabs value={activeTab} onChange={(value) => setActiveTab(value || 'task-info')}>
         <Tabs.List>
           <Tabs.Tab value="task-info" leftSection={<Icons.Play size={16} />}>
-            {t("tasks:tabs.taskInfo")}
+            {t('tasks:tabs.taskInfo')}
           </Tabs.Tab>
           <Tabs.Tab value="regions" leftSection={<Icons.Map size={16} />}>
-            {t("recipes:tabs.regions")}
+            {t('recipes:tabs.regions')}
           </Tabs.Tab>
           <Tabs.Tab value="model" leftSection={<Icons.Brain size={16} />}>
-            {t("recipes:tabs.modelConfig")}
+            {t('recipes:tabs.modelConfig')}
           </Tabs.Tab>
         </Tabs.List>
 
@@ -376,7 +410,7 @@ export function TaskDetailsPage() {
           <TaskControlPanel
             task={{
               ...task,
-              resultType: task.resultType || 'traffic_statistics'
+              resultType: task.resultType || 'traffic_statistics',
             }}
             onStart={async () => handleStartTask()}
             onStop={async () => handleStopTask()}
@@ -398,7 +432,7 @@ export function TaskDetailsPage() {
               <Stack align="center" gap="sm">
                 <Icons.AlertCircle size={48} style={{ opacity: 0.3 }} />
                 <Text size="sm" c="red" ta="center">
-                  {t("recipes:error.failedToLoadRecipe")}
+                  {t('recipes:error.failedToLoadRecipe')}
                 </Text>
               </Stack>
             </Center>
@@ -409,7 +443,7 @@ export function TaskDetailsPage() {
               <Stack align="center" gap="sm">
                 <Icons.Map size={48} style={{ opacity: 0.3 }} />
                 <Text size="sm" c="dimmed" ta="center">
-                  {t("recipes:noRecipeData")}
+                  {t('recipes:noRecipeData')}
                 </Text>
               </Stack>
             </Center>
@@ -426,7 +460,7 @@ export function TaskDetailsPage() {
               <Stack align="center" gap="sm">
                 <Icons.AlertCircle size={48} style={{ opacity: 0.3 }} />
                 <Text size="sm" c="red" ta="center">
-                  {t("recipes:error.failedToLoadRecipe")}
+                  {t('recipes:error.failedToLoadRecipe')}
                 </Text>
               </Stack>
             </Center>
@@ -437,7 +471,7 @@ export function TaskDetailsPage() {
               <Stack align="center" gap="sm">
                 <Icons.Brain size={48} style={{ opacity: 0.3 }} />
                 <Text size="sm" c="dimmed" ta="center">
-                  {t("recipes:noRecipeData")}
+                  {t('recipes:noRecipeData')}
                 </Text>
               </Stack>
             </Center>
@@ -450,10 +484,10 @@ export function TaskDetailsPage() {
         opened={showStopModal}
         onClose={() => setShowStopModal(false)}
         onConfirm={confirmStopTask}
-        title={t("tasks:modals.stopTask.title")}
-        message={t("tasks:modals.stopTask.message", { name: task.name })}
-        confirmText={t("tasks:modals.stopTask.confirm")}
-        cancelText={t("common:cancel")}
+        title={t('tasks:modals.stopTask.title')}
+        message={t('tasks:modals.stopTask.message', { name: task.name })}
+        confirmText={t('tasks:modals.stopTask.confirm')}
+        cancelText={t('common:cancel')}
         confirmColor="orange"
         loading={isStoppingTask}
       />
@@ -463,10 +497,10 @@ export function TaskDetailsPage() {
         opened={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
         onConfirm={confirmDeleteTask}
-        title={t("tasks:modals.deleteTask.title")}
-        message={t("tasks:modals.deleteTask.message", { name: task.name })}
-        confirmText={t("tasks:modals.deleteTask.confirm")}
-        cancelText={t("common:cancel")}
+        title={t('tasks:modals.deleteTask.title')}
+        message={t('tasks:modals.deleteTask.message', { name: task.name })}
+        confirmText={t('tasks:modals.deleteTask.confirm')}
+        cancelText={t('common:cancel')}
         confirmColor="red"
         loading={isDeletingTask}
       />

@@ -6,7 +6,6 @@ import {
   Center,
   Group,
   Loader,
-  Progress,
   Stack,
   Text,
   Title,
@@ -34,7 +33,6 @@ interface TaskStreamViewerProps {
   taskStartedAt?: string;
   getStatusColor?: () => string;
   taskProgress?: number;
-  taskName?: string;
 }
 
 interface DrawInfo {
@@ -61,7 +59,6 @@ export function TaskStreamViewer({
   taskStartedAt,
   getStatusColor,
   taskProgress,
-  taskName,
 }: TaskStreamViewerProps) {
   const { t } = useTranslation(['common', 'tasks']);
   const theme = useMantineTheme();
@@ -326,11 +323,80 @@ timing: {
       </Group>
 
       <Box style={{ height: `calc(${maxHeight} - 40px)` }}>
+        {/* Progress Bar on Top of Video Canvas */}
+        {taskProgress !== undefined && taskProgress > 0 && (taskStatus === "running" || taskStatus === "pending") && (
+          <div
+            style={{
+              background: isDark 
+                ? "rgba(255, 255, 255, 0.1)" 
+                : "rgba(0, 0, 0, 0.05)",
+              borderRadius: "3px 3px 0 0",
+              height: "6px",
+              overflow: "hidden",
+              position: "relative",
+              width: "100%",
+            }}
+          >
+            <div
+              style={{
+                background: taskStatus === "running" 
+                  ? `linear-gradient(90deg, 
+                      #3b82f6 0%, 
+                      #2563eb 50%, 
+                      #1d4ed8 100%)`
+                  : `linear-gradient(90deg, 
+                      #60a5fa 0%, 
+                      #3b82f6 50%, 
+                      #2563eb 100%)`,
+                height: "100%",
+                overflow: "hidden",
+                position: "relative",
+                transition: "width 0.5s cubic-bezier(0.4, 0, 0.2, 1)",
+                width: `${Math.min(Math.max(taskProgress || 0, 0), 100)}%`,
+              }}
+            >
+              {/* Animated shimmer effect */}
+              {taskStatus === "running" && (
+                <div
+                  style={{
+                    animation: "shimmer 2s infinite",
+                    background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent)",
+                    height: "100%",
+                    left: "-50%",
+                    position: "absolute",
+                    top: 0,
+                    width: "50%",
+                  }}
+                />
+              )}
+            </div>
+            
+            {/* Pulsing effect for running tasks */}
+            {taskStatus === "running" && (
+              <div
+                style={{
+                  animation: "pulse 2s ease-in-out infinite",
+                  background: "rgba(59, 130, 246, 0.2)",
+                  height: "100%",
+                  left: 0,
+                  position: "absolute",
+                  top: 0,
+                  width: "100%",
+                }}
+              />
+            )}
+          </div>
+        )}
         <div
           className={`w-full mx-auto rounded-sm overflow-hidden ${
             isPlayingDemo ? "" : isDark ? "bg-[#25262b]" : "bg-[#dee2e6]"
           }`}
-          style={{ height: `calc(100% - 35px)`, position: 'relative' }}
+          style={{ 
+            height: taskProgress !== undefined && taskProgress > 0 && (taskStatus === "running" || taskStatus === "pending") 
+              ? `calc(100% - 41px)` 
+              : `calc(100% - 35px)`, 
+            position: 'relative' 
+          }}
         >
           {!isPlayingDemo ? (
             <Center h="100%">
@@ -412,78 +478,6 @@ timing: {
             style={{ height: "30px" }}
           />
         </div>
-        
-        {/* Task Progress Bar */}
-        {(taskStatus === "running" || taskStatus === "pending") && (
-          <Box mt="md" p="md" 
-            style={{
-              backgroundColor: isDark ? theme.colors.dark?.[6] : theme.colors.gray[0],
-              borderRadius: theme.radius?.md,
-              border: `1px solid ${isDark ? theme.colors.dark?.[4] : theme.colors.gray[3]}`,
-            }}
-          >
-            <Stack gap="sm">
-              <Group justify="space-between" align="center">
-                <Group gap="xs">
-                  <Icons.Activity size={16} color={getStatusColor ? theme.colors[getStatusColor()]?.[6] : theme.colors.blue[6]} />
-                  <Text size="sm" fw={600} c={isDark ? theme.colors.gray[1] : theme.colors.gray[8]}>
-                    {taskStatus === "running" ? "Processing Task" : "Task Queued"}
-                  </Text>
-                  {taskName && (
-                    <Text size="xs" c="dimmed">• {taskName}</Text>
-                  )}
-                </Group>
-                <Group gap="xs">
-                  {taskProgress !== undefined && taskProgress > 0 ? (
-                    <Text size="sm" fw={700} 
-                      c={getStatusColor ? theme.colors[getStatusColor()]?.[6] : theme.colors.blue[6]}
-                    >
-                      {Math.round(taskProgress)}%
-                    </Text>
-                  ) : (
-                    <Badge 
-                      size="sm" 
-                      color={getStatusColor ? getStatusColor() : "blue"} 
-                      variant="light"
-                    >
-                      {taskStatus === "running" ? "Initializing" : "Queued"}
-                    </Badge>
-                  )}
-                </Group>
-              </Group>
-              
-              {taskProgress !== undefined && taskProgress > 0 ? (
-                <Progress
-                  value={taskProgress}
-                  size="lg"
-                  radius="md"
-                  color={getStatusColor ? getStatusColor() : "blue"}
-                  animated={taskStatus === "running"}
-                  striped={taskStatus === "running"}
-                  style={{
-                    boxShadow: `0 2px 8px ${theme.colors[getStatusColor ? getStatusColor() : "blue"]?.[2] || 'rgba(0, 0, 0, 0.1)'}`,
-                  }}
-                />
-              ) : (
-                <Progress
-                  value={100}
-                  size="lg"
-                  radius="md"
-                  color="gray"
-                  animated={false}
-                  striped={false}
-                  style={{ opacity: 0.3 }}
-                />
-              )}
-              
-              {taskStartedAt && taskStatus === "running" && (
-                <Text size="xs" c="dimmed" ta="center">
-                  Started {formatDistanceToNow(new Date(taskStartedAt))}
-                </Text>
-              )}
-            </Stack>
-          </Box>
-        )}
       </Box>
     </Card>
   );
