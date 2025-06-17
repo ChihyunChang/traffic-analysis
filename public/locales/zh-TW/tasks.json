@@ -18,6 +18,10 @@
   "// ========== CREATION ==========": "",
   "creation": {
     "createTask": "建立任務",
+    "name": "名稱",
+    "namePlaceholder": "輸入任務名稱",
+    "description": "描述",
+    "descriptionPlaceholder": "輸入任務描述",
     "localPath": "本地檔案路徑",
     "localPathPlaceholder": "輸入影片檔案路徑",
     "noRecipesAvailable": "沒有可用的流程",
@@ -78,6 +82,9 @@
     "deleteSuccess": "任務已刪除",
     "deleteSuccessMessage": "任務 '{{name}}' 已成功刪除",
     "deleteError": "刪除任務失敗",
+    "taskDeleted": "任務已刪除",
+    "taskDeletedMessage": "任務 '{{name}}' 已成功刪除",
+    "taskDeleteError": "刪除任務失敗",
     "taskStarted": "任務已開始",
     "taskStartedMessage": "任務 '{{name}}' 已成功開始",
     "taskStartError": "啟動任務失敗",
@@ -86,7 +93,11 @@
     "taskStopError": "停止任務失敗",
     "taskUpdated": "任務已更新",
     "taskUpdatedMessage": "任務 '{{name}}' 已成功更新",
-    "taskUpdateError": "更新任務失敗"
+    "taskUpdateError": "更新任務失敗",
+    "taskCompleted": "任務已完成",
+    "taskCompletedMessage": "任務 '{{name}}' 已成功完成",
+    "taskFailed": "任務失敗",
+    "taskFailedMessage": "任務 '{{name}}' 失敗。請檢查日誌以獲取詳細信息"
   },
   
   "// ========== START/STOP TASK ==========": "",
@@ -96,12 +107,15 @@
   "// ========== TABLE ==========": "",
   "table": {
     "createdAt": "建立時間",
+    "updatedAt": "更新時間",
     "name": "名稱",
     "progress": "進度",
     "recipe": "流程",
     "status": "狀態",
     "title": "任務",
-    "type": "類型"
+    "type": "類型",
+    "duration": "執行時間",
+    "creator": "建立者"
   },
   
   "// ========== TASK NOT FOUND ==========": "",
@@ -114,17 +128,21 @@
   "taskType": {
     "placeholder": "選擇任務類型",
     "trafficStatistics": "交通量統計",
-    "trainDetection": "列車偵測"
+    "trainDetection": "列車偵測",
+    "traffic_statistics": "交通量統計",
+    "train_detection": "列車偵測"
   },
 
   "// ========== VALIDATION ==========": "",
   "validation": {
+    "nameRequired": "任務名稱為必填項目",
     "localPathRequired": "本地檔案路徑為必填項目",
     "recipeRequired": "必須選擇流程"
   },
 
   "// ========== STATUS ==========": "",
   "status": {
+    "not_started": "未開始",
     "pending": "等待中",
     "running": "執行中",
     "completed": "已完成",
@@ -166,5 +184,21 @@
       "title": "示範模式已啟用",
       "message": "正在播放示範影片與模擬偵測結果"
     }
+  },
+
+  "// ========== TABS ==========": "",
+  "tabs": {
+    "taskInfo": "任務資訊",
+    "regions": "區域",
+    "modelConfig": "模型配置"
+  },
+
+  "// ========== POLLING ==========": "",
+  "polling": {
+    "activeTasks": "{{count}} 個進行中任務",
+    "lastUpdated": "最後更新時間：{{time}}",
+    "updating": "更新中...",
+    "autoRefresh": "自動更新已啟用",
+    "refreshInterval": "每 3 秒更新一次"
   }
 }

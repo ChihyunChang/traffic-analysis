@@ -119,16 +119,10 @@ export function RecipesTable({
         accessorKey: "name",
         cell: (info) => {
           const name = info.getValue() as string;
-          const id = info.row.original.id;
           return (
-            <Box>
-              <Text fw={500}>
-                {globalFilter ? highlightSearchTerm(name, globalFilter, { isDark, theme }) : name}
-              </Text>
-              <Text size="xs" c="dimmed">
-                ID: {globalFilter ? highlightSearchTerm(id, globalFilter, { isDark, theme }) : id}
-              </Text>
-            </Box>
+            <Text fw={500}>
+              {globalFilter ? highlightSearchTerm(name, globalFilter, { isDark, theme }) : name}
+            </Text>
           );
         },
         header: t("recipes:table.name"),

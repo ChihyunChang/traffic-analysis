@@ -71,12 +71,14 @@ export function TaskTable({
         return "green";
       case "running":
         return "blue";
-      case "queued":
+      case "pending":
         return "yellow";
+      case "not_started":
+        return "gray";
       case "failed":
         return "red";
-      case "cancelled":
-        return "gray";
+      case "stopped":
+        return "orange";
       default:
         return "gray";
     }

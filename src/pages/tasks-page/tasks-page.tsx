@@ -44,7 +44,7 @@ export function TasksPage() {
     if (!taskToDelete) return;
 
     try {
-      await deleteTaskMutation.mutateAsync(taskToDelete.id);
+      await deleteTaskMutation.mutateAsync(String(taskToDelete.id));
       notifications.show({
         color: "green",
         message: t("tasks:notifications.deleteSuccessMessage"),
@@ -67,12 +67,14 @@ export function TasksPage() {
         return "green";
       case "running":
         return "blue";
-      case "queued":
+      case "pending":
         return "yellow";
+      case "not_started":
+        return "gray";
       case "failed":
         return "red";
-      case "cancelled":
-        return "gray";
+      case "stopped":
+        return "orange";
       default:
         return "gray";
     }
@@ -109,7 +111,7 @@ export function TasksPage() {
       render: (task: Task) => (
         <Box style={{ width: "100%" }}>
           <Progress
-            value={task.progress}
+            value={task.progress || 0}
             color={getStatusColor(task.status)}
             size="sm"
             radius="sm"
@@ -117,7 +119,7 @@ export function TasksPage() {
             striped={task.status === "running"}
           />
           <Text size="xs" ta="right" c="dimmed" mt={4}>
-            {task.progress}%
+            {task.progress || 0}%
           </Text>
         </Box>
       ),
@@ -126,8 +128,8 @@ export function TasksPage() {
       key: "resultType",
       label: t("tasks:table.type"),
       render: (task: Task) => (
-        <Badge color={getTaskTypeColor(task.resultType)} variant="light" size="md">
-          {t(`tasks:taskType.${task.resultType}`)}
+        <Badge color={getTaskTypeColor(task.resultType || 'traffic_statistics')} variant="light" size="md">
+          {t(`tasks:taskType.${task.resultType || 'traffic_statistics'}`)}
         </Badge>
       ),
     },

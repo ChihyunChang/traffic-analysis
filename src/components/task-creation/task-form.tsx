@@ -28,12 +28,12 @@ import { ApiError } from '@/lib/api/index';
 import { taskService } from '@/lib/api/task-service';
 import { TASK_TYPE_TRANSLATION_KEYS } from '@/lib/constants/task-types';
 import { formatRelativeTime } from '@/lib/display-utils';
-import { usePageTableHeight } from '@/lib/hooks';
 import { useModelDetails } from '@/lib/queries/model';
 import { useRecipesPaginated } from '@/lib/queries/recipe';
 import { getTaskTypeColor, highlightSearchTerm } from '@/lib/utils';
+import type { RecipeResponse as Recipe } from '@/lib/validator/recipe';
 import type { Task } from '@/lib/validator/task';
-import type { Recipe } from '@/types/recipe';
+import type { TaskResultType } from '@/types/task';
 
 // Form validation schema for task creation
 const createTaskFormSchema = (t: (key: string) => string) =>
@@ -115,6 +115,7 @@ export function TaskForm({ mode, task, onSuccess, preSelectedRecipeId }: TaskFor
       // For edit mode, we'll fetch the specific recipe by ID separately if needed
       // The DataTable will handle selection when recipes are loaded
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, task]); // Remove 'form' from dependencies to avoid infinite loop
 
   // Handle pre-selected recipe from navigation state
@@ -123,7 +124,18 @@ export function TaskForm({ mode, task, onSuccess, preSelectedRecipeId }: TaskFor
       // We'll handle this when recipes are loaded, just set the form values
       form.setFieldValue('recipeId', preSelectedRecipeId);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, preSelectedRecipeId]); // Remove 'form' from dependencies to avoid potential issues
+
+  // Sync selectedRecipe state when recipes data loads (for edit mode)
+  useEffect(() => {
+    if (mode === 'edit' && task?.recipeId && paginatedData.results.length > 0 && !selectedRecipe) {
+      const foundRecipe = paginatedData.results.find(r => r.id === task.recipeId);
+      if (foundRecipe) {
+        setSelectedRecipe(foundRecipe);
+      }
+    }
+  }, [mode, task?.recipeId, paginatedData.results, selectedRecipe]);
 
   // Handle recipe selection
   const handleRecipeSelect = useCallback(
@@ -131,6 +143,7 @@ export function TaskForm({ mode, task, onSuccess, preSelectedRecipeId }: TaskFor
       setSelectedRecipe(recipe);
       form.setFieldValue('recipeId', recipe.id);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [] // Remove 'form' from dependencies to avoid infinite re-renders
   );
 
@@ -157,7 +170,7 @@ export function TaskForm({ mode, task, onSuccess, preSelectedRecipeId }: TaskFor
         label: '',
         render: (recipe: Recipe) => (
           <Checkbox
-            checked={form.values.recipeId === recipe.id}
+            checked={selectedRecipe?.id === recipe.id}
             onChange={() => handleRecipeSelect(recipe)}
             size="sm"
           />
@@ -223,7 +236,7 @@ export function TaskForm({ mode, task, onSuccess, preSelectedRecipeId }: TaskFor
         width: 120,
       },
     ],
-    [t, form.values.recipeId, handleRecipeSelect, searchTerm] // Keep form.values.recipeId as it's needed for checkbox state
+    [t, handleRecipeSelect, searchTerm, selectedRecipe] // Use selectedRecipe instead of form.values
   );
 
   // Create task mutation
@@ -238,13 +251,13 @@ export function TaskForm({ mode, task, onSuccess, preSelectedRecipeId }: TaskFor
         name: values.name,
         priority: 'medium' as const,
         recipeId: values.recipeId,
-        taskType: recipe?.taskType || 'traffic_statistics',
+        taskType: (recipe?.taskType?.startsWith('train_detection') ? 'train_detection' : 'traffic_statistics') as TaskResultType,
       };
 
       const task = await taskService.createTask(taskData);
 
       if (values.startImmediately) {
-        await taskService.startTask(task.id);
+        await taskService.startTask(String(task.id));
       }
 
       return task;
@@ -412,8 +425,8 @@ export function TaskForm({ mode, task, onSuccess, preSelectedRecipeId }: TaskFor
                 onSearchClear={onSearchClear}
                 filters={
                   <RecipeFilters
-                    recipeKind={getFilterValue('recipe_kind')}
-                    onRecipeKindChange={(value) => onFilterChange('recipe_kind', value)}
+                    recipeKind={getFilterValue('recipe_kind') || undefined}
+                    onRecipeKindChange={(value) => onFilterChange('recipe_kind', value || null)}
                     loading={recipesLoading}
                   />
                 }

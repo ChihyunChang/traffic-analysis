@@ -3,23 +3,44 @@ import { useSearchParams } from 'react-router-dom';
 
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE } from '../types/pagination';
 
+interface SearchFields {
+  [key: string]: string;
+}
+
 /**
  * Custom hook for managing pagination state with URL synchronization and search debouncing
+ * @param defaultPageSize - Default page size
+ * @param searchFields - Array of field names that can be searched (e.g., ['name'], ['username', 'email'])
  */
-export function usePagination(defaultPageSize = DEFAULT_PAGE_SIZE) {
+export function usePagination(
+  defaultPageSize = DEFAULT_PAGE_SIZE,
+  searchFields: string[] = ['name']
+) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
+  const [searchTerms, setSearchTerms] = useState<SearchFields>({});
+  const [debouncedSearchTerms, setDebouncedSearchTerms] = useState<SearchFields>({});
 
   // Get initial values from URL params
   const page = parseInt(searchParams.get('page') || String(DEFAULT_PAGE), 10);
   const pageSize = parseInt(searchParams.get('page_size') || String(defaultPageSize), 10);
+  const ordering = searchParams.get('ordering') || undefined;
 
-  // Initialize URL params on mount
+  // Initialize search terms from URL params on mount
   useEffect(() => {
     const currentParams = new URLSearchParams(window.location.search);
     const needsPageSize = !currentParams.has('page_size');
     const needsPage = !currentParams.has('page');
+    
+    // Initialize search terms from URL
+    const initialSearchTerms: SearchFields = {};
+    searchFields.forEach(field => {
+      const value = currentParams.get(field);
+      if (value) {
+        initialSearchTerms[field] = value;
+      }
+    });
+    setSearchTerms(initialSearchTerms);
+    setDebouncedSearchTerms(initialSearchTerms);
     
     if (needsPageSize || needsPage) {
       if (needsPageSize) {
@@ -36,24 +57,34 @@ export function usePagination(defaultPageSize = DEFAULT_PAGE_SIZE) {
     }
   }, []); // Empty dependency array - only run on mount
 
-  // Debounce search term
+  // Debounce search terms
   useEffect(() => {
     const timer = setTimeout(() => {
-      setDebouncedSearchTerm(searchTerm);
+      setDebouncedSearchTerms(searchTerms);
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [searchTerm]);
+  }, [searchTerms]);
 
-  // Update URL when search term changes (and reset page to 1)
+  // Update URL when search terms change (and reset page to 1)
   useEffect(() => {
-    const params = new URLSearchParams(searchParams);
+    const params = new URLSearchParams(window.location.search);
     
-    if (debouncedSearchTerm) {
-      params.set('name', debouncedSearchTerm);
-      params.set('page', '1'); // Reset to first page when searching
-    } else {
-      params.delete('name');
+    // Update search parameters
+    let hasSearchTerms = false;
+    searchFields.forEach(field => {
+      const value = debouncedSearchTerms[field];
+      if (value && value.trim()) {
+        params.set(field, value);
+        hasSearchTerms = true;
+      } else {
+        params.delete(field);
+      }
+    });
+    
+    // Reset to first page when searching
+    if (hasSearchTerms) {
+      params.set('page', '1');
     }
     
     // Ensure both page_size and page are always included
@@ -64,39 +95,90 @@ export function usePagination(defaultPageSize = DEFAULT_PAGE_SIZE) {
       params.set('page', String(DEFAULT_PAGE));
     }
     
-    setSearchParams(params);
-  }, [debouncedSearchTerm, searchParams, setSearchParams, pageSize]);
+    // Use replaceState to prevent excessive navigation
+    const newURL = `${window.location.pathname}?${params.toString()}`;
+    if (window.location.search !== `?${params.toString()}`) {
+      window.history.replaceState({}, '', newURL);
+    }
+  }, [debouncedSearchTerms, pageSize, searchFields]);
 
   // Page change handler
   const onPageChange = useCallback((newPage: number) => {
-    const params = new URLSearchParams(searchParams);
+    const params = new URLSearchParams(window.location.search);
     params.set('page', String(newPage));
     // Ensure page_size is always included
     if (!params.has('page_size')) {
       params.set('page_size', String(pageSize));
     }
     setSearchParams(params);
-  }, [searchParams, setSearchParams, pageSize]);
+  }, [setSearchParams, pageSize]);
 
   // Page size change handler
   const onPageSizeChange = useCallback((newPageSize: number) => {
-    const params = new URLSearchParams(searchParams);
+    const params = new URLSearchParams(window.location.search);
     params.set('page_size', String(newPageSize));
     params.set('page', '1'); // Reset to first page when changing page size
     setSearchParams(params);
-  }, [searchParams, setSearchParams]);
+  }, [setSearchParams]);
 
-  // Search change handler
-  const onSearchChange = useCallback((term: string) => {
-    setSearchTerm(term);
-  }, []);
+  // Sorting change handler
+  const onSortingChange = useCallback((field: string, direction?: 'asc' | 'desc') => {
+    const params = new URLSearchParams(window.location.search);
+    
+    if (direction) {
+      const orderingValue = direction === 'desc' ? `-${field}` : field;
+      params.set('ordering', orderingValue);
+    } else {
+      params.delete('ordering');
+    }
+    
+    // Ensure both page_size and page are always included
+    if (!params.has('page_size')) {
+      params.set('page_size', String(pageSize));
+    }
+    if (!params.has('page')) {
+      params.set('page', String(page));
+    }
+    
+    setSearchParams(params);
+  }, [setSearchParams, pageSize, page]);
+
+  // Search change handler (supports multiple fields)
+  const onSearchChange = useCallback((term: string, field?: string) => {
+    const targetField = field || searchFields[0]; // Default to first search field
+    setSearchTerms(prev => ({
+      ...prev,
+      [targetField]: term
+    }));
+  }, [searchFields]);
 
   // Search clear handler
-  const onSearchClear = useCallback(() => {
-    setSearchTerm('');
-    setDebouncedSearchTerm('');
-    const params = new URLSearchParams(searchParams);
-    params.delete('name');
+  const onSearchClear = useCallback((field?: string) => {
+    if (field) {
+      // Clear specific field
+      setSearchTerms(prev => {
+        const updated = { ...prev };
+        delete updated[field];
+        return updated;
+      });
+      setDebouncedSearchTerms(prev => {
+        const updated = { ...prev };
+        delete updated[field];
+        return updated;
+      });
+    } else {
+      // Clear all search fields
+      setSearchTerms({});
+      setDebouncedSearchTerms({});
+    }
+    
+    const params = new URLSearchParams(window.location.search);
+    if (field) {
+      params.delete(field);
+    } else {
+      searchFields.forEach(f => params.delete(f));
+    }
+    
     // Ensure both page_size and page are always included
     if (!params.has('page_size')) {
       params.set('page_size', String(pageSize));
@@ -105,11 +187,11 @@ export function usePagination(defaultPageSize = DEFAULT_PAGE_SIZE) {
       params.set('page', String(DEFAULT_PAGE));
     }
     setSearchParams(params);
-  }, [searchParams, setSearchParams, pageSize]);
+  }, [setSearchParams, pageSize, searchFields]);
 
   // Filter change handler
   const onFilterChange = useCallback((key: string, value: string | undefined) => {
-    const params = new URLSearchParams(searchParams);
+    const params = new URLSearchParams(window.location.search);
     
     if (value && value !== '') {
       params.set(key, value);
@@ -123,7 +205,7 @@ export function usePagination(defaultPageSize = DEFAULT_PAGE_SIZE) {
       params.set('page_size', String(pageSize));
     }
     setSearchParams(params);
-  }, [searchParams, setSearchParams, pageSize]);
+  }, [setSearchParams, pageSize]);
 
   // Clear all filters handler
   const onFiltersClear = useCallback(() => {
@@ -133,8 +215,8 @@ export function usePagination(defaultPageSize = DEFAULT_PAGE_SIZE) {
     newParams.set('page_size', String(pageSize));
     
     setSearchParams(newParams);
-    setSearchTerm('');
-    setDebouncedSearchTerm('');
+    setSearchTerms({});
+    setDebouncedSearchTerms({});
   }, [setSearchParams, pageSize]);
 
   // Get current filter values
@@ -149,35 +231,80 @@ export function usePagination(defaultPageSize = DEFAULT_PAGE_SIZE) {
       page_size: String(pageSize),
     };
 
-    // Add search parameter
-    if (debouncedSearchTerm) {
-      params.name = debouncedSearchTerm;
+    // Add search parameters
+    searchFields.forEach(field => {
+      const value = debouncedSearchTerms[field];
+      if (value && value.trim()) {
+        params[field] = value;
+      }
+    });
+
+    // Add ordering parameter
+    if (ordering) {
+      params.ordering = ordering;
     }
 
     // Add all other search params as filters
     searchParams.forEach((value, key) => {
-      if (key !== 'page' && key !== 'page_size' && key !== 'name') {
+      if (key !== 'page' && key !== 'page_size' && key !== 'ordering' && !searchFields.includes(key)) {
         params[key] = value;
       }
     });
 
     return params;
-  }, [page, pageSize, debouncedSearchTerm, searchParams]);
+  }, [page, pageSize, debouncedSearchTerms, ordering, searchParams, searchFields]);
+
+  // Helper to get current search term (for backward compatibility)
+  const searchTerm = searchTerms[searchFields[0]] || '';
+  const debouncedSearchTerm = debouncedSearchTerms[searchFields[0]] || '';
 
   return {
     
     debouncedSearchTerm,
     
+debouncedSearchTerms,
+    
+    
+    
 
 // Helper functions
 getFilterValue,
     
+
+
+
+
+
+// Event handlers
+onPageChange,
     
     
+    
+
+
+
+
+
+
+onPageSizeChange,
+    
+    
+    
+
+
 
 
 
 onFilterChange,
+    
+
+
+
+
+// Sorting state
+ordering,
+    
+    
     
 
 
@@ -189,35 +316,30 @@ onFiltersClear,
     
 
 
-// Event handlers
-onPageChange,
+
+// Pagination state
+page,
     
-
-
-onPageSizeChange,
+    
     
 
 
 onSearchChange,
     
 
+// Search state (for backward compatibility)
+searchTerm,
+    
 
 onSearchClear,
     
-
-// Pagination state
-page,
+// New search state
+searchTerms,
     
-
+onSortingChange,
+    
 pageSize,
-    
-    
-    
-// API query parameters
+    // API query parameters
 queryParams,
-    
-    
-    // Search state
-searchTerm,
   };
 }

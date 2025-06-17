@@ -234,7 +234,7 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
         ...(vehicleCategory && { vehicleCategory }),
       };
     }),
-    modelId: apiRecipe.modelops_id.toString(),
+    modelId: apiRecipe.modelops_id ? apiRecipe.modelops_id.toString() : '0',
   };
 
   // Map API recipe_kind to proper task type format (OpenAPI spec)
@@ -335,7 +335,7 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
 
     modelConfig,
 
-    modelId: apiRecipe.modelops_id.toString(),
+    modelId: apiRecipe.modelops_id ? apiRecipe.modelops_id.toString() : '0',
 
     name: recipeName,
 

@@ -78,6 +78,7 @@ export interface TrainDetectionPayload {
   inference_step?: number;
   sub_type?: string;
   color?: string; // Color for the detection area
+  determination_method?: string; // Detection point for API
 }
 
 // TrafficStatisticsPayload - for traffic_statistics_* recipes
@@ -109,6 +110,7 @@ export interface TrafficStatisticsPayload {
   name?: string;
   inference_step?: number;
   sub_type?: string;
+  determination_method?: string; // Detection point for API
 }
 
 // For backward compatibility, keep the old names as aliases
@@ -540,6 +542,13 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         ...(formValues.description && { description: formValues.description }),
         // Add inference step if provided
         ...(formValues.inferenceStep && { inference_step: formValues.inferenceStep }),
+        // Map UI detection point to API determination_method
+        ...(formValues.detectionPoint && {
+          determination_method: 
+            formValues.detectionPoint === 'bottom-center' ? 'bottom_center' :
+            formValues.detectionPoint === 'any-corner' ? 'any_corner_point' :
+            formValues.detectionPoint // 'center' maps directly
+        }),
       };
 
       return payload;

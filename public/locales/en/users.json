@@ -84,7 +84,8 @@
     "status": "Status",
     "role": "Role",
     "type": "User Type",
-    "regularUser": "Regular User"
+    "regularUser": "Regular User",
+    "group": "User Group"
   },
 
   "// ========== PROFILE ==========": "",
@@ -177,6 +178,12 @@
     "superuserStatus": "Superuser Status",
     "owner": "Owner",
     "ownerStatus": "Owner Status"
+  },
+
+  "// ========== GROUPS ==========": "",
+  "groups": {
+    "admin": "Administrator",
+    "operator": "Operator"
   },
 
   "// ========== COMMON ==========": "",

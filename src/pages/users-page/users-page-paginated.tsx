@@ -28,17 +28,21 @@ export function UsersPagePaginated() {
   // Dynamic table height calculation
   const { tableHeight } = usePageTableHeight();
 
-  // Use pagination hook
+  // Use pagination hook with user-specific search fields
   const {
     page,
     pageSize,
-    searchTerm,
+    debouncedSearchTerm,
+    ordering,
     onPageChange,
     onPageSizeChange,
     onSearchChange,
     onSearchClear,
+    onSortingChange,
+    onFilterChange,
+    getFilterValue,
     queryParams,
-  } = usePagination();
+  } = usePagination(10, ['username', 'email']); // Users can search by username or email
 
   // Use paginated users query
   const { data: usersData, isLoading, refetch } = useUsersPaginated(queryParams);
@@ -153,11 +157,15 @@ export function UsersPagePaginated() {
           height={tableHeight}
           currentPage={page}
           pageSize={pageSize}
-          searchTerm={searchTerm}
+          searchTerm={debouncedSearchTerm}
+          ordering={ordering}
           onPageChange={onPageChange}
           onPageSizeChange={onPageSizeChange}
           onSearchChange={onSearchChange}
           onSearchClear={onSearchClear}
+          onSortingChange={onSortingChange}
+          onFilterChange={onFilterChange}
+          getFilterValue={getFilterValue}
         />
       </PageLayout>
 

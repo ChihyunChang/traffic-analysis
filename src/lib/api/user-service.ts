@@ -49,7 +49,10 @@ export const userService = {
   getUsersPaginated: async (params?: { 
     page?: string; 
     page_size?: string;
-    name?: string;
+    username?: string;
+    email?: string;
+    group?: string;
+    ordering?: string;
   }): Promise<UsersResponse> => {
     const response = await api.get<UsersResponse>('/users', { params });
     return response.data;

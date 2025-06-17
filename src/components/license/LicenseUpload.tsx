@@ -1,18 +1,18 @@
 import {
   Box,
   Button,
-  Center,
-  FileButton,
   Group,
   Paper,
   Stack,
   Switch,
   Text,
+  Textarea,
   TextInput,
   Title,
   useComputedColorScheme,
   useMantineTheme,
 } from '@mantine/core';
+import { Dropzone } from '@mantine/dropzone';
 import { useForm, zodResolver } from '@mantine/form';
 import {
   IconFile,
@@ -23,11 +23,11 @@ import {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { CreateLicenseRequest } from '../../lib/validator/license';
-import { createLicenseSchema } from '../../lib/validator/license';
+import type { CreateLicenseFormData,CreateLicenseRequest } from '../../lib/validator/license';
+import { createLicenseFormSchema } from '../../lib/validator/license';
 
 interface LicenseUploadProps {
-  onSubmit: (values: CreateLicenseRequest & { file: File }) => void;
+  onSubmit: (values: CreateLicenseRequest) => void;
   isLoading?: boolean;
   onCancel?: () => void;
 }
@@ -39,19 +39,27 @@ export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadPr
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
 
-  const form = useForm<CreateLicenseRequest>({
+  const form = useForm<CreateLicenseFormData>({
     initialValues: {
+      description: '',
+      file: undefined,
       is_default: false,
       name: '',
     },
-    validate: zodResolver(createLicenseSchema),
+    validate: zodResolver(createLicenseFormSchema),
   });
 
-  const handleSubmit = (values: CreateLicenseRequest) => {
+  const handleSubmit = (values: CreateLicenseFormData) => {
     if (!file) {
       return;
     }
-    onSubmit({ ...values, file });
+    const submitData: CreateLicenseRequest = {
+      description: values.description || '',
+      file: file,
+      is_default: values.is_default,
+      name: values.name
+    };
+    onSubmit(submitData);
   };
 
   const handleFileSelect = (selectedFile: File | null) => {
@@ -84,7 +92,7 @@ export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadPr
   };
 
   return (
-    <form onSubmit={form.onSubmit(handleSubmit)}>
+    <form onSubmit={form.onSubmit((values) => handleSubmit(values))}>
       <Box px="1rem">
         <Stack gap="lg">
           {/* License Details Section */}
@@ -104,6 +112,16 @@ export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadPr
               size="md"
               withAsterisk
               {...form.getInputProps('name')}
+            />
+
+            <Textarea
+              label={t('licenses:form.description')}
+              placeholder={t('licenses:form.descriptionPlaceholder')}
+              size="md"
+              minRows={2}
+              maxRows={3}
+              autosize
+              {...form.getInputProps('description')}
             />
 
             <Switch
@@ -126,60 +144,54 @@ export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadPr
             </div>
 
             {!file ? (
-              <FileButton
-                onChange={handleFileSelect}
-                accept=".rsa,.pem,.key,.lic,.txt"
+              <Dropzone
+                onDrop={(files) => handleFileSelect(files[0])}
+                onReject={(files) => console.log('rejected files', files)}
+                maxSize={10 * 1024 ** 2} // 10MB
+                accept={{
+                  'application/octet-stream': ['.rsa', '.key', '.lic'],
+                  'application/pkcs7-mime': ['.p7b', '.p7c'],
+                  'application/x-pem-file': ['.pem'],
+                  'application/x-pkcs7': ['.rsa'],
+                  'application/x-x509-ca-cert': ['.pem', '.crt', '.cer'],
+                  'text/plain': ['.txt', '.key', '.lic'],
+                }}
+                multiple={false}
+                style={{ cursor: 'pointer' }}
               >
-                {(props) => (
-                  <Paper
-                    {...props}
-                    withBorder
-                    p="xl"
-                    radius="md"
-                    style={{
-                      backgroundColor: isDark 
-                        ? theme.colors.dark?.[7] || theme.colors.gray[8]
-                        : theme.colors.gray[0],
-                      borderColor: isDark 
-                        ? theme.colors.dark?.[4] || theme.colors.gray[6]
-                        : theme.colors.gray[3],
-                      borderStyle: 'dashed',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.borderColor = theme.colors.blue[5];
-                      e.currentTarget.style.backgroundColor = isDark 
-                        ? theme.colors.dark?.[6] || theme.colors.gray[7]
-                        : theme.colors.blue[0];
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.borderColor = isDark 
-                        ? theme.colors.dark?.[4] || theme.colors.gray[6]
-                        : theme.colors.gray[3];
-                      e.currentTarget.style.backgroundColor = isDark 
-                        ? theme.colors.dark?.[7] || theme.colors.gray[8]
-                        : theme.colors.gray[0];
-                    }}
-                  >
-                    <Center>
-                      <Stack align="center" gap="xs">
-                        <IconUpload 
-                          size={48} 
-                          color={theme.colors.blue[5]}
-                          style={{ opacity: 0.6 }}
-                        />
-                        <Text size="lg" fw={500}>
-                          {t('licenses:upload.clickToUpload')}
-                        </Text>
-                        <Text size="sm" c="dimmed">
-                          {t('licenses:upload.supportedFormats')}
-                        </Text>
-                      </Stack>
-                    </Center>
-                  </Paper>
-                )}
-              </FileButton>
+                <Stack align="center" gap="md" py="xl" style={{ pointerEvents: 'none' }}>
+                  <Dropzone.Accept>
+                    <IconUpload
+                      style={{ color: 'var(--mantine-color-blue-6)', height: 52, width: 52 }}
+                      stroke={1.5}
+                    />
+                  </Dropzone.Accept>
+                  <Dropzone.Reject>
+                    <IconX
+                      style={{ color: 'var(--mantine-color-red-6)', height: 52, width: 52 }}
+                      stroke={1.5}
+                    />
+                  </Dropzone.Reject>
+                  <Dropzone.Idle>
+                    <IconUpload
+                      style={{ color: 'var(--mantine-color-dimmed)', height: 52, width: 52 }}
+                      stroke={1.5}
+                    />
+                  </Dropzone.Idle>
+
+                  <Stack align="center" gap="xs">
+                    <Text size="lg" fw={500}>
+                      {t('licenses:upload.clickToUpload')}
+                    </Text>
+                    <Text size="sm" c="dimmed">
+                      {t('licenses:upload.supportedFormats')}
+                    </Text>
+                    <Text size="xs" c="dimmed">
+                      {t('licenses:upload.maxFileSize')}
+                    </Text>
+                  </Stack>
+                </Stack>
+              </Dropzone>
             ) : (
               <Paper
                 withBorder
@@ -218,10 +230,6 @@ export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadPr
                 </Group>
               </Paper>
             )}
-
-            <Text size="xs" c="dimmed" ta="center">
-              {t('licenses:upload.maxFileSize')}
-            </Text>
           </Stack>
         </Paper>
 

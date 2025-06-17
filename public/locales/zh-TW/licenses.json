@@ -25,7 +25,6 @@
   
   "// ========== DETAIL VIEW ==========": "",
   "detail": {
-    "expiresAt": "到期日期",
     "fileName": "檔案名稱",
     "lastChecked": "最後檢查",
     "licenseInfo": "授權資訊",
@@ -43,7 +42,8 @@
   "filters": {
     "status": "狀態",
     "default": "預設",
-    "nonDefault": "非預設"
+    "nonDefault": "非預設",
+    "type": "授權類型"
   },
   
   "// ========== FORM ==========": "",
@@ -53,6 +53,8 @@
     "filePathPlaceholder": "輸入本地檔案路徑",
     "name": "授權名稱",
     "namePlaceholder": "輸入授權名稱",
+    "description": "描述",
+    "descriptionPlaceholder": "輸入授權描述（選填）",
     "setAsDefault": "設為預設授權",
     "setAsDefaultDescription": "將此授權設為系統預設",
     "uploadLicense": "上傳授權"
@@ -68,7 +70,10 @@
     "deleteError": "刪除授權失敗",
     "deleteSuccess": "授權已刪除",
     "deleteSuccessMessage": "授權已成功刪除",
-    "updateError": "更新授權失敗"
+    "updateError": "更新授權失敗",
+    "uploadSuccess": "授權已上傳",
+    "uploadSuccessMessage": "授權「{{name}}」已成功上傳",
+    "uploadSuccessWithDefault": "授權「{{name}}」已成功上傳並設為預設"
   },
   
   "// ========== PAGE ==========": "",
@@ -87,13 +92,10 @@
     "creator": "建立者",
     "default": "預設",
     "defaultLicense": "預設授權",
-    "expiresAt": "到期時間",
     "fileName": "檔案名稱",
     "fileSize": "大小",
     "name": "名稱",
-    "noExpiry": "無期限",
     "setAsDefault": "設為預設",
-    "status": "狀態",
     "updated": "更新時間",
     "uploadedAt": "上傳時間",
     "uploadedBy": "上傳者"
@@ -121,8 +123,13 @@
   "// ========== STATUS ==========": "",
   "status": {
     "active": "有效",
-    "expired": "已過期",
     "invalid": "無效"
+  },
+
+  "// ========== TYPES ==========": "",
+  "types": {
+    "default": "預設授權",
+    "custom": "自訂授權"
   },
 
   "// ========== COMMON ==========": "",

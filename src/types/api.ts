@@ -87,18 +87,28 @@ export interface ModelsResponse {
 // Recipe types
 export interface Recipe {
   id: number;
-  kind: 'train' | 'intersection';
-  sub_type?: 'cross' | 't' | 'general' | null;
+  name: string;
   description?: string | null;
-  modelops_id: number;
-  labels: RecipeLabel[];
-  frame: string;
-  roi?: number[] | null;
-  polygons?: RecipePolygons | null;
-  created_user_id: string;
   created_time: string;
   updated_time: string;
-  created_user: User;
+  recipe_kind: string;
+  model?: {
+    license_key: string;
+    labels: RecipeLabel[];
+    model_id: number;
+    model_name: string;
+  };
+  annotations?: any;
+  // Legacy fields for backward compatibility
+  kind?: 'train' | 'intersection';
+  sub_type?: 'cross' | 't' | 'general' | null;
+  modelops_id?: number;
+  labels?: RecipeLabel[];
+  frame?: string;
+  roi?: number[] | null;
+  polygons?: RecipePolygons | null;
+  created_user_id?: string;
+  created_user?: User;
 }
 
 export interface RecipeLabel {
@@ -150,27 +160,10 @@ export interface RecipesResponse {
   results: Recipe[];
 }
 
-// License types
-export interface License {
-  id: number;
-  name: string;
-  description: string;
-  stored_filename: string;
-  is_default: boolean;
-  created_time: string;
-  updated_time: string;
-  created_user: User;
-}
-
-// Extended License type for UI (includes fields not from API)
-export interface UILicense extends License {
-  status?: 'active' | 'expired' | 'invalid';
-  file_name?: string;
-  file_size?: number;
-  uploaded_at?: string;
-  uploaded_by?: string;
-  expires_at?: string | null;
-}
+// Import License types from validator (single source of truth)
+import type { License } from '@/lib/validator/license';
+export type { License, LicensesList } from '@/lib/validator/license';
+export type UILicense = License;
 
 export interface CreateLicenseRequest {
   file: File;
@@ -202,13 +195,23 @@ export interface Task {
   recipes_id: number;
   licenses_id: number;
   task_directly: boolean;
-  status?: 'pending' | 'running' | 'completed' | 'failed';
+  status?: string; // More flexible to handle various status formats from API
+  start_time?: string | null;
+  finished_time?: string | null;
+  container_ip?: string | null;
+  container_id?: string | null;
+  container_port?: string | null;
+  message?: string | null;
+  volumes?: Record<string, any>;
   created_time: string;
   updated_time: string;
+  created_user_id: string;
   created_user: User;
 }
 
 export interface CreateTaskRequest {
+  name?: string;
+  description?: string;
   kind: 'train' | 'intersection';
   folder: string;
   recipes_id: number;
@@ -230,6 +233,13 @@ export interface TasksResponse {
   results: Task[];
 }
 
+export interface TaskStatusResponse {
+  status: string;
+  progress?: string | number; // API can return "70/100" string or number
+  message?: string;
+  updated_time?: string;
+}
+
 // Error response
 export interface ErrorResponse {
   error: string;
@@ -239,4 +249,23 @@ export interface ErrorResponse {
 export interface PaginationParams {
   page?: string;
   page_size?: string;
+}
+
+export interface TaskPaginationParams extends PaginationParams {
+  name?: string;
+  status?: string;
+  ordering?: string;
+}
+
+export interface UserPaginationParams extends PaginationParams {
+  username?: string;
+  email?: string;
+  group?: string;
+  ordering?: string;
+}
+
+export interface LicensePaginationParams extends PaginationParams {
+  name?: string;
+  is_default?: string;
+  ordering?: string;
 }

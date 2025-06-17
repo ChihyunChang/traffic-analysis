@@ -8,14 +8,14 @@ export interface TaskMetrics {
 }
 
 // Task types
+// API statuses: not_started, pending, running, stopped, failed, completed
 export type TaskStatus =
-  | "pending"
-  | "queued"
-  | "running"
-  | "completed"
-  | "failed"
-  | "stopped"
-  | "cancelled";
+  | "not_started"  // Task created but not started yet
+  | "pending"      // Task is queued and waiting to run
+  | "running"      // Task is actively processing
+  | "stopped"      // Task was manually stopped
+  | "failed"       // Task encountered an error
+  | "completed";   // Task finished successfully
 
 // Task priority
 export type TaskPriority = "low" | "medium" | "high";
@@ -27,22 +27,37 @@ export type TaskResultType =
 
 // Basic task interface
 export interface Task {
-  id: string;
+  id: string | number;
   name: string;
   description?: string;
   status: TaskStatus;
-  priority: TaskPriority;
-  progress: number; // 0-100
-  createdAt: string;
+  priority?: TaskPriority;
+  progress?: number; // 0-100
+  
+  // API fields (new structure)
+  folder?: string; // replaces localPath in some cases
+  recipes_id?: number;
+  start_time?: string;
+  finished_time?: string;
+  created_time?: string;
+  updated_time?: string;
+  created_user_id?: string;
+  created_user?: {
+    id: string;
+    username: string;
+  };
+  
+  // Legacy/UI fields (for compatibility)
+  createdAt?: string;
   startedAt?: string;
   completedAt?: string;
   startTime?: string; // Alternative naming for startedAt
   endTime?: string; // Alternative naming for completedAt
   duration?: number; // in seconds
-  recipeId: string;
+  recipeId?: string;
   recipeName?: string;
-  resultType: TaskResultType;
-  taskType: TaskResultType; // Added for compatibility
+  resultType?: TaskResultType;
+  taskType?: TaskResultType; // Added for compatibility
   videoId?: string;
   videoName?: string;
   videoUrl?: string; // Video URL
@@ -50,7 +65,7 @@ export interface Task {
   resultsCount?: number; // Number of objects detected/counted
   thumbnail?: string;
   error?: string;
-  userId: string;
+  userId?: string;
   userName?: string;
   metrics?: TaskMetrics; // Added for task metrics
   [key: string]: unknown;
@@ -59,11 +74,12 @@ export interface Task {
 // Task statistics interface
 export interface TaskStats {
   total: number;
-  queued: number;
+  not_started: number;
+  pending: number;
   running: number;
   completed: number;
   failed: number;
-  cancelled: number;
+  stopped: number;
 }
 
 // Task filter interface

@@ -17,7 +17,6 @@ export const ErrorType = {
   TIMEOUT: 'TIMEOUT',
   UNKNOWN: 'UNKNOWN',
   VALIDATION: 'VALIDATION',
-  WEBSOCKET: 'WEBSOCKET',
 } as const;
 
 export type ErrorType = typeof ErrorType[keyof typeof ErrorType];
@@ -237,13 +236,6 @@ export function getUserFriendlyMessage(
         error.message ||
         t(`${namespace}:fileUpload.message`, 'Failed to upload the file. Please try again.'),
       title: t(`${namespace}:fileUpload.title`, 'Upload Error'),
-    },
-    [ErrorType.WEBSOCKET]: {
-      message: t(
-        `${namespace}:websocket.message`,
-        'Real-time connection lost. Some features may not update automatically.'
-      ),
-      title: t(`${namespace}:websocket.title`, 'Connection Error'),
     },
     [ErrorType.BUSINESS_LOGIC]: {
       message:

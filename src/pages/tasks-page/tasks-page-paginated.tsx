@@ -1,4 +1,4 @@
-import { Button } from "@mantine/core";
+import { Badge, Button, Group, Tooltip } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,6 +8,8 @@ import { Icons } from "@/components/icons";
 import { PageLayout } from "@/components/page-layout/page-layout";
 import { ConfirmationDialog } from "@/components/ui";
 import { usePagination } from "@/hooks/use-pagination";
+import { useTaskListPolling } from "@/hooks/use-task-list-polling";
+import { animations } from "@/lib/animations";
 import { usePageTableHeight } from "@/lib/hooks";
 import { useDeleteTask, useTasksPaginated } from "@/lib/queries/task";
 import { Can } from "@/lib/rbac";
@@ -20,17 +22,21 @@ export function TasksPagePaginated() {
   const navigate = useNavigate();
   const { tableHeight } = usePageTableHeight();
   
-  // Use pagination hook
+  // Use pagination hook with task-specific search fields
   const {
     page,
     pageSize,
-    searchTerm,
+    debouncedSearchTerm,
+    ordering,
     onPageChange,
     onPageSizeChange,
     onSearchChange,
     onSearchClear,
+    onSortingChange,
+    onFilterChange,
+    getFilterValue,
     queryParams,
-  } = usePagination();
+  } = usePagination(10, ['name']); // Tasks use 'name' field for search
 
   // Use paginated tasks query
   const { data: tasksData, isLoading, refetch } = useTasksPaginated(queryParams);
@@ -38,6 +44,24 @@ export function TasksPagePaginated() {
   
   const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  
+  // Use polling hook for active tasks
+  const { isPolling } = useTaskListPolling({
+    enabled: !isLoading && !!tasksData?.results,
+    pollingInterval: 3000,
+    tasks: tasksData?.results || [],
+    params: queryParams,
+  });
+
+  // Check if we have any active tasks
+  const hasActiveTasks = tasksData?.results?.some(
+    task => ['pending', 'running'].includes(task.status)
+  ) || false;
+  
+  // Count active tasks
+  const activeTaskCount = tasksData?.results?.filter(
+    task => ['pending', 'running'].includes(task.status)
+  ).length || 0;
 
   // Default empty data if loading
   const paginatedData = tasksData || {
@@ -68,7 +92,7 @@ export function TasksPagePaginated() {
     if (!taskToDelete) return;
 
     try {
-      await deleteTaskMutation.mutateAsync(taskToDelete.id);
+      await deleteTaskMutation.mutateAsync(String(taskToDelete.id));
       notifications.show({
         color: "green",
         message: t("tasks:notifications.deleteSuccessMessage"),
@@ -91,15 +115,35 @@ export function TasksPagePaginated() {
       title={t("tasks:title")}
       description={t("tasks:description")}
       actions={
-        <Can perform="create" on="tasks" yes={
-          <Button 
-            leftSection={<Icons.Plus size={16} />} 
-            onClick={handleCreateTask}
-            color="blue"
-          >
-            {t("tasks:creation.createTask")}
-          </Button>
-        } />
+        <Group gap="md">
+          {hasActiveTasks && (
+            <Tooltip 
+              label={isPolling ? t("tasks:polling.refreshInterval") : t("tasks:polling.autoRefresh")}
+              position="bottom"
+            >
+              <Badge
+                variant="dot"
+                color={isPolling ? "blue" : "gray"}
+                size="lg"
+                style={isPolling ? animations.pulse : undefined}
+              >
+                <Group gap={4}>
+                  <Icons.Refresh size={14} style={isPolling ? animations.spin : undefined} />
+                  {t("tasks:polling.activeTasks", { count: activeTaskCount })}
+                </Group>
+              </Badge>
+            </Tooltip>
+          )}
+          <Can perform="create" on="tasks" yes={
+            <Button 
+              leftSection={<Icons.Plus size={16} />} 
+              onClick={handleCreateTask}
+              color="blue"
+            >
+              {t("tasks:creation.createTask")}
+            </Button>
+          } />
+        </Group>
       }
     >
       {/* Tasks Table with Server-side Pagination */}
@@ -112,11 +156,15 @@ export function TasksPagePaginated() {
         height={tableHeight}
         currentPage={page}
         pageSize={pageSize}
-        searchTerm={searchTerm}
+        searchTerm={debouncedSearchTerm}
+        ordering={ordering}
         onPageChange={onPageChange}
         onPageSizeChange={onPageSizeChange}
         onSearchChange={onSearchChange}
         onSearchClear={onSearchClear}
+        onSortingChange={onSortingChange}
+        onFilterChange={onFilterChange}
+        getFilterValue={getFilterValue}
       />
 
       {/* Delete Confirmation Dialog */}

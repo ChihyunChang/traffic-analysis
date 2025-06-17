@@ -1,4 +1,4 @@
-import { Button, Divider, Group, Modal, Stack, Switch, Text, TextInput, useComputedColorScheme, useMantineTheme } from "@mantine/core";
+import { Button, Divider, Group, Modal, Stack, Switch, Text, TextInput, Textarea, useComputedColorScheme, useMantineTheme } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useTranslation } from "react-i18next";
 
@@ -23,6 +23,7 @@ export function LicenseEditDialog({ license, opened, onClose, onSuccess }: Licen
 
   const form = useForm({
     initialValues: {
+      description: license.description || '',
       is_default: license.is_default,
       name: license.name,
     },
@@ -81,9 +82,18 @@ export function LicenseEditDialog({ license, opened, onClose, onSuccess }: Licen
             {...form.getInputProps("name")}
           />
 
+          <Textarea
+            label={t("licenses:form.description")}
+            placeholder={t("licenses:form.descriptionPlaceholder")}
+            minRows={2}
+            maxRows={4}
+            autosize
+            {...form.getInputProps("description")}
+          />
+
           <TextInput
             label={t("licenses:form.fileName")}
-            value={license.stored_filename || license.file_name}
+            value={license.stored_filename}
             readOnly
             leftSection={<Icons.File size={16} />}
           />

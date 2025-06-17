@@ -19,20 +19,14 @@ import type { UILicense } from '@/types/api';
 // Map UILicense to ValidatorLicense format
 function mapUILicenseToValidatorLicense(uiLicense: UILicense): ValidatorLicense {
   return {
-    created_time: uiLicense.created_time || '',
-    created_user: uiLicense.created_user || { id: '', username: 'unknown' },
-    description: uiLicense.description,
-    expires_at: uiLicense.expires_at,
-    file_name: uiLicense.file_name || uiLicense.stored_filename || '',
-    file_size: uiLicense.file_size || 0,
     id: uiLicense.id,
-    is_default: uiLicense.is_default,
     name: uiLicense.name,
-    status: uiLicense.status || 'active',
-    stored_filename: uiLicense.stored_filename || '',
-    updated_time: uiLicense.updated_time || '',
-    uploaded_at: uiLicense.uploaded_at || uiLicense.created_time,
-    uploaded_by: uiLicense.uploaded_by || uiLicense.created_user?.username || 'unknown',
+    description: uiLicense.description || '',
+    stored_filename: uiLicense.stored_filename,
+    is_default: uiLicense.is_default,
+    created_time: uiLicense.created_time,
+    updated_time: uiLicense.updated_time,
+    created_user: uiLicense.created_user || { id: '', username: 'unknown' },
   };
 }
 
@@ -41,46 +35,17 @@ export function LicensesPage() {
   const { tableHeight } = usePageTableHeight();
   const { data, isLoading } = useLicenses();
   
-  // Map the response to UILicense format
+  // Map the response to UILicense format (now UILicense matches API License structure)
   const licenses: UILicense[] = data?.results.map(license => {
-    // Check if it's already in UILicense format (from mock)
-    if ('file_name' in license && 'uploaded_at' in license) {
-      return license as unknown as UILicense;
-    }
-    
-    // Otherwise map from API License format
-    const apiLicense = license as {
-      id: number;
-      name: string;
-      description?: string;
-      stored_filename?: string;
-      is_default: boolean;
-      created_time: string;
-      updated_time: string;
-      created_user?: { username: string };
-      expires_at?: string | null;
-    };
     return {
-      created_time: apiLicense.created_time,
-      created_user: apiLicense.created_user,
-      description: apiLicense.description || '',
-      expires_at: apiLicense.expires_at || null,
-      file_name: apiLicense.stored_filename || '',
-      file_size: 0,
-      id: apiLicense.id,
-      is_default: apiLicense.is_default,
-      
-      name: apiLicense.name,
-      
-// UI specific fields
-status: (apiLicense.expires_at && new Date(apiLicense.expires_at) < new Date() ? 'expired' : 'active') as 'active' | 'expired' | 'invalid',
-      
-
-stored_filename: apiLicense.stored_filename || '',
-      
-updated_time: apiLicense.updated_time,
-      uploaded_at: apiLicense.created_time,
-      uploaded_by: apiLicense.created_user?.username || 'unknown'
+      id: license.id,
+      name: license.name,
+      description: license.description || '',
+      stored_filename: license.stored_filename,
+      is_default: license.is_default,
+      created_time: license.created_time,
+      updated_time: license.updated_time,
+      created_user: license.created_user || { id: '', username: 'unknown' },
     } as UILicense;
   }) || [];
   const [opened, { open, close }] = useDisclosure(false);
@@ -142,7 +107,7 @@ updated_time: apiLicense.updated_time,
               if (!license.is_default) {
                 try {
                   await updateLicenseMutation.mutateAsync({
-                    data: { is_default: true },
+                    data: { is_default: true, description: license.description },
                     id: license.id,
                   });
                   notifications.show({
@@ -193,7 +158,7 @@ updated_time: apiLicense.updated_time,
       key: 'file_name',
       label: t('licenses:table.fileName'),
       render: (license: UILicense, globalFilter?: string) => {
-        const fileName = license.stored_filename || license.file_name || '';
+        const fileName = license.stored_filename || '';
         // Return highlighted content directly without Text wrapper to preserve highlight styles
         if (globalFilter) {
           return (
@@ -217,18 +182,18 @@ updated_time: apiLicense.updated_time,
         if (globalFilter) {
           return (
             <div style={{ fontSize: '14px' }}>
-              {highlightSearchTerm(license.uploaded_by || '', globalFilter)}
+              {highlightSearchTerm(license.created_user?.username || 'Unknown', globalFilter)}
             </div>
           );
         }
-        return <Text size="sm">{license.uploaded_by || ''}</Text>;
+        return <Text size="sm">{license.created_user?.username || 'Unknown'}</Text>;
       },
     },
     {
       key: 'created_time',
       label: t('licenses:table.created'),
       render: (license: UILicense) => {
-        const createdTime = license.created_time || license.uploaded_at;
+        const createdTime = license.created_time;
         return createdTime ? (
           <Text size="sm">{new Date(createdTime).toLocaleDateString()}</Text>
         ) : (

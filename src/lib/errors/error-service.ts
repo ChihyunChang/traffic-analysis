@@ -32,9 +32,7 @@ export type ErrorCode =
   | 'FILE_TOO_LARGE'
   | 'FILE_INVALID_TYPE'
   | 'FILE_UPLOAD_FAILED'
-  // WebSocket Errors
-  | 'WEBSOCKET_CONNECTION_FAILED'
-  | 'WEBSOCKET_CONNECTION_LOST';
+  ;
 
 export interface ErrorContext {
   field?: string;

@@ -1,17 +1,31 @@
 import { z } from 'zod';
 
 // Create license schema (for form validation, not including file)
-export const createLicenseSchema = z.object({
+export const createLicenseFormSchema = z.object({
+  description: z.string().optional().nullable().transform(val => val || ''),
+  file: z.instanceof(File).optional(),
   is_default: z.boolean().default(false),
   name: z.string()
     .min(1, 'License name is required')
     .max(100, 'License name must be less than 100 characters'),
 });
 
+// Create license schema for API request validation
+export const createLicenseSchema = z.object({
+  description: z.string().optional().nullable().transform(val => val || ''),
+  file: z.instanceof(File),
+  is_default: z.boolean().default(false),
+  name: z.string()
+    .min(1, 'License name is required')
+    .max(100, 'License name must be less than 100 characters'),
+});
+
+export type CreateLicenseFormData = z.infer<typeof createLicenseFormSchema>;
 export type CreateLicenseRequest = z.infer<typeof createLicenseSchema>;
 
 // Update license schema
 export const updateLicenseSchema = z.object({
+  description: z.string().optional().nullable().transform(val => val || ''),
   is_default: z.boolean().optional(),
   name: z.string()
     .min(1, 'License name is required')
@@ -21,65 +35,26 @@ export const updateLicenseSchema = z.object({
 
 export type UpdateLicenseRequest = z.infer<typeof updateLicenseSchema>;
 
-// License response schema matching real API
+// License response schema matching OpenAPI specification
 export const licenseSchema = z.object({
-  created_time: z.string(),
-  created_user: z.object({
-    id: z.string(),
-    username: z.string(),
-  }),
-  description: z.string().optional(),
-  // Support legacy fields for mock data compatibility
-expires_at: z.string().nullable().optional(),
-  
-file_name: z.string().optional(),
-  
-file_size: z.number().optional(),
-  
-id: z.number(),
-  
-is_default: z.boolean(),
-  
+  id: z.number(),
   name: z.string(),
-  status: z.enum(['active', 'expired', 'invalid']).optional(),
+  description: z.string().nullable().transform(val => val || ''),
   stored_filename: z.string(),
+  is_default: z.boolean(),
+  created_time: z.string(),
   updated_time: z.string(),
-  uploaded_at: z.string().optional(),
-  uploaded_by: z.string().optional(),
-}).transform((data) => ({
-  
-  created_time: data.created_time,
-  
-
-created_user: data.created_user,
-  
-
-
-description: data.description,
-  
-
-// Keep original fields for new functionality
-expires_at: data.expires_at,
-  
-
-file_name: data.stored_filename || data.file_name || '',
-  
-
-file_size: data.file_size || 0,
-  
-// Map to our expected interface for backward compatibility
-id: data.id,
-  
-is_default: data.is_default,
-  
-name: data.name,
-  
-  status: data.status || (data.expires_at && new Date(data.expires_at) < new Date() ? 'expired' : 'active') as 'active' | 'expired' | 'invalid',
-  stored_filename: data.stored_filename,
-  updated_time: data.updated_time,
-  uploaded_at: data.created_time || data.uploaded_at || '',
-  uploaded_by: data.created_user?.username || data.uploaded_by || '',
-}));
+  created_user: z.union([
+    z.object({
+      id: z.string(),
+      username: z.string(),
+    }),
+    z.string().transform((id) => ({
+      id: id,
+      username: 'unknown',
+    })),
+  ]),
+});
 
 export type License = z.infer<typeof licenseSchema>;
 

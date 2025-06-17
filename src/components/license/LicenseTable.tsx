@@ -94,7 +94,7 @@ export function LicenseTable({ onEditLicense, isLoading: externalIsLoading }: Li
             <Box>
               <Text fw={500}>{license.name}</Text>
               <Text size="xs" c="dimmed">
-                {license.stored_filename || license.file_name}
+                {license.stored_filename}
               </Text>
               {license.description && (
                 <Text size="xs" c="dimmed" lineClamp={1}>
@@ -112,7 +112,7 @@ export function LicenseTable({ onEditLicense, isLoading: externalIsLoading }: Li
           const license = info.row.original;
           return (
             <Box>
-              <Text size="sm">{license.created_user?.username || license.uploaded_by}</Text>
+              <Text size="sm">{license.created_user?.username || 'Unknown'}</Text>
               <Text size="xs" c="dimmed">
                 {t('licenses:table.creator')}
               </Text>
@@ -125,7 +125,7 @@ export function LicenseTable({ onEditLicense, isLoading: externalIsLoading }: Li
         accessorKey: 'created_time',
         cell: (info) => {
           const license = info.row.original;
-          const createdTime = license.created_time || license.uploaded_at;
+          const createdTime = license.created_time;
           const locale = i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US';
           const relativeTime = formatRelativeTime(createdTime, locale);
           const absoluteTime = formatTableTimestamp(createdTime, true, locale);

@@ -207,7 +207,11 @@
     "streamingStarted": "Streaming Started",
     "streamConnectionError": "Failed to connect to video stream",
     "streamError": "Stream Error",
-    "clickStartToStream": "Click Start to begin streaming",
+    "startTaskToStream": "Start the task to begin video streaming",
+    "clickStartToStream": "Click 'Start Stream' to view video",
+    "streamWillStart": "Video stream will start automatically",
+    "taskNotRunning": "Task is not running",
+    "startStream": "Start Stream",
     "waitingForTask": "Waiting for task to start",
     "demoModeActive": "Demo mode is active - playing local video",
     "demoStarted": "Demo Started",
@@ -217,8 +221,7 @@
     "changeVideo": "Change Video",
     "demoPlaybackError": "Failed to play demo video",
     "demoError": "Demo Error",
-    "startStream": "Start Stream",
-    "stopStream": "Stop Stream"
+    "startStream": "Start Stream"
   },
 
   "// ========== LOGIN ==========": "",

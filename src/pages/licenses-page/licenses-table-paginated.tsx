@@ -1,10 +1,11 @@
-import { ActionIcon, Badge, Box, Menu, Text, Tooltip } from '@mantine/core';
+import { ActionIcon, Box, Menu, Text, Tooltip } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Icons } from '@/components/icons';
 import { ConfirmationDialog } from '@/components/ui';
+import { LicenseFilters } from '@/components/ui/filters/license-filters';
 import type { ServerDataTableColumn } from '@/components/ui/server-paginated-data-table';
 import { ServerPaginatedDataTable } from '@/components/ui/server-paginated-data-table';
 import { formatRelativeTime, formatTableTimestamp } from '@/lib/display-utils';
@@ -23,10 +24,14 @@ interface LicensesTablePaginatedProps {
   currentPage: number;
   pageSize: number;
   searchTerm: string;
+  ordering?: string;
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
   onSearchChange: (term: string) => void;
   onSearchClear: () => void;
+  onSortingChange?: (field: string, direction?: 'asc' | 'desc') => void;
+  onFilterChange?: (key: string, value: string | undefined) => void;
+  getFilterValue?: (key: string) => string | undefined;
 }
 
 
@@ -38,10 +43,14 @@ export function LicensesTablePaginated({
   currentPage,
   pageSize,
   searchTerm,
+  ordering,
   onPageChange,
   onPageSizeChange,
   onSearchChange,
   onSearchClear,
+  onSortingChange,
+  onFilterChange,
+  getFilterValue,
 }: LicensesTablePaginatedProps) {
   const { t, i18n } = useTranslation(['licenses', 'common']);
   const { permissions } = useRBAC();
@@ -84,22 +93,13 @@ export function LicensesTablePaginated({
     
     try {
       await updateLicenseMutation.mutateAsync({
-        data: { is_default: true },
+        data: { is_default: true, description: license.description },
         id: license.id,
       });
-      notifications.show({
-        color: 'green',
-        message: t('licenses:notifications.defaultSetMessage'),
-        title: t('licenses:notifications.defaultSet'),
-      });
+      // Notification is handled by the useUpdateLicense hook
     } catch (error) {
-      handleError(error, {
-        action: 'update',
-        resource: 'license',
-      }, {
-        showNotification: true,
-        t,
-      });
+      // Error notification is also handled by the useUpdateLicense hook
+      console.error('Failed to set default license:', error);
     }
   };
 
@@ -166,7 +166,7 @@ export function LicensesTablePaginated({
       key: 'file_name',
       label: t('licenses:table.fileName'),
       render: (license, searchTerm) => {
-        const fileName = license.stored_filename || license.file_name || '';
+        const fileName = license.stored_filename || '';
         if (searchTerm) {
           return (
             <div style={{ color: 'var(--mantine-color-dimmed)', fontSize: '14px' }}>
@@ -180,53 +180,13 @@ export function LicensesTablePaginated({
           </Text>
         );
       },
-    },
-    {
-      key: 'status',
-      label: t('licenses:table.status'),
-      render: (license) => {
-        const isExpired = license.expires_at && new Date(license.expires_at) < new Date();
-        const status = isExpired ? 'expired' : 'active';
-        
-        return (
-          <Badge
-            variant="light"
-            color={status === 'active' ? 'green' : 'red'}
-            size="sm"
-          >
-            {t(`licenses:status.${status}`)}
-          </Badge>
-        );
-      },
-      width: 100,
-    },
-    {
-      key: 'expires_at',
-      label: t('licenses:table.expiresAt'),
-      render: (license) => {
-        if (!license.expires_at) {
-          return <Text size="sm" c="dimmed">-</Text>;
-        }
-        
-        const expiryDate = new Date(license.expires_at);
-        const isExpired = expiryDate < new Date();
-        
-        return (
-          <Tooltip label={formatTableTimestamp(license.expires_at, true, i18n.language)}>
-            <Text size="sm" c={isExpired ? 'red' : undefined}>
-              {formatRelativeTime(license.expires_at, i18n.language)}
-            </Text>
-          </Tooltip>
-        );
-      },
-      sortable: true,
-      width: 150,
+      sortable: false,
     },
     {
       key: 'uploaded_by',
       label: t('licenses:table.creator'),
       render: (license, searchTerm) => {
-        const creator = license.uploaded_by || license.created_user?.username || '';
+        const creator = license.created_user?.username || '';
         if (searchTerm) {
           return (
             <div style={{ fontSize: '14px' }}>
@@ -236,12 +196,13 @@ export function LicensesTablePaginated({
         }
         return <Text size="sm">{creator}</Text>;
       },
+      sortable: false,
     },
     {
       key: 'created_time',
       label: t('licenses:table.created'),
       render: (license) => {
-        const createdTime = license.created_time || license.uploaded_at;
+        const createdTime = license.created_time;
         return createdTime ? (
           <Tooltip label={formatTableTimestamp(createdTime, true, i18n.language)}>
             <Text size="sm">{formatRelativeTime(createdTime, i18n.language)}</Text>
@@ -324,10 +285,21 @@ export function LicensesTablePaginated({
         currentPage={currentPage}
         pageSize={pageSize}
         searchTerm={searchTerm}
+        ordering={ordering}
         onPageChange={onPageChange}
         onPageSizeChange={onPageSizeChange}
         onSearchChange={onSearchChange}
         onSearchClear={onSearchClear}
+        onSortingChange={onSortingChange}
+        filters={
+          onFilterChange && getFilterValue ? (
+            <LicenseFilters
+              isDefault={getFilterValue('is_default')}
+              onIsDefaultChange={(value) => onFilterChange('is_default', value)}
+              loading={isLoading}
+            />
+          ) : undefined
+        }
       />
 
       {/* Delete Confirmation Dialog */}

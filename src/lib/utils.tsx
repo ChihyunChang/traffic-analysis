@@ -57,15 +57,16 @@ export function formatPercentage(value: number, decimals = 0): string {
 // Get status color
 export function getStatusColor(status: string): string {
   switch (status) {
-    case 'active':
     case 'completed':
       return 'green';
     case 'pending':
-      return 'blue';
-    case 'running':
-      return 'cyan';
-    case 'stopped':
       return 'yellow';
+    case 'not_started':
+      return 'gray';
+    case 'running':
+      return 'blue';
+    case 'stopped':
+      return 'orange';
     case 'failed':
     case 'error':
       return 'red';

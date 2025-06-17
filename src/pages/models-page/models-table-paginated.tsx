@@ -21,10 +21,12 @@ interface ModelTablePaginatedProps {
   currentPage: number;
   pageSize: number;
   searchTerm: string;
+  ordering?: string;
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
   onSearchChange: (term: string) => void;
   onSearchClear: () => void;
+  onSortingChange?: (field: string, direction?: 'asc' | 'desc') => void;
   filters?: React.ReactNode;
 }
 
@@ -37,10 +39,12 @@ export function ModelsTablePaginated({
   currentPage,
   pageSize,
   searchTerm,
+  ordering,
   onPageChange,
   onPageSizeChange,
   onSearchChange,
   onSearchClear,
+  onSortingChange,
   filters,
 }: ModelTablePaginatedProps) {
   const { t, i18n } = useTranslation(['models', 'common']);
@@ -126,6 +130,7 @@ export function ModelsTablePaginated({
           </Badge>
         );
       },
+      sortable: false,
       width: 180,
     },
     {
@@ -136,13 +141,14 @@ export function ModelsTablePaginated({
           {model.labels?.length || 0} {t('models:list.labels')}
         </Text>
       ),
-      sortable: true,
+      sortable: false,
       width: 120,
     },
     {
       key: 'creator',
       label: t('models:list.columns.creator'),
       render: (model) => <Text size="sm">{model.creator || '—'}</Text>,
+      sortable: false,
       width: 150,
     },
     {
@@ -156,6 +162,22 @@ export function ModelsTablePaginated({
         return (
           <Tooltip label={formatTableTimestamp(date!)}>
             <Text size="sm">{formatRelativeTime(date!, i18n.language)}</Text>
+          </Tooltip>
+        );
+      },
+      sortable: true,
+      width: 150,
+    },
+    {
+      key: 'updated',
+      label: t('models:list.columns.updated'),
+      render: (model) => {
+        if (!model.updatedAt) {
+          return <Text size="sm">—</Text>;
+        }
+        return (
+          <Tooltip label={formatTableTimestamp(model.updatedAt)}>
+            <Text size="sm">{formatRelativeTime(model.updatedAt, i18n.language)}</Text>
           </Tooltip>
         );
       },
@@ -221,10 +243,12 @@ export function ModelsTablePaginated({
       currentPage={currentPage}
       pageSize={pageSize}
       searchTerm={searchTerm}
+      ordering={ordering}
       onPageChange={onPageChange}
       onPageSizeChange={onPageSizeChange}
       onSearchChange={onSearchChange}
       onSearchClear={onSearchClear}
+      onSortingChange={onSortingChange}
       filters={filters}
     />
   );

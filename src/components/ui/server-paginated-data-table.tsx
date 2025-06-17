@@ -71,6 +71,9 @@ interface ServerPaginatedDataTableProps<T> {
   onPageSizeChange: (pageSize: number) => void;
   onSearchChange: (term: string) => void;
   onSearchClear: () => void;
+  // Sorting props
+  ordering?: string;
+  onSortingChange?: (field: string, direction?: 'asc' | 'desc') => void;
   // Filters component
   filters?: ReactNode;
 }
@@ -102,6 +105,8 @@ export function ServerPaginatedDataTable<T extends RowData>({
   onPageSizeChange,
   onSearchChange,
   onSearchClear,
+  ordering,
+  onSortingChange,
   filters,
 }: ServerPaginatedDataTableProps<T>) {
   const { t } = useTranslation('common');
@@ -231,9 +236,28 @@ export function ServerPaginatedDataTable<T extends RowData>({
         },
         enableHiding: true,
         enableSorting: column.sortable !== false,
-        header: ({ column: col }) => {
-          const isSorted = col.getIsSorted();
-          const canSort = column.sortable !== false;
+        header: () => {
+          const canSort = column.sortable !== false && onSortingChange;
+          
+          // Get current sort state from ordering prop
+          const currentSortField = ordering?.startsWith('-') ? ordering.slice(1) : ordering;
+          const currentDirection = ordering?.startsWith('-') ? 'desc' : 'asc';
+          const isSorted = currentSortField === column.key;
+
+          const handleSort = () => {
+            if (!canSort || !onSortingChange) return;
+            
+            if (!isSorted) {
+              // Not sorted, sort ascending
+              onSortingChange(column.key, 'asc');
+            } else if (currentDirection === 'asc') {
+              // Currently ascending, sort descending
+              onSortingChange(column.key, 'desc');
+            } else {
+              // Currently descending, clear sort
+              onSortingChange(column.key, undefined);
+            }
+          };
 
           return (
             <Group
@@ -242,7 +266,7 @@ export function ServerPaginatedDataTable<T extends RowData>({
               wrap="nowrap"
               align="center"
               style={{ cursor: canSort ? "pointer" : "default" }}
-              onClick={canSort ? col.getToggleSortingHandler() : undefined}
+              onClick={handleSort}
             >
               <Text
                 size="xs"
@@ -271,12 +295,12 @@ export function ServerPaginatedDataTable<T extends RowData>({
                     size={10}
                     style={{
                       color:
-                        isSorted === "asc"
+                        isSorted && currentDirection === "asc"
                           ? theme.colors.blue[6]
                           : isDark
                             ? theme.colors.gray[6]
                             : theme.colors.gray[5],
-                      opacity: isSorted === "asc" ? 1 : 0.3,
+                      opacity: isSorted && currentDirection === "asc" ? 1 : 0.3,
                       transition: "all 0.2s ease",
                     }}
                   />
@@ -284,12 +308,12 @@ export function ServerPaginatedDataTable<T extends RowData>({
                     size={10}
                     style={{
                       color:
-                        isSorted === "desc"
+                        isSorted && currentDirection === "desc"
                           ? theme.colors.blue[6]
                           : isDark
                             ? theme.colors.gray[6]
                             : theme.colors.gray[5],
-                      opacity: isSorted === "desc" ? 1 : 0.3,
+                      opacity: isSorted && currentDirection === "desc" ? 1 : 0.3,
                       transition: "all 0.2s ease",
                     }}
                   />
@@ -485,19 +509,19 @@ pageCount: totalPages,
         {loading && (
           <Box
             style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
+              alignItems: "center",
+              backdropFilter: "blur(2px)",
               backgroundColor: isDark 
                 ? "rgba(26, 27, 30, 0.8)" 
                 : "rgba(255, 255, 255, 0.8)",
-              zIndex: 10,
+              bottom: 0,
               display: "flex",
-              alignItems: "center",
               justifyContent: "center",
-              backdropFilter: "blur(2px)",
+              left: 0,
+              position: "absolute",
+              right: 0,
+              top: 0,
+              zIndex: 10,
             }}
           >
             <Stack align="center" gap="sm">

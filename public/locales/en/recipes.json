@@ -3,7 +3,11 @@
   "actions": {
     "createTask": "Create Task",
     "viewDetails": "View Details",
-    "export": "Export Recipe"
+    "export": "Export Recipe",
+    "import": "Import Recipe",
+    "exportWithOptions": "Export with Options",
+    "validateImport": "Validate Import File",
+    "batchImport": "Batch Import Recipes"
   },
 
   "// ========== MODALS ==========": "",
@@ -137,6 +141,10 @@
     "regions": "regions",
     "regionOfInterest": "Region of Interest",
     "roi": "ROI",
+    "roiDetails": "ROI Details",
+    "regionList": "Region List",
+    "points": "points",
+    "noRegionsConfigured": "No regions configured",
     "pointsDefined": "{{count}} points defined",
     "detectionLabels": "Detection Labels",
     "detectionLabelsDescription": "Objects the model will detect with their confidence thresholds",
@@ -248,7 +256,11 @@
     "detectionPointRequired": "Please select a detection point (e.g., center, bottom) to determine where objects are counted.",
     "frameFrequencyRequired": "Please set a frame processing frequency between 1 and 60 seconds.",
     "vehicleCategoryRequired": "Please assign categories to all special vehicle labels (e.g., select 'Special Vehicle' or 'Construction Vehicle').",
-    "fixFollowingIssues": "Please fix the following {count} issues:"
+    "fixFollowingIssues": "Please fix the following {count} issues:",
+    "importFileSize": "Import file size must be less than {{max}}",
+    "importFileType": "Invalid import file type. Only JSON and recipe files are supported",
+    "recipeIdRequired": "Recipe ID is required for import",
+    "exportFormatRequired": "Export format is required"
   },
 
   "// ========== NAVIGATION ==========": "",
@@ -400,6 +412,7 @@
     "classFilter": "Class Filter",
     "classes": "classes",
     "noLabelsConfigured": "No detection labels configured",
+    "noLabelsDescription": "This model has no detection labels configured. Labels define which objects the model can detect.",
     "minSizeThreshold": "Min size: {{width}}×{{height}}px",
     "labelEnabled": "Label enabled",
     "labelDisabled": "Label disabled",
@@ -430,6 +443,7 @@
     "lastModified": "Last Modified",
     "model": "Model",
     "straight": "Straight Road",
+    "straightRoad": "Straight Road",
     "tJunction": "T-Junction",
     "crossroads": "Crossroads",
     "unknown": "Unknown",
@@ -466,5 +480,13 @@
   "// ========== FILTERS ==========": "",
   "filters": {
     "type": "Recipe Type"
-  }
+  },
+
+  "// ========== ERROR MESSAGES ==========": "",
+  "error": {
+    "failedToLoadRecipe": "Failed to load recipe details"
+  },
+
+  "// ========== NO RECIPE DATA ==========": "",
+  "noRecipeData": "No recipe data available"
 }

@@ -11,56 +11,37 @@ import {
   Paper,
   Progress,
   RingProgress,
-  ScrollArea,
   SimpleGrid,
   Stack,
   Tabs,
   Text,
-  Timeline,
   Title,
   useMantineTheme,
 } from "@mantine/core";
 import { useState } from "react";
 
 import { Icons } from "@/components/icons";
-import { useTaskWebSocket } from "@/hooks/use-task-websocket";
 import { formatDistanceToNow, getTaskTypeColor } from "@/lib/utils";
 import type { Task } from "@/types/task";
-import type { TaskLog } from "@/types/task-websocket";
 
 interface CompactTaskControlProps {
   task: Task;
   onStart: () => Promise<void>;
-  onStop: () => Promise<void>;
   onRestart: () => Promise<void>;
   isStarting?: boolean;
-  isStopping?: boolean;
   isRestarting?: boolean;
 }
 
 export function CompactTaskControl({
   task,
   onStart,
-  onStop,
   onRestart,
   isStarting = false,
-  isStopping = false,
   isRestarting = false,
 }: CompactTaskControlProps) {
   const theme = useMantineTheme();
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<string | null>("metrics");
-
-  // WebSocket integration
-  const {
-    state: wsState,
-    progress,
-    logs,
-    clearLogs,
-  } = useTaskWebSocket({
-    taskId: task.id,
-    url: `ws://localhost:8080/tasks/${task.id}/stream`,
-  });
 
   const getStatusColor = () => {
     switch (task.status) {
@@ -72,36 +53,7 @@ export function CompactTaskControl({
     }
   };
 
-  const formatETA = (seconds: number) => {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secs = seconds % 60;
-    
-    if (hours > 0) {
-      return `${hours}h ${minutes}m`;
-    } else if (minutes > 0) {
-      return `${minutes}m ${secs}s`;
-    }
-    return `${secs}s`;
-  };
 
-  const getLogIcon = (type: TaskLog["type"]) => {
-    switch (type) {
-      case "info": return <Icons.InfoCircle size={12} />;
-      case "warning": return <Icons.AlertTriangle size={12} />;
-      case "error": return <Icons.AlertCircle size={12} />;
-      case "success": return <Icons.Check size={12} />;
-    }
-  };
-
-  const getLogColor = (type: TaskLog["type"]) => {
-    switch (type) {
-      case "info": return "blue";
-      case "warning": return "yellow";
-      case "error": return "red";
-      case "success": return "green";
-    }
-  };
 
   return (
     <Card p="lg" radius="md" withBorder>
@@ -114,7 +66,7 @@ export function CompactTaskControl({
             color={getStatusColor()}
             variant="light"
             leftSection={
-              task.status === "running" && wsState === "connected" ? (
+              task.status === "running" ? (
                 <Box
                   style={{
                     animation: "pulse 2s infinite",
@@ -129,11 +81,6 @@ export function CompactTaskControl({
           >
             {task.status.toUpperCase()}
           </Badge>
-          {wsState === "connected" && task.status === "running" && (
-            <Badge color="green" variant="dot" size="sm">
-              Live
-            </Badge>
-          )}
         </Group>
         
         <Group gap="xs">
@@ -149,29 +96,6 @@ export function CompactTaskControl({
             </Button>
           )}
           
-          {task.status === "running" && (
-            <>
-              <Button
-                color="yellow"
-                variant="outline"
-                leftSection={<Icons.Pause size={16} />}
-                onClick={onStop}
-                loading={isStopping}
-                size="sm"
-              >
-                Pause
-              </Button>
-              <Button
-                color="red"
-                leftSection={<Icons.PlayerStop size={16} />}
-                onClick={onStop}
-                loading={isStopping}
-                size="sm"
-              >
-                Stop
-              </Button>
-            </>
-          )}
           
           {(task.status === "completed" || task.status === "failed" || task.status === "stopped") && (
             <Button
@@ -214,7 +138,7 @@ export function CompactTaskControl({
           <Paper p="sm" radius="md" withBorder>
             <Text size="xs" c="dimmed" mb={4}>Duration</Text>
             <Text size="sm" fw={500}>
-              {formatDistanceToNow(new Date(task.startedAt || task.createdAt))}
+              {formatDistanceToNow(new Date(task.startedAt || task.createdAt || new Date()))}
             </Text>
           </Paper>
         </Grid.Col>
@@ -224,14 +148,14 @@ export function CompactTaskControl({
             <Text size="xs" c="dimmed" mb={4}>Progress</Text>
             <Group gap={4}>
               <Progress
-                value={progress?.progress || task.progress * 100}
+                value={task.progress || 0}
                 size="sm"
                 radius="xl"
                 color="blue"
                 style={{ flex: 1 }}
               />
               <Text size="xs" fw={500}>
-                {Math.round(progress?.progress || task.progress * 100)}%
+                {Math.round(task.progress || 0)}%
               </Text>
             </Group>
           </Paper>
@@ -239,37 +163,22 @@ export function CompactTaskControl({
         
         <Grid.Col span={3}>
           <Paper p="sm" radius="md" withBorder>
-            <Text size="xs" c="dimmed" mb={4}>
-              {progress ? "ETA" : "Recipe"}
-            </Text>
+            <Text size="xs" c="dimmed" mb={4}>Recipe</Text>
             <Text size="sm" fw={500}>
-              {progress ? formatETA(progress.eta) : task.recipeId}
+              {task.recipeId}
             </Text>
           </Paper>
         </Grid.Col>
       </Grid>
 
       {/* Real-time Progress Bar (only when running) */}
-      {task.status === "running" && progress && (
+      {task.status === "running" && (
         <Box mb="md">
           <Group justify="space-between" mb="xs">
-            <Group gap="xs">
-              <Text size="sm" fw={500}>Processing</Text>
-              <Text size="xs" c="dimmed">
-                Frame {progress.currentFrame} of {progress.totalFrames}
-              </Text>
-            </Group>
-            <Group gap="xs">
-              <Text size="xs" c="dimmed">
-                {progress.fps.toFixed(1)} FPS
-              </Text>
-              <Text size="xs" c="dimmed">
-                {progress.processingSpeed.toFixed(1)}x speed
-              </Text>
-            </Group>
+            <Text size="sm" fw={500}>Processing</Text>
           </Group>
           <Progress
-            value={progress.progress}
+            value={task.progress || 0}
             size="md"
             radius="xl"
             color="blue"
@@ -282,7 +191,7 @@ export function CompactTaskControl({
       <Collapse in={detailsExpanded}>
         <Divider mb="md" />
         
-        {task.status === "running" && progress ? (
+        {task.status === "running" ? (
           <Tabs value={activeTab} onChange={setActiveTab}>
             <Tabs.List>
               <Tabs.Tab value="metrics" leftSection={<Icons.ChartBar size={14} />}>
@@ -290,9 +199,6 @@ export function CompactTaskControl({
               </Tabs.Tab>
               <Tabs.Tab value="detections" leftSection={<Icons.Target size={14} />}>
                 Detections
-              </Tabs.Tab>
-              <Tabs.Tab value="logs" leftSection={<Icons.Terminal size={14} />}>
-                Logs ({logs.length})
               </Tabs.Tab>
             </Tabs.List>
 
@@ -304,10 +210,10 @@ export function CompactTaskControl({
                     <RingProgress
                       size={50}
                       thickness={6}
-                      sections={[{ color: "blue", value: progress.cpuUsage }]}
+                      sections={[{ color: "blue", value: 0 }]}
                       label={
                         <Text size="xs" fw={700} ta="center">
-                          {Math.round(progress.cpuUsage)}%
+                          0%
                         </Text>
                       }
                     />
@@ -320,10 +226,10 @@ export function CompactTaskControl({
                     <RingProgress
                       size={50}
                       thickness={6}
-                      sections={[{ color: "green", value: progress.memoryUsage }]}
+                      sections={[{ color: "green", value: 0 }]}
                       label={
                         <Text size="xs" fw={700} ta="center">
-                          {Math.round(progress.memoryUsage)}%
+                          0%
                         </Text>
                       }
                     />
@@ -336,10 +242,10 @@ export function CompactTaskControl({
                     <RingProgress
                       size={50}
                       thickness={6}
-                      sections={[{ color: "orange", value: progress.gpuUsage }]}
+                      sections={[{ color: "orange", value: 0 }]}
                       label={
                         <Text size="xs" fw={700} ta="center">
-                          {Math.round(progress.gpuUsage)}%
+                          0%
                         </Text>
                       }
                     />
@@ -350,48 +256,14 @@ export function CompactTaskControl({
 
             <Tabs.Panel value="detections" pt="md">
               <SimpleGrid cols={2}>
-                {Object.entries(progress.detections).map(([type, count]) => (
-                  <Paper key={type} p="sm" radius="md" withBorder>
-                    <Group justify="space-between">
-                      <Text size="sm" tt="capitalize">{type}</Text>
-                      <Badge variant="light" size="sm">{count}</Badge>
-                    </Group>
-                  </Paper>
-                ))}
+                <Paper p="sm" radius="md" withBorder>
+                  <Group justify="space-between">
+                    <Text size="sm">No detection data</Text>
+                  </Group>
+                </Paper>
               </SimpleGrid>
             </Tabs.Panel>
 
-            <Tabs.Panel value="logs" pt="md">
-              <Group justify="space-between" mb="sm">
-                <Text size="sm" fw={500}>Activity Log</Text>
-                <ActionIcon size="sm" variant="subtle" onClick={clearLogs}>
-                  <Icons.Trash size={14} />
-                </ActionIcon>
-              </Group>
-              
-              <ScrollArea h={200}>
-                <Timeline
-                  active={-1}
-                  bulletSize={16}
-                  lineWidth={1}
-                >
-                  {logs.slice(0, 20).map((log) => (
-                    <Timeline.Item
-                      key={log.id}
-                      bullet={getLogIcon(log.type)}
-                      color={getLogColor(log.type)}
-                      title={
-                        <Text size="xs" fw={500}>{log.message}</Text>
-                      }
-                    >
-                      <Text size="xs" c="dimmed">
-                        {new Date(log.timestamp).toLocaleTimeString()}
-                      </Text>
-                    </Timeline.Item>
-                  ))}
-                </Timeline>
-              </ScrollArea>
-            </Tabs.Panel>
           </Tabs>
         ) : (
           // Static information for non-running tasks
@@ -413,7 +285,7 @@ export function CompactTaskControl({
             <Group>
               <Text size="sm" fw={500}>Created:</Text>
               <Text size="sm" c="dimmed">
-                {new Date(task.createdAt).toLocaleString()}
+                {new Date(task.createdAt || new Date()).toLocaleString()}
               </Text>
             </Group>
             
@@ -421,7 +293,7 @@ export function CompactTaskControl({
               <Group>
                 <Text size="sm" fw={500}>Started:</Text>
                 <Text size="sm" c="dimmed">
-                  {new Date(task.startedAt).toLocaleString()}
+                  {new Date(task.startedAt || new Date()).toLocaleString()}
                 </Text>
               </Group>
             )}

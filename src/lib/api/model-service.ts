@@ -1,6 +1,4 @@
 import type { ModelPaginationParams, PaginatedResponse } from '../../types/pagination';
-import { USE_MOCK_API } from '../config/mock-config';
-import { ErrorService } from '../errors';
 import type { Model as UIModel } from '../store/model-store';
 import type { CreateModelRequest, Model, ModelLabel, UIModelLabel,UpdateModelRequest } from '../validator/model';
 import { ModelKind, toUILabel } from '../validator/model';
@@ -182,31 +180,7 @@ export const modelService = {
       const { data } = await clients.v1.private.post('/models', formData);
       return convertModelFromAPI(data);
     } catch (error) {
-      // If we're in mock mode or the API is unavailable, use mock implementation
-      if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-
-        // model_id must come from the uploaded file
-        if (!modelData.model_id) {
-          throw new Error(
-            'model_id is required and must be extracted from the uploaded model file'
-          );
-        }
-
-        const mockModel: Model = {
-          created_time: new Date().toISOString(),
-          file_name: file.name,
-          id: modelData.model_id,
-          labels: JSON.parse(modelData.labels || '[]'),
-          model_kind: modelData.model_kind,
-          model_name: modelData.model_name || file.name,
-          status: 'active',
-        };
-
-        MOCK_MODELS.push(mockModel);
-        return convertModelFromAPI(mockModel);
-      }
-      // Re-throw the error if it's not a network error and we're not in mock mode
+      // Re-throw the error
       throw error;
     }
   },
@@ -217,18 +191,8 @@ export const modelService = {
     try {
       await clients.v1.private.delete(`/models/${modelId}`);
     } catch (error) {
-      // If we're in mock mode or the API is unavailable, use mock implementation
-      if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
-        const index = MOCK_MODELS.findIndex(
-          (model) => model.id.toString() === modelId || model.id === parseInt(modelId, 10)
-        );
-        if (index !== -1) {
-          MOCK_MODELS.splice(index, 1);
-        }
-      } else {
-        // Re-throw the error if it's not a network error and we're not in mock mode
-        throw error;
-      }
+      // Re-throw the error
+      throw error;
     }
   },
 
@@ -240,18 +204,7 @@ export const modelService = {
       const converted = convertModelFromAPI(data);
       return converted;
     } catch (error) {
-      // If we're in mock mode or the API is unavailable, use mock implementation
-      if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
-        const model = MOCK_MODELS.find(
-          (m) => m.id.toString() === modelId || m.id === parseInt(modelId, 10)
-        );
-        if (!model) {
-          throw new Error('Model not found');
-        }
-        const converted = convertModelFromAPI(model);
-        return converted;
-      }
-      // Re-throw the error if it's not a network error and we're not in mock mode
+      // Re-throw the error
       throw error;
     }
   },
@@ -266,12 +219,7 @@ export const modelService = {
       const converted = models.map(convertModelFromAPI);
       return converted;
     } catch (error) {
-      // If we're in mock mode or the API is unavailable, use mock implementation
-      if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
-        const mockData = getMockModels();
-        return mockData;
-      }
-      // Re-throw the error if it's not a network error and we're not in mock mode
+      // Re-throw the error
       throw error;
     }
   },
@@ -301,41 +249,7 @@ export const modelService = {
         };
       }
     } catch (error) {
-      // If we're in mock mode or the API is unavailable, use mock implementation
-      if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
-        const mockData = getMockModels();
-        
-        // Apply client-side filtering for mock data
-        let filteredModels = mockData;
-        
-        if (params.name) {
-          filteredModels = mockData.filter(model => 
-            model.name.toLowerCase().includes(params.name!.toLowerCase()) ||
-            model.modelName?.toLowerCase().includes(params.name!.toLowerCase())
-          );
-        }
-        
-        if (params.model_kind) {
-          filteredModels = filteredModels.filter(model => 
-            model.model_kind === params.model_kind
-          );
-        }
-        
-        // Apply pagination for mock data
-        const page = parseInt(params.page || '1', 10);
-        const pageSize = params.page_size === 'all' ? filteredModels.length : parseInt(params.page_size || '10', 10);
-        const startIndex = (page - 1) * pageSize;
-        const endIndex = params.page_size === 'all' ? filteredModels.length : startIndex + pageSize;
-        const paginatedModels = filteredModels.slice(startIndex, endIndex);
-        
-        return {
-          count: filteredModels.length,
-          next: endIndex < filteredModels.length ? `page=${page + 1}` : null,
-          previous: page > 1 ? `page=${page - 1}` : null,
-          results: paginatedModels,
-        };
-      }
-      // Re-throw the error if it's not a network error and we're not in mock mode
+      // Re-throw the error
       throw error;
     }
   },
@@ -348,27 +262,7 @@ export const modelService = {
       const { data } = await clients.v1.private.patch(`/models/${modelId}`, updateData);
       return convertModelFromAPI(data);
     } catch (error) {
-      // If we're in mock mode or the API is unavailable, use mock implementation
-      if (USE_MOCK_API || ErrorService.isNetworkError(error)) {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-
-        const modelIndex = MOCK_MODELS.findIndex(
-          (model) => model.id.toString() === modelId || model.id === parseInt(modelId, 10)
-        );
-        if (modelIndex === -1) {
-          throw new Error('Model not found');
-        }
-
-        MOCK_MODELS[modelIndex] = {
-          ...MOCK_MODELS[modelIndex],
-          ...(updateData.labels && { labels: updateData.labels }),
-          ...(updateData.name && { name: updateData.name }), // Updated to use 'name' field per OpenAPI spec
-          updated_time: new Date().toISOString(),
-        };
-
-        return convertModelFromAPI(MOCK_MODELS[modelIndex]);
-      }
-      // Re-throw the error if it's not a network error and we're not in mock mode
+      // Re-throw the error
       throw error;
     }
   },
@@ -394,190 +288,3 @@ export const modelService = {
     });
   },
 };
-
-// Mock data for development - Updated to match API structure
-export const MOCK_MODELS: Model[] = [
-  // Traffic Statistics Models
-  {
-    created_time: '2024-06-10T09:30:00Z',
-    created_user: {
-      id: '2ccbb086-3cf5-458e-b992-090fa12cf6bc',
-      username: 'john.doe',
-    },
-    description: 'Basic vehicle detection model for traffic monitoring',
-    file_name: 'traffic_vehicle_detector_v1.onnx',
-    id: 1,
-    labels: [
-      {
-        area_threshold: 1024,
-        color: '#FF6B6B',
-        confidence: 0.75,
-        enabled: true,
-        height_threshold: 32,
-        label: 'vehicle',
-        width_threshold: 32,
-      },
-    ],
-    model_kind: 'traffic_statistics',
-    model_name: 'Traffic Vehicle Detector v1.0',
-    name: 'intersection_1_Object Detection (details)', // Inference name
-    status: 'active',
-  },
-  {
-    created_time: '2024-06-11T10:00:00Z',
-    created_user: {
-      id: '3ddcc197-4df6-569f-c103-1a1gb23dg7cd',
-      username: 'jane.smith',
-    },
-    description: 'Enhanced vehicle detection with improved accuracy',
-    file_name: 'traffic_vehicle_detector_v2.onnx',
-    id: 2,
-    labels: [
-      {
-        area_threshold: 1024,
-        color: '#FF6B6B',
-        confidence: 0.75,
-        enabled: true,
-        height_threshold: 32,
-        label: 'vehicle',
-        width_threshold: 32,
-      },
-    ],
-    model_kind: 'traffic_statistics',
-    model_name: 'Traffic Vehicle Detector v2.0',
-    status: 'active',
-    updated_time: '2024-12-05T15:30:00Z',
-  },
-  {
-    created_time: '2024-06-12T11:30:00Z',
-    created_user: {
-      id: '4eedd208-5eg7-67ag-d214-2b2hc34eh8de',
-      username: 'mike.wilson',
-    },
-    description: 'High-speed vehicle detection for highway monitoring',
-    file_name: 'highway_vehicle_detector_v1.5.onnx',
-    id: 3,
-    labels: [
-      {
-        area_threshold: 1024,
-        color: '#FF6B6B',
-        confidence: 0.75,
-        enabled: true,
-        height_threshold: 32,
-        label: 'vehicle',
-        width_threshold: 32,
-      },
-    ],
-    model_kind: 'traffic_statistics',
-    model_name: 'Highway Vehicle Detector v1.5',
-    status: 'active',
-  },
-  {
-    created_time: '2024-06-13T12:00:00Z',
-    description: 'All-weather vehicle detection with night vision',
-    file_name: 'all_weather_vehicle_detector_v3.pt',
-    id: 4,
-    labels: [
-      {
-        area_threshold: 1024,
-        color: '#FF6B6B',
-        confidence: 0.75,
-        enabled: true,
-        height_threshold: 32,
-        label: 'vehicle',
-        width_threshold: 32,
-      },
-    ],
-    model_kind: 'traffic_statistics',
-    model_name: 'All-Weather Vehicle Detector v3.0',
-    status: 'active',
-    updated_time: '2024-12-06T08:45:00Z',
-  },
-
-  // Train Detection Models
-  {
-    created_time: '2024-06-14T13:00:00Z',
-    created_user: {
-      id: '5ffee319-6fh8-78bh-e325-3c3id45fi9ef',
-      username: 'sarah.johnson',
-    },
-    description: 'Basic rail transit detection for urban transport',
-    file_name: 'urban_rail_detector_v1.onnx',
-    id: 5,
-    labels: [
-      {
-        area_threshold: 8000,
-        color: '#FF6B6B',
-        confidence: 0.85,
-        enabled: true,
-        height_threshold: 80,
-        label: 'train',
-        width_threshold: 100,
-      },
-      {
-        area_threshold: 6000,
-        color: '#4ECDC4',
-        confidence: 0.8,
-        enabled: true,
-        height_threshold: 70,
-        label: 'subway',
-        width_threshold: 90,
-      },
-      {
-        area_threshold: 10000,
-        color: '#45B7D1',
-        confidence: 0.9,
-        enabled: true,
-        height_threshold: 90,
-        label: 'high_speed_rail',
-        width_threshold: 120,
-      },
-    ],
-    model_kind: 'train_detection',
-    model_name: 'Urban Rail Detector v1.0',
-    status: 'active',
-  },
-  {
-    created_time: '2024-06-15T14:00:00Z',
-    description: 'Advanced rail transit with multi-class support',
-    file_name: 'multi_rail_detector_v2.pt',
-    id: 6,
-    labels: [
-      {
-        area_threshold: 8000,
-        color: '#FF6B6B',
-        confidence: 0.85,
-        enabled: true,
-        height_threshold: 80,
-        label: 'train',
-        width_threshold: 100,
-      },
-      {
-        area_threshold: 6000,
-        color: '#4ECDC4',
-        confidence: 0.8,
-        enabled: true,
-        height_threshold: 70,
-        label: 'subway',
-        width_threshold: 90,
-      },
-      {
-        area_threshold: 10000,
-        color: '#45B7D1',
-        confidence: 0.9,
-        enabled: true,
-        height_threshold: 90,
-        label: 'high_speed_rail',
-        width_threshold: 120,
-      },
-    ],
-    model_kind: 'train_detection',
-    model_name: 'Multi-Rail Detector v2.0',
-    status: 'active',
-    updated_time: '2024-12-04T11:20:00Z',
-  },
-];
-
-function getMockModels() {
-  return MOCK_MODELS.map(convertModelFromAPI);
-}

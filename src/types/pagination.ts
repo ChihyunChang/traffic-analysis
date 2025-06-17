@@ -27,9 +27,20 @@ export interface ModelFilterParams {
 // Combined parameters for specific entities
 export interface RecipePaginationParams extends PaginationParams, SearchParams, RecipeFilterParams {}
 export interface ModelPaginationParams extends PaginationParams, SearchParams, ModelFilterParams {}
-export interface TaskPaginationParams extends PaginationParams, SearchParams {}
-export interface LicensePaginationParams extends PaginationParams, SearchParams {}
-export interface UserPaginationParams extends PaginationParams, SearchParams {}
+export interface TaskPaginationParams extends PaginationParams, SearchParams {
+  status?: string;
+  ordering?: string;
+}
+export interface LicensePaginationParams extends PaginationParams, SearchParams {
+  is_default?: string;
+  ordering?: string;
+}
+export interface UserPaginationParams extends PaginationParams, SearchParams {
+  username?: string;
+  email?: string;
+  group?: string;
+  ordering?: string;
+}
 
 // Standard paginated response format
 export interface PaginatedResponse<T> {

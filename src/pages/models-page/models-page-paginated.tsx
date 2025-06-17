@@ -31,11 +31,13 @@ export function ModelsPagePaginated() {
   const {
     page,
     pageSize,
-    searchTerm,
+    debouncedSearchTerm,
+    ordering,
     onPageChange,
     onPageSizeChange,
     onSearchChange,
     onSearchClear,
+    onSortingChange,
     onFilterChange,
     getFilterValue,
     queryParams,
@@ -116,11 +118,13 @@ export function ModelsPagePaginated() {
         height={tableHeight}
         currentPage={page}
         pageSize={pageSize}
-        searchTerm={searchTerm}
+        searchTerm={debouncedSearchTerm}
+        ordering={ordering}
         onPageChange={onPageChange}
         onPageSizeChange={onPageSizeChange}
         onSearchChange={onSearchChange}
         onSearchClear={onSearchClear}
+        onSortingChange={onSortingChange}
         filters={
           <ModelFilters
             modelKind={getFilterValue('model_kind')}

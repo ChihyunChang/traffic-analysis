@@ -137,6 +137,10 @@
     "regions": "區域",
     "regionOfInterest": "感興趣區域",
     "roi": "ROI",
+    "roiDetails": "ROI 詳情",
+    "regionList": "區域列表",
+    "points": "點",
+    "noRegionsConfigured": "未配置區域",
     "pointsDefined": "已定義 {{count}} 個點",
     "detectionLabels": "偵測標籤",
     "detectionLabelsDescription": "模型將偵測的物件及其信心閾值",
@@ -400,6 +404,7 @@
     "classFilter": "類別篩選",
     "classes": "類別",
     "noLabelsConfigured": "未配置偵測標籤",
+    "noLabelsDescription": "此模型沒有配置偵測標籤。標籤定義了模型可以偵測哪些物件。",
     "minSizeThreshold": "最小尺寸：{{width}}×{{height}}像素",
     "labelEnabled": "標籤已啟用",
     "labelDisabled": "標籤已停用",
@@ -431,6 +436,7 @@
     "creator": "創建者",
     "model": "模型",
     "straight": "直路",
+    "straightRoad": "直線路段",
     "tJunction": "T字路口",
     "crossroads": "十字路口",
     "unknown": "未知",
@@ -467,5 +473,13 @@
   "// ========== FILTERS ==========": "",
   "filters": {
     "type": "方案類型"
-  }
+  },
+
+  "// ========== ERROR MESSAGES ==========": "",
+  "error": {
+    "failedToLoadRecipe": "無法載入方案詳情"
+  },
+
+  "// ========== NO RECIPE DATA ==========": "",
+  "noRecipeData": "沒有可用的流程資料"
 }

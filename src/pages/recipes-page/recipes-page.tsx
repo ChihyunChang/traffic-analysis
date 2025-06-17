@@ -277,11 +277,15 @@ export function RecipesPage() {
     {
       key: 'name',
       label: t('recipes:table.name'),
-      render: (recipe: DisplayRecipe, globalFilter?: string) => (
-        <Text fw={500} size="sm">
-          {globalFilter ? highlightSearchTerm(recipe.name, globalFilter) : recipe.name}
-        </Text>
-      ),
+      render: (recipe: DisplayRecipe, globalFilter?: string) => {
+        const recipeName = recipe.name || 'Recipe';
+        
+        return (
+          <Text fw={500} size="sm">
+            {globalFilter ? highlightSearchTerm(recipeName, globalFilter) : recipeName}
+          </Text>
+        );
+      },
     },
     {
       key: 'taskType',

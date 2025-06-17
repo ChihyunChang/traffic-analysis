@@ -36,7 +36,7 @@ import {
   useCreateModel,
   useDeleteModel,
   useModelLabels,
-  useModels,
+  useModelsPaginated,
 } from '../../../lib/queries/model';
 import type { Model } from '../../../lib/store/model-store';
 import { useRecipeStore } from '../../../lib/store/recipe-store';
@@ -346,8 +346,34 @@ export function ModelConfigStep() {
   const [pageSize, setPageSize] = useState(10);
   const [uploadingFile, setUploadingFile] = useState<File | null>(null);
 
+  // Generate query parameters for server-side filtering
+  const modelQueryParams = useMemo(() => {
+    const params: Record<string, string> = {
+      page: '1',
+      page_size: 'all', // Get all models since we need them for selection
+    };
+
+    // Add search parameter
+    if (searchQuery.trim()) {
+      params.name = searchQuery.trim();
+    }
+
+    // Map recipe_kind to model_kind for API filtering
+    if (formValues.taskType) {
+      const recipeKindPrefix = formValues.taskType.split('_').slice(0, 2).join('_');
+      
+      if (recipeKindPrefix === 'traffic_statistics') {
+        params.model_kind = 'traffic_statistics';
+      } else if (recipeKindPrefix === 'train_detection') {
+        params.model_kind = 'train_detection';
+      }
+    }
+
+    return params;
+  }, [searchQuery, formValues.taskType]);
+
   // Data fetching
-  const modelsQuery = useModels();
+  const modelsQuery = useModelsPaginated(modelQueryParams);
   const isLoading = modelsQuery.isLoading;
   const refetch = modelsQuery.refetch;
 
@@ -381,49 +407,9 @@ export function ModelConfigStep() {
   const deleteModelMutation = useDeleteModel();
   const createModelMutation = useCreateModel();
 
-  // Memoized values
-  const filteredModels = useMemo(() => {
-    const models = modelsQuery.data || [];
-    let filtered = models;
-
-    // Filter by task type first
-    if (formValues.taskType) {
-      // Extract the prefix from recipe_kind (e.g., "traffic_statistics" from "traffic_statistics_straight_road")
-      const recipeKindPrefix = formValues.taskType.split('_').slice(0, 2).join('_');
-
-      filtered = filtered.filter((model: Model) => {
-        // Get the raw model_kind from the model
-        const modelKind = model.model_kind;
-
-        // Check model compatibility based on recipe_kind prefix matching
-        let matches = false;
-
-        if (recipeKindPrefix === 'traffic_statistics') {
-          // For traffic statistics recipes, match models with:
-          // - model_kind = 'traffic_statistics'
-          // - model_kind = null (defaults to traffic_statistics)
-          matches =
-            modelKind === ModelKind.TrafficStatistics ||
-            modelKind === null ||
-            modelKind === undefined;
-        } else if (recipeKindPrefix === 'train_detection') {
-          // For train detection recipes, match models with:
-          // - model_kind = 'train_detection'
-          matches = modelKind === ModelKind.TrainDetection;
-        }
-
-        return matches;
-      });
-    }
-
-    // Then filter by search query
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter((model: Model) => model.name.toLowerCase().includes(query));
-    }
-
-    return filtered;
-  }, [modelsQuery.data, searchQuery, formValues.taskType]);
+  // Server-side filtering handles both task type compatibility and search,
+  // so we use the models directly from the API response
+  const filteredModels = modelsQuery.data?.results || [];
 
   const totalPages = Math.ceil(filteredModels.length / pageSize);
 
@@ -433,7 +419,7 @@ export function ModelConfigStep() {
     return filteredModels.slice(start, end);
   }, [filteredModels, currentPage, pageSize]);
 
-  // Reset page when search changes
+  // Reset page when search changes (server-side search handles pagination automatically)
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery]);
@@ -1361,11 +1347,18 @@ vehicleCategory: recipeLabel?.vehicleCategory ?? modelLabel.vehicleCategory,
                                         ? t('recipes:region.detectionPointBottomCenterTooltip')
                                         : t('recipes:region.detectionPointAnyCornerTooltip')
                                   }
-                                  position="left"
+                                  position="right"
                                   multiline
                                   w={350}
                                   withinPortal
                                   zIndex={9999}
+                                  offset={10}
+                                  withArrow
+                                  arrowSize={8}
+                                  transitionProps={{
+                                    duration: 200,
+                                    transition: 'fade'
+                                  }}
                                 >
                                   <div style={{ width: '100%' }}>{option.label}</div>
                                 </Tooltip>

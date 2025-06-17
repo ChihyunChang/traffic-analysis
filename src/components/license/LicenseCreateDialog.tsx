@@ -1,10 +1,9 @@
 import { Divider, Modal, Text, useComputedColorScheme,useMantineTheme } from '@mantine/core';
-import { notifications } from '@mantine/notifications';
 import { useTranslation } from 'react-i18next';
 
 import { handleError } from '@/lib/errors/error-handler';
 
-import { useCreateKey } from '../../lib/queries/settings';
+import { useUploadLicense } from '../../lib/queries/license';
 import type { CreateLicenseRequest } from '../../lib/validator/license';
 import { LicenseUpload } from './LicenseUpload';
 
@@ -19,19 +18,17 @@ export function LicenseCreateDialog({ opened, onClose, onSuccess }: LicenseCreat
   const theme = useMantineTheme();
   const colorScheme = useComputedColorScheme();
   const isDark = colorScheme === 'dark';
-  const uploadLicense = useCreateKey();
+  const uploadLicense = useUploadLicense();
 
   const handleSubmit = async (values: CreateLicenseRequest & { file: File }) => {
     try {
+      console.log('Submitting license upload with values:', values);
       await uploadLicense.mutateAsync(values);
-      notifications.show({
-        color: 'green',
-        message: t('licenses:notifications.uploadSuccessMessage'),
-        title: t('licenses:notifications.uploadSuccess'),
-      });
+      // Notification is handled by the mutation hook
       onSuccess?.();
       onClose();
     } catch (error) {
+      console.error('License upload error:', error);
       handleError(error, {
         action: 'upload',
         resource: 'license',

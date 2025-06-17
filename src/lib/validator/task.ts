@@ -1,16 +1,17 @@
 import z from 'zod';
 
+import type { RoadType } from '../../types/recipe';
+
 // Task-specific schema for base task types (not recipe-specific)
 const baseTaskTypeSchema = z.enum(['traffic_statistics', 'train_detection']);
 
 export const taskStatusSchema = z.enum([
+  'not_started',
   'pending',
-  'queued',
   'running',
   'completed',
   'failed',
-  'stopped',
-  'cancelled'
+  'stopped'
 ]);
 
 export type TaskStatus = z.infer<typeof taskStatusSchema>;
@@ -57,4 +58,41 @@ export interface TaskMetrics {
   detectionRate?: number;
   processingFps?: number;
   totalObjects?: Record<string, number>;
+}
+
+// Task Recipe Annotation Types
+export interface TaskRecipePoint {
+  x: number;
+  y: number;
+}
+
+export interface TaskRecipeRegion {
+  id: string;
+  name: string;
+  points: TaskRecipePoint[];
+  color?: string;
+  roadType?: RoadType;
+}
+
+export interface TaskRecipeTrainDirection {
+  upperbound: 'upward' | 'downward';
+  lowerbound: 'upward' | 'downward';
+}
+
+// Types for API annotations
+export interface TrainDetectionAnnotation {
+  color?: string;
+  direction?: {
+    left: 'up' | 'down';
+    right: 'up' | 'down';
+  };
+  points: TaskRecipePoint[];
+}
+
+export interface TrafficStatisticsAnnotation {
+  regions?: TaskRecipeRegion[];
+  routes?: Array<{
+    from: string;
+    to: string;
+  }>;
 }

@@ -84,9 +84,9 @@ export interface Recipe {
   modelConfig?: {
     id: string;
     name: string;
-    type: string;
-    version: string;
-    size: string;
+    type?: string;
+    version?: string;
+    size?: string;
     labels: Array<{
       id: string;
       name: string;

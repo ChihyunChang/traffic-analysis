@@ -20,10 +20,12 @@ export const licenseKeys = {
 export function useLicenses(params?: { page?: number; size?: number }) {
   return useQuery<LicensesList>({
     queryFn: async () => {
-      return licenseService.getLicenses({
-        page: params?.page?.toString(),
-        page_size: params?.size?.toString() || 'all'
-      });
+      const queryParams: Record<string, string> = {};
+      if (params?.page) queryParams.page = params.page.toString();
+      if (params?.size) queryParams.page_size = params.size.toString();
+      else queryParams.page_size = 'all';
+      
+      return licenseService.getLicenses(queryParams);
     },
     queryKey: licenseKeys.list(params),
   });
@@ -45,13 +47,9 @@ export function useUploadLicense() {
   const queryClient = useQueryClient();
   const { t } = useTranslation(['common', 'licenses']);
   
-  return useMutation<License, Error, { name: string; is_default: boolean; file: File }>({
-    mutationFn: (data: { name: string; is_default: boolean; file: File }) => 
-      licenseService.uploadLicense({
-        file: data.file,
-        is_default: data.is_default,
-        name: data.name
-      } as CreateLicenseRequest & { file: File }),
+  return useMutation<License, Error, CreateLicenseRequest>({
+    mutationFn: (data: CreateLicenseRequest) => 
+      licenseService.uploadLicense(data),
     onError: (error) => {
       notifications.show({
         color: 'red',
@@ -59,12 +57,17 @@ export function useUploadLicense() {
         title: t('common:notifications.error'),
       });
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: licenseKeys.lists() });
+      const messageKey = variables.is_default 
+        ? 'licenses:notifications.uploadSuccessWithDefault' 
+        : 'licenses:notifications.uploadSuccessMessage';
       notifications.show({
         color: 'green',
-        message: t('common:success.licenseUploaded'),
-        title: t('common:notifications.success'),
+        message: t(messageKey, { 
+          name: variables.name
+        }),
+        title: t('licenses:notifications.uploadSuccess'),
       });
     },
   });
@@ -88,6 +91,7 @@ export function useUpdateLicense() {
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: licenseKeys.detail(variables.id) });
       queryClient.invalidateQueries({ queryKey: licenseKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: licenseKeys.all });
       notifications.show({
         color: 'green',
         message: t('common:success.licenseUpdated'),

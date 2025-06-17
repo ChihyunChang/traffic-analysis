@@ -7,6 +7,7 @@ import {
   Loader,
   Paper,
   Stack,
+  Tabs,
   Text,
   Title,
 } from "@mantine/core";
@@ -19,13 +20,17 @@ import { useNavigate,useParams } from "react-router-dom";
 import { Icons } from "@/components/icons";
 import { TaskControlPanel } from "@/components/task-control";
 import { TaskStatusBadge } from "@/components/task-dashboard/task-status-badge";
+import { TaskRecipeModelTab } from "@/components/task-details/task-recipe-model-tab";
+import { TaskRecipeRegionsTab } from "@/components/task-details/task-recipe-regions-tab";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
-import { taskService } from "@/lib/api/task-service";
+import { useOptimisticTaskUpdate } from "@/hooks/use-optimistic-task-update";
+import { useTaskStatusPolling } from "@/hooks/use-task-status-polling";
 import {
   useDeleteTask,
   useStartTask,
   useStopTask,
   useTask,
+  useTaskRecipe,
 } from "@/lib/queries/task";
 import { Can } from "@/lib/rbac";
 import { useTaskStore } from "@/lib/store/task-store";
@@ -40,15 +45,41 @@ export function TaskDetailsPage() {
   const isDark = computedColorScheme === 'dark';
   const { selectTask } = useTaskStore();
   const { data: task, isLoading, error, refetch } = useTask(taskId || "");
+  const { data: taskRecipe, isLoading: recipeLoading, error: recipeError } = useTaskRecipe(taskId || "");
   const { mutate: stopTask, isPending: isStoppingTask } = useStopTask();
   const { mutate: deleteTask, isPending: isDeletingTask } = useDeleteTask();
-  const { isPending: isStartingTask } = useStartTask();
+  const { mutate: startTask, isPending: isStartingTask } = useStartTask();
+  const { startTaskOptimistically, stopTaskOptimistically } = useOptimisticTaskUpdate();
   const [showStopModal, setShowStopModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [activeTab, setActiveTab] = useState("task-info");
+
+  // Enable polling for active tasks
+  useTaskStatusPolling({
+    enabled: !!task && ['pending', 'running'].includes(task.status),
+    onStatusChange: (newStatus, prevStatus) => {
+      // Show notification when task completes
+      if (prevStatus === 'running' && newStatus === 'completed') {
+        notifications.show({
+          color: 'green',
+          message: t('tasks:notifications.taskCompletedMessage', { name: task?.name }),
+          title: t('tasks:notifications.taskCompleted'),
+        });
+      } else if (prevStatus === 'running' && newStatus === 'failed') {
+        notifications.show({
+          color: 'red',
+          message: t('tasks:notifications.taskFailedMessage', { name: task?.name }),
+          title: t('tasks:notifications.taskFailed'),
+        });
+      }
+    },
+    pollingInterval: 3000,
+    taskId: taskId || '', // Poll every 3 seconds for active tasks
+  });
 
   useEffect(() => {
     if (task) {
-      selectTask(task.id);
+      selectTask(String(task.id));
     }
 
     return () => {
@@ -60,49 +91,63 @@ export function TaskDetailsPage() {
     navigate("/tasks");
   };
 
-  const handleStartTask = async () => {
+  const handleStartTask = () => {
     if (!task) return;
 
-    try {
-      await taskService.startTask(task.id);
-      notifications.show({
-        color: "green",
-        message: t("tasks:notifications.taskStartedMessage", {
-          name: task.name,
-        }),
-        title: t("tasks:notifications.taskStarted"),
-      });
-      refetch();
-    } catch (error) {
-      notifications.show({
-        color: "red",
-        message:
-          error instanceof Error ? error.message : t("common:errorOccurred"),
-        title: t("tasks:notifications.taskStartError"),
-      });
-    }
+    // Apply optimistic update immediately
+    startTaskOptimistically(String(task.id));
+
+    startTask(String(task.id), {
+      onError: (error) => {
+        // Revert on error by refetching
+        refetch();
+        notifications.show({
+          color: "red",
+          message:
+            error instanceof Error ? error.message : t("common:errorOccurred"),
+          title: t("tasks:notifications.taskStartError"),
+        });
+      },
+      onSuccess: () => {
+        notifications.show({
+          color: "green",
+          message: t("tasks:notifications.taskStartedMessage", {
+            name: task.name,
+          }),
+          title: t("tasks:notifications.taskStarted"),
+        });
+        refetch();
+      },
+    });
   };
 
-  const handleRestartTask = async () => {
+  const handleRestartTask = () => {
     if (!task) return;
 
-    try {
-      // In a real implementation, this would call a restart API endpoint
-      await taskService.startTask(task.id);
-      notifications.show({
-        color: "blue",
-        message: t("tasks:details.taskRestartedMessage", { name: task.name }),
-        title: t("tasks:details.taskRestarted"),
-      });
-      refetch();
-    } catch (error) {
-      notifications.show({
-        color: "red",
-        message:
-          error instanceof Error ? error.message : t("common:errorOccurred"),
-        title: t("tasks:details.restartFailed"),
-      });
-    }
+    // Apply optimistic update immediately
+    startTaskOptimistically(String(task.id));
+
+    // Restart is the same as start for a stopped/completed/failed task
+    startTask(String(task.id), {
+      onError: (error) => {
+        // Revert on error by refetching
+        refetch();
+        notifications.show({
+          color: "red",
+          message:
+            error instanceof Error ? error.message : t("common:errorOccurred"),
+          title: t("tasks:details.restartFailed"),
+        });
+      },
+      onSuccess: () => {
+        notifications.show({
+          color: "blue",
+          message: t("tasks:details.taskRestartedMessage", { name: task.name }),
+          title: t("tasks:details.taskRestarted"),
+        });
+        refetch();
+      },
+    });
   };
 
   const handleStopTask = () => {
@@ -113,8 +158,14 @@ export function TaskDetailsPage() {
   const confirmStopTask = () => {
     if (!task) return;
     
-    stopTask(task.id, {
+    // Apply optimistic update immediately
+    stopTaskOptimistically(String(task.id));
+    setShowStopModal(false);
+    
+    stopTask(String(task.id), {
       onError: (error) => {
+        // Revert on error by refetching
+        refetch();
         notifications.show({
           color: "red",
           message:
@@ -134,7 +185,6 @@ export function TaskDetailsPage() {
         });
       },
     });
-    setShowStopModal(false);
   };
 
   const handleDeleteTask = () => {
@@ -145,7 +195,7 @@ export function TaskDetailsPage() {
   const confirmDeleteTask = () => {
     if (!task) return;
     
-    deleteTask(task.id, {
+    deleteTask(String(task.id), {
       onError: (error) => {
         notifications.show({
           color: "red",
@@ -253,7 +303,7 @@ export function TaskDetailsPage() {
                     {t(`tasks:taskType.${task.resultType || "trafficStatistics"}`)}
                   </Badge>
                   <Text size="sm" c="dimmed">
-                    {t("tasks:details.createdAgo", { time: formatDistanceToNow(new Date(task.createdAt)) })}
+                    {t("tasks:details.createdAgo", { time: formatDistanceToNow(new Date(task.createdAt || task.created_time || new Date())) })}
                   </Text>
                   {task.startedAt && (
                     <Text size="sm" c="dimmed">
@@ -275,19 +325,20 @@ export function TaskDetailsPage() {
             </Group>
 
             <Group gap="sm">
-              {task.status === "pending" && (
-                <Can perform="update" on="tasks" yes={
-                  <Button
-                    variant="outline"
-                    leftSection={<Icons.Edit size={16} />}
-                    onClick={() => navigate(`/tasks/${taskId}/edit`)}
-                    size="md"
-                  >
-                    {t("tasks:action.edit")}
-                  </Button>
-                } />
-              )}
+              {/* Edit button - disabled while running */}
+              <Can perform="update" on="tasks" yes={
+                <Button
+                  variant="outline"
+                  leftSection={<Icons.Edit size={16} />}
+                  onClick={() => navigate(`/tasks/${taskId}/edit`, { replace: true })}
+                  disabled={task.status === "running"}
+                  size="md"
+                >
+                  {t("tasks:action.edit")}
+                </Button>
+              } />
 
+              {/* Delete button - disabled while running */}
               <Can perform="delete" on="tasks" yes={
                 <Button
                   color="red"
@@ -307,21 +358,92 @@ export function TaskDetailsPage() {
         </Stack>
       </Paper>
 
-      {/* Task Control Panel */}
-      <TaskControlPanel
-        task={{
-          ...task,
-          resultType: task.resultType || 'trafficStatistics'
-        }}
-        onStart={handleStartTask}
-        onStop={async () => handleStopTask()}
-        onRestart={handleRestartTask}
-        isStarting={isStartingTask}
-        isStopping={isStoppingTask}
-        isRestarting={isStartingTask}
-        websocketUrl={typeof task.videoStreamUrl === 'string' ? task.videoStreamUrl : undefined}
-        demoMode={!task.videoStreamUrl} // Enable demo mode when no websocket URL
-      />
+      {/* Tabs for different sections */}
+      <Tabs value={activeTab} onChange={(value) => setActiveTab(value || "task-info")}>
+        <Tabs.List>
+          <Tabs.Tab value="task-info" leftSection={<Icons.Play size={16} />}>
+            {t("tasks:tabs.taskInfo")}
+          </Tabs.Tab>
+          <Tabs.Tab value="regions" leftSection={<Icons.Map size={16} />}>
+            {t("recipes:tabs.regions")}
+          </Tabs.Tab>
+          <Tabs.Tab value="model" leftSection={<Icons.Brain size={16} />}>
+            {t("recipes:tabs.modelConfig")}
+          </Tabs.Tab>
+        </Tabs.List>
+
+        <Tabs.Panel value="task-info" pt="xl">
+          <TaskControlPanel
+            task={{
+              ...task,
+              resultType: task.resultType || 'traffic_statistics'
+            }}
+            onStart={async () => handleStartTask()}
+            onStop={async () => handleStopTask()}
+            onRestart={async () => handleRestartTask()}
+            isStarting={isStartingTask}
+            isStopping={isStoppingTask}
+            isRestarting={isStartingTask}
+            demoMode={true} // Always use demo mode for now
+          />
+        </Tabs.Panel>
+
+        <Tabs.Panel value="regions" pt="xl">
+          {recipeLoading ? (
+            <Center h={400}>
+              <Loader size="md" />
+            </Center>
+          ) : recipeError ? (
+            <Center h={400}>
+              <Stack align="center" gap="sm">
+                <Icons.AlertCircle size={48} style={{ opacity: 0.3 }} />
+                <Text size="sm" c="red" ta="center">
+                  {t("recipes:error.failedToLoadRecipe")}
+                </Text>
+              </Stack>
+            </Center>
+          ) : taskRecipe ? (
+            <TaskRecipeRegionsTab recipe={taskRecipe} />
+          ) : (
+            <Center h={400}>
+              <Stack align="center" gap="sm">
+                <Icons.Map size={48} style={{ opacity: 0.3 }} />
+                <Text size="sm" c="dimmed" ta="center">
+                  {t("recipes:noRecipeData")}
+                </Text>
+              </Stack>
+            </Center>
+          )}
+        </Tabs.Panel>
+
+        <Tabs.Panel value="model" pt="xl">
+          {recipeLoading ? (
+            <Center h={400}>
+              <Loader size="md" />
+            </Center>
+          ) : recipeError ? (
+            <Center h={400}>
+              <Stack align="center" gap="sm">
+                <Icons.AlertCircle size={48} style={{ opacity: 0.3 }} />
+                <Text size="sm" c="red" ta="center">
+                  {t("recipes:error.failedToLoadRecipe")}
+                </Text>
+              </Stack>
+            </Center>
+          ) : taskRecipe ? (
+            <TaskRecipeModelTab recipe={taskRecipe} />
+          ) : (
+            <Center h={400}>
+              <Stack align="center" gap="sm">
+                <Icons.Brain size={48} style={{ opacity: 0.3 }} />
+                <Text size="sm" c="dimmed" ta="center">
+                  {t("recipes:noRecipeData")}
+                </Text>
+              </Stack>
+            </Center>
+          )}
+        </Tabs.Panel>
+      </Tabs>
 
       {/* Stop Task Confirmation Dialog */}
       <ConfirmationDialog

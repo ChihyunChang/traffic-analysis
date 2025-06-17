@@ -1,12 +1,15 @@
-import { ActionIcon, Badge, Box, Menu, Progress, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, Box, Menu, Skeleton, Text, Tooltip } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 
 import { Icons } from "@/components/icons";
+import { TaskProgressDisplay } from "@/components/task-dashboard/task-progress-display";
+import { TaskFilters } from "@/components/ui/filters/task-filters";
 import type { ServerDataTableColumn } from "@/components/ui/server-paginated-data-table";
 import { ServerPaginatedDataTable } from "@/components/ui/server-paginated-data-table";
 import { formatRelativeTime, formatTableTimestamp } from "@/lib/display-utils";
+import { useRecipe } from "@/lib/queries/recipe";
 import { Can, useRBAC } from "@/lib/rbac";
-import { getTaskTypeColor, highlightSearchTerm } from "@/lib/utils";
+import { highlightSearchTerm } from "@/lib/utils";
 import type { PaginatedResponse } from "@/types/pagination";
 import type { Task } from "@/types/task";
 
@@ -20,10 +23,14 @@ interface TasksTablePaginatedProps {
   currentPage: number;
   pageSize: number;
   searchTerm: string;
+  ordering?: string;
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
   onSearchChange: (term: string) => void;
   onSearchClear: () => void;
+  onSortingChange?: (field: string, direction?: 'asc' | 'desc') => void;
+  onFilterChange?: (key: string, value: string | undefined) => void;
+  getFilterValue?: (key: string) => string | undefined;
 }
 
 export function TasksTablePaginated({
@@ -36,114 +43,188 @@ export function TasksTablePaginated({
   currentPage,
   pageSize,
   searchTerm,
+  ordering,
   onPageChange,
   onPageSizeChange,
   onSearchChange,
   onSearchClear,
+  onSortingChange,
+  onFilterChange,
+  getFilterValue,
 }: TasksTablePaginatedProps) {
   const { t, i18n } = useTranslation(["tasks", "common"]);
   const { permissions } = useRBAC();
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "completed":
-        return "green";
-      case "running":
-        return "blue";
-      case "queued":
-        return "yellow";
-      case "failed":
-        return "red";
-      case "cancelled":
-        return "gray";
-      case "stopped":
-        return "orange";
-      default:
-        return "gray";
+  // Component to fetch and display recipe name
+  function RecipeCell({ recipeId }: { recipeId: string | number }) {
+    const { data: recipe, isLoading } = useRecipe(String(recipeId));
+
+    if (isLoading) {
+      return (
+        <Box>
+          <Skeleton height={16} width="80%" mb={4} />
+          <Skeleton height={12} width="60%" />
+        </Box>
+      );
     }
-  };
+
+    if (!recipe) {
+      return (
+        <Text size="sm" c="dimmed">
+          Recipe #{recipeId}
+        </Text>
+      );
+    }
+
+    return (
+      <Text size="sm" fw={500} lineClamp={1}>
+        {recipe.name}
+      </Text>
+    );
+  }
+
+  // Function to calculate duration between start and finish time
+  function calculateDuration(startTime?: string, finishedTime?: string): string {
+    if (!startTime || !finishedTime) return "—";
+    
+    const start = new Date(startTime);
+    const finish = new Date(finishedTime);
+    const durationMs = finish.getTime() - start.getTime();
+    
+    if (durationMs < 0) return "—";
+    
+    const seconds = Math.floor(durationMs / 1000);
+    const minutes = Math.floor(seconds / 60);
+    const hours = Math.floor(minutes / 60);
+    
+    if (hours > 0) {
+      return `${hours}h ${minutes % 60}m`;
+    } else if (minutes > 0) {
+      return `${minutes}m ${seconds % 60}s`;
+    } else {
+      return `${seconds}s`;
+    }
+  }
+
+  // Polling is handled by the parent component (tasks-page-paginated) to avoid conflicts
+
 
   const columns: ServerDataTableColumn<Task>[] = [
     {
       key: "name",
       label: t("tasks:table.name"),
-      render: (task: Task, globalFilter?: string) => (
-        <Box>
-          <Text fw={500} size="sm">
-            {globalFilter ? highlightSearchTerm(task.name, globalFilter) : task.name}
-          </Text>
-          <Text size="xs" c="dimmed" lineClamp={1}>
-            {globalFilter && task.description 
-              ? highlightSearchTerm(task.description, globalFilter) 
-              : (task.description || t("tasks:noDescription"))}
-          </Text>
-        </Box>
-      ),
+      render: (task: Task, globalFilter?: string) => {
+        const taskName = task.name || 'Task';
+        const taskId = task.id;
+        
+        if (globalFilter) {
+          return (
+            <Box>
+              <Text fw={500} size="sm">
+                {highlightSearchTerm(taskName, globalFilter)}
+              </Text>
+              {taskId && (
+                <Text size="xs" c="dimmed" mt={2}>
+                  ID: {highlightSearchTerm(taskId.toString(), globalFilter)}
+                </Text>
+              )}
+            </Box>
+          );
+        }
+        return (
+          <Box>
+            <Text fw={500} size="sm">
+              {taskName}
+            </Text>
+            {taskId && (
+              <Text size="xs" c="dimmed" mt={2}>
+                ID: {taskId}
+              </Text>
+            )}
+          </Box>
+        );
+      },
       sortable: true,
     },
     {
       key: "status",
       label: t("tasks:table.status"),
       render: (task: Task) => (
-        <Badge color={getStatusColor(task.status)} variant="light" size="md">
-          {t(`tasks:status.${task.status}`)}
-        </Badge>
+        <TaskProgressDisplay
+          task={task}
+          compact={false}
+          showBadge={true}
+        />
       ),
-      width: 120,
+      sortable: false,
+      width: 160,
     },
     {
-      key: "progress",
-      label: t("tasks:table.progress"),
-      render: (task: Task) => (
-        <Box style={{ width: "100%" }}>
-          <Progress
-            value={task.progress}
-            color={getStatusColor(task.status)}
-            size="sm"
-            radius="sm"
-            animated={task.status === "running"}
-            striped={task.status === "running"}
-          />
-          <Text size="xs" ta="right" c="dimmed" mt={4}>
-            {task.progress}%
-          </Text>
-        </Box>
-      ),
-      width: 120,
-    },
-    {
-      key: "resultType",
-      label: t("tasks:table.type"),
-      render: (task: Task) => (
-        <Badge color={getTaskTypeColor(task.resultType)} variant="light" size="md">
-          {t(`tasks:taskType.${task.resultType}`)}
-        </Badge>
-      ),
-      width: 150,
-    },
-    {
-      key: "recipeName",
+      key: "recipes_id",
       label: t("tasks:table.recipe"),
       render: (task: Task) => (
-        <Text size="sm" lineClamp={1}>
-          {task.recipeName || "—"}
-        </Text>
+        <RecipeCell recipeId={task.recipeId || task.recipes_id || ""} />
       ),
-      width: 200,
+      sortable: false,
+      width: 180,
     },
     {
-      key: "createdAt",
+      key: "duration",
+      label: t("tasks:table.duration"),
+      render: (task: Task) => {
+        const duration = calculateDuration(task.start_time || task.startedAt, task.finished_time || task.completedAt);
+        return (
+          <Text size="sm" c={duration === "—" ? "dimmed" : undefined}>
+            {duration}
+          </Text>
+        );
+      },
+      sortable: false,
+      width: 100,
+    },
+    {
+      key: "created_user",
+      label: t("tasks:table.creator"),
+      render: (task: Task) => {
+        const creator = task.created_user?.username || task.userName || "Unknown";
+        return (
+          <Text size="sm" lineClamp={1}>
+            {creator}
+          </Text>
+        );
+      },
+      sortable: false,
+      width: 120,
+    },
+    {
+      key: "created_time",
       label: t("tasks:table.createdAt"),
       render: (task: Task) => {
-        if (!task.createdAt) return <Text size="sm">—</Text>;
+        const createdTime = task.created_time || task.createdAt;
+        if (!createdTime || typeof createdTime !== 'string') return <Text size="sm" c="dimmed">—</Text>;
         return (
-          <Tooltip label={formatTableTimestamp(task.createdAt)}>
-            <Text size="sm">{formatRelativeTime(task.createdAt, i18n.language)}</Text>
+          <Tooltip label={formatTableTimestamp(createdTime, true, i18n.language)}>
+            <Text size="sm">{formatRelativeTime(createdTime, i18n.language)}</Text>
           </Tooltip>
         );
       },
       sortable: true,
-      width: 150,
+      width: 120,
+    },
+    {
+      key: "updated_time",
+      label: t("tasks:table.updatedAt"),
+      render: (task: Task) => {
+        const updatedTime = task.updated_time || task.updatedAt;
+        if (!updatedTime || typeof updatedTime !== 'string') return <Text size="sm" c="dimmed">—</Text>;
+        return (
+          <Tooltip label={formatTableTimestamp(updatedTime, true, i18n.language)}>
+            <Text size="sm">{formatRelativeTime(updatedTime, i18n.language)}</Text>
+          </Tooltip>
+        );
+      },
+      sortable: true,
+      width: 120,
     },
   ];
 
@@ -210,11 +291,22 @@ export function TasksTablePaginated({
       currentPage={currentPage}
       pageSize={pageSize}
       searchTerm={searchTerm}
+      ordering={ordering}
       onPageChange={onPageChange}
       onPageSizeChange={onPageSizeChange}
       onSearchChange={onSearchChange}
       onSearchClear={onSearchClear}
+      onSortingChange={onSortingChange}
       onRowClick={onView}
+      filters={
+        onFilterChange && getFilterValue ? (
+          <TaskFilters
+            status={getFilterValue('status')}
+            onStatusChange={(value) => onFilterChange('status', value)}
+            loading={isLoading}
+          />
+        ) : undefined
+      }
     />
   );
 }

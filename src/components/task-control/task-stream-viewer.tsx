@@ -6,6 +6,8 @@ import {
   Center,
   Group,
   Loader,
+  Progress,
+  Stack,
   Text,
   Title,
   useComputedColorScheme,
@@ -17,13 +19,8 @@ import { useTranslation } from "react-i18next";
 
 import { Icons } from "@/components/icons";
 import { formatDistanceToNow } from "@/lib/utils";
-import { useTaskStream } from "@/lib/websocket/task-stream";
-import type { TaskProgress } from "@/types/task-websocket";
-import type { TaskWebSocketEvent } from "@/types/task-websocket";
 
 interface TaskStreamViewerProps {
-  taskId: string;
-  websocketUrl?: string;
   isTaskRunning: boolean;
   maxHeight?: string;
   demoMode?: boolean;
@@ -35,10 +32,9 @@ interface TaskStreamViewerProps {
   isStopping?: boolean;
   isRestarting?: boolean;
   taskStartedAt?: string;
-  wsConnected?: boolean;
-  progress?: number | TaskProgress | null;
-  formatETA?: (seconds: number) => string;
   getStatusColor?: () => string;
+  taskProgress?: number;
+  taskName?: string;
 }
 
 interface DrawInfo {
@@ -52,8 +48,6 @@ interface DrawInfo {
 const DEMO_VIDEO_URL = "/demo/traffic-demo.mp4";
 
 export function TaskStreamViewer({
-  taskId,
-  websocketUrl,
   isTaskRunning,
   maxHeight = "500px",
   demoMode = false,
@@ -65,79 +59,22 @@ export function TaskStreamViewer({
   isStopping = false,
   isRestarting = false,
   taskStartedAt,
-  wsConnected = false,
-  progress,
-  formatETA,
   getStatusColor,
+  taskProgress,
+  taskName,
 }: TaskStreamViewerProps) {
   const { t } = useTranslation(['common', 'tasks']);
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
   
-  const [isManuallyStarted, setIsManuallyStarted] = useState(false);
   const [drawInfo, setDrawInfo] = useState<DrawInfo | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const imageRef = useRef<HTMLImageElement | null>(null);
   const overlayRef = useRef<HTMLCanvasElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const animationFrameRef = useRef<number | undefined>(undefined);
   const [isPlayingDemo, setIsPlayingDemo] = useState(false);
   const demoNotificationShownRef = useRef(false);
-
-  // WebSocket hook - only use if we have a URL
-  const {
-    isStreaming,
-    blobUrl,
-    startStreaming,
-    stopStreaming
-  } = useTaskStream({
-    autoConnect: false,
-    onError: () => {
-      // Only show error if we actually have a websocket URL
-      if (websocketUrl) {
-        notifications.show({
-          color: "red",
-          icon: <Icons.Wifi size={16} />,
-          message: t('taskControl.streamConnectionError'),
-          title: t('taskControl.streamError'),
-        });
-      }
-    },
-    onMessage: handleWebSocketMessage,
-    onOpen: () => {
-      notifications.show({
-        color: "green",
-        icon: <Icons.Wifi size={16} />,
-        message: t('taskControl.videoStreamConnected'),
-        title: t('taskControl.streamingStarted'),
-      });
-    },
-    taskId,
-    url: websocketUrl,
-  });
-
-  // Handle WebSocket messages
-  function handleWebSocketMessage(data: TaskWebSocketEvent | Blob) {
-    if (data instanceof Blob) {
-      // Binary frame is handled by blobUrl
-      return;
-    }
-
-    // Handle JSON messages
-    if (data.type === 'progress' && data.data) {
-      setDrawInfo({
-        detections: data.data.detections,
-        frame_count: data.data.currentFrame,
-        image: { height: 1080, width: 1920 },
-        timing: {
-          // Convert FPS to ms
-processing_fps: data.data.fps, 
-          total_time: 1000 / data.data.fps,
-        } // Default values, update based on actual
-      });
-    }
-  }
 
   // Adjust canvas resolution
   const adjustCanvasResolution = () => {
@@ -181,44 +118,6 @@ processing_fps: data.data.fps,
       20
     );
   }, [drawInfo, isDark]);
-
-  // Render frame on canvas
-  const renderFrame = useCallback(() => {
-    if (!canvasRef.current || !imageRef.current || !imageRef.current.complete) return;
-
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d", { alpha: false });
-    if (!ctx) return;
-
-    const scale = Math.min(
-      canvas.width / imageRef.current.width,
-      canvas.height / imageRef.current.height
-    );
-    const x = (canvas.width - imageRef.current.width * scale) / 2;
-    const y = (canvas.height - imageRef.current.height * scale) / 2;
-
-    // Clear canvas with dark background
-    ctx.fillStyle = isDark ? theme.colors.dark?.[8] || "#1a1b1e" : "#f8f9fa";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    // Draw image
-    ctx.drawImage(
-      imageRef.current,
-      x,
-      y,
-      imageRef.current.width * scale,
-      imageRef.current.height * scale
-    );
-
-    // Draw overlay info
-    if (overlayRef.current && drawInfo) {
-      const overlayCtx = overlayRef.current.getContext("2d");
-      if (overlayCtx) {
-        overlayCtx.clearRect(0, 0, overlayRef.current.width, overlayRef.current.height);
-        drawInfoOverlay(overlayCtx);
-      }
-    }
-  }, [drawInfo, drawInfoOverlay, isDark, theme.colors.dark]);
 
   // Render video frame to canvas
   const renderVideoFrame = useCallback(() => {
@@ -282,30 +181,6 @@ timing: {
     }
   }, [demoMode, drawInfoOverlay, isPlayingDemo, isDark, theme.colors.dark]);
 
-  // Handle start streaming
-  const handleStartStreaming = async () => {
-    if (taskStatus === "pending" && onStart) {
-      // Start the task first
-      await onStart();
-    } else {
-      // Just start streaming
-      setIsManuallyStarted(true);
-      
-      if (demoMode) {
-        // Demo mode: play demo video
-        setIsPlayingDemo(true);
-        if (videoRef.current) {
-          videoRef.current.play().catch(() => {
-            // Silently fail - video might not exist
-            setIsPlayingDemo(false);
-          });
-        }
-      } else if (websocketUrl) {
-        // Real mode: connect to WebSocket only if we have a URL
-        startStreaming();
-      }
-    }
-  };
 
   // Handle stop streaming
   const handleStopStreaming = useCallback(async () => {
@@ -313,8 +188,6 @@ timing: {
       // Stop the task
       await onStop();
     }
-    
-    setIsManuallyStarted(false);
     
     if (demoMode) {
       // Stop demo video
@@ -328,37 +201,13 @@ timing: {
         cancelAnimationFrame(animationFrameRef.current);
       }
       setDrawInfo(null);
-    } else {
-      // Stop WebSocket stream
-      stopStreaming();
     }
-  }, [taskStatus, onStop, demoMode, stopStreaming]);
-
-  // Effect for blob URL changes
-  useEffect(() => {
-    if (blobUrl && !imageRef.current) {
-      imageRef.current = new Image();
-    }
-
-    if (blobUrl && imageRef.current) {
-      const oldSrc = imageRef.current.src;
-      imageRef.current.onload = () => {
-        if (oldSrc && oldSrc.startsWith("blob:")) {
-          URL.revokeObjectURL(oldSrc);
-        }
-        renderFrame();
-      };
-      imageRef.current.src = blobUrl;
-    }
-  }, [blobUrl, renderFrame]);
+  }, [taskStatus, onStop, demoMode]);
 
   // Effect for canvas resize
   useEffect(() => {
     const handleResize = () => {
       adjustCanvasResolution();
-      if (imageRef.current && imageRef.current.complete) {
-        renderFrame();
-      }
     };
 
     window.addEventListener("resize", handleResize);
@@ -367,48 +216,39 @@ timing: {
     return () => {
       window.removeEventListener("resize", handleResize);
     };
-  }, [renderFrame]);
+  }, []);
 
   // Auto-start/stop based on task status
   useEffect(() => {
-    if (isTaskRunning && !isStreaming && !isPlayingDemo && !isManuallyStarted) {
-      // Auto-start streaming when task starts running
-      if (demoMode) {
-        // Auto-start demo video
-        setIsPlayingDemo(true);
-        setIsManuallyStarted(true);
-        // Need a small delay to ensure video element is ready
-        setTimeout(() => {
-          if (videoRef.current) {
-            videoRef.current.play().then(() => {
-              renderVideoFrame();
-              // Show demo mode notification only once
-              if (!demoNotificationShownRef.current) {
-                demoNotificationShownRef.current = true;
-                notifications.show({
-                  color: "blue",
-                  icon: <Icons.Video size={16} />,
-                  message: t('tasks:details.demoMode.message'),
-                  title: t('tasks:details.demoMode.title'),
-                });
-              }
-            }).catch(() => {
-              // Silently fail - video might not exist
-              setIsPlayingDemo(false);
-            });
-          }
-        }, 500);
-      } else if (websocketUrl) {
-        // Auto-start WebSocket streaming
-        setIsManuallyStarted(true);
-        startStreaming();
-      }
-    } else if (!isTaskRunning && (isStreaming || isPlayingDemo)) {
+    if (isTaskRunning && !isPlayingDemo && demoMode) {
+      // Auto-start demo video
+      setIsPlayingDemo(true);
+      // Need a small delay to ensure video element is ready
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.play().then(() => {
+            renderVideoFrame();
+            // Show demo mode notification only once
+            if (!demoNotificationShownRef.current) {
+              demoNotificationShownRef.current = true;
+              notifications.show({
+                color: "blue",
+                icon: <Icons.Video size={16} />,
+                message: t('tasks:details.demoMode.message'),
+                title: t('tasks:details.demoMode.title'),
+              });
+            }
+          }).catch(() => {
+            // Silently fail - video might not exist
+            setIsPlayingDemo(false);
+          });
+        }
+      }, 500);
+    } else if (!isTaskRunning && isPlayingDemo) {
       // Stop streaming when task stops
       handleStopStreaming();
     }
-  }, [isTaskRunning, websocketUrl, isStreaming, isPlayingDemo, demoMode, isManuallyStarted, handleStopStreaming, renderVideoFrame, startStreaming, t]);
-
+  }, [isTaskRunning, demoMode, isPlayingDemo, handleStopStreaming, renderVideoFrame, t]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -416,37 +256,8 @@ timing: {
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current);
       }
-      if (imageRef.current) {
-        imageRef.current.src = "";
-        imageRef.current = null;
-      }
     };
   }, []);
-
-  const getStartButtonDisabled = () => {
-    if (taskStatus === "pending") {
-      return isStarting;
-    }
-    if (demoMode) {
-      // In demo mode, disable if already playing demo
-      return isPlayingDemo;
-    }
-    // In real mode, disable if no URL or already streaming
-    return !websocketUrl || isStreaming;
-  };
-
-  const getStopButtonDisabled = () => {
-    if (taskStatus === "running" && onStop) {
-      return isStopping;
-    }
-    if (demoMode) {
-      return !isPlayingDemo;
-    }
-    return !isStreaming;
-  };
-
-  const isStartDisabled = getStartButtonDisabled();
-  const isStopDisabled = getStopButtonDisabled();
 
   return (
     <Card p="lg" radius="md" withBorder>
@@ -465,66 +276,39 @@ timing: {
           >
             {taskStatus.toUpperCase()}
           </Badge>
-          {wsConnected && taskStatus === "running" && !demoMode && (
-            <Badge
-              color="green"
-              variant="dot"
-              size="sm"
-              leftSection={<Icons.Wifi size={12} />}
-            >
-              {t('taskControl.realtimeData')}
-            </Badge>
-          )}
           <Text size="sm" c="dimmed">
             {taskStartedAt && t('taskControl.started', { time: formatDistanceToNow(new Date(taskStartedAt)) })}
           </Text>
         </Group>
         <Group gap="xs">
-          {progress && typeof progress === 'object' && 'eta' in progress && taskStatus === "running" && formatETA && (
-            <Group gap="xs">
-              <Text size="sm" fw={500}>{t('taskControl.eta')}</Text>
-              <Text size="sm">{formatETA(progress.eta)}</Text>
-            </Group>
-          )}
-          {taskStatus === "pending" && (
+          {/* Task Control Buttons */}
+          {taskStatus === "not_started" && onStart && (
             <Button
               color="green"
               size="sm"
-              leftSection={<Icons.PlayerPlay size={16} />}
-              onClick={handleStartStreaming}
-              disabled={isStartDisabled}
+              leftSection={<Icons.Play size={16} />}
+              onClick={onStart}
               loading={isStarting}
+              disabled={isStarting}
             >
-              {t('taskControl.startTask')}
+              {t('tasks:startTask')}
             </Button>
           )}
           
-          {taskStatus === "running" && (
-            <>
-              <Button
-                color="green"
-                size="sm"
-                leftSection={<Icons.PlayerPlay size={16} />}
-                onClick={handleStartStreaming}
-                disabled={isStartDisabled}
-                loading={false}
-              >
-                {t('taskControl.startStream')}
-              </Button>
-              <Button
-                color="red"
-                size="sm"
-                leftSection={<Icons.PlayerStop size={16} />}
-                onClick={handleStopStreaming}
-                disabled={isStopDisabled}
-                loading={isStopping}
-              >
-                {t('taskControl.stop')}
-              </Button>
-            </>
+          {taskStatus === "running" && onStop && (
+            <Button
+              color="orange"
+              size="sm"
+              leftSection={<Icons.PlayerStop size={16} />}
+              onClick={onStop}
+              loading={isStopping}
+              disabled={isStopping}
+            >
+              {t('tasks:stopTask')}
+            </Button>
           )}
           
-          {(taskStatus === "completed" || taskStatus === "failed" || taskStatus === "stopped") && (
+          {(taskStatus === "completed" || taskStatus === "failed" || taskStatus === "stopped") && onRestart && (
             <Button
               color="blue"
               size="sm"
@@ -533,26 +317,48 @@ timing: {
               loading={isRestarting}
               disabled={isRestarting}
             >
-              {t('taskControl.restart')}
+              {t('tasks:restartTask')}
             </Button>
           )}
+
+          {/* Stream Control Buttons - Removed Start Stream button since it's disabled when task is running */}
         </Group>
       </Group>
 
       <Box style={{ height: `calc(${maxHeight} - 40px)` }}>
         <div
           className={`w-full mx-auto rounded-sm overflow-hidden ${
-            isStreaming || isPlayingDemo ? "" : isDark ? "bg-[#25262b]" : "bg-[#dee2e6]"
+            isPlayingDemo ? "" : isDark ? "bg-[#25262b]" : "bg-[#dee2e6]"
           }`}
           style={{ height: `calc(100% - 35px)`, position: 'relative' }}
         >
-          {(!isStreaming && !blobUrl && !isPlayingDemo) ? (
+          {!isPlayingDemo ? (
             <Center h="100%">
               <Box ta="center">
-                <Icons.Video size={48} color={isDark ? theme.colors.dark?.[3] : theme.colors.gray[6]} />
-                <Text size="sm" c="dimmed" mt="md">
-                  {isTaskRunning ? t('taskControl.clickStartToStream') : t('taskControl.waitingForTask')}
-                </Text>
+                {taskStatus === "pending" ? (
+                  <Stack align="center" gap="md">
+                    <Loader size="xl" color="blue" />
+                    <Text size="sm" c="blue" fw={500}>
+                      {t('taskControl.waitingForTask')}
+                    </Text>
+                    <Text size="xs" c="dimmed">
+                      {t('taskControl.streamWillStart')}
+                    </Text>
+                  </Stack>
+                ) : (
+                  <>
+                    <Icons.Video size={48} color={isDark ? theme.colors.dark?.[3] : theme.colors.gray[6]} />
+                    <Text size="sm" c="dimmed" mt="md">
+                      {taskStatus === "not_started"
+                        ? t('taskControl.startTaskToStream') 
+                        : taskStatus === "running" && demoMode 
+                        ? t('taskControl.clickStartToStream') 
+                        : taskStatus === "running"
+                        ? t('taskControl.streamWillStart')
+                        : t('taskControl.taskNotRunning')}
+                    </Text>
+                  </>
+                )}
               </Box>
             </Center>
           ) : (
@@ -606,6 +412,78 @@ timing: {
             style={{ height: "30px" }}
           />
         </div>
+        
+        {/* Task Progress Bar */}
+        {(taskStatus === "running" || taskStatus === "pending") && (
+          <Box mt="md" p="md" 
+            style={{
+              backgroundColor: isDark ? theme.colors.dark?.[6] : theme.colors.gray[0],
+              borderRadius: theme.radius?.md,
+              border: `1px solid ${isDark ? theme.colors.dark?.[4] : theme.colors.gray[3]}`,
+            }}
+          >
+            <Stack gap="sm">
+              <Group justify="space-between" align="center">
+                <Group gap="xs">
+                  <Icons.Activity size={16} color={getStatusColor ? theme.colors[getStatusColor()]?.[6] : theme.colors.blue[6]} />
+                  <Text size="sm" fw={600} c={isDark ? theme.colors.gray[1] : theme.colors.gray[8]}>
+                    {taskStatus === "running" ? "Processing Task" : "Task Queued"}
+                  </Text>
+                  {taskName && (
+                    <Text size="xs" c="dimmed">• {taskName}</Text>
+                  )}
+                </Group>
+                <Group gap="xs">
+                  {taskProgress !== undefined && taskProgress > 0 ? (
+                    <Text size="sm" fw={700} 
+                      c={getStatusColor ? theme.colors[getStatusColor()]?.[6] : theme.colors.blue[6]}
+                    >
+                      {Math.round(taskProgress)}%
+                    </Text>
+                  ) : (
+                    <Badge 
+                      size="sm" 
+                      color={getStatusColor ? getStatusColor() : "blue"} 
+                      variant="light"
+                    >
+                      {taskStatus === "running" ? "Initializing" : "Queued"}
+                    </Badge>
+                  )}
+                </Group>
+              </Group>
+              
+              {taskProgress !== undefined && taskProgress > 0 ? (
+                <Progress
+                  value={taskProgress}
+                  size="lg"
+                  radius="md"
+                  color={getStatusColor ? getStatusColor() : "blue"}
+                  animated={taskStatus === "running"}
+                  striped={taskStatus === "running"}
+                  style={{
+                    boxShadow: `0 2px 8px ${theme.colors[getStatusColor ? getStatusColor() : "blue"]?.[2] || 'rgba(0, 0, 0, 0.1)'}`,
+                  }}
+                />
+              ) : (
+                <Progress
+                  value={100}
+                  size="lg"
+                  radius="md"
+                  color="gray"
+                  animated={false}
+                  striped={false}
+                  style={{ opacity: 0.3 }}
+                />
+              )}
+              
+              {taskStartedAt && taskStatus === "running" && (
+                <Text size="xs" c="dimmed" ta="center">
+                  Started {formatDistanceToNow(new Date(taskStartedAt))}
+                </Text>
+              )}
+            </Stack>
+          </Box>
+        )}
       </Box>
     </Card>
   );

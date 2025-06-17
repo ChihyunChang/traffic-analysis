@@ -568,6 +568,252 @@ labels: z
 
 export type UpdateRecipeRequest = z.infer<typeof updateRecipeRequestSchema>;
 
+// Recipe Import/Export Validation Schemas
+export function createRecipeImportValidationSchema(t: TFunction) {
+  const MAX_IMPORT_FILE_SIZE = 50 * 1024 * 1024; // 50MB
+  const ACCEPTED_IMPORT_TYPES = [
+    'application/json',
+    'application/octet-stream',
+    'text/plain',
+    '.json',
+    '.recipe',
+    '.txt'
+  ];
+
+  return z.object({
+    file: z
+      .instanceof(File)
+      .refine((file) => file.size <= MAX_IMPORT_FILE_SIZE, {
+        message: t('recipes:validation.importFileSize', { max: '50MB' }),
+      })
+      .refine((file) => {
+        // Check both MIME type and file extension
+        const isValidMimeType = ACCEPTED_IMPORT_TYPES.some(type => 
+          file.type === type || file.type.includes('json')
+        );
+        const isValidExtension = ACCEPTED_IMPORT_TYPES.some(ext => 
+          file.name.toLowerCase().endsWith(ext.replace('.', ''))
+        );
+        return isValidMimeType || isValidExtension;
+      }, {
+        message: t('recipes:validation.importFileType'),
+      }),
+    recipeId: z.string({
+      required_error: t('recipes:validation.recipeIdRequired'),
+    }),
+    overwriteExisting: z.boolean().optional().default(false),
+  });
+}
+
+// Recipe Export Options Schema
+export const recipeExportOptionsSchema = z.object({
+  format: z.enum(['json', 'recipe']).default('json'),
+  includeFrame: z.boolean().default(true),
+  includeMetadata: z.boolean().default(true),
+  compression: z.enum(['none', 'gzip']).default('none'),
+});
+
+// Recipe Import Data Schema - validates the content of imported recipe files
+export const recipeImportDataSchema = z.object({
+  // Basic recipe information
+  name: z.string().min(1, 'Recipe name is required'),
+  description: z.string().optional(),
+  recipe_kind: recipeKindSchema,
+  
+  // Model configuration
+  modelops_id: z.number().or(z.string()),
+  labels: z.array(
+    z.object({
+      label: z.string(),
+      color: z.string(),
+      confidence: z.number().min(0).max(1),
+      width_threshold: z.number().min(0),
+      height_threshold: z.number().min(0),
+      area_threshold: z.number().min(0).optional(),
+      categorize: z.enum(['special_vehicle', 'construction_vehicle']).optional(),
+    })
+  ),
+  
+  // Annotations based on recipe type
+  annotations: z.union([
+    // Train detection annotations
+    z.object({
+      points: z.array(pointSchema),
+      direction: z.object({
+        left: z.enum(['up', 'down']),
+        right: z.enum(['up', 'down']),
+      }),
+      color: z.string().optional(),
+    }),
+    // Traffic statistics annotations  
+    z.object({
+      regions: z.array(
+        z.object({
+          id: z.string(),
+          name: z.string(),
+          points: z.array(pointSchema),
+          color: z.string().optional(),
+          roadType: roadTypeSchema.optional(),
+        })
+      ).optional(),
+      routes: z.array(
+        z.object({
+          from: z.string(),
+          to: z.string(),
+        })
+      ).optional(),
+    }),
+  ]).optional(),
+  
+  // Parameters
+  params: z.object({
+    frame_step: z.number().positive().optional().default(5),
+    determination_method: z.enum(['center', 'bottom_center']).optional(),
+  }).optional(),
+  
+  // Frame data (base64 encoded image)
+  frame: z.string().optional(),
+  
+  // Metadata
+  metadata: z.object({
+    exportedAt: z.string().optional(),
+    exportedBy: z.string().optional(),
+    version: z.string().optional(),
+    checksum: z.string().optional(),
+  }).optional(),
+}).refine(
+  (data) => {
+    // Validate that annotations match the recipe kind
+    if (isTrainDetectionRecipe(data.recipe_kind)) {
+      return !data.annotations || 'points' in data.annotations;
+    }
+    if (isTrafficStatisticsRecipe(data.recipe_kind)) {
+      return !data.annotations || 'regions' in data.annotations;
+    }
+    return true;
+  },
+  {
+    message: 'Annotations format must match recipe type',
+    path: ['annotations'],
+  }
+);
+
+// Recipe Export Response Schema
+export const recipeExportResponseSchema = z.object({
+  success: z.boolean(),
+  data: z.union([
+    // JSON export
+    recipeImportDataSchema,
+    // Binary blob for other formats
+    z.instanceof(Blob),
+  ]),
+  filename: z.string(),
+  contentType: z.string(),
+  size: z.number().optional(),
+});
+
+// Recipe Import Response Schema
+export const recipeImportResponseSchema = z.object({
+  success: z.boolean(),
+  message: z.string(),
+  recipe: apiRecipeSchema.optional(),
+  warnings: z.array(z.string()).optional(),
+  errors: z.array(z.string()).optional(),
+});
+
+// Recipe Batch Import Schema - for importing multiple recipes
+export const recipeBatchImportSchema = z.object({
+  recipes: z.array(recipeImportDataSchema),
+  options: z.object({
+    skipDuplicates: z.boolean().default(true),
+    overwriteExisting: z.boolean().default(false),
+    validateOnly: z.boolean().default(false),
+  }).optional(),
+});
+
+// Recipe Import/Export Error Schemas
+export const recipeImportErrorSchema = z.object({
+  code: z.enum([
+    'INVALID_FILE_FORMAT',
+    'CORRUPTED_DATA',
+    'UNSUPPORTED_VERSION',
+    'MISSING_REQUIRED_FIELDS',
+    'INVALID_ANNOTATIONS',
+    'MODEL_NOT_FOUND',
+    'DUPLICATE_RECIPE',
+    'FILE_TOO_LARGE',
+    'PERMISSION_DENIED',
+  ]),
+  message: z.string(),
+  details: z.record(z.unknown()).optional(),
+  field: z.string().optional(),
+});
+
+export const recipeExportErrorSchema = z.object({
+  code: z.enum([
+    'RECIPE_NOT_FOUND',
+    'EXPORT_FAILED',
+    'INSUFFICIENT_PERMISSIONS',
+    'INVALID_FORMAT',
+    'GENERATION_ERROR',
+  ]),
+  message: z.string(),
+  recipeId: z.string(),
+});
+
+// Type exports for import/export functionality
+export type RecipeImportValidation = z.infer<ReturnType<typeof createRecipeImportValidationSchema>>;
+export type RecipeExportOptions = z.infer<typeof recipeExportOptionsSchema>;
+export type RecipeImportData = z.infer<typeof recipeImportDataSchema>;
+export type RecipeExportResponse = z.infer<typeof recipeExportResponseSchema>;
+export type RecipeImportResponse = z.infer<typeof recipeImportResponseSchema>;
+export type RecipeBatchImport = z.infer<typeof recipeBatchImportSchema>;
+export type RecipeImportError = z.infer<typeof recipeImportErrorSchema>;
+export type RecipeExportError = z.infer<typeof recipeExportErrorSchema>;
+
+// Helper functions for import/export validation
+export function validateRecipeImportFile(file: File): { isValid: boolean; errors: string[] } {
+  const errors: string[] = [];
+  
+  // Check file size (50MB limit)
+  if (file.size > 50 * 1024 * 1024) {
+    errors.push('File size exceeds 50MB limit');
+  }
+  
+  // Check file type
+  const validTypes = ['application/json', 'text/plain'];
+  const validExtensions = ['.json', '.recipe', '.txt'];
+  const isValidType = validTypes.includes(file.type) || 
+    validExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
+  
+  if (!isValidType) {
+    errors.push('Invalid file type. Only JSON and recipe files are supported');
+  }
+  
+  return {
+    isValid: errors.length === 0,
+    errors,
+  };
+}
+
+export function validateRecipeExportOptions(options: Partial<RecipeExportOptions>): RecipeExportOptions {
+  return recipeExportOptionsSchema.parse(options);
+}
+
+export async function parseRecipeImportFile(file: File): Promise<RecipeImportData> {
+  const text = await file.text();
+  
+  try {
+    const data = JSON.parse(text);
+    return recipeImportDataSchema.parse(data);
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      throw new Error('Invalid JSON format in import file');
+    }
+    throw error;
+  }
+}
+
 // Export all type aliases for convenience
 export type TaskType = z.infer<typeof taskTypeSchema>;
 export type RoadType = z.infer<typeof roadTypeSchema>;

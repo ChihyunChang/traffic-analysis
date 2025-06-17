@@ -61,11 +61,13 @@ export function RecipesPagePaginated() {
   const {
     page,
     pageSize,
-    searchTerm,
+    debouncedSearchTerm,
+    ordering,
     onPageChange,
     onPageSizeChange,
     onSearchChange,
     onSearchClear,
+    onSortingChange,
     onFilterChange,
     getFilterValue,
     queryParams,
@@ -190,11 +192,16 @@ export function RecipesPagePaginated() {
     {
       key: 'name',
       label: t('recipes:table.name'),
-      render: (recipe: RecipeResponse, searchTerm?: string) => (
-        <Text fw={500} size="sm">
-          {searchTerm ? highlightSearchTerm(recipe.name, searchTerm) : recipe.name}
-        </Text>
-      ),
+      render: (recipe: RecipeResponse, searchTerm?: string) => {
+        const recipeName = recipe.name || 'Recipe';
+        
+        return (
+          <Text fw={500} size="sm">
+            {searchTerm ? highlightSearchTerm(recipeName, searchTerm) : recipeName}
+          </Text>
+        );
+      },
+      sortable: true,
     },
     {
       key: 'taskType',
@@ -208,6 +215,7 @@ export function RecipesPagePaginated() {
           </Badge>
         );
       },
+      sortable: false,
       width: 260,
     },
     {
@@ -218,12 +226,14 @@ export function RecipesPagePaginated() {
           {recipe.activeUsedTasksCount || 0} / {recipe.totalUsedTasksCount || 0}
         </Text>
       ),
+      sortable: false,
       width: 100,
     },
     {
       key: 'modelId',
       label: t('recipes:table.model'),
       render: (recipe: RecipeResponse) => <ModelNameCell modelId={recipe.modelId} />,
+      sortable: false,
     },
     {
       key: 'createdAt',
@@ -247,6 +257,7 @@ export function RecipesPagePaginated() {
       key: 'creator',
       label: t('recipes:table.creator'),
       render: (recipe: RecipeResponse) => <Text size="sm">{recipe.createdBy?.username || '—'}</Text>,
+      sortable: false,
       width: 120,
     },
   ];
@@ -368,11 +379,13 @@ export function RecipesPagePaginated() {
         emptyMessage={t('recipes:noRecipes')}
         currentPage={page}
         pageSize={pageSize}
-        searchTerm={searchTerm}
+        searchTerm={debouncedSearchTerm}
+        ordering={ordering}
         onPageChange={onPageChange}
         onPageSizeChange={onPageSizeChange}
         onSearchChange={onSearchChange}
         onSearchClear={onSearchClear}
+        onSortingChange={onSortingChange}
         filters={
           <RecipeFilters
             recipeKind={getFilterValue('recipe_kind')}

@@ -25,7 +25,6 @@
   
   "// ========== DETAIL VIEW ==========": "",
   "detail": {
-    "expiresAt": "Expiration Date",
     "fileName": "File Name",
     "lastChecked": "Last Checked",
     "licenseInfo": "License Information",
@@ -43,7 +42,8 @@
   "filters": {
     "status": "Status",
     "default": "Default",
-    "nonDefault": "Non-Default"
+    "nonDefault": "Non-Default",
+    "type": "License Type"
   },
   
   "// ========== FORM ==========": "",
@@ -53,6 +53,8 @@
     "filePathPlaceholder": "Enter local file path",
     "name": "License Name",
     "namePlaceholder": "Enter license name",
+    "description": "Description",
+    "descriptionPlaceholder": "Enter license description (optional)",
     "setAsDefault": "Set as Default License",
     "setAsDefaultDescription": "Use this license as the system default",
     "uploadLicense": "Upload License"
@@ -68,7 +70,10 @@
     "deleteError": "Failed to delete license",
     "deleteSuccess": "License Deleted",
     "deleteSuccessMessage": "License has been deleted successfully",
-    "updateError": "Failed to update license"
+    "updateError": "Failed to update license",
+    "uploadSuccess": "License Uploaded",
+    "uploadSuccessMessage": "License '{{name}}' uploaded successfully",
+    "uploadSuccessWithDefault": "License '{{name}}' uploaded successfully and set as default"
   },
   
   "// ========== PAGE ==========": "",
@@ -87,13 +92,10 @@
     "creator": "Creator",
     "default": "Default",
     "defaultLicense": "Default License",
-    "expiresAt": "Expires",
     "fileName": "File Name",
     "fileSize": "Size",
     "name": "Name",
-    "noExpiry": "No Expiry",
     "setAsDefault": "Set as default",
-    "status": "Status",
     "updated": "Updated",
     "uploadedAt": "Uploaded",
     "uploadedBy": "Uploaded By"
@@ -121,8 +123,13 @@
   "// ========== STATUS ==========": "",
   "status": {
     "active": "Active",
-    "expired": "Expired",
     "invalid": "Invalid"
+  },
+
+  "// ========== TYPES ==========": "",
+  "types": {
+    "default": "Default License",
+    "custom": "Custom License"
   },
 
   "// ========== COMMON ==========": "",

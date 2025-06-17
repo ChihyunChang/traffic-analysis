@@ -2,6 +2,7 @@ import { ActionIcon, Badge, Group, Menu, Stack, Text, Tooltip } from '@mantine/c
 import { useTranslation } from 'react-i18next';
 
 import { Icons } from '@/components/icons';
+import { UserFilters } from '@/components/ui/filters/user-filters';
 import type { ServerDataTableColumn } from '@/components/ui/server-paginated-data-table';
 import { ServerPaginatedDataTable } from '@/components/ui/server-paginated-data-table';
 import { formatRelativeTime, formatTableTimestamp, formatUserDisplayName } from '@/lib/display-utils';
@@ -20,10 +21,14 @@ interface UsersTablePaginatedProps {
   currentPage: number;
   pageSize: number;
   searchTerm: string;
+  ordering?: string;
   onPageChange: (page: number) => void;
   onPageSizeChange: (pageSize: number) => void;
   onSearchChange: (term: string) => void;
   onSearchClear: () => void;
+  onSortingChange?: (field: string, direction?: 'asc' | 'desc') => void;
+  onFilterChange?: (key: string, value: string | undefined) => void;
+  getFilterValue?: (key: string) => string | undefined;
 }
 
 export function UsersTablePaginated({
@@ -36,10 +41,14 @@ export function UsersTablePaginated({
   currentPage,
   pageSize,
   searchTerm,
+  ordering,
   onPageChange,
   onPageSizeChange,
   onSearchChange,
   onSearchClear,
+  onSortingChange,
+  onFilterChange,
+  getFilterValue,
 }: UsersTablePaginatedProps) {
   const { t, i18n } = useTranslation(['users', 'common']);
   const { permissions } = useRBAC();
@@ -120,6 +129,7 @@ export function UsersTablePaginated({
           </Group>
         );
       },
+      sortable: false,
       width: 180,
     },
     {
@@ -133,6 +143,7 @@ export function UsersTablePaginated({
           </Badge>
         );
       },
+      sortable: false,
       width: 100,
     },
     {
@@ -225,10 +236,21 @@ export function UsersTablePaginated({
       currentPage={currentPage}
       pageSize={pageSize}
       searchTerm={searchTerm}
+      ordering={ordering}
       onPageChange={onPageChange}
       onPageSizeChange={onPageSizeChange}
       onSearchChange={onSearchChange}
       onSearchClear={onSearchClear}
+      onSortingChange={onSortingChange}
+      filters={
+        onFilterChange && getFilterValue ? (
+          <UserFilters
+            group={getFilterValue('group')}
+            onGroupChange={(value) => onFilterChange('group', value)}
+            loading={isLoading}
+          />
+        ) : undefined
+      }
     />
   );
 }

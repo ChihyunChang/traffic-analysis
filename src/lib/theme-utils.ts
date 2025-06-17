@@ -270,12 +270,12 @@ export function getStatusBadgeColor(
   status: string
 ): { color: string; variant: "filled" | "light" | "outline" } {
   const statusMapping: Record<string, { color: string; variant: "filled" | "light" | "outline" }> = {
-    cancelled: { color: theme.colors.gray[6], variant: "outline" },
     completed: { color: theme.colors.green[5], variant: "filled" },
     failed: { color: theme.colors.red[5], variant: "filled" },
-    paused: { color: theme.colors.yellow[6], variant: "light" },
-    pending: { color: theme.colors.gray[5], variant: "light" },
+    not_started: { color: theme.colors.gray[5], variant: "light" },
+    pending: { color: theme.colors.yellow[5], variant: "light" },
     running: { color: theme.colors.blue[5], variant: "filled" },
+    stopped: { color: theme.colors.orange[5], variant: "light" },
   };
 
   return statusMapping[status.toLowerCase()] || statusMapping.pending;

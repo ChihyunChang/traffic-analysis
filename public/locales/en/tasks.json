@@ -7,17 +7,21 @@
     "viewDetails": "View Details",
     "viewMetrics": "View Metrics"
   },
-  
+
   "// ========== BACK TO TASKS ==========": "",
   "backToTasks": "Back to Tasks",
-  
+
   "// ========== CREATE TASK ==========": "",
   "createTask": "Create Task",
   "createTaskDescription": "Create a new traffic analysis task",
-  
+
   "// ========== CREATION ==========": "",
   "creation": {
     "createTask": "Create Task",
+    "name": "Name",
+    "namePlaceholder": "Enter task name",
+    "description": "Description",
+    "descriptionPlaceholder": "Enter task description",
     "localPath": "Local File Path",
     "localPathPlaceholder": "Enter video file path",
     "noRecipesAvailable": "No recipes available",
@@ -29,13 +33,13 @@
     "startImmediately": "Start recognition immediately",
     "taskConfiguration": "Task Configuration"
   },
-  
+
   "// ========== DELETE TASK ==========": "",
   "deleteTask": "Delete Task",
-  
+
   "// ========== DESCRIPTION ==========": "",
   "description": "Monitor and manage your traffic analysis tasks",
-  
+
   "// ========== EDIT ==========": "",
   "edit": {
     "description": "Update task configuration for {{name}}",
@@ -44,12 +48,12 @@
     "title": "Edit Task",
     "updateTask": "Update Task"
   },
-  
+
   "// ========== FILTERS ==========": "",
   "filters": {
     "status": "Status"
   },
-  
+
   "// ========== MODALS ==========": "",
   "modals": {
     "deleteTask": {
@@ -63,13 +67,13 @@
       "title": "Stop Task"
     }
   },
-  
+
   "// ========== NO DESCRIPTION ==========": "",
   "noDescription": "No description",
-  
+
   "// ========== NO TASKS ==========": "",
   "noTasks": "No tasks found",
-  
+
   "// ========== NOTIFICATIONS ==========": "",
   "notifications": {
     "taskCreated": "Task Created",
@@ -78,6 +82,9 @@
     "deleteSuccess": "Task Deleted",
     "deleteSuccessMessage": "Task '{{name}}' has been deleted successfully",
     "deleteError": "Failed to Delete Task",
+    "taskDeleted": "Task Deleted",
+    "taskDeletedMessage": "Task '{{name}}' has been deleted successfully",
+    "taskDeleteError": "Failed to Delete Task",
     "taskStarted": "Task Started",
     "taskStartedMessage": "Task '{{name}}' has been started successfully",
     "taskStartError": "Failed to Start Task",
@@ -86,27 +93,35 @@
     "taskStopError": "Failed to Stop Task",
     "taskUpdated": "Task Updated",
     "taskUpdatedMessage": "Task '{{name}}' has been updated successfully",
-    "taskUpdateError": "Failed to Update Task"
+    "taskUpdateError": "Failed to Update Task",
+    "taskCompleted": "Task Completed",
+    "taskCompletedMessage": "Task '{{name}}' has been completed successfully",
+    "taskFailed": "Task Failed",
+    "taskFailedMessage": "Task '{{name}}' has failed. Check logs for details"
   },
-  
+
   "// ========== START/STOP TASK ==========": "",
   "startTask": "Start Task",
   "stopTask": "Stop Task",
-  
+  "restartTask": "Restart Task",
+
   "// ========== TABLE ==========": "",
   "table": {
-    "createdAt": "Created At",
+    "createdAt": "Created",
+    "updatedAt": "Updated",
     "name": "Name",
     "progress": "Progress",
     "recipe": "Recipe",
     "status": "Status",
     "title": "Tasks",
-    "type": "Type"
+    "type": "Type",
+    "duration": "Duration",
+    "creator": "Creator"
   },
-  
+
   "// ========== TASK NOT FOUND ==========": "",
   "taskNotFound": "Task not found",
-  
+
   "// ========== TITLE ==========": "",
   "title": "Tasks",
 
@@ -114,17 +129,21 @@
   "taskType": {
     "placeholder": "Select task type",
     "trafficStatistics": "Traffic Statistics",
-    "trainDetection": "Train Detection"
+    "trainDetection": "Train Detection",
+    "traffic_statistics": "Traffic Statistics",
+    "train_detection": "Train Detection"
   },
 
   "// ========== VALIDATION ==========": "",
   "validation": {
+    "nameRequired": "Task name is required",
     "localPathRequired": "Local file path is required",
     "recipeRequired": "Recipe selection is required"
   },
 
   "// ========== STATUS ==========": "",
   "status": {
+    "not_started": "Not Started",
     "pending": "Pending",
     "running": "Running",
     "completed": "Completed",
@@ -166,5 +185,21 @@
       "title": "Demo Mode Active",
       "message": "Playing demo video with simulated detections"
     }
+  },
+
+  "// ========== TABS ==========": "",
+  "tabs": {
+    "taskInfo": "Task Information",
+    "regions": "Regions",
+    "modelConfig": "Model Configuration"
+  },
+
+  "// ========== POLLING ==========": "",
+  "polling": {
+    "activeTasks": "{{count}} Active Tasks",
+    "lastUpdated": "Last updated: {{time}}",
+    "updating": "Updating...",
+    "autoRefresh": "Auto-refresh enabled",
+    "refreshInterval": "Refreshing every 3 seconds"
   }
 }
