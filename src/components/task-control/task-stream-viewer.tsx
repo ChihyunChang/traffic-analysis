@@ -16,8 +16,12 @@ import { notifications } from "@mantine/notifications";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { UnifiedDetectionViewer } from "@/components/detection/UnifiedDetectionViewer";
 import { Icons } from "@/components/icons";
+import { useTaskWebSocketOnRunning } from "@/hooks/use-task-websocket";
 import { formatDistanceToNow } from "@/lib/utils";
+
+import { type DrawInfo,WebSocketStreamHandler } from "./websocket-stream-handler";
 
 interface TaskStreamViewerProps {
   isTaskRunning: boolean;
@@ -33,17 +37,36 @@ interface TaskStreamViewerProps {
   taskStartedAt?: string;
   getStatusColor?: () => string;
   taskProgress?: number;
+  taskId?: string;
+  taskType?: 'train_detection' | 'traffic_statistics';
 }
 
-interface DrawInfo {
-  timing?: { total_time: number; inference_time?: number; processing_fps?: number };
-  frame_count?: number;
-  image?: { width: number; height: number };
-  detections?: Record<string, number>;
-}
+// Remove duplicate DrawInfo interface since we're importing it from websocket-stream-handler
 
 // Demo video URL - should be placed in public/demo folder
 const DEMO_VIDEO_URL = "/demo/traffic-demo.mp4";
+
+// Helper function to construct WebSocket URL based on task type
+const getDetectionWebSocketUrl = (taskType: string, taskId: string): string => {
+  if (taskType.startsWith('train_detection')) {
+    return `ws://192.168.2.22:6001/ws`;
+  } else if (taskType.startsWith('traffic_statistics')) {
+    return `ws://192.168.2.22:6002/ws`;
+  }
+  // Fallback URL (shouldn't reach here if properly filtered)
+  return `ws://192.168.2.22:6001/ws`;
+};
+
+// Helper function to determine detection type
+const getDetectionType = (taskType: string): 'train' | 'traffic' => {
+  if (taskType.startsWith('train_detection')) {
+    return 'train';
+  } else if (taskType.startsWith('traffic_statistics')) {
+    return 'traffic';
+  }
+  // Default fallback
+  return 'train';
+};
 
 export function TaskStreamViewer({
   isTaskRunning,
@@ -59,6 +82,8 @@ export function TaskStreamViewer({
   taskStartedAt,
   getStatusColor,
   taskProgress,
+  taskId,
+  taskType,
 }: TaskStreamViewerProps) {
   const { t } = useTranslation(['common', 'tasks']);
   const theme = useMantineTheme();
@@ -72,6 +97,13 @@ export function TaskStreamViewer({
   const animationFrameRef = useRef<number | undefined>(undefined);
   const [isPlayingDemo, setIsPlayingDemo] = useState(false);
   const demoNotificationShownRef = useRef(false);
+  
+  // WebSocket connection for real-time video stream
+  const { isConnected, lastMessage } = useTaskWebSocketOnRunning(
+    taskId,
+    taskStatus as 'pending' | 'running' | 'completed' | 'failed' | 'stopped',
+    taskType
+  );
 
   // Adjust canvas resolution
   const adjustCanvasResolution = () => {
@@ -256,6 +288,17 @@ timing: {
     };
   }, []);
 
+  // Check if this task supports detection
+  const supportsDetection = taskType && (taskType.startsWith('train_detection') || taskType.startsWith('traffic_statistics'));
+  
+  // Determine if we should show WebSocket stream or demo
+  const showWebSocketStream = isTaskRunning && !demoMode && isConnected;
+  const showDemoStream = isTaskRunning && demoMode && isPlayingDemo;
+  const showStream = showWebSocketStream || showDemoStream;
+  
+  // Use detection viewer for supported task types
+  const shouldUseDetectionViewer = supportsDetection && isTaskRunning && !demoMode && taskId;
+
   return (
     <Card p="lg" radius="md" withBorder>
       <Group justify="space-between" mb="md">
@@ -276,6 +319,11 @@ timing: {
           <Text size="sm" c="dimmed">
             {taskStartedAt && t('taskControl.started', { time: formatDistanceToNow(new Date(taskStartedAt)) })}
           </Text>
+          {showWebSocketStream && (
+            <Badge size="sm" color="green" variant="dot">
+              WebSocket Connected
+            </Badge>
+          )}
         </Group>
         <Group gap="xs">
           {/* Task Control Buttons */}
@@ -387,90 +435,118 @@ timing: {
             )}
           </div>
         )}
-        <div
-          className={`w-full mx-auto rounded-sm overflow-hidden ${
-            isPlayingDemo ? "" : isDark ? "bg-[#25262b]" : "bg-[#dee2e6]"
-          }`}
-          style={{ 
+        {/* Use UnifiedDetectionViewer for detection tasks, fallback to original stream viewer */}
+        {shouldUseDetectionViewer ? (
+          <div style={{ 
             height: taskProgress !== undefined && taskProgress > 0 && (taskStatus === "running" || taskStatus === "pending") 
               ? `calc(100% - 41px)` 
-              : `calc(100% - 35px)`, 
-            position: 'relative' 
-          }}
-        >
-          {!isPlayingDemo ? (
-            <Center h="100%">
-              <Box ta="center">
-                {taskStatus === "pending" ? (
-                  <Stack align="center" gap="md">
-                    <Loader size="xl" color="blue" />
-                    <Text size="sm" c="blue" fw={500}>
-                      {t('taskControl.waitingForTask')}
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      {t('taskControl.streamWillStart')}
-                    </Text>
-                  </Stack>
-                ) : (
-                  <>
-                    <Icons.Video size={48} color={isDark ? theme.colors.dark?.[3] : theme.colors.gray[6]} />
-                    <Text size="sm" c="dimmed" mt="md">
-                      {taskStatus === "not_started"
-                        ? t('taskControl.startTaskToStream') 
-                        : taskStatus === "running" && demoMode 
-                        ? t('taskControl.clickStartToStream') 
-                        : taskStatus === "running"
-                        ? t('taskControl.streamWillStart')
-                        : t('taskControl.taskNotRunning')}
-                    </Text>
-                  </>
-                )}
-              </Box>
-            </Center>
-          ) : (
-            <>
-              <canvas 
-                ref={canvasRef} 
-                className="block" 
-                style={{ 
-                  height: '100%', 
-                  objectFit: 'contain', 
-                  width: '100%' 
-                }} 
+              : `calc(100% - 35px)` 
+          }}>
+            <UnifiedDetectionViewer
+              wsUrl={getDetectionWebSocketUrl(taskType!, taskId)}
+              detectionType={getDetectionType(taskType!)}
+              taskId={taskId}
+              showRawData={false} // Hide raw data in task control panel
+              showDebugPanel={false} // Hide debug panel in task control panel
+            />
+          </div>
+        ) : (
+          <div
+            className={`w-full mx-auto rounded-sm overflow-hidden ${
+              isPlayingDemo ? "" : isDark ? "bg-[#25262b]" : "bg-[#dee2e6]"
+            }`}
+            style={{ 
+              height: taskProgress !== undefined && taskProgress > 0 && (taskStatus === "running" || taskStatus === "pending") 
+                ? `calc(100% - 41px)` 
+                : `calc(100% - 35px)`, 
+              position: 'relative' 
+            }}
+          >
+            {/* Add WebSocket stream handler */}
+            {showWebSocketStream && (
+              <WebSocketStreamHandler
+                isConnected={isConnected}
+                lastMessage={lastMessage}
+                canvasRef={canvasRef}
+                overlayRef={overlayRef}
+                onDrawInfo={setDrawInfo}
               />
-              {demoMode && (
-                <video
-                  ref={videoRef}
-                  src={DEMO_VIDEO_URL}
-                  style={{ display: 'none' }}
-                  preload="auto"
-                  loop
-                  muted
-                  onLoadedMetadata={() => {
-                    adjustCanvasResolution();
-                    if (isPlayingDemo && videoRef.current && !videoRef.current.paused) {
-                      renderVideoFrame();
-                    }
-                  }}
-                  onCanPlay={() => {
-                    if (isPlayingDemo && videoRef.current) {
-                      renderVideoFrame();
-                    }
-                  }}
-                  onPlay={() => {
-                    if (isPlayingDemo) {
-                      renderVideoFrame();
-                    }
-                  }}
-                  onError={() => {
-                    // Don't show notification on initial load, silently fail
-                    setIsPlayingDemo(false);
-                  }}
+            )}
+            
+            {!showStream ? (
+              <Center h="100%">
+                <Box ta="center">
+                  {taskStatus === "pending" ? (
+                    <Stack align="center" gap="md">
+                      <Loader size="xl" color="blue" />
+                      <Text size="sm" c="blue" fw={500}>
+                        {t('taskControl.waitingForTask')}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {t('taskControl.streamWillStart')}
+                      </Text>
+                    </Stack>
+                  ) : (
+                    <>
+                      <Icons.Video size={48} color={isDark ? theme.colors.dark?.[3] : theme.colors.gray[6]} />
+                      <Text size="sm" c="dimmed" mt="md">
+                        {taskStatus === "not_started"
+                          ? t('taskControl.startTaskToStream') 
+                          : taskStatus === "running" && demoMode 
+                          ? t('taskControl.clickStartToStream') 
+                          : taskStatus === "running"
+                          ? t('taskControl.streamWillStart')
+                          : t('taskControl.taskNotRunning')}
+                      </Text>
+                    </>
+                  )}
+                </Box>
+              </Center>
+            ) : (
+              <>
+                <canvas 
+                  ref={canvasRef} 
+                  className="block" 
+                  style={{ 
+                    height: '100%', 
+                    objectFit: 'contain', 
+                    width: '100%' 
+                  }} 
                 />
-              )}
-            </>
-          )}
-        </div>
+                {demoMode && (
+                  <video
+                    ref={videoRef}
+                    src={DEMO_VIDEO_URL}
+                    style={{ display: 'none' }}
+                    preload="auto"
+                    loop
+                    muted
+                    onLoadedMetadata={() => {
+                      adjustCanvasResolution();
+                      if (isPlayingDemo && videoRef.current && !videoRef.current.paused) {
+                        renderVideoFrame();
+                      }
+                    }}
+                    onCanPlay={() => {
+                      if (isPlayingDemo && videoRef.current) {
+                        renderVideoFrame();
+                      }
+                    }}
+                    onPlay={() => {
+                      if (isPlayingDemo) {
+                        renderVideoFrame();
+                      }
+                    }}
+                    onError={() => {
+                      // Don't show notification on initial load, silently fail
+                      setIsPlayingDemo(false);
+                    }}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        )}
         <div className="mx-auto">
           <canvas
             ref={overlayRef}

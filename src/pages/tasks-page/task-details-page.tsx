@@ -21,11 +21,13 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import { Icons } from '@/components/icons';
 import { TaskControlPanel } from '@/components/task-control';
+import { TaskDetectionTab } from '@/components/task-details/task-detection-tab';
 import { TaskRecipeModelTab } from '@/components/task-details/task-recipe-model-tab';
 import { TaskRecipeRegionsTab } from '@/components/task-details/task-recipe-regions-tab';
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { useOptimisticTaskUpdate } from '@/hooks/use-optimistic-task-update';
 import { useTaskStatusPolling } from '@/hooks/use-task-status-polling';
+import { useTaskWebSocketOnRunning } from '@/hooks/use-task-websocket';
 import { formatDate } from '@/lib/display-utils';
 import {
   useDeleteTask,
@@ -60,9 +62,33 @@ export function TaskDetailsPage() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [activeTab, setActiveTab] = useState('task-info');
 
-  // Enable polling for active tasks
+  // Determine task type for WebSocket connection based on recipe taskType
+  let taskType: 'train_detection' | 'traffic_statistics' | undefined = undefined;
+  
+  // Only determine task type if recipe is loaded
+  if (!recipeLoading && taskRecipe?.taskType) {
+    if (taskRecipe.taskType.startsWith('train_detection')) {
+      taskType = 'train_detection';
+    } else if (taskRecipe.taskType.startsWith('traffic_statistics')) {
+      taskType = 'traffic_statistics';
+    }
+  }
+  
+  // Debug logging
+  console.log('Recipe loading:', recipeLoading);
+  console.log('Task recipe taskType:', taskRecipe?.taskType);
+  console.log('Determined taskType for WebSocket:', taskType);
+    
+  // Enable WebSocket for running tasks only when recipe is loaded and task type is determined
+  const shouldEnableWebSocket = !recipeLoading && !!taskType && !!task;
+  const { isConnected: isWebSocketConnected } = useTaskWebSocketOnRunning(
+    taskId,
+    shouldEnableWebSocket ? task?.status : undefined,
+    shouldEnableWebSocket ? taskType : undefined // Only pass taskType when it's determined
+  );
+  
   useTaskStatusPolling({
-    enabled: !!task && ['pending', 'running'].includes(task.status),
+    enabled: !!task && ['pending'].includes(task.status) && !isWebSocketConnected,
     onStatusChange: (newStatus, prevStatus) => {
       // Show notification when task completes
       if (prevStatus === 'running' && newStatus === 'completed') {
@@ -80,7 +106,7 @@ export function TaskDetailsPage() {
       }
     },
     pollingInterval: 3000,
-    taskId: taskId || '', // Poll every 3 seconds for active tasks
+    taskId: taskId || '', // Poll every 3 seconds for pending tasks only
   });
 
   useEffect(() => {
@@ -398,6 +424,12 @@ export function TaskDetailsPage() {
           <Tabs.Tab value="task-info" leftSection={<Icons.Play size={16} />}>
             {t('tasks:tabs.taskInfo')}
           </Tabs.Tab>
+          {/* Show Detection tab only for detection task types */}
+          {taskRecipe?.taskType && (taskRecipe.taskType.startsWith('train_detection') || taskRecipe.taskType.startsWith('traffic_statistics')) && (
+            <Tabs.Tab value="detection" leftSection={<Icons.Eye size={16} />}>
+              Detection Results
+            </Tabs.Tab>
+          )}
           <Tabs.Tab value="regions" leftSection={<Icons.Map size={16} />}>
             {t('recipes:tabs.regions')}
           </Tabs.Tab>
@@ -412,15 +444,27 @@ export function TaskDetailsPage() {
               ...task,
               resultType: task.resultType || 'traffic_statistics',
             }}
+            taskType={taskType}
             onStart={async () => handleStartTask()}
             onStop={async () => handleStopTask()}
             onRestart={async () => handleRestartTask()}
             isStarting={isStartingTask}
             isStopping={isStoppingTask}
             isRestarting={isStartingTask}
-            demoMode={true} // Always use demo mode for now
+            demoMode={false} // Use real WebSocket stream
           />
         </Tabs.Panel>
+
+        {/* Detection Results Tab */}
+        {taskRecipe?.taskType && (taskRecipe.taskType.startsWith('train_detection') || taskRecipe.taskType.startsWith('traffic_statistics')) && (
+          <Tabs.Panel value="detection" pt="xl">
+            <TaskDetectionTab
+              task={task}
+              recipe={taskRecipe}
+              isRecipeLoading={recipeLoading}
+            />
+          </Tabs.Panel>
+        )}
 
         <Tabs.Panel value="regions" pt="xl">
           {recipeLoading ? (

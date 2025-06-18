@@ -48,9 +48,9 @@ export function TasksPagePaginated() {
   // Use polling hook for active tasks
   const { isPolling } = useTaskListPolling({
     enabled: !isLoading && !!tasksData?.results,
+    params: queryParams,
     pollingInterval: 3000,
     tasks: tasksData?.results || [],
-    params: queryParams,
   });
 
   // Check if we have any active tasks

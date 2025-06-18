@@ -18,14 +18,14 @@ import { LicensesTablePaginated } from './licenses-table-paginated';
 // Map UILicense to ValidatorLicense format (now they have the same structure)
 function mapUILicenseToValidatorLicense(uiLicense: UILicense): ValidatorLicense {
   return {
-    id: uiLicense.id,
-    name: uiLicense.name,
-    description: uiLicense.description || '',
-    stored_filename: uiLicense.stored_filename,
-    is_default: uiLicense.is_default,
     created_time: uiLicense.created_time,
-    updated_time: uiLicense.updated_time,
     created_user: uiLicense.created_user || { id: '', username: 'unknown' },
+    description: uiLicense.description || '',
+    id: uiLicense.id,
+    is_default: uiLicense.is_default,
+    name: uiLicense.name,
+    stored_filename: uiLicense.stored_filename,
+    updated_time: uiLicense.updated_time,
   };
 }
 
@@ -57,14 +57,14 @@ export function LicensesPagePaginated() {
   // Map the response to UILicense format (now UILicense matches API License structure)
   const licenses: UILicense[] = licensesData?.results.map(license => {
     return {
-      id: license.id,
-      name: license.name,
-      description: license.description || '',
-      stored_filename: license.stored_filename,
-      is_default: license.is_default,
       created_time: license.created_time,
-      updated_time: license.updated_time,
       created_user: license.created_user || { id: '', username: 'unknown' },
+      description: license.description || '',
+      id: license.id,
+      is_default: license.is_default,
+      name: license.name,
+      stored_filename: license.stored_filename,
+      updated_time: license.updated_time,
     } as UILicense;
   }) || [];
 

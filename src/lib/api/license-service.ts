@@ -98,7 +98,7 @@ export const licenseService = {
    * Set a license as default
    */
   async setDefault(id: number): Promise<License> {
-    return this.update(id, { is_default: true, description: '' });
+    return this.update(id, { description: '', is_default: true });
   },
 
   async setDefaultLicense(id: number): Promise<License> {

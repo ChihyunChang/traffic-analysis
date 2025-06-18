@@ -52,5 +52,57 @@
   "// ========== VIDEO PLAYER ==========": "",
   "videoPlayer": {
     "captureFrame": "Capture Frame"
+  },
+
+  "// ========== DETECTION ==========": "",
+  "detection": {
+    "connectionError": "Connection Error",
+    "detectionVisualization": "Detection Visualization",
+    "connected": "Connected",
+    "disconnected": "Disconnected",
+    "frames": "Frames",
+    "webSocketConnected": "WebSocket Connected",
+    "webSocketDisconnected": "WebSocket Disconnected",
+    "connectionFailed": "Connection Failed",
+    "detectionClicked": "Detection Clicked",
+    "rawDetectionData": "Raw Detection Data",
+    "noDataReceived": "No data received yet...",
+    "connectionInfo": "Connection Info",
+    "url": "URL",
+    "framesReceived": "Frames received",
+    "detectionType": "Detection type",
+    "serverInstructions": {
+      "makeSureRunning": "Make sure the detection server is running at: {{url}}",
+      "trainDetection": "For train detection: Start the server on port 6001",
+      "trafficStatistics": "For traffic statistics: Start the server on port 6002"
+    },
+    "reconnecting": "Attempting to reconnect... ({{current}}/{{max}})",
+    "maxReconnectReached": "Maximum reconnection attempts reached. Please check if the server is running.",
+    "trainDetection": "Train Detection",
+    "trafficStatistics": "Traffic Statistics",
+    "connectedToStream": "Connected to {{type}} detection stream"
+  },
+
+  "// ========== TRAIN PASSAGE HISTORY ==========": "",
+  "trainPassageHistory": {
+    "title": "Train Passage History",
+    "noRecentPassages": "No recent passages",
+    "mostRecentPassages": "Most recent {{count}} passages",
+    "noDetected": "No train passages detected yet",
+    "startTime": "Start Time",
+    "endTime": "End Time",
+    "upward": "Upward",
+    "downward": "Downward",
+    "mostRecentPassage": "Most recent passage #{{number}}",
+    "start": "Start",
+    "end": "End"
+  },
+
+  "// ========== TRAFFIC STATISTICS ==========": "",
+  "trafficStatistics": {
+    "title": "Hourly Traffic Statistics",
+    "noDataAvailable": "No traffic data available",
+    "statisticsWillAppear": "Statistics will appear when traffic flow data is received",
+    "vehicles": "vehicle(s)"
   }
 }

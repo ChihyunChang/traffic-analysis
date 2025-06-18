@@ -116,6 +116,12 @@ export function Layout({ children }: LayoutProps) {
       path: '/licenses',
       show: permissions.licenses.view,
     },
+    {
+      icon: <Icons.Rocket className="h-5 w-5" />,
+      label: 'Demo',
+      path: '/demo/unified-detection',
+      show: true, // Always show demo for testing
+    },
   ] as const;
 
   useEffect(() => {

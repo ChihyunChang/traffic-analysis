@@ -161,7 +161,18 @@ const router = createBrowserRouter([
           };
         },
         path: 'profile',
-      }
+      },
+      // Demo routes
+      {
+        async lazy() {
+          const { UnifiedDetectionDemoPage } = await import('../pages/demo/unified-detection-demo-page');
+          return {
+            Component: UnifiedDetectionDemoPage,
+            HydrateFallback: LoadingFallback,
+          };
+        },
+        path: 'demo/unified-detection',
+      },
     ],
     element: (
       <Layout>

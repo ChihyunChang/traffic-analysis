@@ -37,13 +37,7 @@ export type UpdateLicenseRequest = z.infer<typeof updateLicenseSchema>;
 
 // License response schema matching OpenAPI specification
 export const licenseSchema = z.object({
-  id: z.number(),
-  name: z.string(),
-  description: z.string().nullable().transform(val => val || ''),
-  stored_filename: z.string(),
-  is_default: z.boolean(),
   created_time: z.string(),
-  updated_time: z.string(),
   created_user: z.union([
     z.object({
       id: z.string(),
@@ -54,6 +48,12 @@ export const licenseSchema = z.object({
       username: 'unknown',
     })),
   ]),
+  description: z.string().nullable().transform(val => val || ''),
+  id: z.number(),
+  is_default: z.boolean(),
+  name: z.string(),
+  stored_filename: z.string(),
+  updated_time: z.string(),
 });
 
 export type License = z.infer<typeof licenseSchema>;

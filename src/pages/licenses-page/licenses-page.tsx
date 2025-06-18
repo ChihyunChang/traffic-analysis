@@ -19,14 +19,14 @@ import type { UILicense } from '@/types/api';
 // Map UILicense to ValidatorLicense format
 function mapUILicenseToValidatorLicense(uiLicense: UILicense): ValidatorLicense {
   return {
-    id: uiLicense.id,
-    name: uiLicense.name,
-    description: uiLicense.description || '',
-    stored_filename: uiLicense.stored_filename,
-    is_default: uiLicense.is_default,
     created_time: uiLicense.created_time,
-    updated_time: uiLicense.updated_time,
     created_user: uiLicense.created_user || { id: '', username: 'unknown' },
+    description: uiLicense.description || '',
+    id: uiLicense.id,
+    is_default: uiLicense.is_default,
+    name: uiLicense.name,
+    stored_filename: uiLicense.stored_filename,
+    updated_time: uiLicense.updated_time,
   };
 }
 
@@ -38,14 +38,14 @@ export function LicensesPage() {
   // Map the response to UILicense format (now UILicense matches API License structure)
   const licenses: UILicense[] = data?.results.map(license => {
     return {
-      id: license.id,
-      name: license.name,
-      description: license.description || '',
-      stored_filename: license.stored_filename,
-      is_default: license.is_default,
       created_time: license.created_time,
-      updated_time: license.updated_time,
       created_user: license.created_user || { id: '', username: 'unknown' },
+      description: license.description || '',
+      id: license.id,
+      is_default: license.is_default,
+      name: license.name,
+      stored_filename: license.stored_filename,
+      updated_time: license.updated_time,
     } as UILicense;
   }) || [];
   const [opened, { open, close }] = useDisclosure(false);
@@ -107,7 +107,7 @@ export function LicensesPage() {
               if (!license.is_default) {
                 try {
                   await updateLicenseMutation.mutateAsync({
-                    data: { is_default: true, description: license.description },
+                    data: { description: license.description, is_default: true },
                     id: license.id,
                   });
                   notifications.show({

@@ -275,12 +275,30 @@ getFilterValue,
 
 
 
-// Event handlers
-onPageChange,
+
+onFilterChange,
     
     
     
 
+
+
+
+
+
+
+onFiltersClear,
+    
+    
+    
+
+
+
+
+
+// Event handlers
+onPageChange,
+    
 
 
 
@@ -295,51 +313,51 @@ onPageSizeChange,
 
 
 
-onFilterChange,
+onSearchChange,
+    
+    
     
 
+
+
+
+
+onSearchClear,
+    
+    
+    
+
+
+
+
+onSortingChange,
+    
 
 
 
 // Sorting state
 ordering,
     
-    
-    
-
-
-
-
-onFiltersClear,
-    
-    
-    
-
 
 
 // Pagination state
 page,
     
-    
+
+
+pageSize,
     
 
 
-onSearchChange,
+// API query parameters
+queryParams,
     
+
 
 // Search state (for backward compatibility)
 searchTerm,
     
-
-onSearchClear,
-    
 // New search state
 searchTerms,
-    
-onSortingChange,
-    
-pageSize,
-    // API query parameters
-queryParams,
   };
 }

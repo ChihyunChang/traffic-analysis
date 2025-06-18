@@ -81,10 +81,10 @@ export function useTaskListPolling({
               }
               
               return {
-                taskId: task.id,
+                message: statusData.message,
                 progress: progressValue,
                 status: normalizedStatus,
-                message: statusData.message,
+                taskId: task.id,
               };
             } catch (error) {
               console.error(`Failed to get status for task ${task.id}:`, error);
@@ -105,10 +105,10 @@ export function useTaskListPolling({
                 const updatedResults = oldData.results?.map((task: Task) => {
                   if (String(task.id) === String(update.taskId)) {
                     console.log(`Updating task ${task.id} in list cache:`, {
-                      oldProgress: task.progress,
                       newProgress: update.progress,
-                      oldStatus: task.status,
                       newStatus: update.status,
+                      oldProgress: task.progress,
+                      oldStatus: task.status,
                     });
                     return {
                       ...task,

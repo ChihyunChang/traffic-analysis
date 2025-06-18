@@ -7,7 +7,7 @@ import { TaskFilters } from "@/components/ui/filters/task-filters";
 import type { ServerDataTableColumn } from "@/components/ui/server-paginated-data-table";
 import { ServerPaginatedDataTable } from "@/components/ui/server-paginated-data-table";
 import { formatRelativeTime, formatTableTimestamp } from "@/lib/display-utils";
-import { useRecipe } from "@/lib/queries/recipe";
+import { useTaskRecipe } from "@/lib/queries/task";
 import { Can, useRBAC } from "@/lib/rbac";
 import { highlightSearchTerm } from "@/lib/utils";
 import type { PaginatedResponse } from "@/types/pagination";
@@ -56,8 +56,8 @@ export function TasksTablePaginated({
   const { permissions } = useRBAC();
 
   // Component to fetch and display recipe name
-  function RecipeCell({ recipeId }: { recipeId: string | number }) {
-    const { data: recipe, isLoading } = useRecipe(String(recipeId));
+  function RecipeCell({ taskId }: { taskId: string | number }) {
+    const { data: recipe, isLoading } = useTaskRecipe(String(taskId));
 
     if (isLoading) {
       return (
@@ -71,7 +71,7 @@ export function TasksTablePaginated({
     if (!recipe) {
       return (
         <Text size="sm" c="dimmed">
-          Recipe #{recipeId}
+          No recipe data
         </Text>
       );
     }
@@ -163,7 +163,7 @@ export function TasksTablePaginated({
       key: "recipes_id",
       label: t("tasks:table.recipe"),
       render: (task: Task) => (
-        <RecipeCell recipeId={task.recipeId || task.recipes_id || ""} />
+        <RecipeCell taskId={task.id || ""} />
       ),
       sortable: false,
       width: 180,

@@ -9,14 +9,13 @@
       "users": "用戶"
     }
   },
-  
+
   "// ========== THEME ==========": "",
   "theme": {
     "switch_to_dark": "切換至深色模式",
     "switch_to_light": "切換至淺色模式"
   },
-  
-  
+
   "// ========== VIDEO MESSAGES ==========": "",
   "video": {
     "loadingFFmpeg": "載入 FFmpeg 中...",
@@ -34,7 +33,7 @@
     "uploaded": "已上傳",
     "liveStream": "即時串流"
   },
-  
+
   "// ========== NAVIGATION GUARD ==========": "",
   "navigationGuard": {
     "leaveWithoutSaving": "不儲存就離開"
@@ -53,5 +52,58 @@
   "// ========== VIDEO PLAYER ==========": "",
   "videoPlayer": {
     "captureFrame": "擷取畫面"
+  },
+
+  "// ========== DETECTION ==========": "",
+  "detection": {
+    "connectionError": "連線錯誤",
+    "detectionVisualization": "偵測視覺化",
+    "connected": "已連線",
+    "disconnected": "已斷線",
+    "frames": "畫面",
+    "webSocketConnected": "WebSocket 已連線",
+    "webSocketDisconnected": "WebSocket 已斷線",
+    "connectionFailed": "連線失敗",
+    "detectionClicked": "偵測已點擊",
+    "rawDetectionData": "原始偵測資料",
+    "noDataReceived": "尚未接收到資料...",
+    "connectionInfo": "連線資訊",
+    "url": "網址",
+    "framesReceived": "已接收畫面",
+    "detectionType": "偵測類型",
+    "serverInstructions": {
+      "makeSureRunning": "請確保偵測伺服器運行於：{{url}}",
+      "trainDetection": "火車偵測：請在 6001 端口啟動伺服器",
+      "trafficStatistics": "交通統計：請在 6002 端口啟動伺服器"
+    },
+    "reconnecting": "嘗試重新連線中... ({{current}}/{{max}})",
+    "maxReconnectReached": "已達到最大重連次數。請檢查伺服器是否正在運行。",
+    "trainDetection": "火車偵測",
+    "trafficStatistics": "交通統計",
+    "connectedToStream": "已連接到 {{type}} 偵測串流"
+  },
+
+  "// ========== TRAIN PASSAGE HISTORY ==========": "",
+  "trainPassageHistory": {
+    "title": "火車通過記錄",
+    "noRecentPassages": "無最近通過記錄",
+    "mostRecentPassages": "最近 {{count}} 次通過",
+    "noDetected": "尚未偵測到火車通過",
+    "startTime": "開始時間",
+    "endTime": "結束時間",
+    "upward": "上行",
+    "downward": "下行",
+    "mostRecentPassage": "最近第 {{number}} 次通過",
+    "start": "開始",
+    "end": "結束"
+  },
+
+  "// ========== TRAFFIC STATISTICS ==========": "",
+  "trafficStatistics": {
+    "title": "每小時交通統計",
+    "noDataAvailable": "無交通資料",
+    "statisticsWillAppear": "接收到交通流量資料時將顯示統計",
+    "vehicles": "輛車",
+    "vehicle": "輛車"
   }
 }

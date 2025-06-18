@@ -15,9 +15,27 @@ export const animations = {
     },
     animation: 'fadeIn 0.3s ease-in',
   },
+  progressGlow: {
+    '@keyframes progressGlow': {
+      '0%': {
+        boxShadow: '0 0 4px rgba(34, 139, 230, 0.3)',
+      },
+      '100%': {
+        boxShadow: '0 0 4px rgba(34, 139, 230, 0.3)',
+      },
+      '50%': {
+        boxShadow: '0 0 12px rgba(34, 139, 230, 0.6)',
+      },
+    },
+    animation: 'progressGlow 2s ease-in-out infinite',
+  },
   progressPulse: {
     '@keyframes progressPulse': {
       '0%': {
+        opacity: 1,
+        transform: 'scaleY(1)',
+      },
+      '100%': {
         opacity: 1,
         transform: 'scaleY(1)',
       },
@@ -25,26 +43,19 @@ export const animations = {
         opacity: 0.85,
         transform: 'scaleY(1.02)',
       },
-      '100%': {
-        opacity: 1,
-        transform: 'scaleY(1)',
-      },
     },
     animation: 'progressPulse 2s ease-in-out infinite',
   },
-  progressGlow: {
-    '@keyframes progressGlow': {
-      '0%': {
-        boxShadow: '0 0 4px rgba(34, 139, 230, 0.3)',
+  pulse: {
+    '@keyframes pulse': {
+      '0%, 100%': {
+        opacity: 1,
       },
       '50%': {
-        boxShadow: '0 0 12px rgba(34, 139, 230, 0.6)',
-      },
-      '100%': {
-        boxShadow: '0 0 4px rgba(34, 139, 230, 0.3)',
+        opacity: 0.5,
       },
     },
-    animation: 'progressGlow 2s ease-in-out infinite',
+    animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
   },
   slideInUp: {
     '@keyframes slideInUp': {
@@ -64,25 +75,14 @@ export const animations = {
       '0%': {
         transform: 'scale(1)',
       },
-      '50%': {
-        transform: 'scale(1.02)',
-      },
       '100%': {
         transform: 'scale(1)',
       },
+      '50%': {
+        transform: 'scale(1.02)',
+      },
     },
     animation: 'smoothScale 3s ease-in-out infinite',
-  },
-  pulse: {
-    '@keyframes pulse': {
-      '0%, 100%': {
-        opacity: 1,
-      },
-      '50%': {
-        opacity: 0.5,
-      },
-    },
-    animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
   },
   spin: {
     '@keyframes spin': {

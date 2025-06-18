@@ -41,23 +41,23 @@ function mapFromAPITask(apiTask: APITask): UITask {
     created_user: apiTask.created_user,
     created_user_id: apiTask.created_user_id,
     description: apiTask.description || '',
-    id: apiTask.id.toString(),
+    finished_time: apiTask.finished_time || undefined,
     
-finished_time: apiTask.finished_time || undefined,
-    folder: apiTask.folder,
+folder: apiTask.folder,
+    id: apiTask.id.toString(),
     localPath: apiTask.folder,
     name: apiTask.name, 
     // API doesn't provide progress in main endpoint, use status endpoint for progress
     priority: 'medium', 
-    progress: undefined, // Will be updated by status polling
-    recipes_id: apiTask.recipes_id,
+    progress: undefined, 
     recipeId: apiTask.recipes_id.toString(),
-    recipeName: '',
-    start_time: apiTask.start_time || undefined,
-    startTime: apiTask.start_time || undefined,
-    updated_time: apiTask.updated_time,
     
-resultType: apiTask.kind === 'intersection' ? 'traffic_statistics' : 'train_detection', 
+recipeName: '',
+    // Will be updated by status polling
+recipes_id: apiTask.recipes_id,
+    resultType: apiTask.kind === 'intersection' ? 'traffic_statistics' : 'train_detection',
+    startTime: apiTask.start_time || undefined,
+    start_time: apiTask.start_time || undefined,
     
 status: (() => {
       // Map API status to UI status
@@ -91,6 +91,9 @@ status: (() => {
 taskType: apiTask.kind === 'intersection' ? 'traffic_statistics' : 'train_detection', 
     
 
+updated_time: apiTask.updated_time, 
+    
+
 userId: apiTask.created_user.id,
     
 
@@ -118,18 +121,48 @@ export const taskService = {
     return mapFromAPITask(data);
   },
 
+  async createTaskFromRecipe(recipeId: string, config?: AxiosRequestConfig): Promise<UITask> {
+    // Create a task from a recipe and automatically start it
+    const taskData: CreateTaskRequest = {
+      description: `Automatically created from recipe ${recipeId}`,
+      // Default license
+folder: '/',
+      
+// Default folder
+kind: 'intersection',
+      
+
+licenses_id: 1, 
+      
+name: `Task from Recipe ${recipeId}`, 
+      recipes_id: parseInt(recipeId), // Default kind, should be determined by recipe
+      task_directly: true // Start immediately
+    };
+    
+    const { data } = await api.post<APITask>('/tasks', taskData, config);
+    const task = mapFromAPITask(data);
+    
+    // If task was created but not started, start it
+    if (task.status === 'not_started' || task.status === 'pending') {
+      return this.startTask(task.id.toString(), config);
+    }
+    
+    return task;
+  },
+
   async deleteTask(taskId: string, config?: AxiosRequestConfig): Promise<void> {
     // Real API call
     await api.delete(`/tasks/${taskId}`, config);
   },
 
+  
   async getTask(id: string): Promise<UITask> {
     const { data } = await api.get<APITask>(`/tasks/${id}`);
     return mapFromAPITask(data);
   },
 
   // Alias for getTask
-  async getTaskById(taskId: string): Promise<UITask> {
+async getTaskById(taskId: string): Promise<UITask> {
     return this.getTask(taskId);
   },
 
@@ -139,8 +172,6 @@ export const taskService = {
       // The API returns the recipe data in the APIRecipe format from the backend
       const { data } = await api.get<APIRecipe>(`/tasks/${taskId}/get_recipe_info`, config);
       
-      // Log the response for debugging
-      console.log('Task recipe API response:', data);
       
       // Check if data is valid
       if (!data) {
@@ -181,7 +212,6 @@ roi: undefined,
       let trainDirections: TaskRecipeTrainDirection | undefined = undefined;
       
       if (data.annotations) {
-        console.log('Raw annotations:', data.annotations);
         
         if (data.recipe_kind?.includes('train_detection')) {
           // Type cast annotations as TrainDetectionAnnotation
@@ -219,12 +249,8 @@ roi: undefined,
           }
         }
         
-        console.log('Parsed regions:', regions);
-        console.log('Parsed points:', points);
       }
       
-      // Frame URL is already handled above, just log it
-      console.log('Constructed frame URL:', frameUrl);
       
       // Convert RecipeResponse to Recipe type
       const recipe: Recipe = {
@@ -311,6 +337,38 @@ taskType: recipeResponse.taskType,
     }
   },
 
+  async getTaskStats(): Promise<TaskStats> {
+    // Get all tasks to calculate stats
+    const tasks = await this.getTasks();
+    
+    const stats: TaskStats = {
+      completed: 0,
+      failed: 0,
+      not_started: 0,
+      pending: 0,
+      running: 0,
+      stopped: 0,
+      total: tasks.length
+    };
+
+    tasks.forEach(task => {
+      if (task.status === 'not_started') stats.not_started++;
+      if (task.status === 'pending') stats.pending++;
+      if (task.status === 'running') stats.running++;
+      if (task.status === 'completed') stats.completed++;
+      if (task.status === 'failed') stats.failed++;
+      if (task.status === 'stopped') stats.stopped++;
+    });
+
+    return stats;
+  },
+
+  async getTaskStatus(taskId: string, config?: AxiosRequestConfig): Promise<TaskStatusResponse> {
+    // Call the status endpoint to get detailed progress information
+    const { data } = await api.post<TaskStatusResponse>(`/tasks/${taskId}/status`, {}, config);
+    return data;
+  },
+
   async getTasks(filter?: TaskFilter): Promise<UITask[]> {
     const { data } = await api.get<TasksResponse>('/tasks', {
       params: { 
@@ -363,60 +421,5 @@ taskType: recipeResponse.taskType,
     // Real API call
     const { data } = await api.patch<APITask>(`/tasks/${taskId}`, updateData, config);
     return mapFromAPITask(data);
-  },
-
-  async getTaskStats(): Promise<TaskStats> {
-    // Get all tasks to calculate stats
-    const tasks = await this.getTasks();
-    
-    const stats: TaskStats = {
-      total: tasks.length,
-      not_started: 0,
-      pending: 0,
-      running: 0,
-      completed: 0,
-      failed: 0,
-      stopped: 0
-    };
-
-    tasks.forEach(task => {
-      if (task.status === 'not_started') stats.not_started++;
-      if (task.status === 'pending') stats.pending++;
-      if (task.status === 'running') stats.running++;
-      if (task.status === 'completed') stats.completed++;
-      if (task.status === 'failed') stats.failed++;
-      if (task.status === 'stopped') stats.stopped++;
-    });
-
-    return stats;
-  },
-
-  async createTaskFromRecipe(recipeId: string, config?: AxiosRequestConfig): Promise<UITask> {
-    // Create a task from a recipe and automatically start it
-    const taskData: CreateTaskRequest = {
-      name: `Task from Recipe ${recipeId}`,
-      description: `Automatically created from recipe ${recipeId}`,
-      recipes_id: parseInt(recipeId),
-      licenses_id: 1, // Default license
-      folder: '/', // Default folder
-      kind: 'intersection', // Default kind, should be determined by recipe
-      task_directly: true // Start immediately
-    };
-    
-    const { data } = await api.post<APITask>('/tasks', taskData, config);
-    const task = mapFromAPITask(data);
-    
-    // If task was created but not started, start it
-    if (task.status === 'not_started' || task.status === 'pending') {
-      return this.startTask(task.id.toString(), config);
-    }
-    
-    return task;
-  },
-
-  async getTaskStatus(taskId: string, config?: AxiosRequestConfig): Promise<TaskStatusResponse> {
-    // Call the status endpoint to get detailed progress information
-    const { data } = await api.post<TaskStatusResponse>(`/tasks/${taskId}/status`, {}, config);
-    return data;
   },
 };

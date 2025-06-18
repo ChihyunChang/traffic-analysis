@@ -73,8 +73,8 @@ export function useEfficientTaskProgress({
     }
 
     pendingUpdatesRef.current.set(taskId, {
-      taskId,
       progress,
+      taskId,
       timestamp: Date.now(),
     });
 
@@ -142,13 +142,16 @@ export function useEfficientTaskProgress({
   }, [batchProgressUpdates]);
 
   return {
-    progressMap,
     getTaskProgress,
-    updateTasksProgress,
-    throttledUpdate,
     lastUpdateTime,
     // Performance metrics for debugging
-    pendingUpdatesCount: pendingUpdatesRef.current.size,
+pendingUpdatesCount: pendingUpdatesRef.current.size,
+    
+progressMap,
+    
+throttledUpdate,
+    
+    updateTasksProgress,
   };
 }
 
@@ -210,8 +213,8 @@ export function useTaskProgress(task: Task, options?: {
   }, [task.progress, enableSmoothing, smoothingFactor]);
 
   return {
-    progress: smoothedProgress,
     isAnimating,
+    progress: smoothedProgress,
     rawProgress: task.progress || 0,
   };
 }

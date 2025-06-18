@@ -10,6 +10,7 @@ import type { Task } from "@/types/task";
 
 interface TaskControlPanelProps {
   task: Task;
+  taskType?: 'train_detection' | 'traffic_statistics';
   onStart: () => Promise<void>;
   onStop: () => Promise<void>;
   onRestart: () => Promise<void>;
@@ -22,6 +23,7 @@ interface TaskControlPanelProps {
 
 export function TaskControlPanel({
   task,
+  taskType,
   onStart,
   onStop,
   onRestart,
@@ -48,23 +50,23 @@ export function TaskControlPanel({
 
 
       {/* Video Stream */}
-      {demoMode && (
-        <TaskStreamViewer
-          isTaskRunning={task.status === "running"}
-          maxHeight="500px"
-          demoMode={demoMode}
-          onStart={onStart}
-          onStop={onStop}
-          onRestart={onRestart}
-          taskStatus={task.status}
-          isStarting={isStarting}
-          isStopping={isStopping}
-          isRestarting={isRestarting}
-          taskStartedAt={task.startedAt || task.createdAt}
-          getStatusColor={getStatusColor}
-          taskProgress={task.progress}
-        />
-      )}
+      <TaskStreamViewer
+        isTaskRunning={task.status === "running"}
+        maxHeight="500px"
+        demoMode={demoMode}
+        onStart={onStart}
+        onStop={onStop}
+        onRestart={onRestart}
+        taskStatus={task.status}
+        isStarting={isStarting}
+        isStopping={isStopping}
+        isRestarting={isRestarting}
+        taskStartedAt={task.startedAt || task.createdAt}
+        getStatusColor={getStatusColor}
+        taskProgress={task.progress}
+        taskId={String(task.id)}
+        taskType={taskType || (task.resultType as 'train_detection' | 'traffic_statistics' | undefined)}
+      />
 
       {/* Activity logs will be added when needed */}
 

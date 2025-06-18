@@ -280,8 +280,6 @@
   "// ========== REGION ==========": "",
   "region": {
     "addRegion": "Add Region",
-    "upward": "Upward",
-    "downward": "Downward",
     "regionColor": "Color",
     "detectionAreaColor": "Detection Area Color",
     "changeRoadTypeConfirm": "Change Road Type",
@@ -357,16 +355,6 @@
     "detectionPointAnyCornerTooltip": "Counts when any corner point of the object box passes. Suitable for scenarios requiring quick detection or where objects may be partially occluded.",
     "roiStatus": "ROI Status",
     "clearROI": "Clear ROI"
-  },
-
-  "// ========== TASK TYPES ==========": "",
-  "taskType": {
-    "trafficStatisticsStraightRoad": "Traffic Statistics - Straight Road",
-    "trafficStatisticsIntersection": "Traffic Statistics - Intersection",
-    "trafficStatisticsTJunction": "Traffic Statistics - T-Junction",
-    "trainDetectionTRA": "Train Detection - TRA",
-    "trainDetectionTHSR": "Train Detection - THSR",
-    "trainDetectionMetro": "Train Detection - Metro"
   },
 
   "// ========== TABS ==========": "",

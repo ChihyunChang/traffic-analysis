@@ -402,8 +402,53 @@ vehicleCategory: undefined,
     return response.data;
   },
 
-  // Update recipe - uses FormData format, same as create
-  async updateRecipe(
+  
+  // Import recipe from file - replaces existing recipe with imported data
+async importRecipe(recipeId: string, file: File): Promise<RecipeResponse> {
+    try {
+      // Basic file validation
+      const MAX_IMPORT_FILE_SIZE = 50 * 1024 * 1024; // 50MB
+      if (file.size > MAX_IMPORT_FILE_SIZE) {
+        throw new Error('File size exceeds 50MB limit');
+      }
+
+      const validTypes = ['application/json', 'text/plain'];
+      const validExtensions = ['.json', '.recipe', '.txt'];
+      const isValidType = validTypes.includes(file.type) || 
+        validExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
+      
+      if (!isValidType) {
+        throw new Error('Invalid file type. Only JSON and recipe files are supported');
+      }
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await api.put(`/recipes/${recipeId}/import`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
+      // Parse the imported recipe data
+      return parseAPIRecipeToUI(response.data);
+    } catch (error) {
+      logAPIError('Import Recipe', error, { fileName: file.name, recipeId });
+      
+      // Re-throw with formatted error
+      const formatted = formatAPIError(error);
+      throw new Error(
+        formatted.details
+          ? `${formatted.message}\n${formatted.details.join('\n')}`
+          : formatted.message
+      );
+    }
+  },
+
+  
+  
+// Update recipe - uses FormData format, same as create
+async updateRecipe(
     id: string,
     payload: Partial<TrainDetectionPayload | TrafficStatisticsPayload>
   ): Promise<RecipeResponse> {
@@ -588,8 +633,9 @@ vehicleCategory: undefined,
     }
   },
 
+  
   // Upload video
-  async uploadVideo(file: File): Promise<{ id: string; url: string }> {
+async uploadVideo(file: File): Promise<{ id: string; url: string }> {
     const formData = new FormData();
     formData.append('video', file);
 
@@ -600,48 +646,6 @@ vehicleCategory: undefined,
     });
 
     return response.data;
-  },
-
-  // Import recipe from file - replaces existing recipe with imported data
-  async importRecipe(recipeId: string, file: File): Promise<RecipeResponse> {
-    try {
-      // Basic file validation
-      const MAX_IMPORT_FILE_SIZE = 50 * 1024 * 1024; // 50MB
-      if (file.size > MAX_IMPORT_FILE_SIZE) {
-        throw new Error('File size exceeds 50MB limit');
-      }
-
-      const validTypes = ['application/json', 'text/plain'];
-      const validExtensions = ['.json', '.recipe', '.txt'];
-      const isValidType = validTypes.includes(file.type) || 
-        validExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
-      
-      if (!isValidType) {
-        throw new Error('Invalid file type. Only JSON and recipe files are supported');
-      }
-
-      const formData = new FormData();
-      formData.append('file', file);
-
-      const response = await api.put(`/recipes/${recipeId}/import`, formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
-
-      // Parse the imported recipe data
-      return parseAPIRecipeToUI(response.data);
-    } catch (error) {
-      logAPIError('Import Recipe', error, { recipeId, fileName: file.name });
-      
-      // Re-throw with formatted error
-      const formatted = formatAPIError(error);
-      throw new Error(
-        formatted.details
-          ? `${formatted.message}\n${formatted.details.join('\n')}`
-          : formatted.message
-      );
-    }
   },
 
 };

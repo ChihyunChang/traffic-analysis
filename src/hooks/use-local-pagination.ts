@@ -94,9 +94,9 @@ export function useLocalPagination(defaultPageSize = DEFAULT_PAGE_SIZE) {
 
   return {
     
-    debouncedSearchTerm,
+    clearFilters,
     
-clearFilters,
+debouncedSearchTerm,
     
 
 filters,
@@ -117,16 +117,17 @@ onPageChange,
 onPageSizeChange,
     
 onSearchChange,
+    
+onSearchClear,
     // State
 page,
-    onSearchClear,
     pageSize,
     // Computed
 queryParams,
     
-searchTerm,
+resetPagination,
     
     
-    resetPagination,
+    searchTerm,
   };
 }

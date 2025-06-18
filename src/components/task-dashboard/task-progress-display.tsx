@@ -107,8 +107,8 @@ export const TaskProgressDisplay = React.memo<TaskProgressDisplayProps>(({
                 c={statusColor}
                 style={{
                   fontSize: '10px',
-                  lineHeight: 1.2,
                   fontVariantNumeric: 'tabular-nums',
+                  lineHeight: 1.2,
                 }}
               >
                 {Math.round(progress)}%
@@ -125,8 +125,8 @@ export const TaskProgressDisplay = React.memo<TaskProgressDisplayProps>(({
               mt={2}
               style={{
                 fontSize: '9px',
-                lineHeight: 1,
                 fontVariantNumeric: 'tabular-nums',
+                lineHeight: 1,
               }}
             >
               {Math.round(progress)}%

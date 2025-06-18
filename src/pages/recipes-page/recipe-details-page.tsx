@@ -140,9 +140,8 @@ function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme:
               const points = region.points.flatMap((p) => [p.x * coordScaleX, p.y * coordScaleY]);
               const isTrainDetection =
                 getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAIN_DETECTION;
-              const regionColor = region.color || (isTrainDetection
-                ? theme.colors.orange[5]
-                : theme.colors.blue[5]);
+              const regionColor =
+                region.color || (isTrainDetection ? theme.colors.orange[5] : theme.colors.blue[5]);
 
               return (
                 <React.Fragment key={region.id}>
@@ -942,136 +941,131 @@ export function RecipeDetailsPage() {
       <Stack gap="xl">
         {/* Header Card */}
         <Card p="xl" radius="md" withBorder>
-          <Group justify="space-between" mb="lg">
-            <Group gap="md">
-              <ActionIcon variant="subtle" size="lg" onClick={handleBack}>
-                <Icons.ArrowLeft size={20} />
-              </ActionIcon>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <Title order={2}>{recipe.name}</Title>
-                <Tooltip
-                  label={recipe.description}
-                  disabled={!recipe.description || recipe.description.length <= 100}
-                >
-                  <Text
-                    size="sm"
-                    c="dimmed"
-                    mt={4}
-                    style={{
-                      maxWidth: '600px',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {recipe.description || ''}
-                  </Text>
-                </Tooltip>
-              </div>
+          <Stack gap="md">
+            {/* First Row: Navigation, Title, Description, and Actions */}
+            <Group justify="space-between" align="flex-start">
+              <Group gap="md" align="flex-start">
+                <ActionIcon variant="subtle" size="lg" onClick={handleBack}>
+                  <Icons.ArrowLeft size={20} />
+                </ActionIcon>
+                <div>
+                  <Title order={2}>{recipe.name}</Title>
+                  {recipe.description && (
+                    <Text size="sm" c="dimmed" mt="xs" style={{ maxWidth: '600px' }}>
+                      {recipe.description} asd
+                    </Text>
+                  )}
+                </div>
+              </Group>
+
+              <Group gap="sm">
+                <Can
+                  perform="export"
+                  on="recipes"
+                  yes={
+                    <Button
+                      leftSection={<Icons.Download size={16} />}
+                      variant="light"
+                      onClick={handleExportRecipe}
+                      loading={exportRecipe.isPending}
+                    >
+                      {t('recipes:actions.export')}
+                    </Button>
+                  }
+                />
+                <Can
+                  perform="create"
+                  on="tasks"
+                  yes={
+                    <Button leftSection={<Icons.Plus size={16} />} onClick={handleCreateTask}>
+                      {t('recipes:actions.createTask')}
+                    </Button>
+                  }
+                />
+                <Can
+                  perform="update"
+                  on="recipes"
+                  yes={
+                    <Button
+                      leftSection={<Icons.Edit size={16} />}
+                      variant="light"
+                      onClick={handleEdit}
+                    >
+                      {t('common:action.edit')}
+                    </Button>
+                  }
+                />
+                <Can
+                  perform="delete"
+                  on="recipes"
+                  yes={
+                    <ActionIcon variant="light" color="red" size="lg" onClick={handleDelete}>
+                      <Icons.Trash size={18} />
+                    </ActionIcon>
+                  }
+                />
+              </Group>
             </Group>
 
-            <Group gap="sm">
-              <Can
-                perform="export"
-                on="recipes"
-                yes={
-                  <Button
-                    leftSection={<Icons.Download size={16} />}
-                    variant="light"
-                    onClick={handleExportRecipe}
-                    loading={exportRecipe.isPending}
-                  >
-                    {t('recipes:actions.export')}
-                  </Button>
-                }
-              />
-              <Can
-                perform="create"
-                on="tasks"
-                yes={
-                  <Button leftSection={<Icons.Plus size={16} />} onClick={handleCreateTask}>
-                    {t('recipes:actions.createTask')}
-                  </Button>
-                }
-              />
-              <Can
-                perform="update"
-                on="recipes"
-                yes={
-                  <Button
-                    leftSection={<Icons.Edit size={16} />}
-                    variant="light"
-                    onClick={handleEdit}
-                  >
-                    {t('common:action.edit')}
-                  </Button>
-                }
-              />
-              <Can
-                perform="delete"
-                on="recipes"
-                yes={
-                  <ActionIcon variant="light" color="red" size="lg" onClick={handleDelete}>
-                    <Icons.Trash size={18} />
-                  </ActionIcon>
-                }
-              />
-            </Group>
-          </Group>
-
-          <Group gap="xl" wrap="nowrap" style={{ overflowX: 'auto' }}>
-            <Group gap="xs">
-              <TaskTypeIcon size={16} style={{ opacity: 0.6 }} />
-              <Text size="sm" c="dimmed">
-                {t('recipes:labels.taskType')}:
-              </Text>
-              <Badge color={getTaskTypeColor(recipe.taskType)} variant="light">
-                {t(`recipes:taskTypes.${recipe.taskType}`)}
-              </Badge>
-            </Group>
-
-            <Group gap="xs">
-              <Icons.Calendar size={16} style={{ opacity: 0.6 }} />
-              <Text size="sm" c="dimmed">
-                {t('recipes:labels.created')}:
-              </Text>
-              <Tooltip label={formatDate(recipe.createdAt)}>
-                <Text size="sm" fw={500}>
-                  {t('common:time.ago', { time: formatDistanceToNow(new Date(recipe.createdAt)) })}
+            {/* Second Row: Metadata */}
+            <Group gap="md" wrap="nowrap" style={{ overflowX: 'auto' }}>
+              <Group gap="xs">
+                <TaskTypeIcon size={16} style={{ opacity: 0.6 }} />
+                <Text size="sm" c="dimmed">
+                  {t('recipes:labels.taskType')}:
                 </Text>
-              </Tooltip>
-            </Group>
+                <Badge color={getTaskTypeColor(recipe.taskType)} variant="light">
+                  {t(`recipes:taskTypes.${recipe.taskType}`)}
+                </Badge>
+              </Group>
 
-            <Group gap="xs">
-              <Icons.Clock size={16} style={{ opacity: 0.6 }} />
-              <Text size="sm" c="dimmed">
-                {t('recipes:labels.lastModified')}:
-              </Text>
-              {recipe.updatedAt ? (
-                <Tooltip label={formatDate(recipe.updatedAt)}>
+              <Group gap="xs">
+                <Icons.Calendar size={16} style={{ opacity: 0.6 }} />
+                <Text size="sm" c="dimmed">
+                  {t('recipes:labels.created')}:
+                </Text>
+                <Tooltip label={formatDate(recipe.createdAt)}>
                   <Text size="sm" fw={500}>
-                    {t('common:time.ago', { time: formatDistanceToNow(new Date(recipe.updatedAt)) })}
+                    {t('common:time.ago', {
+                      time: formatDistanceToNow(new Date(recipe.createdAt)),
+                    })}
                   </Text>
                 </Tooltip>
-              ) : (
-                <Text size="sm" fw={500}>
-                  N/A
+              </Group>
+
+              <Group gap="xs">
+                <Icons.Clock size={16} style={{ opacity: 0.6 }} />
+                <Text size="sm" c="dimmed">
+                  {t('recipes:labels.lastModified')}:
                 </Text>
+                {recipe.updatedAt ? (
+                  <Tooltip label={formatDate(recipe.updatedAt)}>
+                    <Text size="sm" fw={500}>
+                      {t('common:time.ago', {
+                        time: formatDistanceToNow(new Date(recipe.updatedAt)),
+                      })}
+                    </Text>
+                  </Tooltip>
+                ) : (
+                  <Text size="sm" fw={500}>
+                    N/A
+                  </Text>
+                )}
+              </Group>
+
+              {recipe.createdBy && (
+                <Group gap="xs">
+                  <Icons.User size={16} style={{ opacity: 0.6 }} />
+                  <Text size="sm" c="dimmed">
+                    {t('recipes:labels.creator')}:
+                  </Text>
+                  <Text size="sm" fw={500}>
+                    {recipe.createdBy.username}
+                  </Text>
+                </Group>
               )}
             </Group>
-
-            {recipe.createdBy && (
-              <Group gap="xs">
-                <Icons.User size={16} style={{ opacity: 0.6 }} />
-                <Text size="sm" c="dimmed">
-                  {t('recipes:labels.creator')}:
-                </Text>
-                <Text size="sm" fw={500}>
-                  {recipe.createdBy.username}
-                </Text>
-              </Group>
-            )}
-          </Group>
+          </Stack>
         </Card>
 
         {/* Tabs for different sections */}

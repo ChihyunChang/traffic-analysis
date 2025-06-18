@@ -598,61 +598,43 @@ export function createRecipeImportValidationSchema(t: TFunction) {
       }, {
         message: t('recipes:validation.importFileType'),
       }),
+    overwriteExisting: z.boolean().optional().default(false),
     recipeId: z.string({
       required_error: t('recipes:validation.recipeIdRequired'),
     }),
-    overwriteExisting: z.boolean().optional().default(false),
   });
 }
 
 // Recipe Export Options Schema
 export const recipeExportOptionsSchema = z.object({
+  compression: z.enum(['none', 'gzip']).default('none'),
   format: z.enum(['json', 'recipe']).default('json'),
   includeFrame: z.boolean().default(true),
   includeMetadata: z.boolean().default(true),
-  compression: z.enum(['none', 'gzip']).default('none'),
 });
 
 // Recipe Import Data Schema - validates the content of imported recipe files
 export const recipeImportDataSchema = z.object({
-  // Basic recipe information
-  name: z.string().min(1, 'Recipe name is required'),
-  description: z.string().optional(),
-  recipe_kind: recipeKindSchema,
-  
-  // Model configuration
-  modelops_id: z.number().or(z.string()),
-  labels: z.array(
-    z.object({
-      label: z.string(),
-      color: z.string(),
-      confidence: z.number().min(0).max(1),
-      width_threshold: z.number().min(0),
-      height_threshold: z.number().min(0),
-      area_threshold: z.number().min(0).optional(),
-      categorize: z.enum(['special_vehicle', 'construction_vehicle']).optional(),
-    })
-  ),
   
   // Annotations based on recipe type
-  annotations: z.union([
+annotations: z.union([
     // Train detection annotations
     z.object({
-      points: z.array(pointSchema),
+      color: z.string().optional(),
       direction: z.object({
         left: z.enum(['up', 'down']),
         right: z.enum(['up', 'down']),
       }),
-      color: z.string().optional(),
+      points: z.array(pointSchema),
     }),
     // Traffic statistics annotations  
     z.object({
       regions: z.array(
         z.object({
+          color: z.string().optional(),
           id: z.string(),
           name: z.string(),
           points: z.array(pointSchema),
-          color: z.string().optional(),
           roadType: roadTypeSchema.optional(),
         })
       ).optional(),
@@ -665,22 +647,69 @@ export const recipeImportDataSchema = z.object({
     }),
   ]).optional(),
   
-  // Parameters
-  params: z.object({
-    frame_step: z.number().positive().optional().default(5),
-    determination_method: z.enum(['center', 'bottom_center']).optional(),
-  }).optional(),
+
+
+description: z.string().optional(),
   
-  // Frame data (base64 encoded image)
-  frame: z.string().optional(),
+
+
+
+// Frame data (base64 encoded image)
+frame: z.string().optional(),
   
-  // Metadata
-  metadata: z.object({
+  
+  
+
+
+
+labels: z.array(
+    z.object({
+      area_threshold: z.number().min(0).optional(),
+      categorize: z.enum(['special_vehicle', 'construction_vehicle']).optional(),
+      color: z.string(),
+      confidence: z.number().min(0).max(1),
+      height_threshold: z.number().min(0),
+      label: z.string(),
+      width_threshold: z.number().min(0),
+    })
+  ),
+  
+
+
+
+// Metadata
+metadata: z.object({
+    checksum: z.string().optional(),
     exportedAt: z.string().optional(),
     exportedBy: z.string().optional(),
     version: z.string().optional(),
-    checksum: z.string().optional(),
   }).optional(),
+  
+  
+  
+
+
+// Model configuration
+modelops_id: z.number().or(z.string()),
+  
+  
+  
+
+// Basic recipe information
+name: z.string().min(1, 'Recipe name is required'),
+  
+  
+  
+
+// Parameters
+params: z.object({
+    determination_method: z.enum(['center', 'bottom_center']).optional(),
+    frame_step: z.number().positive().optional().default(5),
+  }).optional(),
+  
+  
+  
+recipe_kind: recipeKindSchema,
 }).refine(
   (data) => {
     // Validate that annotations match the recipe kind
@@ -700,7 +729,7 @@ export const recipeImportDataSchema = z.object({
 
 // Recipe Export Response Schema
 export const recipeExportResponseSchema = z.object({
-  success: z.boolean(),
+  contentType: z.string(),
   data: z.union([
     // JSON export
     recipeImportDataSchema,
@@ -708,27 +737,27 @@ export const recipeExportResponseSchema = z.object({
     z.instanceof(Blob),
   ]),
   filename: z.string(),
-  contentType: z.string(),
   size: z.number().optional(),
+  success: z.boolean(),
 });
 
 // Recipe Import Response Schema
 export const recipeImportResponseSchema = z.object({
-  success: z.boolean(),
+  errors: z.array(z.string()).optional(),
   message: z.string(),
   recipe: apiRecipeSchema.optional(),
+  success: z.boolean(),
   warnings: z.array(z.string()).optional(),
-  errors: z.array(z.string()).optional(),
 });
 
 // Recipe Batch Import Schema - for importing multiple recipes
 export const recipeBatchImportSchema = z.object({
-  recipes: z.array(recipeImportDataSchema),
   options: z.object({
-    skipDuplicates: z.boolean().default(true),
     overwriteExisting: z.boolean().default(false),
+    skipDuplicates: z.boolean().default(true),
     validateOnly: z.boolean().default(false),
   }).optional(),
+  recipes: z.array(recipeImportDataSchema),
 });
 
 // Recipe Import/Export Error Schemas
@@ -744,9 +773,9 @@ export const recipeImportErrorSchema = z.object({
     'FILE_TOO_LARGE',
     'PERMISSION_DENIED',
   ]),
-  message: z.string(),
   details: z.record(z.unknown()).optional(),
   field: z.string().optional(),
+  message: z.string(),
 });
 
 export const recipeExportErrorSchema = z.object({
@@ -791,8 +820,8 @@ export function validateRecipeImportFile(file: File): { isValid: boolean; errors
   }
   
   return {
-    isValid: errors.length === 0,
     errors,
+    isValid: errors.length === 0,
   };
 }
 

@@ -326,8 +326,8 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
     // Map creator info if available
     createdBy: apiRecipe.created_user,
 
-    // Use the description from API as the recipe name for UI
-    description: '',
+    // Map description from API
+    description: apiRecipe.description || '',
 
     extractedFrame: frameUrl,
 

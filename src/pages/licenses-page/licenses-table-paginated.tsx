@@ -93,7 +93,7 @@ export function LicensesTablePaginated({
     
     try {
       await updateLicenseMutation.mutateAsync({
-        data: { is_default: true, description: license.description },
+        data: { description: license.description, is_default: true },
         id: license.id,
       });
       // Notification is handled by the useUpdateLicense hook

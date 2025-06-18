@@ -62,6 +62,8 @@ import {
   IconLogout,
   IconMail,
   IconMap,
+  IconMaximize,
+  IconMinus,
   IconMoonStars,
   IconPalette,
   IconPencil,
@@ -100,6 +102,8 @@ import {
   IconVideo,
   IconWifi,
   IconX,
+  IconZoomIn,
+  IconZoomOut,
 } from "@tabler/icons-react";
 
 export const RawIcons = {
@@ -201,7 +205,9 @@ export const RawIcons = {
   TrendingUp: IconTrendingUp,
   Upload: IconUpload,
   User: IconUser,
+  Maximize: IconMaximize,
   UserCheck: IconUserCheck,
+  Minus: IconMinus,
   UserCircle: IconUserCircle,
   UserOff: IconUserOff,
   Users: IconUsers,
@@ -209,4 +215,6 @@ export const RawIcons = {
   Video: IconVideo,
   Wifi: IconWifi,
   X: IconX,
+  ZoomIn: IconZoomIn,
+  ZoomOut: IconZoomOut,
 };
