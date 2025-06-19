@@ -165,7 +165,6 @@
     "minSize": "Min size: {{width}}×{{height}}px",
     "regionSetup": "Region Setup",
     "modelConfig": "Model Config",
-    "overflowDemo": "Overflow Demo",
     "area": "Area",
     "version": "Version {{version}}"
   },

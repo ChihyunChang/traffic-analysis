@@ -161,7 +161,6 @@
     "minSize": "最小尺寸：{{width}}×{{height}}像素",
     "regionSetup": "區域設置",
     "modelConfig": "模型配置",
-    "overflowDemo": "溢出演示",
     "area": "區域",
     "version": "版本 {{version}}"
   },

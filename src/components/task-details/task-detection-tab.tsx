@@ -1,4 +1,4 @@
-import { Center, Loader, Stack, Text } from '@mantine/core';
+import { Center, Stack, Text } from '@mantine/core';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -58,7 +58,7 @@ export const TaskDetectionTab: React.FC<TaskDetectionTabProps> = ({
   const { t } = useTranslation(['tasks']);
   // Don't show loading state here since it's handled at the parent level
   // This prevents double loading indicators
-  
+
   // If recipe is still loading, return null to prevent rendering incomplete UI
   if (isRecipeLoading) {
     return null;
@@ -123,7 +123,6 @@ export const TaskDetectionTab: React.FC<TaskDetectionTabProps> = ({
       // Task control props
       taskStatus={task.status}
       taskProgress={task.progress}
-      taskStartedAt={task.startedAt || task.start_time}
       getStatusColor={getStatusColor}
       onStart={onStart}
       onStop={onStop}

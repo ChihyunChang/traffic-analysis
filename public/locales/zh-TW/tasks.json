@@ -7,14 +7,14 @@
     "viewDetails": "查看詳情",
     "viewMetrics": "檢視指標"
   },
-  
+
   "// ========== BACK TO TASKS ==========": "",
   "backToTasks": "返回任務",
-  
+
   "// ========== CREATE TASK ==========": "",
   "createTask": "建立任務",
   "createTaskDescription": "建立新的交通分析任務",
-  
+
   "// ========== CREATION ==========": "",
   "creation": {
     "createTask": "建立任務",
@@ -33,13 +33,13 @@
     "startImmediately": "立即啟動辨識",
     "taskConfiguration": "任務配置"
   },
-  
+
   "// ========== DELETE TASK ==========": "",
   "deleteTask": "刪除任務",
-  
+
   "// ========== DESCRIPTION ==========": "",
   "description": "監控和管理您的交通分析任務",
-  
+
   "// ========== EDIT ==========": "",
   "edit": {
     "description": "更新 {{name}} 的任務設定",
@@ -48,12 +48,12 @@
     "title": "編輯任務",
     "updateTask": "更新任務"
   },
-  
+
   "// ========== FILTERS ==========": "",
   "filters": {
     "status": "狀態"
   },
-  
+
   "// ========== MODALS ==========": "",
   "modals": {
     "deleteTask": {
@@ -67,13 +67,13 @@
       "title": "停止任務"
     }
   },
-  
+
   "// ========== NO DESCRIPTION ==========": "",
   "noDescription": "無描述",
-  
+
   "// ========== NO TASKS ==========": "",
   "noTasks": "沒有找到任務",
-  
+
   "// ========== NOTIFICATIONS ==========": "",
   "notifications": {
     "taskCreated": "任務已建立",
@@ -99,12 +99,12 @@
     "taskFailed": "任務失敗",
     "taskFailedMessage": "任務 '{{name}}' 失敗。請檢查日誌以獲取詳細信息"
   },
-  
+
   "// ========== START/STOP TASK ==========": "",
   "startTask": "開始任務",
   "stopTask": "停止任務",
   "restartTask": "重新開始任務",
-  
+
   "// ========== TABLE ==========": "",
   "table": {
     "createdAt": "建立時間",
@@ -118,10 +118,10 @@
     "duration": "執行時間",
     "creator": "建立者"
   },
-  
+
   "// ========== TASK NOT FOUND ==========": "",
   "taskNotFound": "找不到任務",
-  
+
   "// ========== TITLE ==========": "",
   "title": "任務",
 
@@ -180,10 +180,6 @@
       "failed": "檢查任務日誌以獲取錯誤詳情",
       "completed": "任務成功完成。您可以重新啟動以再次執行。",
       "stopped": "任務已手動停止。您可以重新啟動以繼續。"
-    },
-    "demoMode": {
-      "title": "示範模式已啟用",
-      "message": "正在播放示範影片與模擬偵測結果"
     }
   },
 

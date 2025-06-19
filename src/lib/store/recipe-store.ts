@@ -4,24 +4,30 @@ import type { Region, RegionConnection, RoadType, TaskType } from '../../types/r
 import { getBaseTaskType } from '../constants/task-types';
 import type { APIModelLabel, UIModelLabel } from '../validator/model';
 import { toAPILabel, toUILabel } from '../validator/model';
+import type { RecipeResponse } from '../validator/recipe';
+import { RecipeKind } from '../validator/recipe';
 
 // Type guards to determine label format
 function isAPIFormatLabel(label: unknown): label is APIModelLabel {
-  return typeof label === 'object' && 
-         label !== null && 
-         'label' in label && 
-         'area_threshold' in label && 
-         'height_threshold' in label && 
-         'width_threshold' in label;
+  return (
+    typeof label === 'object' &&
+    label !== null &&
+    'label' in label &&
+    'area_threshold' in label &&
+    'height_threshold' in label &&
+    'width_threshold' in label
+  );
 }
 
 function isUIFormatLabel(label: unknown): label is UIModelLabel {
-  return typeof label === 'object' && 
-         label !== null && 
-         'name' in label && 
-         'areaThreshold' in label && 
-         'heightThreshold' in label && 
-         'widthThreshold' in label;
+  return (
+    typeof label === 'object' &&
+    label !== null &&
+    'name' in label &&
+    'areaThreshold' in label &&
+    'heightThreshold' in label &&
+    'widthThreshold' in label
+  );
 }
 
 // Helper function to convert any label format to UI format
@@ -29,11 +35,11 @@ function normalizeToUILabel(label: unknown, index: number): UIModelLabel {
   if (isAPIFormatLabel(label)) {
     return toUILabel(label, index);
   }
-  
+
   if (isUIFormatLabel(label)) {
     return label;
   }
-  
+
   // Fallback for partial/legacy formats - assume it's a partial UI label
   const partialLabel = label as Partial<UIModelLabel & APIModelLabel>;
   return {
@@ -49,8 +55,6 @@ function normalizeToUILabel(label: unknown, index: number): UIModelLabel {
     ...(partialLabel.categorize && { categorize: partialLabel.categorize }),
   };
 }
-import type { RecipeResponse } from '../validator/recipe';
-import { RecipeKind } from '../validator/recipe';
 
 // API payload types - updated for OpenAPI spec
 // TrainDetectionPayload - for train_detection_* recipes
@@ -64,7 +68,10 @@ export interface TrainDetectionPayload {
     label: string;
     categorize?: string;
   }>;
-  recipe_kind: RecipeKind.TRAIN_DETECTION_TRA | RecipeKind.TRAIN_DETECTION_THSR | RecipeKind.TRAIN_DETECTION_METRO; // API expects these exact values
+  recipe_kind:
+    | RecipeKind.TRAIN_DETECTION_TRA
+    | RecipeKind.TRAIN_DETECTION_THSR
+    | RecipeKind.TRAIN_DETECTION_METRO; // API expects these exact values
   // Legacy fields removed - using recipe_kind as single source of truth
   frame?: string;
   points: Array<{ x: number; y: number }>;
@@ -92,7 +99,10 @@ export interface TrafficStatisticsPayload {
     label: string;
     categorize?: string;
   }>;
-  recipe_kind: RecipeKind.TRAFFIC_STATISTICS_STRAIGHT_ROAD | RecipeKind.TRAFFIC_STATISTICS_INTERSECTION | RecipeKind.TRAFFIC_STATISTICS_T_JUNCTION; // API expects these exact values
+  recipe_kind:
+    | RecipeKind.TRAFFIC_STATISTICS_STRAIGHT_ROAD
+    | RecipeKind.TRAFFIC_STATISTICS_INTERSECTION
+    | RecipeKind.TRAFFIC_STATISTICS_T_JUNCTION; // API expects these exact values
   // Legacy fields removed - using recipe_kind as single source of truth
   frame?: string;
   polygons: Array<{
@@ -206,15 +216,12 @@ const initialFormState: RecipeFormValues = {
   // Basic info
   name: '',
 
-  
   // Points for train detection
-points: undefined,
+  points: undefined,
 
-  
-// Regions
-regions: [] as Region[],
+  // Regions
+  regions: [] as Region[],
 
-  
   roadType: undefined,
 
   sceneType: '',
@@ -414,7 +421,6 @@ export const useRecipeStore = create<RecipeState>((set) => ({
     const state = useRecipeStore.getState();
     const { formValues } = state;
 
-
     if (!formValues.modelConfig || !formValues.extractedFrame) {
       return null;
     }
@@ -458,9 +464,9 @@ export const useRecipeStore = create<RecipeState>((set) => ({
             formValues.extractedFrame.includes('imageDataUrl')));
 
       // Use points directly
-      const points = formValues.points.map(p => ({
+      const points = formValues.points.map((p) => ({
         x: Math.round(p.x),
-        y: Math.round(p.y)
+        y: Math.round(p.y),
       }));
 
       // Map train directions from UI to API format
@@ -473,21 +479,26 @@ export const useRecipeStore = create<RecipeState>((set) => ({
       };
 
       // Determine train subtype from task type
-      const subtype = formValues.taskType.includes('tra') ? 'tra' 
-        : formValues.taskType.includes('thsr') ? 'thsr'
-        : formValues.taskType.includes('metro') ? 'metro'
-        : 'tra'; // default
+      const subtype = formValues.taskType.includes('tra')
+        ? 'tra'
+        : formValues.taskType.includes('thsr')
+          ? 'thsr'
+          : formValues.taskType.includes('metro')
+            ? 'metro'
+            : 'tra'; // default
 
       // Map task type to proper recipe_kind for API
-      const recipe_kind: TrainDetectionPayload['recipe_kind'] = 
-        subtype === 'metro' ? RecipeKind.TRAIN_DETECTION_METRO 
-        : subtype === 'thsr' ? RecipeKind.TRAIN_DETECTION_THSR
-        : RecipeKind.TRAIN_DETECTION_TRA;
+      const recipe_kind: TrainDetectionPayload['recipe_kind'] =
+        subtype === 'metro'
+          ? RecipeKind.TRAIN_DETECTION_METRO
+          : subtype === 'thsr'
+            ? RecipeKind.TRAIN_DETECTION_THSR
+            : RecipeKind.TRAIN_DETECTION_TRA;
 
       const payload: TrainDetectionPayload = {
         ...(shouldIncludeFrame && { frame: formValues.extractedFrame }),
         direction,
-        modelops_id: modelId, 
+        modelops_id: modelId,
         models,
         points,
         recipe_kind,
@@ -497,7 +508,9 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         // Add inference step if provided
         ...(formValues.inferenceStep && { inference_step: formValues.inferenceStep }),
         // Include color from the first region if available
-        ...(formValues.regions && formValues.regions.length > 0 && formValues.regions[0].color && { color: formValues.regions[0].color }),
+        ...(formValues.regions &&
+          formValues.regions.length > 0 &&
+          formValues.regions[0].color && { color: formValues.regions[0].color }),
       };
 
       return payload;
@@ -514,16 +527,16 @@ export const useRecipeStore = create<RecipeState>((set) => ({
             formValues.extractedFrame.includes('imageDataUrl')));
 
       // Map task type to proper recipe_kind for API
-      const recipe_kind: TrafficStatisticsPayload['recipe_kind'] = 
-        formValues.taskType.includes('intersection') || formValues.taskType.includes('cross') 
-        ? RecipeKind.TRAFFIC_STATISTICS_INTERSECTION
-        : formValues.taskType.includes('t_junction')
-        ? RecipeKind.TRAFFIC_STATISTICS_T_JUNCTION 
-        : RecipeKind.TRAFFIC_STATISTICS_STRAIGHT_ROAD;
+      const recipe_kind: TrafficStatisticsPayload['recipe_kind'] =
+        formValues.taskType.includes('intersection') || formValues.taskType.includes('cross')
+          ? RecipeKind.TRAFFIC_STATISTICS_INTERSECTION
+          : formValues.taskType.includes('t_junction')
+            ? RecipeKind.TRAFFIC_STATISTICS_T_JUNCTION
+            : RecipeKind.TRAFFIC_STATISTICS_STRAIGHT_ROAD;
 
       const payload: TrafficStatisticsPayload = {
         ...(shouldIncludeFrame && { frame: formValues.extractedFrame }),
-        modelops_id: modelId, 
+        modelops_id: modelId,
         models,
         polygons: formValues.regions.map((region) => ({
           id: region.id,
@@ -544,10 +557,12 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         ...(formValues.inferenceStep && { inference_step: formValues.inferenceStep }),
         // Map UI detection point to API determination_method
         ...(formValues.detectionPoint && {
-          determination_method: 
-            formValues.detectionPoint === 'bottom-center' ? 'bottom_center' :
-            formValues.detectionPoint === 'any-corner' ? 'any_corner_point' :
-            formValues.detectionPoint // 'center' maps directly
+          determination_method:
+            formValues.detectionPoint === 'bottom-center'
+              ? 'bottom_center'
+              : formValues.detectionPoint === 'any-corner'
+                ? 'any_corner_point'
+                : formValues.detectionPoint, // 'center' maps directly
         }),
       };
 
@@ -578,7 +593,7 @@ export const useRecipeStore = create<RecipeState>((set) => ({
       useRecipeStore.getState().addRecipe(recipe);
 
       const existingRecipe = recipe;
-      // Handle frameImageUrl for demo recipes
+      // Handle frameImageUrl for recipes
       let extractedFrameData = null;
       const existingRecipeWithFrame = existingRecipe as RecipeResponse & { frameImageUrl?: string };
       if (existingRecipeWithFrame.frameImageUrl) {
@@ -623,7 +638,7 @@ export const useRecipeStore = create<RecipeState>((set) => ({
           modelConfig: existingRecipe.modelConfig
             ? {
                 confidence: existingRecipe.confidenceThreshold || 0.5,
-                labels: existingRecipe.modelConfig.labels.map((label, index) => 
+                labels: existingRecipe.modelConfig.labels.map((label, index) =>
                   normalizeToUILabel(label, index)
                 ),
                 modelId: existingRecipe.modelId,
@@ -638,11 +653,10 @@ export const useRecipeStore = create<RecipeState>((set) => ({
           // Basic info
           name: existingRecipe.name,
 
-          
           points: existingRecipe.points,
 
           // Regions and connections
-regions: existingRecipe.regions || [],
+          regions: existingRecipe.regions || [],
 
           roadType: existingRecipe.roadType,
 
@@ -655,7 +669,7 @@ regions: existingRecipe.regions || [],
 
           // Video data
           videoId: existingRecipe.videoId || '',
-          videoName: existingRecipe.videoName || 'Demo Video',
+          videoName: existingRecipe.videoName || '',
         },
         isDirty: false,
         isLoadingEdit: false,
@@ -806,14 +820,13 @@ regions: existingRecipe.regions || [],
       isDirty: true,
     })),
 
-  
   setShowNameError: (show) =>
     set((state) => ({
       formValues: { ...state.formValues, showNameError: show },
     })),
 
   // Task type
-setTaskType: (taskType) =>
+  setTaskType: (taskType) =>
     set((state) => ({
       formValues: { ...state.formValues, taskType },
       isDirty: true,

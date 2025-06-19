@@ -112,12 +112,21 @@ export function RecipesList() {
         accessorKey: 'createdAt',
         cell: (info) => {
           const createdAt = info.getValue() as string;
-          const locale = i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US';
+          // Handle various Chinese locale formats
+          const locale = i18n.language?.startsWith('zh') ? 'zh-TW' : 'en-US';
+          
           return (
-            <Tooltip label={formatDateTime(createdAt, locale)}>
-              <Text size="sm" c="dimmed">
-                {formatRelativeTime(createdAt, locale)}
-              </Text>
+            <Tooltip 
+              label={formatDateTime(createdAt, locale)} 
+              withArrow
+              position="top"
+              transitionProps={{ transition: 'fade', duration: 200 }}
+            >
+              <span style={{ display: 'inline-block' }}>
+                <Text size="sm" c="dimmed" style={{ cursor: 'help' }}>
+                  {formatRelativeTime(createdAt, locale)}
+                </Text>
+              </span>
             </Tooltip>
           );
         },

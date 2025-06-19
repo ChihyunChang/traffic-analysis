@@ -378,7 +378,10 @@ export function TaskDetailsPage() {
                 {t('recipes:labels.created')}:
               </Text>
               <Tooltip
-                label={formatDateTime(task.createdAt || task.created_time || new Date().toISOString(), i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}
+                label={formatDateTime(
+                  task.createdAt || task.created_time || new Date().toISOString(),
+                  i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US'
+                )}
               >
                 <Text size="sm" fw={500}>
                   {formatRelativeTime(
@@ -395,9 +398,17 @@ export function TaskDetailsPage() {
                 {t('recipes:labels.lastModified')}:
               </Text>
               {task.updated_time ? (
-                <Tooltip label={formatDateTime(task.updated_time, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}>
+                <Tooltip
+                  label={formatDateTime(
+                    task.updated_time,
+                    i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US'
+                  )}
+                >
                   <Text size="sm" fw={500}>
-                    {formatRelativeTime(task.updated_time, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}
+                    {formatRelativeTime(
+                      task.updated_time,
+                      i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US'
+                    )}
                   </Text>
                 </Tooltip>
               ) : (
@@ -448,13 +459,18 @@ export function TaskDetailsPage() {
             isStopping={isStoppingTask}
             isRestarting={isStartingTask}
             getStatusColor={() => {
-              switch (task.status) {
+              const displayStatus =
+                isStoppingTask && task.status === 'stopped' ? 'stopping' : task.status;
+              switch (displayStatus) {
+                case 'not_started':
+                  return 'gray';
                 case 'running':
                   return 'blue';
                 case 'completed':
                   return 'green';
                 case 'failed':
                   return 'red';
+                case 'stopping':
                 case 'stopped':
                   return 'orange';
                 case 'pending':

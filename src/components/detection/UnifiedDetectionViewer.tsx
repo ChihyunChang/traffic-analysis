@@ -38,7 +38,6 @@ interface UnifiedDetectionViewerProps {
   // Task control props
   taskStatus?: TaskStatus;
   taskProgress?: number;
-  taskStartedAt?: string;
   getStatusColor?: () => string;
   onStart?: () => void;
   onStop?: () => void;
@@ -58,7 +57,6 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
   // Task control props
   taskStatus = 'not_started',
   taskProgress = 0,
-  taskStartedAt,
   getStatusColor,
   onStart,
   onStop,
@@ -67,7 +65,7 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
   isStopping = false,
   isRestarting = false,
 }) => {
-  const { t, i18n } = useTranslation(['common', 'components', 'tasks', 'taskControl']);
+  const { t } = useTranslation(['common', 'components', 'tasks', 'taskControl']);
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
@@ -460,6 +458,14 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
       }
     }
   }, []);
+
+  // Determine display status
+  const getDisplayStatus = () => {
+    if (isStopping && taskStatus === 'running') {
+      return 'stopping';
+    }
+    return taskStatus;
+  };
 
   return (
     <Stack gap="md">
