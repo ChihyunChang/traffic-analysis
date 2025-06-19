@@ -1,4 +1,5 @@
 import {
+  ActionIcon,
   Badge,
   Box,
   Card,
@@ -6,6 +7,7 @@ import {
   Divider,
   Group,
   Paper,
+  Progress,
   ScrollArea,
   Select,
   Stack,
@@ -18,6 +20,7 @@ import {
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Icons } from '@/components/icons';
 import { TaskProgressDisplay } from '@/components/task-dashboard/task-progress-display';
 import type { Task, TaskStatus } from '@/types/task';
 
@@ -218,35 +221,298 @@ export function TaskStatusTestPage() {
           </ScrollArea>
         </Card>
 
-        {/* Test 3: Table view with constrained width */}
+        {/* Test 3: Table view with multiple design options */}
         <Card withBorder>
-          <Text fw={600} mb="md">Test 3: Table View (Constrained Width)</Text>
-          <Box style={{ width: containerWidth, overflow: 'auto' }}>
-            <Table striped>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Task Name</Table.Th>
-                  <Table.Th style={{ width: '160px' }}>Status</Table.Th>
-                  <Table.Th>Progress</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {mockTasks.map(task => (
-                  <Table.Tr key={task.id}>
-                    <Table.Td>{task.name}</Table.Td>
-                    <Table.Td>
-                      {useProgressDisplay ? (
-                        <TaskProgressDisplay task={task} showBadge={true} />
-                      ) : (
-                        renderStatusBadge(task.status, badgeSize)
-                      )}
-                    </Table.Td>
-                    <Table.Td>{task.progress}%</Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          </Box>
+          <Text fw={600} mb="md">Test 3: Table View - Multiple Design Options</Text>
+          <Stack gap="lg">
+            {/* Option 1: Standard (Current Implementation) */}
+            <div>
+              <Text size="sm" fw={500} mb="xs">Option 1: Standard Layout</Text>
+              <Box style={{ width: containerWidth, overflow: 'auto' }}>
+                <Table striped>
+                  <Table.Thead>
+                    <Table.Tr>
+                      <Table.Th>Task Name</Table.Th>
+                      <Table.Th style={{ width: '160px' }}>Status</Table.Th>
+                      <Table.Th>Progress</Table.Th>
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
+                    {mockTasks.map(task => (
+                      <Table.Tr key={task.id}>
+                        <Table.Td>{task.name}</Table.Td>
+                        <Table.Td>
+                          {useProgressDisplay ? (
+                            <TaskProgressDisplay task={task} showBadge={true} />
+                          ) : (
+                            renderStatusBadge(task.status, badgeSize)
+                          )}
+                        </Table.Td>
+                        <Table.Td>{task.progress}%</Table.Td>
+                      </Table.Tr>
+                    ))}
+                  </Table.Tbody>
+                </Table>
+              </Box>
+            </div>
+
+            <Divider />
+
+            {/* Option 2: Combined Status Column */}
+            <div>
+              <Text size="sm" fw={500} mb="xs">Option 2: Combined Status Column (Badge + Progress)</Text>
+              <Box style={{ width: containerWidth, overflow: 'auto' }}>
+                <Table striped>
+                  <Table.Thead>
+                    <Table.Tr>
+                      <Table.Th>Task Name</Table.Th>
+                      <Table.Th style={{ width: '240px' }}>Status</Table.Th>
+                      <Table.Th>Actions</Table.Th>
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
+                    {mockTasks.map(task => (
+                      <Table.Tr key={task.id}>
+                        <Table.Td>{task.name}</Table.Td>
+                        <Table.Td>
+                          <Group gap="sm" wrap="nowrap">
+                            {renderStatusBadge(task.status, 'sm')}
+                            {(task.status === 'running' || task.status === 'pending') && (
+                              <Box style={{ flex: 1, minWidth: '80px' }}>
+                                <Progress
+                                  value={task.progress || 0}
+                                  color={getStatusColor(task.status)}
+                                  size="xs"
+                                  radius="xl"
+                                  animated={task.status === 'running'}
+                                />
+                              </Box>
+                            )}
+                            <Text size="xs" c="dimmed" style={{ minWidth: '35px', textAlign: 'right' }}>
+                              {task.progress}%
+                            </Text>
+                          </Group>
+                        </Table.Td>
+                        <Table.Td>
+                          <ActionIcon variant="subtle" size="sm">
+                            <Icons.Dots size={16} />
+                          </ActionIcon>
+                        </Table.Td>
+                      </Table.Tr>
+                    ))}
+                  </Table.Tbody>
+                </Table>
+              </Box>
+            </div>
+
+            <Divider />
+
+            {/* Option 3: Inline Progress with Badge Overlay */}
+            <div>
+              <Text size="sm" fw={500} mb="xs">Option 3: Inline Progress with Badge Overlay</Text>
+              <Box style={{ width: containerWidth, overflow: 'auto' }}>
+                <Table striped>
+                  <Table.Thead>
+                    <Table.Tr>
+                      <Table.Th>Task Name</Table.Th>
+                      <Table.Th style={{ width: '200px' }}>Status</Table.Th>
+                      <Table.Th>Details</Table.Th>
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
+                    {mockTasks.map(task => (
+                      <Table.Tr key={task.id}>
+                        <Table.Td>{task.name}</Table.Td>
+                        <Table.Td>
+                          <Box style={{ position: 'relative' }}>
+                            <Progress
+                              value={task.progress || 0}
+                              color={getStatusColor(task.status)}
+                              size="lg"
+                              radius="md"
+                              style={{ backgroundColor: 'var(--mantine-color-gray-1)' }}
+                            />
+                            <div style={{
+                              position: 'absolute',
+                              top: '50%',
+                              left: '50%',
+                              transform: 'translate(-50%, -50%)',
+                              pointerEvents: 'none',
+                            }}>
+                              <Badge
+                                color={getStatusColor(task.status)}
+                                variant={task.progress > 50 ? 'white' : 'light'}
+                                size="sm"
+                                style={{ textTransform: 'uppercase' }}
+                              >
+                                {t(`tasks:status.${task.status}`)}
+                              </Badge>
+                            </div>
+                          </Box>
+                        </Table.Td>
+                        <Table.Td>
+                          <Text size="xs" c="dimmed">{task.progress}% complete</Text>
+                        </Table.Td>
+                      </Table.Tr>
+                    ))}
+                  </Table.Tbody>
+                </Table>
+              </Box>
+            </div>
+
+            <Divider />
+
+            {/* Option 4: Vertical Stack Layout */}
+            <div>
+              <Text size="sm" fw={500} mb="xs">Option 4: Vertical Stack Layout</Text>
+              <Box style={{ width: containerWidth, overflow: 'auto' }}>
+                <Table striped>
+                  <Table.Thead>
+                    <Table.Tr>
+                      <Table.Th>Task Name</Table.Th>
+                      <Table.Th style={{ width: '180px' }}>Status</Table.Th>
+                      <Table.Th>Created</Table.Th>
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
+                    {mockTasks.map(task => (
+                      <Table.Tr key={task.id}>
+                        <Table.Td>{task.name}</Table.Td>
+                        <Table.Td>
+                          <Stack gap={4}>
+                            <Group justify="space-between" wrap="nowrap">
+                              {renderStatusBadge(task.status, 'sm')}
+                              <Text size="xs" fw={500} c={getStatusColor(task.status)}>
+                                {task.progress}%
+                              </Text>
+                            </Group>
+                            <Progress
+                              value={task.progress || 0}
+                              color={getStatusColor(task.status)}
+                              size="xs"
+                              radius="xl"
+                              animated={task.status === 'running'}
+                            />
+                          </Stack>
+                        </Table.Td>
+                        <Table.Td>
+                          <Text size="xs" c="dimmed">2 hours ago</Text>
+                        </Table.Td>
+                      </Table.Tr>
+                    ))}
+                  </Table.Tbody>
+                </Table>
+              </Box>
+            </div>
+
+            <Divider />
+
+            {/* Option 5: Minimal with Icon */}
+            <div>
+              <Text size="sm" fw={500} mb="xs">Option 5: Minimal with Status Icon</Text>
+              <Box style={{ width: containerWidth, overflow: 'auto' }}>
+                <Table striped>
+                  <Table.Thead>
+                    <Table.Tr>
+                      <Table.Th>Task Name</Table.Th>
+                      <Table.Th style={{ width: '120px' }}>Status</Table.Th>
+                      <Table.Th style={{ width: '100px' }}>Progress</Table.Th>
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
+                    {mockTasks.map(task => {
+                      const Icon = task.status === 'completed' ? Icons.CircleCheck :
+                                  task.status === 'failed' ? Icons.CircleX :
+                                  task.status === 'running' ? Icons.Clock :
+                                  task.status === 'stopped' ? Icons.PlayerStop :
+                                  task.status === 'pending' ? Icons.Clock :
+                                  Icons.Circle;
+                      
+                      return (
+                        <Table.Tr key={task.id}>
+                          <Table.Td>{task.name}</Table.Td>
+                          <Table.Td>
+                            <Group gap="xs" wrap="nowrap">
+                              <Icon
+                                size={16}
+                                style={{ color: `var(--mantine-color-${getStatusColor(task.status)}-6)` }}
+                              />
+                              <Text size="sm" fw={500} c={getStatusColor(task.status)}>
+                                {t(`tasks:status.${task.status}`)}
+                              </Text>
+                            </Group>
+                          </Table.Td>
+                          <Table.Td>
+                            <Group gap="xs" wrap="nowrap">
+                              <Progress
+                                value={task.progress || 0}
+                                color={getStatusColor(task.status)}
+                                size="xs"
+                                radius="xl"
+                                style={{ flex: 1, minWidth: '40px' }}
+                              />
+                              <Text size="xs" c="dimmed" style={{ minWidth: '30px' }}>
+                                {task.progress}%
+                              </Text>
+                            </Group>
+                          </Table.Td>
+                        </Table.Tr>
+                      );
+                    })}
+                  </Table.Tbody>
+                </Table>
+              </Box>
+            </div>
+
+            <Divider />
+
+            {/* Option 6: Compact Single Column */}
+            <div>
+              <Text size="sm" fw={500} mb="xs">Option 6: Compact Single Column</Text>
+              <Box style={{ width: containerWidth, overflow: 'auto' }}>
+                <Table striped>
+                  <Table.Thead>
+                    <Table.Tr>
+                      <Table.Th>Task</Table.Th>
+                      <Table.Th style={{ width: '40px' }}>Actions</Table.Th>
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
+                    {mockTasks.map(task => (
+                      <Table.Tr key={task.id}>
+                        <Table.Td>
+                          <Stack gap={6}>
+                            <Group justify="space-between" wrap="nowrap">
+                              <Text size="sm" fw={500}>{task.name}</Text>
+                              {renderStatusBadge(task.status, 'xs' as any)}
+                            </Group>
+                            <Group gap="xs" wrap="nowrap">
+                              <Progress
+                                value={task.progress || 0}
+                                color={getStatusColor(task.status)}
+                                size="xs"
+                                radius="xl"
+                                style={{ flex: 1 }}
+                                animated={task.status === 'running'}
+                              />
+                              <Text size="xs" c="dimmed" style={{ minWidth: '35px', textAlign: 'right' }}>
+                                {task.progress}%
+                              </Text>
+                            </Group>
+                          </Stack>
+                        </Table.Td>
+                        <Table.Td>
+                          <ActionIcon variant="subtle" size="sm">
+                            <Icons.Dots size={16} />
+                          </ActionIcon>
+                        </Table.Td>
+                      </Table.Tr>
+                    ))}
+                  </Table.Tbody>
+                </Table>
+              </Box>
+            </div>
+          </Stack>
         </Card>
 
         {/* Test 4: Mobile view simulation */}

@@ -51,6 +51,15 @@ export const TrafficStatisticsDisplay: React.FC<TrafficStatisticsDisplayProps> =
     return counts;
   }, [currentPredictions]);
 
+  // Get all unique vehicle types across all results
+  const allVehicleTypes = useMemo(() => {
+    const types = new Set<string>();
+    results.forEach(result => {
+      Object.keys(result.counts).forEach(type => types.add(type));
+    });
+    return Array.from(types).sort();
+  }, [results]);
+
   // Extract colors from predictions and build a comprehensive color map
   const vehicleColorMap = useMemo(() => {
     const colorMap: Record<string, string> = {};
@@ -85,15 +94,6 @@ export const TrafficStatisticsDisplay: React.FC<TrafficStatisticsDisplayProps> =
       });
     }
   }, [results.length, regions.length, currentPredictions.length]);
-
-  // Get all unique vehicle types across all results
-  const allVehicleTypes = useMemo(() => {
-    const types = new Set<string>();
-    results.forEach(result => {
-      Object.keys(result.counts).forEach(type => types.add(type));
-    });
-    return Array.from(types).sort();
-  }, [results]);
 
   // Group results by hour (like in the HTML example)
   const hourlyStats = useMemo(() => {
