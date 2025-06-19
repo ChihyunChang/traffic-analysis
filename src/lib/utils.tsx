@@ -100,6 +100,16 @@ export function formatDateSimple(dateString: string): string {
 // Re-export getTaskTypeColor from constants
 export { getTaskTypeColor } from './constants/task-types';
 
+// Import TASK_TYPE_TRANSLATION_KEYS for getTaskTypeLabel
+import { TASK_TYPE_TRANSLATION_KEYS } from './constants/task-types';
+import type { TFunction } from 'i18next';
+
+// Get translated label for task type
+export function getTaskTypeLabel(taskType: string, t: TFunction): string {
+  const translationKey = TASK_TYPE_TRANSLATION_KEYS[taskType as keyof typeof TASK_TYPE_TRANSLATION_KEYS];
+  return translationKey ? t(translationKey) : taskType;
+}
+
 // Escape special regex characters
 function escapeRegex(string: string): string {
   return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

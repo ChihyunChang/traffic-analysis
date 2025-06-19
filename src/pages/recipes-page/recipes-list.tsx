@@ -9,6 +9,7 @@ import {
   Table,
   Text,
   TextInput,
+  Tooltip,
   UnstyledButton,
 } from '@mantine/core';
 import {
@@ -35,10 +36,10 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
 import { Icons } from '@/components/icons';
-import { TASK_TYPE_TRANSLATION_KEYS } from '@/lib/constants/task-types';
+import { formatDateTime, formatRelativeTime } from '@/lib/display-utils';
 import { useModelDetails } from '@/lib/queries/model';
 import { Can, useRBAC } from '@/lib/rbac';
-import { getTaskTypeColor } from '@/lib/utils';
+import { getTaskTypeColor, getTaskTypeLabel } from '@/lib/utils';
 
 import { useRecipes } from '../../lib/queries/recipe';
 import type { RecipeResponse } from '../../lib/validator/recipe';
@@ -58,42 +59,8 @@ function ModelNameCell({ modelId }: { modelId: string }) {
   return <Text size="sm">{model?.name || 'Unknown Model'}</Text>;
 }
 
-// Helper functions outside of component to prevent re-creation on each render
-
-// Format date to relative time (same as model list)
-const formatRelativeTime = (dateString: string | undefined) => {
-  if (!dateString) return '';
-
-  try {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffTime = Math.abs(now.getTime() - date.getTime());
-    const diffMinutes = Math.floor(diffTime / (1000 * 60));
-    const diffHours = Math.floor(diffTime / (1000 * 60 * 60));
-    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-
-    if (diffMinutes < 1) {
-      return 'Just now';
-    } else if (diffMinutes < 60) {
-      return `${diffMinutes} minute${diffMinutes > 1 ? 's' : ''} ago`;
-    } else if (diffHours < 24) {
-      return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
-    } else if (diffDays < 30) {
-      return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
-    } else {
-      return date.toLocaleDateString('en-US', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      });
-    }
-  } catch {
-    return dateString;
-  }
-};
-
 export function RecipesList() {
-  const { t } = useTranslation(['recipes', 'common']);
+  const { t, i18n } = useTranslation(['recipes', 'common']);
   const navigate = useNavigate();
   const { data: recipes = [] } = useRecipes();
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -101,15 +68,6 @@ export function RecipesList() {
   const [pageIndex, setPageIndex] = useState(0);
   const { permissions } = useRBAC();
 
-  // Memoized task type label function
-  const getTaskTypeLabel = useCallback(
-    (type: string) => {
-      const translationKey =
-        TASK_TYPE_TRANSLATION_KEYS[type as keyof typeof TASK_TYPE_TRANSLATION_KEYS];
-      return translationKey ? t(translationKey) : type;
-    },
-    [t]
-  );
 
   const columns = useMemo<ColumnDef<RecipeResponse>[]>(
     () => [
@@ -129,7 +87,7 @@ export function RecipesList() {
         accessorKey: 'taskType',
         cell: (info) => {
           const taskType = info.getValue() as string;
-          return <Badge color={getTaskTypeColor(taskType)}>{getTaskTypeLabel(taskType)}</Badge>;
+          return <Badge color={getTaskTypeColor(taskType)}>{getTaskTypeLabel(taskType, t)}</Badge>;
         },
         header: t('recipes:table.taskType'),
       },
@@ -154,10 +112,13 @@ export function RecipesList() {
         accessorKey: 'createdAt',
         cell: (info) => {
           const createdAt = info.getValue() as string;
+          const locale = i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US';
           return (
-            <Text size="sm" c="dimmed">
-              {formatRelativeTime(createdAt)}
-            </Text>
+            <Tooltip label={formatDateTime(createdAt, locale)}>
+              <Text size="sm" c="dimmed">
+                {formatRelativeTime(createdAt, locale)}
+              </Text>
+            </Tooltip>
           );
         },
         header: t('recipes:table.created'),
@@ -212,7 +173,7 @@ export function RecipesList() {
         id: 'actions',
       },
     ],
-    [t, getTaskTypeLabel, navigate, permissions]
+    [t, i18n.language, navigate, permissions]
   );
 
   const table = useReactTable({

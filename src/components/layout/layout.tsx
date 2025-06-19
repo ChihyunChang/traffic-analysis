@@ -116,12 +116,6 @@ export function Layout({ children }: LayoutProps) {
       path: '/licenses',
       show: permissions.licenses.view,
     },
-    {
-      icon: <Icons.Rocket className="h-5 w-5" />,
-      label: 'Demo',
-      path: '/demo/unified-detection',
-      show: true, // Always show demo for testing
-    },
   ] as const;
 
   useEffect(() => {
@@ -340,85 +334,87 @@ export function Layout({ children }: LayoutProps) {
           {/* Navigation Items */}
           <Box style={{ flex: 1 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: rem(6) }}>
-              {navItems.filter(item => item.show).map((item) => (
-                <Tooltip
-                  key={item.path}
-                  label={item.label}
-                  position="right"
-                  disabled={sidebarExpanded}
-                  withArrow
-                  offset={10}
-                >
-                  <UnstyledButton
-                    component={Link}
-                    to={item.path}
-                    style={{
-                      alignItems: 'center',
-                      backgroundColor: location.pathname.startsWith(item.path)
-                        ? isDark
-                          ? 'rgba(64, 192, 255, 0.15)'
-                          : 'rgba(25, 144, 255, 0.1)'
-                        : 'transparent',
-                      borderRadius: rem(12),
-                      color: location.pathname.startsWith(item.path)
-                        ? getThemeColor('blue.5')
-                        : isDark
-                          ? 'white'
-                          : 'inherit',
-                      display: 'flex',
-                      gap: rem(16),
-                      justifyContent: sidebarExpanded ? 'flex-start' : 'center',
-                      minHeight: rem(56),
-                      padding: rem(16),
-                      transition: 'all 200ms ease',
-                      width: '100%',
-                    }}
-                    onMouseEnter={(e) => {
-                      if (!location.pathname.startsWith(item.path)) {
-                        e.currentTarget.style.backgroundColor = isDark
-                          ? 'rgba(255, 255, 255, 0.05)'
-                          : 'rgba(0, 0, 0, 0.05)';
-                      }
-                    }}
-                    onMouseLeave={(e) => {
-                      if (!location.pathname.startsWith(item.path)) {
-                        e.currentTarget.style.backgroundColor = 'transparent';
-                      }
-                    }}
+              {navItems
+                .filter((item) => item.show)
+                .map((item) => (
+                  <Tooltip
+                    key={item.path}
+                    label={item.label}
+                    position="right"
+                    disabled={sidebarExpanded}
+                    withArrow
+                    offset={10}
                   >
-                    <Box
+                    <UnstyledButton
+                      component={Link}
+                      to={item.path}
                       style={{
                         alignItems: 'center',
+                        backgroundColor: location.pathname.startsWith(item.path)
+                          ? isDark
+                            ? 'rgba(64, 192, 255, 0.15)'
+                            : 'rgba(25, 144, 255, 0.1)'
+                          : 'transparent',
+                        borderRadius: rem(12),
                         color: location.pathname.startsWith(item.path)
                           ? getThemeColor('blue.5')
-                          : 'inherit',
+                          : isDark
+                            ? 'white'
+                            : 'inherit',
                         display: 'flex',
-                        flexShrink: 0,
-                        fontSize: rem(20),
-                        justifyContent: 'center',
+                        gap: rem(16),
+                        justifyContent: sidebarExpanded ? 'flex-start' : 'center',
+                        minHeight: rem(56),
+                        padding: rem(16),
+                        transition: 'all 200ms ease',
+                        width: '100%',
+                      }}
+                      onMouseEnter={(e) => {
+                        if (!location.pathname.startsWith(item.path)) {
+                          e.currentTarget.style.backgroundColor = isDark
+                            ? 'rgba(255, 255, 255, 0.05)'
+                            : 'rgba(0, 0, 0, 0.05)';
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!location.pathname.startsWith(item.path)) {
+                          e.currentTarget.style.backgroundColor = 'transparent';
+                        }
                       }}
                     >
-                      {item.icon}
-                    </Box>
-                    {sidebarExpanded && (
-                      <Text
-                        size="md"
-                        fw={location.pathname.startsWith(item.path) ? 600 : 500}
+                      <Box
                         style={{
-                          fontSize: rem(15),
-                          letterSpacing: '0.25px',
-                          opacity: sidebarExpanded ? 1 : 0,
-                          overflow: 'hidden',
-                          transition: 'opacity 200ms ease',
-                          whiteSpace: 'nowrap',
+                          alignItems: 'center',
+                          color: location.pathname.startsWith(item.path)
+                            ? getThemeColor('blue.5')
+                            : 'inherit',
+                          display: 'flex',
+                          flexShrink: 0,
+                          fontSize: rem(20),
+                          justifyContent: 'center',
                         }}
                       >
-                        {item.label}
-                      </Text>
-                    )}
-                  </UnstyledButton>
-                </Tooltip>
-              ))}
+                        {item.icon}
+                      </Box>
+                      {sidebarExpanded && (
+                        <Text
+                          size="md"
+                          fw={location.pathname.startsWith(item.path) ? 600 : 500}
+                          style={{
+                            fontSize: rem(15),
+                            letterSpacing: '0.25px',
+                            opacity: sidebarExpanded ? 1 : 0,
+                            overflow: 'hidden',
+                            transition: 'opacity 200ms ease',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {item.label}
+                        </Text>
+                      )}
+                    </UnstyledButton>
+                  </Tooltip>
+                ))}
             </div>
           </Box>
 

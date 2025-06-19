@@ -212,7 +212,6 @@
     "taskNotRunning": "Task is not running",
     "startStream": "Start Stream",
     "waitingForTask": "Waiting for task to start",
-    "demoModeActive": "Demo mode is active - playing local video",
     "demoStarted": "Demo Started",
     "selectVideoFirst": "Please select a video file first",
     "noVideo": "No Video Selected",

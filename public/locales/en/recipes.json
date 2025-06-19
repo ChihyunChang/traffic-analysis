@@ -459,6 +459,16 @@
     "train_detection_thsr": "Train Detection - THSR",
     "train_detection_metro": "Train Detection - Metro"
   },
+  "taskType": {
+    "trafficStatistics": "Traffic Statistics",
+    "trainDetection": "Train Detection",
+    "trafficStatisticsStraightRoad": "Traffic Statistics - Straight Road",
+    "trafficStatisticsIntersection": "Traffic Statistics - Intersection",
+    "trafficStatisticsTJunction": "Traffic Statistics - T-Junction",
+    "trainDetectionTRA": "Train Detection - TRA",
+    "trainDetectionTHSR": "Train Detection - THSR",
+    "trainDetectionMetro": "Train Detection - Metro"
+  },
 
   "// ========== COMMON ==========": "",
   "common": {

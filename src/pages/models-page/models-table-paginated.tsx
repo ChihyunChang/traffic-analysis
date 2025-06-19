@@ -160,8 +160,8 @@ export function ModelsTablePaginated({
         }
         const date = model.createdAt || model.uploadedAt;
         return (
-          <Tooltip label={formatTableTimestamp(date!)}>
-            <Text size="sm">{formatRelativeTime(date!, i18n.language)}</Text>
+          <Tooltip label={formatTableTimestamp(date!, true, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}>
+            <Text size="sm">{formatRelativeTime(date!, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}</Text>
           </Tooltip>
         );
       },
@@ -176,8 +176,8 @@ export function ModelsTablePaginated({
           return <Text size="sm">—</Text>;
         }
         return (
-          <Tooltip label={formatTableTimestamp(model.updatedAt)}>
-            <Text size="sm">{formatRelativeTime(model.updatedAt, i18n.language)}</Text>
+          <Tooltip label={formatTableTimestamp(model.updatedAt, true, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}>
+            <Text size="sm">{formatRelativeTime(model.updatedAt, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}</Text>
           </Tooltip>
         );
       },

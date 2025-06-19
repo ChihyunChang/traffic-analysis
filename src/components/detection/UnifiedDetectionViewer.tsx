@@ -19,7 +19,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Icons } from '@/components/icons';
-import { formatDistanceToNow } from '@/lib/utils';
 import type { TaskStatus } from '@/lib/validator/task';
 import type { DetectionData } from '@/types/detection';
 import { isTrafficStatistic, isTrainDetection } from '@/types/detection';
@@ -68,7 +67,7 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
   isStopping = false,
   isRestarting = false,
 }) => {
-  const { t } = useTranslation(['common', 'components', 'tasks', 'taskControl']);
+  const { t, i18n } = useTranslation(['common', 'components', 'tasks', 'taskControl']);
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
@@ -410,6 +409,23 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
     };
   }, [wsUrl, detectionType, taskStatus]); // Added taskStatus dependency
 
+  // Clear detection data when task is not running
+  useEffect(() => {
+    if (taskStatus !== 'running' && taskStatus !== 'pending') {
+      // Clear detection data and frame URLs when task stops
+      setDetectionData(null);
+      setCurrentFrameUrl(null);
+      setFrameCount(0);
+      setLastMessageTime(undefined);
+
+      // Clean up any existing image URL
+      if (previousImageUrlRef.current) {
+        URL.revokeObjectURL(previousImageUrlRef.current);
+        previousImageUrlRef.current = null;
+      }
+    }
+  }, [taskStatus]);
+
   // Add CSS animations for progress bar effects
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -486,11 +502,16 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
                     ) : null
                   }
                 >
-                  {taskStatus.toUpperCase()}
+                  {t(`common:status.${taskStatus}`).toUpperCase()}
                 </Badge>
-                <Text size="sm" c="dimmed">
-                  {taskStartedAt && `Started ${formatDistanceToNow(new Date(taskStartedAt))} ago`}
-                </Text>
+                {/* {taskStartedAt && (
+                  <Text size="sm" c="dimmed">
+                    {formatRelativeTime(
+                      taskStartedAt,
+                      i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US'
+                    )}
+                  </Text>
+                )} */}
               </Group>
               <Group gap="xs">
                 {/* Task Control Buttons */}

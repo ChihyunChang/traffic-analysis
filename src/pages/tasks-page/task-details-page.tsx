@@ -27,7 +27,7 @@ import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { useOptimisticTaskUpdate } from '@/hooks/use-optimistic-task-update';
 import { useTaskStatusPolling } from '@/hooks/use-task-status-polling';
 import { useTaskWebSocketOnRunning } from '@/hooks/use-task-websocket';
-import { formatDate } from '@/lib/display-utils';
+import { formatDateTime, formatRelativeTime } from '@/lib/display-utils';
 import {
   useDeleteTask,
   useStartTask,
@@ -37,10 +37,10 @@ import {
 } from '@/lib/queries/task';
 import { Can } from '@/lib/rbac';
 import { useTaskStore } from '@/lib/store/task-store';
-import { formatDistanceToNow, getTaskTypeColor } from '@/lib/utils';
+import { getTaskTypeColor } from '@/lib/utils';
 
 export function TaskDetailsPage() {
-  const { t } = useTranslation(['tasks', 'common']);
+  const { t, i18n } = useTranslation(['tasks', 'common']);
   const { taskId } = useParams<{ taskId: string }>();
   const navigate = useNavigate();
   const theme = useMantineTheme();
@@ -250,7 +250,8 @@ export function TaskDetailsPage() {
     setShowDeleteModal(false);
   };
 
-  if (isLoading) {
+  // Show loading state when either task or recipe is loading
+  if (isLoading || recipeLoading) {
     return (
       <div style={{ padding: '2rem' }}>
         <Center style={{ height: 300 }}>
@@ -377,14 +378,13 @@ export function TaskDetailsPage() {
                 {t('recipes:labels.created')}:
               </Text>
               <Tooltip
-                label={formatDate(task.createdAt || task.created_time || new Date().toISOString())}
+                label={formatDateTime(task.createdAt || task.created_time || new Date().toISOString(), i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}
               >
                 <Text size="sm" fw={500}>
-                  {t('common:time.ago', {
-                    time: formatDistanceToNow(
-                      new Date(task.createdAt || task.created_time || new Date())
-                    ),
-                  })}
+                  {formatRelativeTime(
+                    task.createdAt || task.created_time || new Date().toISOString(),
+                    i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US'
+                  )}
                 </Text>
               </Tooltip>
             </Group>
@@ -395,11 +395,9 @@ export function TaskDetailsPage() {
                 {t('recipes:labels.lastModified')}:
               </Text>
               {task.updated_time ? (
-                <Tooltip label={formatDate(task.updated_time)}>
+                <Tooltip label={formatDateTime(task.updated_time, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}>
                   <Text size="sm" fw={500}>
-                    {t('common:time.ago', {
-                      time: formatDistanceToNow(new Date(task.updated_time)),
-                    })}
+                    {formatRelativeTime(task.updated_time, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}
                   </Text>
                 </Tooltip>
               ) : (

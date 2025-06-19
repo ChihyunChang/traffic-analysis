@@ -40,11 +40,11 @@ import { Icons } from '@/components/icons';
 import { ConfirmationDialog } from '@/components/ui';
 import { useAuthenticatedImage } from '@/hooks/use-authenticated-image';
 import { getBaseTaskType, MODEL_TASK_TYPES } from '@/lib/constants/task-types';
-import { formatDate } from '@/lib/display-utils';
+import { formatDateTime, formatRelativeTime } from '@/lib/display-utils';
 import { useDeleteRecipe, useExportRecipe, useRecipe } from '@/lib/queries/recipe';
 import { Can } from '@/lib/rbac';
 import { getRegionColor } from '@/lib/theme-utils';
-import { formatDistanceToNow, getTaskTypeColor } from '@/lib/utils';
+import { getTaskTypeColor, getTaskTypeLabel } from '@/lib/utils';
 import type { Point, RecipeResponse, Region } from '@/lib/validator/recipe';
 
 // Helper function to get bounding box from points
@@ -315,7 +315,7 @@ function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme:
 }
 
 export function RecipeDetailsPage() {
-  const { t } = useTranslation(['recipes', 'common', 'models']);
+  const { t, i18n } = useTranslation(['recipes', 'common', 'models']);
   const { recipeId } = useParams<{ recipeId: string }>();
   const navigate = useNavigate();
   const theme = useMantineTheme();
@@ -772,7 +772,7 @@ export function RecipeDetailsPage() {
                       size="lg"
                       mt={4}
                     >
-                      {t(`recipes:taskTypes.${recipe.taskType}`)}
+                      {getTaskTypeLabel(recipe.taskType, t)}
                     </Badge>
                   </div>
 
@@ -1015,7 +1015,7 @@ export function RecipeDetailsPage() {
                   {t('recipes:labels.taskType')}:
                 </Text>
                 <Badge color={getTaskTypeColor(recipe.taskType)} variant="light">
-                  {t(`recipes:taskTypes.${recipe.taskType}`)}
+                  {getTaskTypeLabel(recipe.taskType, t)}
                 </Badge>
               </Group>
 
@@ -1024,11 +1024,9 @@ export function RecipeDetailsPage() {
                 <Text size="sm" c="dimmed">
                   {t('recipes:labels.created')}:
                 </Text>
-                <Tooltip label={formatDate(recipe.createdAt)}>
+                <Tooltip label={formatDateTime(recipe.createdAt, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}>
                   <Text size="sm" fw={500}>
-                    {t('common:time.ago', {
-                      time: formatDistanceToNow(new Date(recipe.createdAt)),
-                    })}
+                    {formatRelativeTime(recipe.createdAt, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}
                   </Text>
                 </Tooltip>
               </Group>
@@ -1039,11 +1037,9 @@ export function RecipeDetailsPage() {
                   {t('recipes:labels.lastModified')}:
                 </Text>
                 {recipe.updatedAt ? (
-                  <Tooltip label={formatDate(recipe.updatedAt)}>
+                  <Tooltip label={formatDateTime(recipe.updatedAt, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}>
                     <Text size="sm" fw={500}>
-                      {t('common:time.ago', {
-                        time: formatDistanceToNow(new Date(recipe.updatedAt)),
-                      })}
+                      {formatRelativeTime(recipe.updatedAt, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}
                     </Text>
                   </Tooltip>
                 ) : (

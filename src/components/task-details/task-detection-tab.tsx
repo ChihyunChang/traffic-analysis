@@ -56,13 +56,12 @@ export const TaskDetectionTab: React.FC<TaskDetectionTabProps> = ({
   getStatusColor,
 }) => {
   const { t } = useTranslation(['tasks']);
-  // Show loading state while recipe is loading
+  // Don't show loading state here since it's handled at the parent level
+  // This prevents double loading indicators
+  
+  // If recipe is still loading, return null to prevent rendering incomplete UI
   if (isRecipeLoading) {
-    return (
-      <Center h={400}>
-        <Loader size="md" />
-      </Center>
-    );
+    return null;
   }
 
   // Check if recipe has detection capabilities

@@ -464,6 +464,16 @@
     "train_detection_thsr": "列車偵測 - 高鐵",
     "train_detection_metro": "列車偵測 - 捷運"
   },
+  "taskType": {
+    "trafficStatistics": "交通統計",
+    "trainDetection": "列車偵測",
+    "trafficStatisticsStraightRoad": "車流量統計 - 路段",
+    "trafficStatisticsIntersection": "車流量統計 - 十字路口",
+    "trafficStatisticsTJunction": "車流量統計 - T型路口",
+    "trainDetectionTRA": "列車偵測 - 台鐵",
+    "trainDetectionTHSR": "列車偵測 - 高鐵",
+    "trainDetectionMetro": "列車偵測 - 捷運"
+  },
 
   "// ========== COMMON ==========": "",
   "common": {
