@@ -9,6 +9,7 @@ import {
   Paper,
   Stack,
   Text,
+  Tooltip,
   useMantineTheme,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
@@ -20,7 +21,7 @@ import { Icons } from '@/components/icons';
 import { PageLayout } from '@/components/page-layout/page-layout';
 import { ConfirmationDialog, DataTable } from '@/components/ui';
 import { TASK_TYPE_TRANSLATION_KEYS } from '@/lib/constants/task-types';
-import { formatRelativeTime } from '@/lib/display-utils';
+import { formatDateTime, formatRelativeTime } from '@/lib/display-utils';
 import { usePageTableHeight } from '@/lib/hooks';
 import { useModelDetails } from '@/lib/queries/model';
 import {
@@ -139,7 +140,7 @@ function ModelNameCell({ modelId }: { modelId: string }) {
 }
 
 export function RecipesPage() {
-  const { t } = useTranslation(['recipes', 'common']);
+  const { t, i18n } = useTranslation(['recipes', 'common']);
   const navigate = useNavigate();
   const theme = useMantineTheme();
   const { tableHeight } = usePageTableHeight();
@@ -320,7 +321,9 @@ export function RecipesPage() {
       key: 'createdAt',
       label: t('recipes:table.created'),
       render: (recipe: DisplayRecipe) => (
-        <Text size="sm">{formatRelativeTime(recipe.createdAt)}</Text>
+        <Tooltip label={formatDateTime(recipe.createdAt, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}>
+          <Text size="sm">{formatRelativeTime(recipe.createdAt, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}</Text>
+        </Tooltip>
       ),
       sortable: true,
       width: 120,
@@ -329,7 +332,9 @@ export function RecipesPage() {
       key: 'updatedAt',
       label: t('recipes:table.updated'),
       render: (recipe: DisplayRecipe) => (
-        <Text size="sm">{formatRelativeTime(recipe.updatedAt)}</Text>
+        <Tooltip label={recipe.updatedAt ? formatDateTime(recipe.updatedAt, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US') : ''}>
+          <Text size="sm">{recipe.updatedAt ? formatRelativeTime(recipe.updatedAt, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US') : '—'}</Text>
+        </Tooltip>
       ),
       sortable: true,
       width: 120,

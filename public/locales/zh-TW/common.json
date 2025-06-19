@@ -285,6 +285,8 @@
     "completed": "已完成",
     "failed": "失敗",
     "stopped": "已停止",
+    "not_started": "未開始",
+    "stopping": "停止中",
     "paused": "已暫停",
     "cancelled": "已取消",
     "error": "錯誤",

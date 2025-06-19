@@ -83,6 +83,7 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
   const previousImageUrlRef = useRef<string | null>(null);
   const reconnectAttemptsRef = useRef(0);
   const maxReconnectAttempts = 5;
+  const blobUrlCleanupTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Handle detection data based on type
   const handleDetectionData = useCallback(
@@ -118,9 +119,17 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
           const imageBlob = new Blob([arrayBuffer], { type: 'image/jpeg' });
           const imageUrl = URL.createObjectURL(imageBlob);
 
-          // Clean up the previous image URL if exists
+          // Clean up the previous image URL if exists (with delay to avoid flashing)
           if (previousImageUrlRef.current) {
-            URL.revokeObjectURL(previousImageUrlRef.current);
+            const urlToRevoke = previousImageUrlRef.current;
+            // Clear any pending cleanup
+            if (blobUrlCleanupTimeoutRef.current) {
+              clearTimeout(blobUrlCleanupTimeoutRef.current);
+            }
+            // Delay the cleanup to allow the canvas to finish loading
+            blobUrlCleanupTimeoutRef.current = setTimeout(() => {
+              URL.revokeObjectURL(urlToRevoke);
+            }, 1000); // 1 second delay
           }
 
           previousImageUrlRef.current = imageUrl;
@@ -139,7 +148,15 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
           const imageUrl = URL.createObjectURL(imageBlob);
 
           if (previousImageUrlRef.current) {
-            URL.revokeObjectURL(previousImageUrlRef.current);
+            const urlToRevoke = previousImageUrlRef.current;
+            // Clear any pending cleanup
+            if (blobUrlCleanupTimeoutRef.current) {
+              clearTimeout(blobUrlCleanupTimeoutRef.current);
+            }
+            // Delay the cleanup to allow the canvas to finish loading
+            blobUrlCleanupTimeoutRef.current = setTimeout(() => {
+              URL.revokeObjectURL(urlToRevoke);
+            }, 1000); // 1 second delay
           }
 
           previousImageUrlRef.current = imageUrl;
@@ -225,9 +242,17 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
           throw new Error(`Failed to parse JSON: ${parseError}`);
         }
 
-        // Clean up the previous image URL if exists
+        // Clean up the previous image URL if exists (with delay to avoid flashing)
         if (previousImageUrlRef.current) {
-          URL.revokeObjectURL(previousImageUrlRef.current);
+          const urlToRevoke = previousImageUrlRef.current;
+          // Clear any pending cleanup
+          if (blobUrlCleanupTimeoutRef.current) {
+            clearTimeout(blobUrlCleanupTimeoutRef.current);
+          }
+          // Delay the cleanup to allow the canvas to finish loading
+          blobUrlCleanupTimeoutRef.current = setTimeout(() => {
+            URL.revokeObjectURL(urlToRevoke);
+          }, 1000); // 1 second delay
         }
 
         // Store the new image URL
@@ -395,6 +420,11 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
         clearTimeout(reconnectTimeoutRef.current);
         reconnectTimeoutRef.current = null;
       }
+      // Clear any pending blob URL cleanup
+      if (blobUrlCleanupTimeoutRef.current) {
+        clearTimeout(blobUrlCleanupTimeoutRef.current);
+        blobUrlCleanupTimeoutRef.current = null;
+      }
       // Close existing connection gracefully
       if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
         socketRef.current.close(1000, 'Component unmounting'); // Normal closure
@@ -416,6 +446,11 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
       setFrameCount(0);
       setLastMessageTime(undefined);
 
+      // Clear any pending blob URL cleanup
+      if (blobUrlCleanupTimeoutRef.current) {
+        clearTimeout(blobUrlCleanupTimeoutRef.current);
+        blobUrlCleanupTimeoutRef.current = null;
+      }
       // Clean up any existing image URL
       if (previousImageUrlRef.current) {
         URL.revokeObjectURL(previousImageUrlRef.current);
@@ -461,7 +496,7 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
 
   // Determine display status
   const getDisplayStatus = () => {
-    if (isStopping && taskStatus === 'running') {
+    if (isStopping && taskStatus === 'stopped') {
       return 'stopping';
     }
     return taskStatus;
@@ -508,7 +543,7 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
                     ) : null
                   }
                 >
-                  {t(`common:status.${taskStatus}`).toUpperCase()}
+                  {t(`common:status.${getDisplayStatus()}`).toUpperCase()}
                 </Badge>
                 {/* {taskStartedAt && (
                   <Text size="sm" c="dimmed">

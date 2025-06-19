@@ -21,33 +21,8 @@ interface TrafficStatisticsDisplayProps {
   currentPredictions: BasePrediction[];
 }
 
-// Define a color mapping for vehicle types
-const vehicleTypeColors: Record<string, string> = {
-  // Purple
-  bicycle: '#81C784',
-
-  // Indigo (changed from pink)
-  bus: '#FFB74D',
-
-  car: '#4ECDC4',
-
-  // Orange
-  motorcycle: '#9575CD',
-
-  // Green
-  person: '#64B5F6',
-  // Teal
-  truck: '#7986CB', // Light Blue
-  // Add more vehicle types as needed
-};
-
-// Function to get color for a vehicle type
+// Function to generate a consistent color based on the type string
 const getVehicleColor = (type: string): string => {
-  // First check if we have a predefined color
-  if (vehicleTypeColors[type.toLowerCase()]) {
-    return vehicleTypeColors[type.toLowerCase()];
-  }
-
   // Generate a consistent color based on the type string
   let hash = 0;
   for (let i = 0; i < type.length; i++) {
@@ -76,16 +51,26 @@ export const TrafficStatisticsDisplay: React.FC<TrafficStatisticsDisplayProps> =
     return counts;
   }, [currentPredictions]);
 
-  // Extract colors from predictions
+  // Extract colors from predictions and build a comprehensive color map
   const vehicleColorMap = useMemo(() => {
     const colorMap: Record<string, string> = {};
+    
+    // First, collect colors from current predictions
     currentPredictions.forEach((pred) => {
       if (pred.color && !colorMap[pred.name]) {
         colorMap[pred.name] = pred.color;
       }
     });
+    
+    // Then, ensure all vehicle types have colors (using generated colors for any missing)
+    allVehicleTypes.forEach((type) => {
+      if (!colorMap[type]) {
+        colorMap[type] = getVehicleColor(type);
+      }
+    });
+    
     return colorMap;
-  }, [currentPredictions]);
+  }, [currentPredictions, allVehicleTypes]);
 
   // Debug logging - only log when data actually changes
   React.useEffect(() => {
@@ -100,6 +85,15 @@ export const TrafficStatisticsDisplay: React.FC<TrafficStatisticsDisplayProps> =
       });
     }
   }, [results.length, regions.length, currentPredictions.length]);
+
+  // Get all unique vehicle types across all results
+  const allVehicleTypes = useMemo(() => {
+    const types = new Set<string>();
+    results.forEach(result => {
+      Object.keys(result.counts).forEach(type => types.add(type));
+    });
+    return Array.from(types).sort();
+  }, [results]);
 
   // Group results by hour (like in the HTML example)
   const hourlyStats = useMemo(() => {
@@ -188,13 +182,6 @@ export const TrafficStatisticsDisplay: React.FC<TrafficStatisticsDisplayProps> =
         <ScrollArea style={{ flex: 1 }} type="auto" scrollbarSize={6} p="md">
           <Stack gap="xl">
             {hourlyStats.map(({ hour, results: hourResults }) => {
-              // Get all vehicle types that appear in this hour
-              const vehicleTypes = new Set<string>();
-              hourResults.forEach((result) => {
-                Object.keys(result.counts).forEach((type) => vehicleTypes.add(type));
-              });
-              const sortedTypes = Array.from(vehicleTypes).sort();
-
               return (
                 <div key={hour}>
                   <Stack gap="sm">
@@ -211,78 +198,144 @@ export const TrafficStatisticsDisplay: React.FC<TrafficStatisticsDisplayProps> =
                             backgroundColor: isDark ? theme.colors.dark[6] : '#fafafa',
                           }}
                         >
-                          {/* Route Header */}
-                          <Group justify="space-between" mb="sm">
-                            <Group gap="md" align="center">
-                              <Group gap="xs" align="center">
+                          {/* Route Header with overlapping badge */}
+                          <div style={{ 
+                            position: 'relative', 
+                            marginBottom: '12px',
+                            overflow: 'hidden', // Prevent content overflow
+                          }}>
+                            <div style={{ 
+                              display: 'grid', 
+                              gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
+                              gap: '8px',
+                              alignItems: 'center',
+                              paddingRight: '50px', // More space for badge
+                              maxWidth: '100%',
+                            }}>
+                              {/* From Route */}
+                              <div style={{ 
+                                display: 'flex', 
+                                alignItems: 'center', 
+                                gap: '8px',
+                                minWidth: 0, // Allow shrinking
+                              }}>
                                 <div
                                   style={{
                                     backgroundColor: result.fromColor,
-                                    height: 20,
+                                    height: 16,
                                     width: 3,
+                                    flexShrink: 0,
                                   }}
                                 />
-                                <Text size="sm" fw={500}>
+                                <Text 
+                                  size="sm" 
+                                  fw={500}
+                                  style={{ 
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                    flex: 1,
+                                  }}
+                                  title={result.fromName}
+                                >
                                   {result.fromName}
                                 </Text>
-                              </Group>
+                              </div>
 
-                              <Text size="sm" c="dimmed">
+                              {/* Arrow */}
+                              <Text size="sm" c="dimmed" style={{ flexShrink: 0 }}>
                                 →
                               </Text>
 
-                              <Group gap="xs" align="center">
+                              {/* To Route */}
+                              <div style={{ 
+                                display: 'flex', 
+                                alignItems: 'center', 
+                                gap: '8px',
+                                minWidth: 0, // Allow shrinking
+                              }}>
                                 <div
                                   style={{
                                     backgroundColor: result.toColor,
-                                    height: 20,
+                                    height: 16,
                                     width: 3,
+                                    flexShrink: 0,
                                   }}
                                 />
-                                <Text size="sm" fw={500}>
+                                <Text 
+                                  size="sm" 
+                                  fw={500}
+                                  style={{ 
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                    flex: 1,
+                                  }}
+                                  title={result.toName}
+                                >
                                   {result.toName}
                                 </Text>
-                              </Group>
-                            </Group>
-
-                            <div
-                              style={{
-                                background: 'linear-gradient(135deg, #228be6, #339af0)',
-                                borderRadius: '20px',
-                                color: 'white',
-                                fontSize: '14px',
-                                fontWeight: 600,
-                                padding: '4px 12px',
-                              }}
-                            >
-                              {total} {t('trafficStatistics.vehicles')}
+                              </div>
                             </div>
-                          </Group>
 
-                          {/* Vehicle Counts */}
-                          <Group gap="xs" wrap="wrap">
-                            {sortedTypes.map((type) => {
+                            {/* Total badge overlapping with gradient fade */}
+                            <div style={{
+                              position: 'absolute',
+                              right: 0,
+                              top: 0,
+                              bottom: 0,
+                              display: 'flex',
+                              alignItems: 'center',
+                              paddingLeft: '20px',
+                              background: isDark 
+                                ? 'linear-gradient(to right, transparent, rgba(26, 27, 30, 0.8) 20%, rgba(26, 27, 30, 1))'
+                                : 'linear-gradient(to right, transparent, rgba(250, 250, 250, 0.8) 20%, rgba(250, 250, 250, 1))',
+                            }}>
+                              <Badge
+                                color="blue"
+                                variant="filled"
+                                size="sm"
+                              >
+                                {total}
+                              </Badge>
+                            </div>
+                          </div>
+
+                          {/* Vehicle Counts - Always show all categories from data */}
+                          <div style={{ 
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))',
+                            gap: '8px',
+                          }}>
+                            {allVehicleTypes.map((type) => {
                               const count = result.counts[type] || 0;
-                              if (count === 0) return null;
 
                               return (
-                                <Group key={type} gap={6} align="center">
+                                <Group key={type} gap={4} align="center" wrap="nowrap">
                                   <div
                                     style={{
-                                      backgroundColor:
-                                        vehicleColorMap[type] || getVehicleColor(type),
+                                      backgroundColor: vehicleColorMap[type],
                                       borderRadius: '50%',
                                       height: 8,
                                       width: 8,
+                                      flexShrink: 0,
                                     }}
                                   />
-                                  <Text size="sm" c={isDark ? 'gray.3' : 'gray.7'}>
-                                    {type}: <span style={{ fontWeight: 600 }}>{count}</span>
+                                  <Text 
+                                    size="xs" 
+                                    c={count === 0 ? 'dimmed' : (isDark ? 'gray.3' : 'gray.7')}
+                                    style={{
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      whiteSpace: 'nowrap',
+                                    }}
+                                  >
+                                    {type}: <span style={{ fontWeight: count === 0 ? 400 : 600 }}>{count}</span>
                                   </Text>
                                 </Group>
                               );
                             })}
-                          </Group>
+                          </div>
                         </Paper>
                       );
                     })}

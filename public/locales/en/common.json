@@ -287,6 +287,8 @@
     "completed": "Completed",
     "failed": "Failed",
     "stopped": "Stopped",
+    "not_started": "Not Started",
+    "stopping": "Stopping",
     "paused": "Paused",
     "cancelled": "Cancelled",
     "error": "Error",

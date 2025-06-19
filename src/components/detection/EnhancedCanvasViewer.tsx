@@ -649,27 +649,10 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
     let statsText = '';
 
     if (detectionData) {
-      const fps =
-        detectionData.timing.total_time_ms > 0
-          ? (1000 / detectionData.timing.total_time_ms).toFixed(1)
-          : '0';
-
       if (isTrainDetection(detectionData)) {
-        statsText = `Frame: ${detectionData.frame_index} | Processing: ${detectionData.timing.total_time_ms.toFixed(1)}ms | FPS: ${fps} | Trains: ${detectionData.predictions.length}`;
+        statsText = `Frame: ${detectionData.frame_index} | Processing: ${detectionData.timing.total_time_ms.toFixed(1)}ms `;
       } else if (isTrafficStatistic(detectionData)) {
-        const vehicleCounts = detectionData.predictions.reduce(
-          (acc, pred) => {
-            acc[pred.name] = (acc[pred.name] || 0) + 1;
-            return acc;
-          },
-          {} as Record<string, number>
-        );
-
-        const vehicleStr = Object.entries(vehicleCounts)
-          .map(([type, count]) => `${type}: ${count}`)
-          .join(', ');
-
-        statsText = `Frame: ${detectionData.frame_index} | ${detectionData.timing.total_time_ms.toFixed(1)}ms | FPS: ${fps} | ${vehicleStr || 'No vehicles'}`;
+        statsText = `Frame: ${detectionData.frame_index} | ${detectionData.timing.total_time_ms.toFixed(1)}ms }`;
       }
     } else {
       statsText = 'Waiting for data...';
