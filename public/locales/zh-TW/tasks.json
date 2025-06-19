@@ -103,6 +103,7 @@
   "// ========== START/STOP TASK ==========": "",
   "startTask": "開始任務",
   "stopTask": "停止任務",
+  "restartTask": "重新開始任務",
   
   "// ========== TABLE ==========": "",
   "table": {
@@ -200,5 +201,13 @@
     "updating": "更新中...",
     "autoRefresh": "自動更新已啟用",
     "refreshInterval": "每 3 秒更新一次"
+  },
+
+  "// ========== DETECTION ==========": "",
+  "detection": {
+    "detectionStopped": "偵測已停止",
+    "restartTaskToViewLiveDetection": "重新啟動任務以檢視即時偵測",
+    "notSupported": "此任務類型不支援即時偵測",
+    "supportedTypes": "偵測功能適用於列車偵測和交通統計任務"
   }
 }

@@ -1,4 +1,14 @@
-import { Badge, Center, Group, Paper, ScrollArea, Stack, Text, useComputedColorScheme, useMantineTheme } from '@mantine/core';
+import {
+  Badge,
+  Center,
+  Group,
+  Paper,
+  ScrollArea,
+  Stack,
+  Text,
+  useComputedColorScheme,
+  useMantineTheme,
+} from '@mantine/core';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -59,25 +69,49 @@ export const TrainPassageHistory: React.FC<TrainPassageHistoryProps> = ({ result
   return (
     <Paper
       radius="md"
-      p="md"
+      p={0}
       withBorder
-      style={{ display: 'flex', flexDirection: 'column', height: '600px' }}
+      style={{ display: 'flex', flexDirection: 'column', height: '600px', overflow: 'hidden' }}
     >
-      <Text size="lg" fw={600} mb="lg">
-        {t('trainPassageHistory.title')}
-      </Text>
+      <Group
+        justify="space-between"
+        p="md"
+        style={{
+          borderBottom: `1px solid ${isDark ? theme.colors.dark[4] : theme.colors.gray[3]}`,
+          minHeight: '70px', // Match video stream header height
+        }}
+      >
+        <Text size="lg" fw={600}>
+          {t('trainPassageHistory.title')}
+        </Text>
+      </Group>
 
       {sortedResults.length === 0 ? (
         <Center style={{ flex: 1 }}>
           <Stack align="center" gap="sm">
-            <Icons.Train size={48} color="#9e9e9e" />
-            <Text size="sm" c="dimmed">
+            <div
+              style={{
+                alignItems: 'center',
+                background: isDark
+                  ? `linear-gradient(135deg, ${theme.colors.dark[6]}, ${theme.colors.dark[5]})`
+                  : 'linear-gradient(135deg, #e9ecef, #f8f9fa)',
+                borderRadius: '50%',
+                display: 'flex',
+                height: 80,
+                justifyContent: 'center',
+                width: 80,
+              }}
+            >
+              <Icons.Train size={40} color={isDark ? theme.colors.dark[3] : '#adb5bd'} />
+            </div>
+
+            <Text size="md" fw={500} c={isDark ? 'gray.5' : 'gray.7'}>
               {t('trainPassageHistory.noDetected')}
             </Text>
           </Stack>
         </Center>
       ) : (
-        <ScrollArea style={{ flex: 1 }} type="auto">
+        <ScrollArea style={{ flex: 1 }} type="auto" scrollbarSize={6} p="md">
           <Stack gap="sm">
             {sortedResults.map((result, index) => {
               const directionInfo = getDirectionInfo(result.direction);
@@ -90,7 +124,7 @@ export const TrainPassageHistory: React.FC<TrainPassageHistoryProps> = ({ result
                   radius="md"
                   withBorder
                   style={{
-                    background: isDark 
+                    background: isDark
                       ? `linear-gradient(135deg, ${theme.colors.dark[6]} 0%, ${theme.colors.dark[7]} 100%)`
                       : 'linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%)',
                     borderLeft: `4px solid var(--mantine-color-${directionInfo.color}-6)`,
@@ -115,9 +149,7 @@ export const TrainPassageHistory: React.FC<TrainPassageHistoryProps> = ({ result
                   {/* Time information in a grid layout */}
                   <div
                     style={{
-                      background: isDark 
-                        ? 'rgba(0, 0, 0, 0.3)'
-                        : 'rgba(248, 249, 250, 0.5)',
+                      background: isDark ? 'rgba(0, 0, 0, 0.3)' : 'rgba(248, 249, 250, 0.5)',
                       border: `1px solid ${isDark ? theme.colors.dark[5] : '#e9ecef'}`,
                       borderRadius: '8px',
                       display: 'grid',
@@ -140,10 +172,10 @@ export const TrainPassageHistory: React.FC<TrainPassageHistoryProps> = ({ result
                           {t('trainPassageHistory.start')}
                         </Text>
                       </Group>
-                      <Text size="sm" fw={600} c={isDark ? "gray.4" : "dark.7"}>
+                      <Text size="sm" fw={600} c={isDark ? 'gray.4' : 'dark.7'}>
                         {formatDateTime(result.start_time).date}
                       </Text>
-                      <Text size="lg" fw={700} c={isDark ? "gray.1" : "dark.8"}>
+                      <Text size="lg" fw={700} c={isDark ? 'gray.1' : 'dark.8'}>
                         {formatDateTime(result.start_time).time}
                       </Text>
                     </div>
@@ -162,10 +194,10 @@ export const TrainPassageHistory: React.FC<TrainPassageHistoryProps> = ({ result
                           {t('trainPassageHistory.end')}
                         </Text>
                       </Group>
-                      <Text size="sm" fw={600} c={isDark ? "gray.4" : "dark.7"}>
+                      <Text size="sm" fw={600} c={isDark ? 'gray.4' : 'dark.7'}>
                         {formatDateTime(result.end_time).date}
                       </Text>
-                      <Text size="lg" fw={700} c={isDark ? "gray.1" : "dark.8"}>
+                      <Text size="lg" fw={700} c={isDark ? 'gray.1' : 'dark.8'}>
                         {formatDateTime(result.end_time).time}
                       </Text>
                     </div>

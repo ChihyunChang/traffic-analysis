@@ -126,6 +126,11 @@ export function useTaskStatusPolling({
           }
         }
       } catch (error) {
+        // Ignore cancellation errors - these are expected when queries are invalidated
+        if (error instanceof Error && error.name === 'CancelledError') {
+          return;
+        }
+        
         console.error('Error polling task status:', error);
         retryCountRef.current += 1;
         

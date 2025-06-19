@@ -201,5 +201,13 @@
     "updating": "Updating...",
     "autoRefresh": "Auto-refresh enabled",
     "refreshInterval": "Refreshing every 3 seconds"
+  },
+
+  "// ========== DETECTION ==========": "",
+  "detection": {
+    "detectionStopped": "Detection Stopped",
+    "restartTaskToViewLiveDetection": "Restart task to view live detection",
+    "notSupported": "This task type does not support real-time detection",
+    "supportedTypes": "Detection features are available for train detection and traffic statistics tasks"
   }
 }

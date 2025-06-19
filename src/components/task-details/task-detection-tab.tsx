@@ -1,5 +1,6 @@
 import { Center, Loader, Stack, Text } from '@mantine/core';
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { UnifiedDetectionViewer } from '@/components/detection/UnifiedDetectionViewer';
 import { Icons } from '@/components/icons';
@@ -10,6 +11,14 @@ interface TaskDetectionTabProps {
   task: Task;
   recipe?: Recipe | null;
   isRecipeLoading?: boolean;
+  // Task control props
+  onStart?: () => Promise<void>;
+  onStop?: () => Promise<void>;
+  onRestart?: () => Promise<void>;
+  isStarting?: boolean;
+  isStopping?: boolean;
+  isRestarting?: boolean;
+  getStatusColor?: () => string;
 }
 
 // Helper function to construct WebSocket URL based on task type
@@ -38,7 +47,15 @@ export const TaskDetectionTab: React.FC<TaskDetectionTabProps> = ({
   task,
   recipe,
   isRecipeLoading = false,
+  onStart,
+  onStop,
+  onRestart,
+  isStarting = false,
+  isStopping = false,
+  isRestarting = false,
+  getStatusColor,
 }) => {
+  const { t } = useTranslation(['tasks']);
   // Show loading state while recipe is loading
   if (isRecipeLoading) {
     return (
@@ -64,7 +81,8 @@ export const TaskDetectionTab: React.FC<TaskDetectionTabProps> = ({
 
   // Check if task type supports detection
   const taskType = recipe.taskType;
-  const supportsDetection = taskType.startsWith('train_detection') || taskType.startsWith('traffic_statistics');
+  const supportsDetection =
+    taskType.startsWith('train_detection') || taskType.startsWith('traffic_statistics');
 
   if (!supportsDetection) {
     return (
@@ -72,10 +90,10 @@ export const TaskDetectionTab: React.FC<TaskDetectionTabProps> = ({
         <Stack align="center" gap="sm">
           <Icons.Eye size={48} style={{ opacity: 0.3 }} />
           <Text size="sm" c="dimmed" ta="center">
-            This task type does not support real-time detection
+            {t('tasks:detection.notSupported')}
           </Text>
           <Text size="xs" c="dimmed" ta="center">
-            Detection features are available for train detection and traffic statistics tasks
+            {t('tasks:detection.supportedTypes')}
           </Text>
         </Stack>
       </Center>
@@ -103,6 +121,17 @@ export const TaskDetectionTab: React.FC<TaskDetectionTabProps> = ({
           taskId: task.id,
         });
       }}
+      // Task control props
+      taskStatus={task.status}
+      taskProgress={task.progress}
+      taskStartedAt={task.startedAt || task.start_time}
+      getStatusColor={getStatusColor}
+      onStart={onStart}
+      onStop={onStop}
+      onRestart={onRestart}
+      isStarting={isStarting}
+      isStopping={isStopping}
+      isRestarting={isRestarting}
     />
   );
 };

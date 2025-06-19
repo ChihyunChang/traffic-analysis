@@ -20,7 +20,6 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { Icons } from '@/components/icons';
-import { TaskControlPanel } from '@/components/task-control';
 import { TaskDetectionTab } from '@/components/task-details/task-detection-tab';
 import { TaskRecipeModelTab } from '@/components/task-details/task-recipe-model-tab';
 import { TaskRecipeRegionsTab } from '@/components/task-details/task-recipe-regions-tab';
@@ -64,7 +63,7 @@ export function TaskDetailsPage() {
 
   // Determine task type for WebSocket connection based on recipe taskType
   let taskType: 'train_detection' | 'traffic_statistics' | undefined = undefined;
-  
+
   // Only determine task type if recipe is loaded
   if (!recipeLoading && taskRecipe?.taskType) {
     if (taskRecipe.taskType.startsWith('train_detection')) {
@@ -73,12 +72,18 @@ export function TaskDetailsPage() {
       taskType = 'traffic_statistics';
     }
   }
-  
-  // Debug logging
-  console.log('Recipe loading:', recipeLoading);
-  console.log('Task recipe taskType:', taskRecipe?.taskType);
-  console.log('Determined taskType for WebSocket:', taskType);
-    
+
+  // Debug logging only when recipe data changes
+  useEffect(() => {
+    if (!recipeLoading) {
+      console.log('Recipe loaded:', {
+        determinedType: taskType,
+        recipeLoading,
+        taskType: taskRecipe?.taskType,
+      });
+    }
+  }, [recipeLoading, taskRecipe?.taskType, taskType]);
+
   // Enable WebSocket for running tasks only when recipe is loaded and task type is determined
   const shouldEnableWebSocket = !recipeLoading && !!taskType && !!task;
   const { isConnected: isWebSocketConnected } = useTaskWebSocketOnRunning(
@@ -86,7 +91,7 @@ export function TaskDetailsPage() {
     shouldEnableWebSocket ? task?.status : undefined,
     shouldEnableWebSocket ? taskType : undefined // Only pass taskType when it's determined
   );
-  
+
   useTaskStatusPolling({
     enabled: !!task && ['pending'].includes(task.status) && !isWebSocketConnected,
     onStatusChange: (newStatus, prevStatus) => {
@@ -196,6 +201,7 @@ export function TaskDetailsPage() {
       onError: (error) => {
         // Revert on error by refetching
         refetch();
+        // Show error notification to replace the success one
         notifications.show({
           color: 'red',
           message: error instanceof Error ? error.message : t('common:errorOccurred'),
@@ -424,12 +430,6 @@ export function TaskDetailsPage() {
           <Tabs.Tab value="task-info" leftSection={<Icons.Play size={16} />}>
             {t('tasks:tabs.taskInfo')}
           </Tabs.Tab>
-          {/* Show Detection tab only for detection task types */}
-          {taskRecipe?.taskType && (taskRecipe.taskType.startsWith('train_detection') || taskRecipe.taskType.startsWith('traffic_statistics')) && (
-            <Tabs.Tab value="detection" leftSection={<Icons.Eye size={16} />}>
-              Detection Results
-            </Tabs.Tab>
-          )}
           <Tabs.Tab value="regions" leftSection={<Icons.Map size={16} />}>
             {t('recipes:tabs.regions')}
           </Tabs.Tab>
@@ -439,32 +439,34 @@ export function TaskDetailsPage() {
         </Tabs.List>
 
         <Tabs.Panel value="task-info" pt="xl">
-          <TaskControlPanel
-            task={{
-              ...task,
-              resultType: task.resultType || 'traffic_statistics',
-            }}
-            taskType={taskType}
+          <TaskDetectionTab
+            task={task}
+            recipe={taskRecipe}
+            isRecipeLoading={recipeLoading}
             onStart={async () => handleStartTask()}
             onStop={async () => handleStopTask()}
             onRestart={async () => handleRestartTask()}
             isStarting={isStartingTask}
             isStopping={isStoppingTask}
             isRestarting={isStartingTask}
-            demoMode={false} // Use real WebSocket stream
+            getStatusColor={() => {
+              switch (task.status) {
+                case 'running':
+                  return 'blue';
+                case 'completed':
+                  return 'green';
+                case 'failed':
+                  return 'red';
+                case 'stopped':
+                  return 'orange';
+                case 'pending':
+                  return 'yellow';
+                default:
+                  return 'gray';
+              }
+            }}
           />
         </Tabs.Panel>
-
-        {/* Detection Results Tab */}
-        {taskRecipe?.taskType && (taskRecipe.taskType.startsWith('train_detection') || taskRecipe.taskType.startsWith('traffic_statistics')) && (
-          <Tabs.Panel value="detection" pt="xl">
-            <TaskDetectionTab
-              task={task}
-              recipe={taskRecipe}
-              isRecipeLoading={recipeLoading}
-            />
-          </Tabs.Panel>
-        )}
 
         <Tabs.Panel value="regions" pt="xl">
           {recipeLoading ? (

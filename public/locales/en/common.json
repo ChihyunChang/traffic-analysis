@@ -198,8 +198,7 @@
     "objectsDetected": "Objects Detected",
     "activityLog": "Activity Log",
     "clearLogs": "Clear logs",
-    "taskFailed": "Task Failed",
-    "webSocketConnected": "WebSocket Connected",
+    "webSocketConnected": "Live Stream Connected",
     "realtimeUpdates": "Real-time updates enabled",
     "realtimeData": "Real-time Data",
     "videoStream": "Video Stream",
@@ -221,7 +220,11 @@
     "changeVideo": "Change Video",
     "demoPlaybackError": "Failed to play demo video",
     "demoError": "Demo Error",
-    "startStream": "Start Stream"
+    "taskCompleted": "Task Completed",
+    "taskFailed": "Task Failed",
+    "taskStopped": "Task Stopped",
+    "taskStopping": "Task Stopping",
+    "restartToStream": "Restart task to view live stream"
   },
 
   "// ========== LOGIN ==========": "",

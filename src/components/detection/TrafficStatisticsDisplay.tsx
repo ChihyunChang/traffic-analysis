@@ -87,17 +87,19 @@ export const TrafficStatisticsDisplay: React.FC<TrafficStatisticsDisplayProps> =
     return colorMap;
   }, [currentPredictions]);
 
-  // Debug logging
+  // Debug logging - only log when data actually changes
   React.useEffect(() => {
-    console.log('TrafficStatisticsDisplay data:', {
-      currentPredictionsCount: currentPredictions.length,
-      currentVehicleCounts: currentVehicleCounts,
-      firstResult: results[0],
-      regions: regions,
-      regionsCount: regions.length,
-      resultsCount: results.length,
-    });
-  }, [results, regions, currentPredictions, currentVehicleCounts]);
+    if (results.length > 0 || currentPredictions.length > 0) {
+      console.log('TrafficStatisticsDisplay data update:', {
+        currentPredictionsCount: currentPredictions.length,
+        currentVehicleCounts: currentVehicleCounts,
+        firstResult: results[0],
+        regions: regions,
+        regionsCount: regions.length,
+        resultsCount: results.length,
+      });
+    }
+  }, [results.length, regions.length, currentPredictions.length]);
 
   // Group results by hour (like in the HTML example)
   const hourlyStats = useMemo(() => {
@@ -156,14 +158,22 @@ export const TrafficStatisticsDisplay: React.FC<TrafficStatisticsDisplayProps> =
     <Paper
       withBorder
       radius="md"
-      p="md"
+      p={0}
       style={{
         display: 'flex',
         flexDirection: 'column',
         height: '600px', // Match detection visualization height
+        overflow: 'hidden',
       }}
     >
-      <Group justify="space-between" mb="lg">
+      <Group
+        justify="space-between"
+        p="md"
+        style={{
+          borderBottom: `1px solid ${isDark ? theme.colors.dark[4] : theme.colors.gray[3]}`,
+          minHeight: '70px', // Match video stream header height
+        }}
+      >
         <Text size="lg" fw={600}>
           {t('trafficStatistics.title')}
         </Text>
@@ -175,7 +185,7 @@ export const TrafficStatisticsDisplay: React.FC<TrafficStatisticsDisplayProps> =
       </Group>
 
       {hourlyStats.length > 0 ? (
-        <ScrollArea style={{ flex: 1 }} type="auto" scrollbarSize={6} scrollHideDelay={1500}>
+        <ScrollArea style={{ flex: 1 }} type="auto" scrollbarSize={6} p="md">
           <Stack gap="xl">
             {hourlyStats.map(({ hour, results: hourResults }) => {
               // Get all vehicle types that appear in this hour
@@ -284,7 +294,7 @@ export const TrafficStatisticsDisplay: React.FC<TrafficStatisticsDisplayProps> =
         </ScrollArea>
       ) : (
         <Center style={{ flex: 1 }}>
-          <Stack align="center" gap="md">
+          <Stack align="center" gap="sm">
             <div
               style={{
                 alignItems: 'center',
@@ -301,10 +311,10 @@ export const TrafficStatisticsDisplay: React.FC<TrafficStatisticsDisplayProps> =
               <Icons.Car size={40} color={isDark ? theme.colors.dark[3] : '#adb5bd'} />
             </div>
             <Stack align="center" gap="xs">
-              <Text size="md" fw={500} c="dark.4">
+              <Text size="md" fw={500} c={isDark ? 'gray.5' : 'gray.7'}>
                 {t('trafficStatistics.noDataAvailable')}
               </Text>
-              <Text size="sm" c="dimmed">
+              <Text size="sm" c={isDark ? 'dimmed' : 'gray.6'}>
                 {t('trafficStatistics.statisticsWillAppear')}
               </Text>
             </Stack>

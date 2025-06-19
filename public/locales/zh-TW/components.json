@@ -61,8 +61,8 @@
     "connected": "已連線",
     "disconnected": "已斷線",
     "frames": "畫面",
-    "webSocketConnected": "WebSocket 已連線",
-    "webSocketDisconnected": "WebSocket 已斷線",
+    "webSocketConnected": "即時串流已連線",
+    "webSocketDisconnected": "即時串流已斷線",
     "connectionFailed": "連線失敗",
     "detectionClicked": "偵測已點擊",
     "rawDetectionData": "原始偵測資料",
@@ -71,13 +71,8 @@
     "url": "網址",
     "framesReceived": "已接收畫面",
     "detectionType": "偵測類型",
-    "serverInstructions": {
-      "makeSureRunning": "請確保偵測伺服器運行於：{{url}}",
-      "trainDetection": "火車偵測：請在 6001 端口啟動伺服器",
-      "trafficStatistics": "交通統計：請在 6002 端口啟動伺服器"
-    },
-    "reconnecting": "嘗試重新連線中... ({{current}}/{{max}})",
-    "maxReconnectReached": "已達到最大重連次數。請檢查伺服器是否正在運行。",
+    "reconnecting": "重新連接即時串流中... (第 {{current}} 次嘗試，共 {{max}} 次)",
+    "maxReconnectReached": "無法連接即時串流。請檢查偵測服務是否正在運行。",
     "trainDetection": "火車偵測",
     "trafficStatistics": "交通統計",
     "connectedToStream": "已連接到 {{type}} 偵測串流"

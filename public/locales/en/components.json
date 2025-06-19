@@ -61,8 +61,8 @@
     "connected": "Connected",
     "disconnected": "Disconnected",
     "frames": "Frames",
-    "webSocketConnected": "WebSocket Connected",
-    "webSocketDisconnected": "WebSocket Disconnected",
+    "webSocketConnected": "Live Stream Connected",
+    "webSocketDisconnected": "Live Stream Disconnected",
     "connectionFailed": "Connection Failed",
     "detectionClicked": "Detection Clicked",
     "rawDetectionData": "Raw Detection Data",
@@ -71,13 +71,8 @@
     "url": "URL",
     "framesReceived": "Frames received",
     "detectionType": "Detection type",
-    "serverInstructions": {
-      "makeSureRunning": "Make sure the detection server is running at: {{url}}",
-      "trainDetection": "For train detection: Start the server on port 6001",
-      "trafficStatistics": "For traffic statistics: Start the server on port 6002"
-    },
-    "reconnecting": "Attempting to reconnect... ({{current}}/{{max}})",
-    "maxReconnectReached": "Maximum reconnection attempts reached. Please check if the server is running.",
+    "reconnecting": "Reconnecting to live stream... (attempt {{current}} of {{max}})",
+    "maxReconnectReached": "Unable to connect to live stream. Please check if the detection service is running.",
     "trainDetection": "Train Detection",
     "trafficStatistics": "Traffic Statistics",
     "connectedToStream": "Connected to {{type}} detection stream"

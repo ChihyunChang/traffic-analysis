@@ -197,7 +197,7 @@
     "activityLog": "活動記錄",
     "clearLogs": "清除記錄",
     "taskFailed": "任務失敗",
-    "webSocketConnected": "WebSocket 已連線",
+    "webSocketConnected": "即時串流已連線",
     "realtimeUpdates": "即時更新已啟用",
     "realtimeData": "即時資料",
     "videoStream": "影像串流",
@@ -205,7 +205,9 @@
     "streamingStarted": "串流已開始",
     "streamConnectionError": "無法連接到影像串流",
     "streamError": "串流錯誤",
+    "startTaskToStream": "啟動任務以開始影像串流",
     "clickStartToStream": "點擊開始以開始串流",
+    "streamWillStart": "影像串流將自動開始",
     "waitingForTask": "等待任務開始",
     "demoModeActive": "示範模式已啟用 - 播放本地影片",
     "demoStarted": "示範已開始",
@@ -216,7 +218,12 @@
     "demoPlaybackError": "無法播放示範影片",
     "demoError": "示範錯誤",
     "startStream": "開始串流",
-    "stopStream": "停止串流"
+    "stopStream": "停止串流",
+    "taskCompleted": "任務已完成",
+    "taskFailed": "任務失敗",
+    "taskStopped": "任務已停止",
+    "taskStopping": "任務停止中",
+    "restartToStream": "重新啟動任務以檢視即時串流"
   },
 
   "// ========== LOGIN ==========": "",
