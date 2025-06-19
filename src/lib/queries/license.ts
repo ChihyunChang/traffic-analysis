@@ -161,6 +161,8 @@ export function useLicensesPaginated(params?: LicensePaginationParams) {
       if (params?.page) queryParams.page = params.page.toString();
       if (params?.page_size) queryParams.page_size = params.page_size.toString();
       if (params?.name) queryParams.search = params.name;
+      if (params?.is_default) queryParams.is_default = params.is_default;
+      if (params?.ordering) queryParams.ordering = params.ordering;
       
       return licenseService.getLicenses(queryParams);
     },

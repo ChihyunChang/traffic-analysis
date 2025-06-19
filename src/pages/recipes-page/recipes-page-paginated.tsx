@@ -52,7 +52,7 @@ function ModelNameCell({ modelId }: { modelId: string }) {
 }
 
 export function RecipesPagePaginated() {
-  const { t } = useTranslation(['recipes', 'common']);
+  const { t, i18n } = useTranslation(['recipes', 'common']);
   const navigate = useNavigate();
   const theme = useMantineTheme();
   const { tableHeight } = usePageTableHeight();
@@ -238,18 +238,20 @@ export function RecipesPagePaginated() {
     {
       key: 'createdAt',
       label: t('recipes:table.created'),
-      render: (recipe: RecipeResponse) => (
-        <Text size="sm">{formatRelativeTime(recipe.createdAt)}</Text>
-      ),
+      render: (recipe: RecipeResponse) => {
+        const locale = i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US';
+        return <Text size="sm">{formatRelativeTime(recipe.createdAt, locale)}</Text>;
+      },
       sortable: true,
       width: 120,
     },
     {
       key: 'updatedAt',
       label: t('recipes:table.updated'),
-      render: (recipe: RecipeResponse) => (
-        <Text size="sm">{formatRelativeTime(recipe.updatedAt)}</Text>
-      ),
+      render: (recipe: RecipeResponse) => {
+        const locale = i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US';
+        return <Text size="sm">{formatRelativeTime(recipe.updatedAt, locale)}</Text>;
+      },
       sortable: true,
       width: 120,
     },

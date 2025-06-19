@@ -1,8 +1,16 @@
-import { Badge, Box, Group, Progress, Text } from '@mantine/core';
+import { Badge, Box, Group, Progress, Stack, Text } from '@mantine/core';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { Task, TaskStatus } from '@/types/task';
+import type { TaskStatus } from '@/lib/validator/task';
+
+// Define Task interface
+interface Task {
+  id: string | number;
+  name: string;
+  status: TaskStatus;
+  progress?: number;
+}
 
 interface TaskProgressDisplayProps {
   task: Task;
@@ -35,107 +43,56 @@ export const TaskProgressDisplay = React.memo<TaskProgressDisplayProps>(({
   };
 
   const statusColor = getStatusColor(task.status);
-  const isActiveTask = task.status === "running" || task.status === "pending";
-  
+  const isRunning = task.status === "running";
 
-
-  if (!isActiveTask && task.status !== "completed") {
-    return showBadge ? (
-      <Badge
-        color={statusColor}
-        variant="light"
-        size={compact ? "sm" : "md"}
-      >
-        {t(`tasks:status.${task.status}`)}
-      </Badge>
-    ) : null;
-  }
-
-  // For completed tasks, only show the badge without progress bar
-  if (task.status === "completed") {
-    return showBadge ? (
-      <Badge
-        color={statusColor}
-        variant="light"
-        size={compact ? "sm" : "md"}
-      >
-        {t(`tasks:status.${task.status}`)}
-      </Badge>
-    ) : null;
-  }
-
-  return (
-    <Box>
-      {showBadge && (
-        <Badge
-          color={statusColor}
-          variant="light"
-          size={compact ? "sm" : "md"}
-          mb={isActiveTask ? "xs" : 0}
-        >
-          {task.status === "pending" ? "Pending" : t(`tasks:status.${task.status}`)}
-        </Badge>
-      )}
-      
-      {isActiveTask && (
-        <Box mt={compact ? 4 : 6}>
-          <Progress
-            value={progress}
-            color={statusColor}
-            size={compact ? "sm" : "md"}
-            radius="md"
-            animated={task.status === "running"}
-            striped={task.status === "running"}
-            aria-label={`Task progress: ${progress}%`}
-          />
-          
-          {!compact && (
-            <Group justify="space-between" mt={4} gap="xs">
-              <Text
-                size="xs"
-                c="dimmed"
-                style={{
-                  fontSize: '10px',
-                  lineHeight: 1.2,
-                }}
-              >
-                {task.status === "running" ? "Processing" : "Queued"}
-              </Text>
-              <Text
-                size="xs"
-                fw={600}
-                c={statusColor}
-                style={{
-                  fontSize: '10px',
-                  fontVariantNumeric: 'tabular-nums',
-                  lineHeight: 1.2,
-                }}
-              >
-                {Math.round(progress)}%
-              </Text>
-            </Group>
-          )}
-          
-          {compact && (
-            <Text
-              size="xs"
-              fw={500}
-              c={statusColor}
-              ta="center"
-              mt={2}
-              style={{
-                fontSize: '9px',
-                fontVariantNumeric: 'tabular-nums',
-                lineHeight: 1,
-              }}
+  // Option 4: Vertical Stack Layout implementation
+  // Only show progress bar and percentage for running tasks
+  if (isRunning && progress !== undefined) {
+    return (
+      <Stack gap={4}>
+        <Group justify="space-between" wrap="nowrap">
+          {showBadge && (
+            <Badge
+              color={statusColor}
+              variant="light"
+              size={compact ? "sm" : "md"}
             >
-              {Math.round(progress)}%
-            </Text>
+              {t(`tasks:status.${task.status}`)}
+            </Badge>
           )}
-        </Box>
-      )}
-    </Box>
-  );
+          <Text 
+            size="xs" 
+            fw={500} 
+            c={statusColor}
+            style={{
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
+            {Math.round(progress)}%
+          </Text>
+        </Group>
+        <Progress
+          value={progress}
+          color={statusColor}
+          size="xs"
+          radius="xl"
+          animated={true}
+          aria-label={`Task progress: ${progress}%`}
+        />
+      </Stack>
+    );
+  }
+
+  // For all other statuses, just show the badge
+  return showBadge ? (
+    <Badge
+      color={statusColor}
+      variant="light"
+      size={compact ? "sm" : "md"}
+    >
+      {t(`tasks:status.${task.status}`)}
+    </Badge>
+  ) : null;
 });
 
 TaskProgressDisplay.displayName = 'TaskProgressDisplay';

@@ -7,10 +7,12 @@ import {
   Code,
   Group,
   Loader,
+  Progress,
   ScrollArea,
   Stack,
   Text,
   Title,
+  Tooltip,
   useComputedColorScheme,
   useMantineTheme,
 } from '@mantine/core';
@@ -325,13 +327,6 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
         setIsConnected(true);
         setLastError(undefined);
         reconnectAttemptsRef.current = 0; // Reset reconnect attempts on successful connection
-
-        // TODO: maybe remove it
-        // notifications.show({
-        //   color: 'green',
-        //   message: t('components:detection.connectedToStream', { type: detectionType }),
-        //   title: t('components:detection.webSocketConnected'),
-        // });
       };
 
       socket.onmessage = handleWebSocketMessage;
@@ -459,22 +454,14 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
     }
   }, [taskStatus]);
 
-  // Add CSS animations for progress bar effects
+  // Add CSS animations for stopped state effects
   useEffect(() => {
     if (typeof document !== 'undefined') {
-      const styleId = 'progress-animations';
+      const styleId = 'stopped-state-animations';
       if (!document.getElementById(styleId)) {
         const style = document.createElement('style');
         style.id = styleId;
         style.textContent = `
-          @keyframes shimmer {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(200%); }
-          }
-          @keyframes pulse {
-            0%, 100% { opacity: 0.1; }
-            50% { opacity: 0.3; }
-          }
           @keyframes fadeInScale {
             0% {
               opacity: 0;
@@ -505,7 +492,7 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
   return (
     <Stack gap="md">
       {/* Main Content Grid */}
-      <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: '1fr 400px' }}>
+      <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: '1fr 432px' }}>
         {/* Left Column - Detection Visualization */}
         <Stack gap="md">
           {/* Canvas Visualization with Task Controls */}
@@ -533,26 +520,9 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
                 <Text size="lg" fw={600}>
                   {t('taskControl.videoStream')}
                 </Text>
-                <Badge
-                  size="lg"
-                  color={getStatusColor ? getStatusColor() : 'gray'}
-                  variant="light"
-                  leftSection={
-                    taskStatus === 'running' ? (
-                      <Loader size={12} color={getStatusColor ? getStatusColor() : 'blue'} />
-                    ) : null
-                  }
-                >
+                <Badge size="lg" color={getStatusColor ? getStatusColor() : 'gray'} variant="light">
                   {t(`common:status.${getDisplayStatus()}`).toUpperCase()}
                 </Badge>
-                {/* {taskStartedAt && (
-                  <Text size="sm" c="dimmed">
-                    {formatRelativeTime(
-                      taskStartedAt,
-                      i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US'
-                    )}
-                  </Text>
-                )} */}
               </Group>
               <Group gap="xs">
                 {/* Task Control Buttons */}
@@ -603,72 +573,19 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
               </Group>
             </Group>
 
-            {/* Animated Progress Bar */}
-            {taskProgress !== undefined &&
-              taskProgress > 0 &&
-              (taskStatus === 'running' || taskStatus === 'pending') && (
-                <div
-                  style={{
-                    background: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)',
-                    borderRadius: '0',
-                    height: '6px',
-                    overflow: 'hidden',
-                    position: 'relative',
-                    width: '100%',
-                  }}
-                >
-                  <div
-                    style={{
-                      background:
-                        taskStatus === 'running'
-                          ? `linear-gradient(90deg, 
-                          #3b82f6 0%, 
-                          #2563eb 50%, 
-                          #1d4ed8 100%)`
-                          : `linear-gradient(90deg, 
-                          #60a5fa 0%, 
-                          #3b82f6 50%, 
-                          #2563eb 100%)`,
-                      height: '100%',
-                      overflow: 'hidden',
-                      position: 'relative',
-                      transition: 'width 0.5s cubic-bezier(0.4, 0, 0.2, 1)',
-                      width: `${Math.min(Math.max(taskProgress || 0, 0), 100)}%`,
-                    }}
-                  >
-                    {/* Animated shimmer effect */}
-                    {taskStatus === 'running' && (
-                      <div
-                        style={{
-                          animation: 'shimmer 2s infinite',
-                          background:
-                            'linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent)',
-                          height: '100%',
-                          left: '-50%',
-                          position: 'absolute',
-                          top: 0,
-                          width: '50%',
-                        }}
-                      />
-                    )}
-                  </div>
-
-                  {/* Pulsing effect for running tasks */}
-                  {taskStatus === 'running' && (
-                    <div
-                      style={{
-                        animation: 'pulse 2s ease-in-out infinite',
-                        background: 'rgba(59, 130, 246, 0.2)',
-                        height: '100%',
-                        left: 0,
-                        position: 'absolute',
-                        top: 0,
-                        width: '100%',
-                      }}
-                    />
-                  )}
-                </div>
-              )}
+            {/* Progress Bar - matching TaskProgressDisplay style */}
+            {taskProgress !== undefined && taskProgress > 0 && taskStatus === 'running' && (
+              <Tooltip label={`${Math.round(taskProgress)}%`} position="bottom">
+                <Progress
+                  value={taskProgress}
+                  color={getStatusColor ? getStatusColor() : 'blue'}
+                  size="md"
+                  radius={0}
+                  animated={true}
+                  aria-label={`Task progress: ${taskProgress}%`}
+                />
+              </Tooltip>
+            )}
 
             <Box style={{ flex: 1, position: 'relative' }}>
               {taskStatus === 'running' ? (

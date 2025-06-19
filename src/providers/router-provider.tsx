@@ -159,17 +159,6 @@ const router = createBrowserRouter([
         },
         path: 'profile',
       },
-      // Demo routes
-      {
-        async lazy() {
-          const { TaskStatusTestPage } = await import('../pages/demo/task-status-test-page');
-          return {
-            Component: TaskStatusTestPage,
-            HydrateFallback: LoadingFallback,
-          };
-        },
-        path: 'demo/task-status-test',
-      },
     ],
     element: (
       <Layout>

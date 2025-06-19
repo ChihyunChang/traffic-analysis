@@ -1,17 +1,18 @@
-import { ActionIcon, Box, Menu, Skeleton, Text, Tooltip } from "@mantine/core";
-import { useTranslation } from "react-i18next";
+import { ActionIcon, Badge, Box, Menu, Skeleton, Stack, Text, Tooltip } from '@mantine/core';
+import { useTranslation } from 'react-i18next';
 
-import { Icons } from "@/components/icons";
-import { TaskProgressDisplay } from "@/components/task-dashboard/task-progress-display";
-import { TaskFilters } from "@/components/ui/filters/task-filters";
-import type { ServerDataTableColumn } from "@/components/ui/server-paginated-data-table";
-import { ServerPaginatedDataTable } from "@/components/ui/server-paginated-data-table";
-import { formatRelativeTime, formatTableTimestamp } from "@/lib/display-utils";
-import { useTaskRecipe } from "@/lib/queries/task";
-import { Can, useRBAC } from "@/lib/rbac";
-import { highlightSearchTerm } from "@/lib/utils";
-import type { PaginatedResponse } from "@/types/pagination";
-import type { Task } from "@/types/task";
+import { Icons } from '@/components/icons';
+import { TaskProgressDisplay } from '@/components/task-dashboard/task-progress-display';
+import { TaskFilters } from '@/components/ui/filters/task-filters';
+import type { ServerDataTableColumn } from '@/components/ui/server-paginated-data-table';
+import { ServerPaginatedDataTable } from '@/components/ui/server-paginated-data-table';
+import { TASK_TYPE_TRANSLATION_KEYS } from '@/lib/constants/task-types';
+import { formatRelativeTime, formatTableTimestamp } from '@/lib/display-utils';
+import { useTaskRecipe } from '@/lib/queries/task';
+import { Can, useRBAC } from '@/lib/rbac';
+import { getTaskTypeColor, highlightSearchTerm } from '@/lib/utils';
+import type { PaginatedResponse } from '@/types/pagination';
+import type { Task } from '@/types/task';
 
 interface TasksTablePaginatedProps {
   data: PaginatedResponse<Task>;
@@ -52,10 +53,10 @@ export function TasksTablePaginated({
   onFilterChange,
   getFilterValue,
 }: TasksTablePaginatedProps) {
-  const { t, i18n } = useTranslation(["tasks", "common"]);
+  const { t, i18n } = useTranslation(['tasks', 'common']);
   const { permissions } = useRBAC();
 
-  // Component to fetch and display recipe name
+  // Component to fetch and display recipe name and type
   function RecipeCell({ taskId }: { taskId: string | number }) {
     const { data: recipe, isLoading } = useTaskRecipe(String(taskId));
 
@@ -76,27 +77,41 @@ export function TasksTablePaginated({
       );
     }
 
+    // Get task type label
+    const getTaskTypeLabel = (type: string) => {
+      const translationKey =
+        TASK_TYPE_TRANSLATION_KEYS[type as keyof typeof TASK_TYPE_TRANSLATION_KEYS];
+      return translationKey ? t(translationKey) : type;
+    };
+
     return (
-      <Text size="sm" fw={500} lineClamp={1}>
-        {recipe.name}
-      </Text>
+      <Stack gap={4}>
+        <Text size="sm" fw={500} lineClamp={1}>
+          {recipe.name}
+        </Text>
+        {recipe.taskType && (
+          <Badge color={getTaskTypeColor(recipe.taskType)} variant="light" size="xs">
+            {getTaskTypeLabel(recipe.taskType)}
+          </Badge>
+        )}
+      </Stack>
     );
   }
 
   // Function to calculate duration between start and finish time
   function calculateDuration(startTime?: string, finishedTime?: string): string {
-    if (!startTime || !finishedTime) return "—";
-    
+    if (!startTime || !finishedTime) return '—';
+
     const start = new Date(startTime);
     const finish = new Date(finishedTime);
     const durationMs = finish.getTime() - start.getTime();
-    
-    if (durationMs < 0) return "—";
-    
+
+    if (durationMs < 0) return '—';
+
     const seconds = Math.floor(durationMs / 1000);
     const minutes = Math.floor(seconds / 60);
     const hours = Math.floor(minutes / 60);
-    
+
     if (hours > 0) {
       return `${hours}h ${minutes % 60}m`;
     } else if (minutes > 0) {
@@ -108,15 +123,14 @@ export function TasksTablePaginated({
 
   // Polling is handled by the parent component (tasks-page-paginated) to avoid conflicts
 
-
   const columns: ServerDataTableColumn<Task>[] = [
     {
-      key: "name",
-      label: t("tasks:table.name"),
+      key: 'name',
+      label: t('tasks:table.name'),
       render: (task: Task, globalFilter?: string) => {
         const taskName = task.name || 'Task';
         const taskId = task.id;
-        
+
         if (globalFilter) {
           return (
             <Box>
@@ -147,34 +161,29 @@ export function TasksTablePaginated({
       sortable: true,
     },
     {
-      key: "status",
-      label: t("tasks:table.status"),
-      render: (task: Task) => (
-        <TaskProgressDisplay
-          task={task}
-          compact={false}
-          showBadge={true}
-        />
-      ),
+      key: 'status',
+      label: t('tasks:table.status'),
+      render: (task: Task) => <TaskProgressDisplay task={task} compact={false} showBadge={true} />,
       sortable: false,
       width: 160,
     },
     {
-      key: "recipes_id",
-      label: t("tasks:table.recipe"),
-      render: (task: Task) => (
-        <RecipeCell taskId={task.id || ""} />
-      ),
+      key: 'recipes_id',
+      label: t('tasks:table.recipe'),
+      render: (task: Task) => <RecipeCell taskId={task.id || ''} />,
       sortable: false,
-      width: 180,
+      width: 220,
     },
     {
-      key: "duration",
-      label: t("tasks:table.duration"),
+      key: 'duration',
+      label: t('tasks:table.duration'),
       render: (task: Task) => {
-        const duration = calculateDuration(task.start_time || task.startedAt, task.finished_time || task.completedAt);
+        const duration = calculateDuration(
+          task.start_time || task.startedAt,
+          task.finished_time || task.completedAt
+        );
         return (
-          <Text size="sm" c={duration === "—" ? "dimmed" : undefined}>
+          <Text size="sm" c={duration === '—' ? 'dimmed' : undefined}>
             {duration}
           </Text>
         );
@@ -183,10 +192,10 @@ export function TasksTablePaginated({
       width: 100,
     },
     {
-      key: "created_user",
-      label: t("tasks:table.creator"),
+      key: 'created_user',
+      label: t('tasks:table.creator'),
       render: (task: Task) => {
-        const creator = task.created_user?.username || task.userName || "Unknown";
+        const creator = task.created_user?.username || task.userName || 'Unknown';
         return (
           <Text size="sm" lineClamp={1}>
             {creator}
@@ -197,11 +206,16 @@ export function TasksTablePaginated({
       width: 120,
     },
     {
-      key: "created_time",
-      label: t("tasks:table.createdAt"),
+      key: 'created_time',
+      label: t('tasks:table.createdAt'),
       render: (task: Task) => {
         const createdTime = task.created_time || task.createdAt;
-        if (!createdTime || typeof createdTime !== 'string') return <Text size="sm" c="dimmed">—</Text>;
+        if (!createdTime || typeof createdTime !== 'string')
+          return (
+            <Text size="sm" c="dimmed">
+              —
+            </Text>
+          );
         return (
           <Tooltip label={formatTableTimestamp(createdTime, true, i18n.language)}>
             <Text size="sm">{formatRelativeTime(createdTime, i18n.language)}</Text>
@@ -212,11 +226,16 @@ export function TasksTablePaginated({
       width: 120,
     },
     {
-      key: "updated_time",
-      label: t("tasks:table.updatedAt"),
+      key: 'updated_time',
+      label: t('tasks:table.updatedAt'),
       render: (task: Task) => {
         const updatedTime = task.updated_time || task.updatedAt;
-        if (!updatedTime || typeof updatedTime !== 'string') return <Text size="sm" c="dimmed">—</Text>;
+        if (!updatedTime || typeof updatedTime !== 'string')
+          return (
+            <Text size="sm" c="dimmed">
+              —
+            </Text>
+          );
         return (
           <Tooltip label={formatTableTimestamp(updatedTime, true, i18n.language)}>
             <Text size="sm">{formatRelativeTime(updatedTime, i18n.language)}</Text>
@@ -229,8 +248,9 @@ export function TasksTablePaginated({
   ];
 
   const actions = (task: Task): React.ReactNode => {
-    const hasAnyAction = permissions.tasks.view || permissions.tasks.update || permissions.tasks.delete;
-    
+    const hasAnyAction =
+      permissions.tasks.view || permissions.tasks.update || permissions.tasks.delete;
+
     if (!hasAnyAction) {
       return null;
     }
@@ -243,37 +263,43 @@ export function TasksTablePaginated({
           </ActionIcon>
         </Menu.Target>
         <Menu.Dropdown>
-          <Can perform="view" on="tasks" yes={
-            <Menu.Item
-              leftSection={<Icons.Eye size={16} />}
-              onClick={() => onView?.(task)}
-            >
-              {t("tasks:action.viewDetails")}
-            </Menu.Item>
-          } />
-          
-          <Can perform="update" on="tasks" yes={
-            <Menu.Item
-              leftSection={<Icons.Edit size={16} />}
-              onClick={() => onEdit?.(task)}
-            >
-              {t("common:action.edit")}
-            </Menu.Item>
-          } />
-          
-          <Can perform="delete" on="tasks" yes={
-            <>
-              <Menu.Divider />
-              <Menu.Item
-                leftSection={<Icons.Trash size={16} />}
-                color="red"
-                onClick={() => onDelete?.(task)}
-                disabled={task.status === "running"}
-              >
-                {t("common:action.delete")}
+          <Can
+            perform="view"
+            on="tasks"
+            yes={
+              <Menu.Item leftSection={<Icons.Eye size={16} />} onClick={() => onView?.(task)}>
+                {t('tasks:action.viewDetails')}
               </Menu.Item>
-            </>
-          } />
+            }
+          />
+
+          <Can
+            perform="update"
+            on="tasks"
+            yes={
+              <Menu.Item leftSection={<Icons.Edit size={16} />} onClick={() => onEdit?.(task)}>
+                {t('common:action.edit')}
+              </Menu.Item>
+            }
+          />
+
+          <Can
+            perform="delete"
+            on="tasks"
+            yes={
+              <>
+                <Menu.Divider />
+                <Menu.Item
+                  leftSection={<Icons.Trash size={16} />}
+                  color="red"
+                  onClick={() => onDelete?.(task)}
+                  disabled={task.status === 'running'}
+                >
+                  {t('common:action.delete')}
+                </Menu.Item>
+              </>
+            }
+          />
         </Menu.Dropdown>
       </Menu>
     );
@@ -287,7 +313,7 @@ export function TasksTablePaginated({
       actions={actions}
       height={height}
       stickyHeader
-      emptyMessage={t("tasks:noTasks")}
+      emptyMessage={t('tasks:noTasks')}
       currentPage={currentPage}
       pageSize={pageSize}
       searchTerm={searchTerm}

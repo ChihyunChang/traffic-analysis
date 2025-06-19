@@ -652,7 +652,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
       if (isTrainDetection(detectionData)) {
         statsText = `Frame: ${detectionData.frame_index} | Processing: ${detectionData.timing.total_time_ms.toFixed(1)}ms `;
       } else if (isTrafficStatistic(detectionData)) {
-        statsText = `Frame: ${detectionData.frame_index} | ${detectionData.timing.total_time_ms.toFixed(1)}ms }`;
+        statsText = `Frame: ${detectionData.frame_index} | ${detectionData.timing.total_time_ms.toFixed(1)}ms`;
       }
     } else {
       statsText = 'Waiting for data...';

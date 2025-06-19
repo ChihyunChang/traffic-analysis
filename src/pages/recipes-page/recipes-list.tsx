@@ -113,7 +113,7 @@ export function RecipesList() {
         cell: (info) => {
           const createdAt = info.getValue() as string;
           // Handle various Chinese locale formats
-          const locale = i18n.language?.startsWith('zh') ? 'zh-TW' : 'en-US';
+          const locale = i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US';
           
           return (
             <Tooltip 
