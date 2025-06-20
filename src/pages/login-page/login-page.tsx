@@ -2,8 +2,6 @@ import {
   BackgroundImage,
   Box,
   Button,
-  Card,
-  Divider,
   Group,
   Paper,
   PasswordInput,
@@ -65,13 +63,6 @@ export default function LoginPage() {
     });
   });
 
-  // For development - show correct credentials
-  const showCredentials = import.meta.env.DEV && import.meta.env.VITE_USE_MOCK_API === 'true';
-  const mockCredentials = [
-    { email: 'admin@winedge.com', password: 'admin123', role: 'Admin' },
-    { email: 'user@winedge.com', password: 'user123', role: 'User' },
-    { email: 'demo@winedge.com', password: 'demo123', role: 'Demo' },
-  ];
 
   const backgroundUrl =
     'https://images.unsplash.com/photo-1618005198919-d3d4b5a92ead?q=80&w=1974&auto=format&fit=crop';
@@ -155,54 +146,6 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          {showCredentials && (
-            <>
-              <Divider label="Development Credentials" labelPosition="center" my="lg" />
-
-              <Stack gap="xs">
-                {mockCredentials.map((cred, index) => (
-                  <Card
-                    key={index}
-                    withBorder
-                    p="xs"
-                    radius="md"
-                    style={{
-                      backgroundColor: isDark
-                        ? theme.colors.dark?.[6] || theme.colors.gray[8]
-                        : theme.white,
-                      borderColor: isDark
-                        ? theme.colors.dark?.[4] || theme.colors.gray[7]
-                        : theme.colors.gray[3],
-                    }}
-                  >
-                    <Group justify="space-between">
-                      <Box>
-                        <Text size="sm" fw={500}>
-                          {cred.role} Account
-                        </Text>
-                        <Text size="xs" c="dimmed">
-                          Email: {cred.email}
-                        </Text>
-                        <Text size="xs" c="dimmed">
-                          Password: {cred.password}
-                        </Text>
-                      </Box>
-                      <Button
-                        variant="light"
-                        onClick={() => {
-                          form.setFieldValue('email', cred.email);
-                          form.setFieldValue('password', cred.password);
-                        }}
-                        size="xs"
-                      >
-                        Use
-                      </Button>
-                    </Group>
-                  </Card>
-                ))}
-              </Stack>
-            </>
-          )}
         </Paper>
       </Box>
     </Box>

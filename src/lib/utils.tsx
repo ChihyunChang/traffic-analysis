@@ -101,8 +101,9 @@ export function formatDateSimple(dateString: string): string {
 export { getTaskTypeColor } from './constants/task-types';
 
 // Import TASK_TYPE_TRANSLATION_KEYS for getTaskTypeLabel
-import { TASK_TYPE_TRANSLATION_KEYS } from './constants/task-types';
 import type { TFunction } from 'i18next';
+
+import { TASK_TYPE_TRANSLATION_KEYS } from './constants/task-types';
 
 // Get translated label for task type
 export function getTaskTypeLabel(taskType: string, t: TFunction): string {

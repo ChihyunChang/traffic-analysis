@@ -375,5 +375,17 @@
     "gb": "GB",
     "kb": "KB",
     "bytes": "Bytes"
+  },
+
+  "// ========== SYSTEM INFO ==========": "",
+  "systemInfo": {
+    "cpu": "CPU",
+    "memory": "Memory",
+    "gpu": "GPU",
+    "usage": "Usage",
+    "limit": "Limit",
+    "currentUsage": "Current Usage",
+    "unavailable": "System info unavailable",
+    "loading": "Loading system info..."
   }
 }

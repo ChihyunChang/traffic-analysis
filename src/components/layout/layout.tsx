@@ -26,10 +26,9 @@ import { useLogout } from '@/lib/queries/auth';
 import { useSiteConfig } from '@/lib/queries/config';
 import { useSelf } from '@/lib/queries/user';
 import { useRBAC } from '@/lib/rbac';
-import type { User } from '@/lib/validator/user';
 
 import { Icons } from '../icons';
-import { ConfirmationDialog } from '../ui/confirmation-dialog';
+import { ConfirmationDialog, SystemInfoDisplay } from '../ui';
 import LanguageMenu from './language-menu';
 import { ThemeToggle } from './theme-toggle';
 
@@ -50,7 +49,7 @@ export function Layout({ children }: LayoutProps) {
 
   // Theme color utility function
   const getThemeColor = (colorPath: string): string => {
-    // Parse the color path (e.g., "blue.5" -> theme.colors.blue[5])
+    // Parse the color path (e.g., "blue.6" -> theme.colors.blue[6])
     const [colorName, index] = colorPath.split('.');
 
     // Special handling for theme's other properties
@@ -66,24 +65,8 @@ export function Layout({ children }: LayoutProps) {
     return theme.colors?.[colorName]?.[Number(index)] || colorPath;
   };
 
-  // State for mock user
-  const [mockUser, setMockUser] = useState<User | null>(null);
-
-  // Effect to check for mock user
-  useEffect(() => {
-    const mockUserStr = localStorage.getItem('mock_user');
-    if (mockUserStr) {
-      try {
-        const parsedUser = JSON.parse(mockUserStr);
-        setMockUser(parsedUser);
-      } catch (e) {
-        console.error('Error parsing mock user:', e);
-      }
-    }
-  }, []);
-
-  // Use either the API user or the mock user
-  const currentUser = self || mockUser;
+  // Use the API user
+  const currentUser = self;
 
   const navItems = [
     {
@@ -137,11 +120,7 @@ export function Layout({ children }: LayoutProps) {
   async function confirmLogout() {
     try {
       localStorage.removeItem('token');
-      localStorage.removeItem('mock_user');
-
-      if (!mockUser) {
-        await logout();
-      }
+      await logout();
 
       notifications.show({
         color: 'green',
@@ -241,7 +220,7 @@ export function Layout({ children }: LayoutProps) {
             <Title
               order={3}
               style={{
-                color: getThemeColor('blue.5'),
+                color: getThemeColor('blue.6'),
                 fontWeight: 600,
                 letterSpacing: '-0.5px',
                 marginLeft: rem(8),
@@ -252,6 +231,7 @@ export function Layout({ children }: LayoutProps) {
           </Group>
 
           <Group gap="sm">
+            <SystemInfoDisplay />
             <ThemeToggle />
             <LanguageMenu />
 
@@ -357,7 +337,7 @@ export function Layout({ children }: LayoutProps) {
                           : 'transparent',
                         borderRadius: rem(12),
                         color: location.pathname.startsWith(item.path)
-                          ? getThemeColor('blue.5')
+                          ? getThemeColor('blue.6')
                           : isDark
                             ? 'white'
                             : 'inherit',
@@ -386,7 +366,7 @@ export function Layout({ children }: LayoutProps) {
                         style={{
                           alignItems: 'center',
                           color: location.pathname.startsWith(item.path)
-                            ? getThemeColor('blue.5')
+                            ? getThemeColor('blue.6')
                             : 'inherit',
                           display: 'flex',
                           flexShrink: 0,

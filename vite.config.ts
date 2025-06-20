@@ -33,7 +33,7 @@ export default defineConfig(({ mode }) => {
   server: {
     headers: {
       // Only set COOP/COEP headers in production or when using HTTPS
-      ...(env.VITE_USE_HTTPS === 'true' || process.env.NODE_ENV === 'production' ? {
+      ...(env.USE_HTTPS === 'true' || process.env.NODE_ENV === 'production' ? {
         'Cross-Origin-Embedder-Policy': 'require-corp',
         'Cross-Origin-Opener-Policy': 'same-origin',
       } : {}),
@@ -44,11 +44,11 @@ export default defineConfig(({ mode }) => {
         changeOrigin: true,
         rewrite: (path) => {
           const rewritten = path.replace('/api/v1', '');
-          console.log(`[${apiCount++}] Proxy: ${path} -> ${env.VITE_BACKEND_URL}/winedge-v/api/v1${rewritten}`);
+          console.log(`[${apiCount++}] Proxy: ${path} -> ${env.BACKEND_URL}/winedge-v/api/v1${rewritten}`);
           return rewritten;
         },
         secure: false,
-        target: env.VITE_BACKEND_URL + '/winedge-v/api/v1',
+        target: env.BACKEND_URL + '/winedge-v/api/v1',
       },
     },
   },

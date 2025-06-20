@@ -10,7 +10,7 @@ export function getProxiedImageUrl(imageUrl: string): string {
   }
   
   // Check if the URL is from our backend
-  const backendUrl = import.meta.env.VITE_API_BASE_URL || '';
+  const backendUrl = import.meta.env.API_BASE_URL || '';
   if (imageUrl.startsWith(backendUrl)) {
     // Extract the path after the backend URL
     const path = imageUrl.substring(backendUrl.length);

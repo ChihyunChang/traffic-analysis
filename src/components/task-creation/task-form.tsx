@@ -297,10 +297,13 @@ export function TaskForm({ mode, task, onSuccess, preSelectedRecipeId }: TaskFor
 
       const updateData = {
         description: values.description,
-        licenses_id: 1,
-        name: values.name,
-        recipes_id: parseInt(values.recipeId), // Use numeric recipe ID directly
-        folder: values.localPath, // Include folder field for update
+        // Use numeric recipe ID directly
+folder: values.localPath,
+        
+licenses_id: 1,
+        
+name: values.name, 
+        recipes_id: parseInt(values.recipeId), // Include folder field for update
       };
 
       return await taskService.updateTask(task.id, updateData);

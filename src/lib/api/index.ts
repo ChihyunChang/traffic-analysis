@@ -9,9 +9,8 @@ const API_BASE_URL = '/api/v1';
 const createClient = (baseURL: string, useAuth = true) => {
   const client = axios.create({
     baseURL,
-    // Don't set default Content-Type - let requests set their own
-    // FormData needs multipart/form-data, JSON needs application/json
-    timeout: 30000,
+    
+    
     headers: {
       common: {
         // Remove any default Content-Type
@@ -19,7 +18,10 @@ const createClient = (baseURL: string, useAuth = true) => {
       post: {
         // Remove any default Content-Type for POST requests
       }
-    }
+    },
+    // Don't set default Content-Type - let requests set their own
+// FormData needs multipart/form-data, JSON needs application/json
+timeout: 30000
   });
 
   // Add request interceptor for auth if required

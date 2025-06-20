@@ -378,5 +378,17 @@
     "gb": "GB",
     "kb": "KB",
     "bytes": "位元組"
+  },
+
+  "// ========== SYSTEM INFO ==========": "",
+  "systemInfo": {
+    "cpu": "處理器",
+    "memory": "記憶體",
+    "gpu": "顯示卡",
+    "usage": "使用率",
+    "limit": "限制",
+    "currentUsage": "目前使用量",
+    "unavailable": "系統資訊無法取得",
+    "loading": "載入系統資訊中..."
   }
 }

@@ -56,7 +56,7 @@ export function TaskTypeWithVideoStep() {
 
   // Theme color utility function
   const getThemeColor = (colorPath: string): string => {
-    // Parse the color path (e.g., "blue.5" -> theme.colors.blue[5])
+    // Parse the color path (e.g., "blue.6" -> theme.colors.blue[6])
     const [colorName, index] = colorPath.split('.');
 
     // Special handling for theme's other properties
@@ -71,7 +71,7 @@ export function TaskTypeWithVideoStep() {
     if (colorName === 'taskTypes') {
       const path = theme.other?.taskTypes?.[index];
       if (path) {
-        // If we have a nested path like "blue.5", recursively resolve it
+        // If we have a nested path like "6", recursively resolve it
         return getThemeColor(path);
       }
       return colorPath;

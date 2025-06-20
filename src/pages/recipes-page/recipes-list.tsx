@@ -120,7 +120,7 @@ export function RecipesList() {
               label={formatDateTime(createdAt, locale)} 
               withArrow
               position="top"
-              transitionProps={{ transition: 'fade', duration: 200 }}
+              transitionProps={{ duration: 200, transition: 'fade' }}
             >
               <span style={{ display: 'inline-block' }}>
                 <Text size="sm" c="dimmed" style={{ cursor: 'help' }}>

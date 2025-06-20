@@ -19,8 +19,8 @@ interface TaskDetectionTabProps {
 // Helper function to construct WebSocket URL
 const getDetectionWebSocketUrl = (task: Task): string | null => {
   if (task.container_port) {
-    const baseIp = import.meta.env.VITE_WS_BASE_IP || '192.168.2.174';
-    const wsPath = import.meta.env.VITE_WS_PATH || '/ws';
+    const baseIp = import.meta.env.WS_BASE_IP || '192.168.2.174';
+    const wsPath = import.meta.env.WS_PATH || '/ws';
     const url = `ws://${baseIp}:${task.container_port}${wsPath}`;
     return url;
   }

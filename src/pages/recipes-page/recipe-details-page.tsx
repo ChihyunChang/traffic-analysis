@@ -28,11 +28,11 @@ import {
   Arrow,
   Group as KonvaGroup,
   Image as KonvaImage,
+  Text as KonvaText,
   Layer,
   Line,
   Rect,
   Stage,
-  Text as KonvaText,
 } from 'react-konva';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -363,10 +363,6 @@ export function RecipeDetailsPage() {
     } finally {
       setShowDeleteModal(false);
     }
-  };
-
-  const handleCreateTask = () => {
-    navigate('/tasks/create', { state: { recipeId: recipe?.id } });
   };
 
   const handleExportRecipe = () => {
@@ -973,7 +969,7 @@ export function RecipeDetailsPage() {
                     </Button>
                   }
                 />
-                <Can
+                {/* <Can
                   perform="create"
                   on="tasks"
                   yes={
@@ -981,7 +977,7 @@ export function RecipeDetailsPage() {
                       {t('recipes:actions.createTask')}
                     </Button>
                   }
-                />
+                /> */}
                 <Can
                   perform="update"
                   on="recipes"
@@ -1024,9 +1020,17 @@ export function RecipeDetailsPage() {
                 <Text size="sm" c="dimmed">
                   {t('recipes:labels.created')}:
                 </Text>
-                <Tooltip label={formatDateTime(recipe.createdAt, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}>
+                <Tooltip
+                  label={formatDateTime(
+                    recipe.createdAt,
+                    i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US'
+                  )}
+                >
                   <Text size="sm" fw={500}>
-                    {formatRelativeTime(recipe.createdAt, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}
+                    {formatRelativeTime(
+                      recipe.createdAt,
+                      i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US'
+                    )}
                   </Text>
                 </Tooltip>
               </Group>
@@ -1037,9 +1041,17 @@ export function RecipeDetailsPage() {
                   {t('recipes:labels.lastModified')}:
                 </Text>
                 {recipe.updatedAt ? (
-                  <Tooltip label={formatDateTime(recipe.updatedAt, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}>
+                  <Tooltip
+                    label={formatDateTime(
+                      recipe.updatedAt,
+                      i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US'
+                    )}
+                  >
                     <Text size="sm" fw={500}>
-                      {formatRelativeTime(recipe.updatedAt, i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US')}
+                      {formatRelativeTime(
+                        recipe.updatedAt,
+                        i18n.language === 'zh-TW' ? 'zh-TW' : 'en-US'
+                      )}
                     </Text>
                   </Tooltip>
                 ) : (

@@ -1,4 +1,4 @@
-import type { MantineTheme } from "@mantine/core";
+import type { MantineTheme } from '@mantine/core';
 
 /**
  * Theme utility functions for consistent and safe theme access
@@ -12,11 +12,7 @@ import type { MantineTheme } from "@mantine/core";
  * @param isDark - Whether dark mode is active
  * @returns Background color string
  */
-export function getBackgroundColor(
-  theme: MantineTheme,
-  level: number,
-  isDark: boolean
-): string {
+export function getBackgroundColor(theme: MantineTheme, level: number, isDark: boolean): string {
   if (isDark) {
     // Safe access to dark colors with fallback to gray
     const darkColors = theme.colors.dark;
@@ -38,7 +34,7 @@ export function getBackgroundColor(
     };
     return theme.colors.gray[grayFallbacks[level] || 8];
   }
-  
+
   // Light mode backgrounds
   const lightMapping: Record<number, string> = {
     0: theme.colors.gray[6],
@@ -52,7 +48,7 @@ export function getBackgroundColor(
     8: theme.white,
     9: theme.white,
   };
-  
+
   return lightMapping[level] || theme.white;
 }
 
@@ -66,14 +62,14 @@ export function getBackgroundColor(
 export function getBorderColor(
   theme: MantineTheme,
   isDark: boolean,
-  level: "subtle" | "default" | "strong" = "default"
+  level: 'subtle' | 'default' | 'strong' = 'default'
 ): string {
   const levelMapping = {
     default: isDark ? 5 : 2,
     strong: isDark ? 4 : 3,
     subtle: isDark ? 6 : 1,
   };
-  
+
   return getBackgroundColor(theme, levelMapping[level], isDark);
 }
 
@@ -87,7 +83,7 @@ export function getBorderColor(
 export function getHoverBackground(
   _theme: MantineTheme,
   isDark: boolean,
-  intensity: "subtle" | "light" | "medium" = "light"
+  intensity: 'subtle' | 'light' | 'medium' = 'light'
 ): string {
   if (isDark) {
     const alphaMapping = {
@@ -116,14 +112,14 @@ export function getHoverBackground(
 export function getTextColor(
   theme: MantineTheme,
   isDark: boolean,
-  variant: "primary" | "secondary" | "dimmed" = "primary"
+  variant: 'primary' | 'secondary' | 'dimmed' = 'primary'
 ): string {
   const variantMapping = {
     dimmed: isDark ? theme.colors.gray[5] : theme.colors.gray[6],
     primary: isDark ? theme.white : theme.black,
     secondary: isDark ? theme.colors.gray[3] : theme.colors.gray[7],
   };
-  
+
   return variantMapping[variant];
 }
 
@@ -136,25 +132,25 @@ export function getTextColor(
  */
 export function getShadow(
   theme: MantineTheme,
-  size: "xs" | "sm" | "md" | "lg" | "xl",
+  size: 'xs' | 'sm' | 'md' | 'lg' | 'xl',
   isDark: boolean
 ): string {
   // Access custom shadows from theme.other
   const shadows = theme.other?.shadows;
-    
+
   if (shadows && shadows[size]) {
     return shadows[size];
   }
-  
+
   // Fallback shadows
   const fallbackShadows = {
-    lg: isDark ? "0 10px 15px rgba(0, 0, 0, 0.4)" : "0 10px 15px rgba(0, 0, 0, 0.2)",
-    md: isDark ? "0 4px 6px rgba(0, 0, 0, 0.3)" : "0 4px 6px rgba(0, 0, 0, 0.15)",
-    sm: isDark ? "0 2px 4px rgba(0, 0, 0, 0.3)" : "0 2px 4px rgba(0, 0, 0, 0.1)",
-    xl: isDark ? "0 20px 25px rgba(0, 0, 0, 0.5)" : "0 20px 25px rgba(0, 0, 0, 0.25)",
-    xs: isDark ? "0 1px 3px rgba(0, 0, 0, 0.3)" : "0 1px 3px rgba(0, 0, 0, 0.05)",
+    lg: isDark ? '0 10px 15px rgba(0, 0, 0, 0.4)' : '0 10px 15px rgba(0, 0, 0, 0.2)',
+    md: isDark ? '0 4px 6px rgba(0, 0, 0, 0.3)' : '0 4px 6px rgba(0, 0, 0, 0.15)',
+    sm: isDark ? '0 2px 4px rgba(0, 0, 0, 0.3)' : '0 2px 4px rgba(0, 0, 0, 0.1)',
+    xl: isDark ? '0 20px 25px rgba(0, 0, 0, 0.5)' : '0 20px 25px rgba(0, 0, 0, 0.25)',
+    xs: isDark ? '0 1px 3px rgba(0, 0, 0, 0.3)' : '0 1px 3px rgba(0, 0, 0, 0.05)',
   };
-  
+
   return fallbackShadows[size];
 }
 
@@ -176,19 +172,19 @@ export function getRegionColor(theme: MantineTheme, index: number): string {
     ];
     return defaultPalette[index % defaultPalette.length];
   }
-  
+
   const colorRef = palette[index % palette.length];
-  
-  // Parse color reference (e.g., "blue.5")
+
+  // Parse color reference (e.g., "blue.6")
   if (typeof colorRef === 'string' && colorRef.includes('.')) {
     const [colorName, levelStr] = colorRef.split('.');
     const level = parseInt(levelStr, 10);
-    
+
     if (theme.colors[colorName] && theme.colors[colorName][level]) {
       return theme.colors[colorName][level];
     }
   }
-  
+
   // Fallback
   return theme.colors.blue[5];
 }
@@ -202,22 +198,22 @@ export function getRegionColor(theme: MantineTheme, index: number): string {
  */
 export function getOverlayColor(
   theme: MantineTheme,
-  type: "gradient" | "controls" | "backdrop" | "loading",
+  type: 'gradient' | 'controls' | 'backdrop' | 'loading',
   isDark: boolean
 ): string {
   const overlay = theme.other?.overlay;
   if (overlay && overlay[type]) {
     return overlay[type];
   }
-  
+
   // Fallbacks
   const fallbacks = {
-    backdrop: "rgba(0, 0, 0, 0.15)",
-    controls: "rgba(0, 0, 0, 0.6)",
-    gradient: isDark ? "rgba(0, 0, 0, 0.9)" : "rgba(0, 0, 0, 0.8)",
-    loading: isDark ? "rgba(0, 0, 0, 0.7)" : "rgba(255, 255, 255, 0.7)",
+    backdrop: 'rgba(0, 0, 0, 0.15)',
+    controls: 'rgba(0, 0, 0, 0.6)',
+    gradient: isDark ? 'rgba(0, 0, 0, 0.9)' : 'rgba(0, 0, 0, 0.8)',
+    loading: isDark ? 'rgba(0, 0, 0, 0.7)' : 'rgba(255, 255, 255, 0.7)',
   };
-  
+
   return fallbacks[type];
 }
 
@@ -229,33 +225,30 @@ export function getOverlayColor(
  */
 export function getGlassMorphism(theme: MantineTheme, isDark: boolean) {
   return {
-    WebkitBackdropFilter: "blur(10px)",
-    backdropFilter: "blur(10px)",
-    backgroundColor: theme.other?.backgrounds?.glassMorphism || 
-      (isDark ? "rgba(17, 25, 40, 0.9)" : "rgba(255, 255, 255, 0.9)"),
-    border: `1px solid ${getBorderColor(theme, isDark, "subtle")}`,
+    WebkitBackdropFilter: 'blur(10px)',
+    backdropFilter: 'blur(10px)',
+    backgroundColor:
+      theme.other?.backgrounds?.glassMorphism ||
+      (isDark ? 'rgba(17, 25, 40, 0.9)' : 'rgba(255, 255, 255, 0.9)'),
+    border: `1px solid ${getBorderColor(theme, isDark, 'subtle')}`,
   };
 }
 
 /**
  * Safe color access helper
  * @param theme - Mantine theme object
- * @param colorPath - Color path (e.g., "blue.5")
+ * @param colorPath - Color path (e.g., "6")
  * @param fallback - Fallback color
  * @returns Color string
  */
-export function getColor(
-  theme: MantineTheme,
-  colorPath: string,
-  fallback: string
-): string {
+export function getColor(theme: MantineTheme, colorPath: string, fallback: string): string {
   const [colorName, levelStr] = colorPath.split('.');
   const level = parseInt(levelStr, 10);
-  
+
   if (theme.colors[colorName] && theme.colors[colorName][level]) {
     return theme.colors[colorName][level];
   }
-  
+
   return fallback;
 }
 
@@ -268,15 +261,16 @@ export function getColor(
 export function getStatusBadgeColor(
   theme: MantineTheme,
   status: string
-): { color: string; variant: "filled" | "light" | "outline" } {
-  const statusMapping: Record<string, { color: string; variant: "filled" | "light" | "outline" }> = {
-    completed: { color: theme.colors.green[5], variant: "filled" },
-    failed: { color: theme.colors.red[5], variant: "filled" },
-    not_started: { color: theme.colors.gray[5], variant: "light" },
-    pending: { color: theme.colors.yellow[5], variant: "light" },
-    running: { color: theme.colors.blue[5], variant: "filled" },
-    stopped: { color: theme.colors.orange[5], variant: "light" },
-  };
+): { color: string; variant: 'filled' | 'light' | 'outline' } {
+  const statusMapping: Record<string, { color: string; variant: 'filled' | 'light' | 'outline' }> =
+    {
+      completed: { color: theme.colors.green[5], variant: 'filled' },
+      failed: { color: theme.colors.red[5], variant: 'filled' },
+      not_started: { color: theme.colors.gray[5], variant: 'light' },
+      pending: { color: theme.colors.yellow[5], variant: 'light' },
+      running: { color: theme.colors.blue[5], variant: 'filled' },
+      stopped: { color: theme.colors.orange[5], variant: 'light' },
+    };
 
   return statusMapping[status.toLowerCase()] || statusMapping.pending;
 }
@@ -291,8 +285,8 @@ export function getVideoPlayerColors(theme: MantineTheme, isDark: boolean) {
   return {
     background: theme.other?.backgrounds?.videoPlayer || theme.black,
     controlsBackground: getBackgroundColor(theme, isDark ? 8 : 0, isDark),
-    controlsBorder: getBorderColor(theme, isDark, "default"),
-    overlayBackground: getOverlayColor(theme, "controls", isDark),
+    controlsBorder: getBorderColor(theme, isDark, 'default'),
+    overlayBackground: getOverlayColor(theme, 'controls', isDark),
   };
 }
 
@@ -304,13 +298,29 @@ export function getVideoPlayerColors(theme: MantineTheme, isDark: boolean) {
  */
 export function getNotificationColors(
   theme: MantineTheme,
-  type: "success" | "error" | "warning" | "info" = "info"
+  type: 'success' | 'error' | 'warning' | 'info' = 'info'
 ) {
   const colorMapping = {
-    error: { background: theme.colors.red[1], border: theme.colors.red[3], text: theme.colors.red[8] },
-    info: { background: theme.colors.blue[1], border: theme.colors.blue[3], text: theme.colors.blue[8] },
-    success: { background: theme.colors.green[1], border: theme.colors.green[3], text: theme.colors.green[8] },
-    warning: { background: theme.colors.yellow[1], border: theme.colors.yellow[3], text: theme.colors.yellow[8] },
+    error: {
+      background: theme.colors.red[1],
+      border: theme.colors.red[3],
+      text: theme.colors.red[8],
+    },
+    info: {
+      background: theme.colors.blue[1],
+      border: theme.colors.blue[3],
+      text: theme.colors.blue[8],
+    },
+    success: {
+      background: theme.colors.green[1],
+      border: theme.colors.green[3],
+      text: theme.colors.green[8],
+    },
+    warning: {
+      background: theme.colors.yellow[1],
+      border: theme.colors.yellow[3],
+      text: theme.colors.yellow[8],
+    },
   };
 
   return colorMapping[type];
