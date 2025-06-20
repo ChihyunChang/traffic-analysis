@@ -1,4 +1,3 @@
-import { getProxiedImageUrl } from './utils/image-proxy';
 import type {
   APIRecipeResponse,
   Point,
@@ -288,8 +287,9 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
     }
   }
 
-  // Handle frame URL - use proxy if needed
-  const frameUrl = apiRecipe.frame ? getProxiedImageUrl(apiRecipe.frame) : undefined;
+  // Handle frame URL - store the raw path from API
+  // The useAuthenticatedImage hook will construct the proper URL when loading
+  const frameUrl = apiRecipe.frame || undefined;
 
   // Use name field if available, otherwise fall back to description or generate default
   const recipeName =

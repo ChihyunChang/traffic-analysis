@@ -300,6 +300,7 @@ export function TaskForm({ mode, task, onSuccess, preSelectedRecipeId }: TaskFor
         licenses_id: 1,
         name: values.name,
         recipes_id: parseInt(values.recipeId), // Use numeric recipe ID directly
+        folder: values.localPath, // Include folder field for update
       };
 
       return await taskService.updateTask(task.id, updateData);

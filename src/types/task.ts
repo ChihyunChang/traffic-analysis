@@ -46,6 +46,7 @@ export interface Task {
     id: string;
     username: string;
   };
+  container_port?: string; // WebSocket port from container
   
   // Legacy/UI fields (for compatibility)
   createdAt?: string;

@@ -9,7 +9,6 @@ import { PageLayout } from '@/components/page-layout/page-layout';
 import { ConfirmationDialog } from '@/components/ui';
 import { usePagination } from '@/hooks/use-pagination';
 import { useTaskListPolling } from '@/hooks/use-task-list-polling';
-import { animations } from '@/lib/animations';
 import { usePageTableHeight } from '@/lib/hooks';
 import { useDeleteTask, useTasksPaginated } from '@/lib/queries/task';
 import { Can } from '@/lib/rbac';
@@ -132,11 +131,15 @@ export function TasksPagePaginated() {
                 color={isPolling ? 'blue' : 'gray'}
                 size="lg"
                 leftSection={
-                  <Icons.Refresh 
-                    size={14} 
-                    style={isPolling ? {
-                      animation: 'spin 2s linear infinite',
-                    } : undefined} 
+                  <Icons.Refresh
+                    size={14}
+                    style={
+                      isPolling
+                        ? {
+                            animation: 'spin 2s linear infinite',
+                          }
+                        : undefined
+                    }
                   />
                 }
               >
@@ -198,7 +201,7 @@ export function TasksPagePaginated() {
         confirmColor="red"
         loading={deleteTaskMutation.isPending}
       />
-      
+
       {/* CSS for spin animation */}
       <style>{`
         @keyframes spin {

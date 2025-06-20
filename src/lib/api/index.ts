@@ -12,6 +12,14 @@ const createClient = (baseURL: string, useAuth = true) => {
     // Don't set default Content-Type - let requests set their own
     // FormData needs multipart/form-data, JSON needs application/json
     timeout: 30000,
+    headers: {
+      common: {
+        // Remove any default Content-Type
+      },
+      post: {
+        // Remove any default Content-Type for POST requests
+      }
+    }
   });
 
   // Add request interceptor for auth if required
@@ -23,8 +31,15 @@ const createClient = (baseURL: string, useAuth = true) => {
           config.headers['Authorization'] = `Token ${token}`;
         }
         
-        // Set Content-Type for JSON requests only (not for FormData)
-        if (config.data && !(config.data instanceof FormData) && !config.headers['Content-Type']) {
+        // Handle Content-Type based on data type
+        if (config.data instanceof FormData) {
+          // For FormData, ensure no Content-Type is set
+          // Browser will add multipart/form-data with boundary
+          delete config.headers['Content-Type'];
+          delete config.headers.common?.['Content-Type'];
+          delete config.headers.post?.['Content-Type'];
+        } else if (config.data && !config.headers['Content-Type']) {
+          // For other data types (like JSON), set appropriate Content-Type
           config.headers['Content-Type'] = 'application/json';
         }
         
@@ -36,8 +51,15 @@ const createClient = (baseURL: string, useAuth = true) => {
     // Add request interceptor for non-auth clients too (for Content-Type handling)
     client.interceptors.request.use(
       (config) => {
-        // Set Content-Type for JSON requests only (not for FormData)
-        if (config.data && !(config.data instanceof FormData) && !config.headers['Content-Type']) {
+        // Handle Content-Type based on data type
+        if (config.data instanceof FormData) {
+          // For FormData, ensure no Content-Type is set
+          // Browser will add multipart/form-data with boundary
+          delete config.headers['Content-Type'];
+          delete config.headers.common?.['Content-Type'];
+          delete config.headers.post?.['Content-Type'];
+        } else if (config.data && !config.headers['Content-Type']) {
+          // For other data types (like JSON), set appropriate Content-Type
           config.headers['Content-Type'] = 'application/json';
         }
         

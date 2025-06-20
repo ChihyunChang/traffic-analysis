@@ -262,6 +262,7 @@ vehicleCategory: undefined,
 
       // Log FormData contents for debugging
 
+      // Send FormData with axios - the interceptors will handle Content-Type removal
       const response = await api.post('/recipes', formData);
 
       // Transform response if needed to fix annotations format
@@ -317,7 +318,7 @@ vehicleCategory: undefined,
 
   // Export recipe as JSON
   async exportRecipe(id: string): Promise<Blob> {
-    const response = await api.post(`/recipes/${id}/export`, null, {
+    const response = await api.get(`/recipes/${id}/export`, {
       responseType: 'blob',
     });
     return response.data;
@@ -403,8 +404,8 @@ vehicleCategory: undefined,
   },
 
   
-  // Import recipe from file - replaces existing recipe with imported data
-async importRecipe(recipeId: string, file: File): Promise<RecipeResponse> {
+  // Import recipe from file - creates a new recipe from imported data
+  async importRecipe(file: File): Promise<RecipeResponse> {
     try {
       // Basic file validation
       const MAX_IMPORT_FILE_SIZE = 50 * 1024 * 1024; // 50MB
@@ -424,16 +425,13 @@ async importRecipe(recipeId: string, file: File): Promise<RecipeResponse> {
       const formData = new FormData();
       formData.append('file', file);
 
-      const response = await api.put(`/recipes/${recipeId}/import`, formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
+      const response = await api.post(`/recipes/import`, formData);
 
       // Parse the imported recipe data
-      return parseAPIRecipeToUI(response.data);
+      const apiRecipe = apiRecipeSchema.parse(response.data);
+      return parseAPIRecipeToUI(apiRecipe);
     } catch (error) {
-      logAPIError('Import Recipe', error, { fileName: file.name, recipeId });
+      logAPIError('Import Recipe', error, { fileName: file.name });
       
       // Re-throw with formatted error
       const formatted = formatAPIError(error);

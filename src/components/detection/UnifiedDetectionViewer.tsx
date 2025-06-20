@@ -4,14 +4,11 @@ import {
   Button,
   Card,
   Center,
-  Code,
   Group,
   Loader,
   Progress,
-  ScrollArea,
   Stack,
   Text,
-  Title,
   Tooltip,
   useComputedColorScheme,
   useMantineTheme,
@@ -28,14 +25,9 @@ import { isTrafficStatistic, isTrainDetection } from '@/types/detection';
 import { EnhancedCanvasViewer } from './EnhancedCanvasViewer';
 import { TrafficStatisticsDisplay } from './TrafficStatisticsDisplay';
 import { TrainPassageHistory } from './TrainPassageHistory';
-import { WebSocketDebugPanel } from './WebSocketDebugPanel';
 
 interface UnifiedDetectionViewerProps {
-  wsUrl: string;
-  detectionType: 'train' | 'traffic';
-  taskId?: string;
-  showRawData?: boolean; // For debugging - show raw JSON
-  showDebugPanel?: boolean; // Show WebSocket debug info
+  wsUrl: string | null;
   onDetectionReceived?: (data: DetectionData) => void; // Callback for testing
   // Task control props
   taskStatus?: TaskStatus;
@@ -51,10 +43,6 @@ interface UnifiedDetectionViewerProps {
 
 export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
   wsUrl,
-  detectionType,
-  taskId,
-  showRawData = true, // Default to true for initial testing
-  showDebugPanel = false,
   onDetectionReceived,
   // Task control props
   taskStatus = 'not_started',
@@ -74,9 +62,7 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
   // State management
   const [detectionData, setDetectionData] = useState<DetectionData | null>(null);
   const [isConnected, setIsConnected] = useState(false);
-  const [frameCount, setFrameCount] = useState(0);
   const [lastError, setLastError] = useState<string | undefined>();
-  const [lastMessageTime, setLastMessageTime] = useState<Date | undefined>();
   const [currentFrameUrl, setCurrentFrameUrl] = useState<string | null>(null);
 
   // Refs
@@ -86,24 +72,16 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
   const reconnectAttemptsRef = useRef(0);
   const maxReconnectAttempts = 5;
   const blobUrlCleanupTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const isIntentionalCloseRef = useRef(false); // Track if we're closing intentionally
 
   // Handle detection data based on type
   const handleDetectionData = useCallback(
     (data: DetectionData) => {
       setDetectionData(data);
-      setLastMessageTime(new Date());
 
       // Call testing callback if provided
       onDetectionReceived?.(data);
 
-      // Debug logging
-      console.log('Detection data received:', {
-        frameIndex: data.frame_index,
-        hasResults: !!data.results,
-        kind: data.kind,
-        results: data.results,
-        resultsLength: data.results?.length || 0, // Log the actual results to see the structure
-      });
     },
     [onDetectionReceived]
   );
@@ -229,6 +207,7 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
         let detectionData: DetectionData;
         try {
           detectionData = JSON.parse(jsonString);
+          // Binary message processed successfully
         } catch (parseError) {
           console.error('JSON parse error:', parseError);
           console.error(
@@ -275,7 +254,6 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
   const handleWebSocketMessage = useCallback(
     async (event: MessageEvent) => {
       try {
-        setFrameCount((prev) => prev + 1);
 
         if (typeof event.data === 'string') {
           // JSON only format - parse as detection data
@@ -304,18 +282,15 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
       socketRef.current?.readyState === WebSocket.OPEN ||
       socketRef.current?.readyState === WebSocket.CONNECTING
     ) {
-      console.log('WebSocket already connecting/connected, skipping...');
       return;
     }
 
     // Validate WebSocket URL
     if (!wsUrl || (!wsUrl.startsWith('ws://') && !wsUrl.startsWith('wss://'))) {
-      console.error('Invalid WebSocket URL:', wsUrl);
-      setLastError('Invalid WebSocket URL format');
+      setLastError(wsUrl ? 'Invalid WebSocket URL format' : 'No WebSocket URL available (container not ready)');
       return;
     }
 
-    console.log(`Connecting to unified detection WebSocket: ${wsUrl}`);
 
     try {
       const socket = new WebSocket(wsUrl);
@@ -323,7 +298,6 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
       socketRef.current = socket;
 
       socket.onopen = () => {
-        console.log(`WebSocket connected to ${wsUrl}`);
         setIsConnected(true);
         setLastError(undefined);
         reconnectAttemptsRef.current = 0; // Reset reconnect attempts on successful connection
@@ -341,25 +315,27 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
       };
 
       socket.onclose = (event) => {
-        console.log('WebSocket disconnected', {
-          code: event.code,
-          reason: event.reason,
-          wasClean: event.wasClean,
-        });
         setIsConnected(false);
+
+        // Don't reconnect if it was an intentional closure
+        if (isIntentionalCloseRef.current) {
+          isIntentionalCloseRef.current = false; // Reset the flag
+          return;
+        }
 
         // Don't reconnect if it was a normal closure (like page refresh/unmount)
         if (event.code === 1000 || event.code === 1001) {
-          console.log('Normal WebSocket closure, not attempting reconnection');
+          return;
+        }
+
+        // Don't reconnect if task is not running or wsUrl is null
+        if (taskStatus !== 'running' || !wsUrl) {
           return;
         }
 
         // Only attempt reconnection if we haven't exceeded max attempts
         if (reconnectAttemptsRef.current < maxReconnectAttempts) {
           reconnectAttemptsRef.current++;
-          console.log(
-            `Attempting reconnection ${reconnectAttemptsRef.current}/${maxReconnectAttempts}`
-          );
 
           notifications.show({
             color: 'orange',
@@ -372,11 +348,12 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
 
           // Attempt reconnection after 3 seconds
           reconnectTimeoutRef.current = setTimeout(() => {
-            console.log('Executing delayed reconnection...');
-            connectWebSocket();
+            // Double-check task is still running before reconnecting
+            if (taskStatus === 'running' && wsUrl) {
+              connectWebSocket();
+            }
           }, 3000);
         } else {
-          console.log('Max reconnection attempts reached');
           notifications.show({
             color: 'red',
             message: t('components:detection.maxReconnectReached'),
@@ -392,21 +369,45 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
       );
       setIsConnected(false);
     }
-  }, [wsUrl, handleWebSocketMessage, t, detectionType]);
+  }, [wsUrl, handleWebSocketMessage, t, taskStatus]);
 
   // Initialize WebSocket connection - only when task is running
   useEffect(() => {
-    // Only connect if task status is 'running'
-    if (taskStatus === 'running') {
+    // Clear any pending reconnection when conditions change
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current);
+      reconnectTimeoutRef.current = null;
+    }
+
+    // Only connect if task status is 'running' and we have a valid URL
+    if (taskStatus === 'running' && wsUrl) {
       // Reset reconnection attempts when starting fresh
       reconnectAttemptsRef.current = 0;
-      connectWebSocket();
+      
+      // Add a delay to allow container to be fully ready
+      // Longer delay for initial connection to avoid the first failure
+      const connectionDelay = socketRef.current ? 1000 : 3000; // 3s for initial, 1s for reconnect
+      
+      const connectionTimer = setTimeout(() => {
+        connectWebSocket();
+      }, connectionDelay);
+      
+      return () => clearTimeout(connectionTimer);
+    } else if (taskStatus === 'running' && !wsUrl) {
+      // Task is running but no URL yet - show waiting state
+      setLastError(undefined); // Clear any previous errors
+      setIsConnected(false);
     } else {
       // Disconnect if task is not running
-      if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
-        socketRef.current.close(1000, 'Task not running'); // Normal closure
+      if (socketRef.current) {
+        const state = socketRef.current.readyState;
+        if (state === WebSocket.OPEN || state === WebSocket.CONNECTING) {
+          isIntentionalCloseRef.current = true; // Mark as intentional close
+          socketRef.current.close(1000, 'Task not running');
+        }
       }
       setIsConnected(false);
+      setLastError(undefined); // Clear any previous errors
     }
 
     return () => {
@@ -422,6 +423,7 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
       }
       // Close existing connection gracefully
       if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
+        isIntentionalCloseRef.current = true; // Mark as intentional close
         socketRef.current.close(1000, 'Component unmounting'); // Normal closure
       }
       // Clean up image URLs
@@ -430,16 +432,23 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
         previousImageUrlRef.current = null;
       }
     };
-  }, [wsUrl, detectionType, taskStatus]); // Added taskStatus dependency
+  }, [wsUrl, taskStatus]); // Added taskStatus dependency
 
   // Clear detection data when task is not running
   useEffect(() => {
     if (taskStatus !== 'running' && taskStatus !== 'pending') {
+      // Clear any pending reconnection attempts immediately
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
+      }
+      
+      // Reset reconnection attempts
+      reconnectAttemptsRef.current = 0;
+      
       // Clear detection data and frame URLs when task stops
       setDetectionData(null);
       setCurrentFrameUrl(null);
-      setFrameCount(0);
-      setLastMessageTime(undefined);
 
       // Clear any pending blob URL cleanup
       if (blobUrlCleanupTimeoutRef.current) {
@@ -494,7 +503,12 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
       {/* Main Content Grid */}
       <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: '1fr 432px' }}>
         {/* Left Column - Detection Visualization */}
-        <Stack gap="md">
+        <Stack
+          gap="md"
+          style={{
+            maxWidth: '720px',
+          }}
+        >
           {/* Canvas Visualization with Task Controls */}
           <Card
             p={0}
@@ -588,57 +602,31 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
             )}
 
             <Box style={{ flex: 1, position: 'relative' }}>
-              {taskStatus === 'running' ? (
-                !isConnected && lastError ? (
-                  <div
-                    style={{
-                      alignItems: 'center',
-                      backgroundColor: isDark ? theme.colors.dark[9] : theme.colors.gray[1],
-                      borderRadius: theme.radius.md,
-                      display: 'flex',
-                      height: '100%',
-                      justifyContent: 'center',
-                      width: '100%',
-                    }}
-                  >
-                    <div
-                      style={{ maxWidth: '600px', padding: theme.spacing.xl, textAlign: 'center' }}
-                    >
-                      <Icons.AlertCircle size={48} color={theme.colors.red[6]} />
-                      <Text size="lg" fw={600} c="red" mt="md">
-                        {t('components:detection.connectionError')}
-                      </Text>
-                      <Text size="sm" c="dimmed" mt="md">
-                        {lastError}
-                      </Text>
-                    </div>
-                  </div>
-                ) : (
-                  <EnhancedCanvasViewer
-                    detectionData={detectionData}
-                    width={
-                      detectionData && isTrainDetection(detectionData) && detectionData.image
-                        ? detectionData.image.width
-                        : 720
-                    }
-                    height={
-                      detectionData && isTrainDetection(detectionData) && detectionData.image
-                        ? detectionData.image.height
-                        : 480
-                    }
-                    showOverlay={true}
-                    frameImageUrl={currentFrameUrl}
-                    enableZoomPan={true}
-                    onDetectionClick={(prediction) => {
-                      console.log('Detection clicked:', prediction);
-                      notifications.show({
-                        color: 'blue',
-                        message: `${prediction.name} #${prediction.track_id}`,
-                        title: t('components:detection.detectionClicked'),
-                      });
-                    }}
-                  />
-                )
+              {taskStatus === 'running' && isConnected && !lastError ? (
+                <EnhancedCanvasViewer
+                  detectionData={detectionData}
+                  width={
+                    detectionData && isTrainDetection(detectionData) && detectionData.image
+                      ? detectionData.image.width
+                      : 720
+                  }
+                  height={
+                    detectionData && isTrainDetection(detectionData) && detectionData.image
+                      ? detectionData.image.height
+                      : 480
+                  }
+                  showOverlay={true}
+                  frameImageUrl={currentFrameUrl}
+                  enableZoomPan={true}
+                  labels={detectionData?.labels}
+                  onDetectionClick={(prediction) => {
+                    notifications.show({
+                      color: 'blue',
+                      message: `${prediction.name} #${prediction.track_id}`,
+                      title: t('components:detection.detectionClicked'),
+                    });
+                  }}
+                />
               ) : (
                 <div
                   style={{
@@ -652,6 +640,49 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
                   }}
                 >
                   <div style={{ padding: theme.spacing.xl, textAlign: 'center' }}>
+                    {/* Container Starting State */}
+                    {taskStatus === 'running' && !wsUrl && (
+                      <>
+                        <Loader size={40} color="blue" />
+                        <Stack align="center" gap="xs">
+                          <Text size="md" fw={500} c={isDark ? 'gray.5' : 'gray.7'} mt="md">
+                            {t('tasks:detection.waiting_for_container')}
+                          </Text>
+                          <Text size="sm" c={isDark ? 'dimmed' : 'gray.6'}>
+                            {t('tasks:detection.container_starting')}
+                          </Text>
+                        </Stack>
+                      </>
+                    )}
+
+                    {/* Connecting State */}
+                    {taskStatus === 'running' && wsUrl && !isConnected && !lastError && (
+                      <>
+                        <Loader size={40} color="blue" />
+                        <Stack align="center" gap="xs">
+                          <Text size="md" fw={500} c={isDark ? 'gray.5' : 'gray.7'} mt="md">
+                            {t('components:detection.connectingToStream')}
+                          </Text>
+                          <Text size="sm" c={isDark ? 'dimmed' : 'gray.6'}>
+                            {t('components:detection.pleaseWait')}
+                          </Text>
+                        </Stack>
+                      </>
+                    )}
+
+                    {/* Connection Error State */}
+                    {taskStatus === 'running' && wsUrl && !isConnected && lastError && (
+                      <>
+                        <Icons.AlertCircle size={48} color={theme.colors.red[6]} />
+                        <Text size="lg" fw={600} c="red" mt="md">
+                          {t('components:detection.connectionError')}
+                        </Text>
+                        <Text size="sm" c="dimmed" mt="md">
+                          {lastError}
+                        </Text>
+                      </>
+                    )}
+
                     {taskStatus === 'not_started' && (
                       <Center style={{ flex: 1 }}>
                         <Stack align="center" gap="sm">
@@ -741,44 +772,11 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
             </Box>
           </Card>
 
-          {/* Debug Panel - only show if enabled */}
-          {showDebugPanel && (
-            <WebSocketDebugPanel
-              wsUrl={wsUrl}
-              isConnected={isConnected}
-              frameCount={frameCount}
-              lastError={lastError}
-              lastMessageTime={lastMessageTime}
-              onReconnect={connectWebSocket}
-            />
-          )}
-
-          {/* Raw Data Display (for debugging) */}
-          {showRawData && (
-            <Card p="md" radius="md" withBorder>
-              <Group justify="space-between" mb="md">
-                <Title order={4}>{t('components:detection.rawDetectionData')}</Title>
-                {detectionData && (
-                  <Badge color="gray" variant="light">
-                    {detectionData.kind}
-                  </Badge>
-                )}
-              </Group>
-
-              <ScrollArea h={300}>
-                <Code block>
-                  {detectionData
-                    ? JSON.stringify(detectionData, null, 2)
-                    : `${t('components:detection.noDataReceived')}\n\n${t('components:detection.connectionInfo')}:\n- ${t('components:detection.url')}: ${wsUrl}\n- ${t('components:detection.connected')}: ${isConnected}\n- ${t('components:detection.framesReceived')}: ${frameCount}\n- ${t('components:detection.detectionType')}: ${detectionType}`}
-                </Code>
-              </ScrollArea>
-            </Card>
-          )}
         </Stack>
 
         {/* Right Column - Results History (Train Passage History for train, Hourly Traffic Statistics for traffic) */}
         <Box>
-          {detectionType === 'train' ? (
+          {!detectionData || isTrainDetection(detectionData) ? (
             <TrainPassageHistory
               results={
                 detectionData && isTrainDetection(detectionData) ? detectionData.results : []
@@ -791,10 +789,12 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
               }
               regions={
                 detectionData && isTrafficStatistic(detectionData)
-                  ? detectionData.region_and_direction.regions
+                  ? (detectionData.region_and_direction?.regions || 
+                     (detectionData.region_and_direction?.region ? [detectionData.region_and_direction.region] : []))
                   : []
               }
               currentPredictions={detectionData?.predictions || []}
+              labels={detectionData?.labels}
             />
           )}
         </Box>

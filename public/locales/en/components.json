@@ -75,7 +75,9 @@
     "maxReconnectReached": "Unable to connect to live stream. Please check if the detection service is running.",
     "trainDetection": "Train Detection",
     "trafficStatistics": "Traffic Statistics",
-    "connectedToStream": "Connected to {{type}} detection stream"
+    "connectedToStream": "Connected to {{type}} detection stream",
+    "connectingToStream": "Connecting to live stream",
+    "pleaseWait": "Please wait..."
   },
 
   "// ========== TRAIN PASSAGE HISTORY ==========": "",

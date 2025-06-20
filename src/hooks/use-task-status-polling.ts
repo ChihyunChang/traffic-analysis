@@ -79,7 +79,6 @@ export function useTaskStatusPolling({
               case 'finished':
               case 'done': normalizedStatus = 'completed'; break;
               default: 
-                console.warn(`Unknown task status from API: "${statusData.status}", keeping current status`);
                 break;
             }
           }
@@ -128,10 +127,13 @@ export function useTaskStatusPolling({
       } catch (error) {
         // Ignore cancellation errors - these are expected when queries are invalidated
         if (error instanceof Error && error.name === 'CancelledError') {
+          // Silently ignore cancelled requests (happens when component unmounts)
           return;
         }
         
-        console.error('Error polling task status:', error);
+        // Only log non-cancellation errors
+        if (!(error instanceof Error && error.message.includes('cancelled'))) {
+        }
         retryCountRef.current += 1;
         
         // Stop polling after max retries

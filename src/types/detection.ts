@@ -21,6 +21,10 @@ export interface BaseDetectionData {
   };
   predictions: BasePrediction[];
   kind: string;
+  labels?: Array<{
+    name: string;
+    color: string;
+  }>;
 }
 
 // Train Detection specific types
@@ -39,7 +43,7 @@ export interface TrainDetectionData extends BaseDetectionData {
     height: number;
   };
   results: TrainPassageResult[];
-  kind: 'train_detection_thsr';
+  kind: string; // Allow any train_detection_* variant
   region_and_direction: {
     region: {
       points: number[][];
@@ -56,7 +60,8 @@ export interface TrainDetectionData extends BaseDetectionData {
 export interface TrafficRegion {
   id: string;
   name: string;
-  polygon: number[][]; // Actual field name from API
+  polygon?: number[][]; // WebSocket might use 'polygon'
+  points?: number[][]; // Or 'points' field
   color: string;
 }
 
@@ -76,10 +81,12 @@ export interface TrafficResult {
 
 export interface TrafficStatisticData extends BaseDetectionData {
   results: TrafficResult[];
-  kind: 'traffic_statistics_t_junction';
+  kind: string; // Allow any traffic_statistics_* variant
   region_and_direction: {
-    regions: TrafficRegion[];
-    routes: TrafficRoute[];
+    regions?: TrafficRegion[]; // Multiple regions (array)
+    region?: TrafficRegion; // Single region (object)
+    routes?: TrafficRoute[];
+    direction?: any; // For compatibility
   };
 }
 
@@ -88,11 +95,11 @@ export type DetectionData = TrainDetectionData | TrafficStatisticData;
 
 // Type guards
 export const isTrainDetection = (data: DetectionData | null | undefined): data is TrainDetectionData => {
-  return data?.kind === 'train_detection_thsr';
+  return data?.kind?.startsWith('train_detection') ?? false;
 };
 
 export const isTrafficStatistic = (data: DetectionData | null | undefined): data is TrafficStatisticData => {
-  return data?.kind === 'traffic_statistics_t_junction';
+  return data?.kind?.startsWith('traffic_statistics') ?? false;
 };
 
 // WebSocket message format that includes detection data

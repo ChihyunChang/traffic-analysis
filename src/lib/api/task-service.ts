@@ -100,6 +100,8 @@ userId: apiTask.created_user.id,
 
 userName: apiTask.created_user.username,
     
+// Container port for websocket connection
+container_port: apiTask.container_port || undefined,
 
 // Would need to fetch recipe details
 videoId: '',

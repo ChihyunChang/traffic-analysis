@@ -224,6 +224,7 @@ export interface UpdateTaskRequest {
   description?: string;
   recipes_id?: number;
   licenses_id?: number;
+  folder?: string;
 }
 
 export interface TasksResponse {

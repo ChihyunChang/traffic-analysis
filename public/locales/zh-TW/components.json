@@ -75,7 +75,9 @@
     "maxReconnectReached": "無法連接即時串流。請檢查偵測服務是否正在運行。",
     "trainDetection": "火車偵測",
     "trafficStatistics": "交通統計",
-    "connectedToStream": "已連接到 {{type}} 偵測串流"
+    "connectedToStream": "已連接到 {{type}} 偵測串流",
+    "connectingToStream": "正在連接即時串流",
+    "pleaseWait": "請稍候..."
   },
 
   "// ========== TRAIN PASSAGE HISTORY ==========": "",

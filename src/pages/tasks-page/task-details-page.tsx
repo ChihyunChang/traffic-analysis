@@ -26,7 +26,6 @@ import { TaskRecipeRegionsTab } from '@/components/task-details/task-recipe-regi
 import { ConfirmationDialog } from '@/components/ui/confirmation-dialog';
 import { useOptimisticTaskUpdate } from '@/hooks/use-optimistic-task-update';
 import { useTaskStatusPolling } from '@/hooks/use-task-status-polling';
-import { useTaskWebSocketOnRunning } from '@/hooks/use-task-websocket';
 import { formatDateTime, formatRelativeTime } from '@/lib/display-utils';
 import {
   useDeleteTask,
@@ -61,39 +60,8 @@ export function TaskDetailsPage() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [activeTab, setActiveTab] = useState('task-info');
 
-  // Determine task type for WebSocket connection based on recipe taskType
-  let taskType: 'train_detection' | 'traffic_statistics' | undefined = undefined;
-
-  // Only determine task type if recipe is loaded
-  if (!recipeLoading && taskRecipe?.taskType) {
-    if (taskRecipe.taskType.startsWith('train_detection')) {
-      taskType = 'train_detection';
-    } else if (taskRecipe.taskType.startsWith('traffic_statistics')) {
-      taskType = 'traffic_statistics';
-    }
-  }
-
-  // Debug logging only when recipe data changes
-  useEffect(() => {
-    if (!recipeLoading) {
-      console.log('Recipe loaded:', {
-        determinedType: taskType,
-        recipeLoading,
-        taskType: taskRecipe?.taskType,
-      });
-    }
-  }, [recipeLoading, taskRecipe?.taskType, taskType]);
-
-  // Enable WebSocket for running tasks only when recipe is loaded and task type is determined
-  const shouldEnableWebSocket = !recipeLoading && !!taskType && !!task;
-  const { isConnected: isWebSocketConnected } = useTaskWebSocketOnRunning(
-    taskId,
-    shouldEnableWebSocket ? task?.status : undefined,
-    shouldEnableWebSocket ? taskType : undefined // Only pass taskType when it's determined
-  );
-
   useTaskStatusPolling({
-    enabled: !!task && ['pending'].includes(task.status) && !isWebSocketConnected,
+    enabled: !!task && ['pending', 'running'].includes(task.status),
     onStatusChange: (newStatus, prevStatus) => {
       // Show notification when task completes
       if (prevStatus === 'running' && newStatus === 'completed') {
@@ -450,7 +418,6 @@ export function TaskDetailsPage() {
         <Tabs.Panel value="task-info" pt="xl">
           <TaskDetectionTab
             task={task}
-            recipe={taskRecipe}
             isRecipeLoading={recipeLoading}
             onStart={async () => handleStartTask()}
             onStop={async () => handleStopTask()}

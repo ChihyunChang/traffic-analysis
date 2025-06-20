@@ -108,22 +108,9 @@ export function RecipesPagePaginated() {
   const handleConfirmImport = async () => {
     if (selectedFile) {
       try {
-        // Read the file content
-        const text = await selectedFile.text();
-        const data = JSON.parse(text);
-
-        // Validate the imported data structure
-        if (!data.metadata || !data.configuration) {
-          notifications.show({
-            color: 'red',
-            message: t('recipes:importModal.invalidFormat', 'Invalid recipe file format'),
-            title: t('recipes:importModal.error', 'Import Error'),
-          });
-          return;
-        }
-
-        // TODO: Create a new recipe from the imported data
-        // For now, we'll show a success message
+        // Use the import mutation to upload the file directly
+        await importRecipeMutation.mutateAsync(selectedFile);
+        
         notifications.show({
           color: 'green',
           message: t('recipes:importModal.successMessage', 'Recipe has been imported successfully'),

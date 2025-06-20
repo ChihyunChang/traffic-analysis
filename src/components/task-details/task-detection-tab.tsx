@@ -1,15 +1,10 @@
-import { Center, Stack, Text } from '@mantine/core';
-import React from 'react';
-import { useTranslation } from 'react-i18next';
+import React, { useMemo } from 'react';
 
 import { UnifiedDetectionViewer } from '@/components/detection/UnifiedDetectionViewer';
-import { Icons } from '@/components/icons';
-import type { Recipe } from '@/types/recipe';
 import type { Task } from '@/types/task';
 
 interface TaskDetectionTabProps {
   task: Task;
-  recipe?: Recipe | null;
   isRecipeLoading?: boolean;
   // Task control props
   onStart?: () => Promise<void>;
@@ -21,31 +16,21 @@ interface TaskDetectionTabProps {
   getStatusColor?: () => string;
 }
 
-// Helper function to construct WebSocket URL based on task type
-const getDetectionWebSocketUrl = (taskType: string, taskId: string): string => {
-  if (taskType.startsWith('train_detection')) {
-    return `ws://192.168.2.22:6001/ws`;
-  } else if (taskType.startsWith('traffic_statistics')) {
-    return `ws://192.168.2.22:6002/ws`;
+// Helper function to construct WebSocket URL
+const getDetectionWebSocketUrl = (task: Task): string | null => {
+  if (task.container_port) {
+    const baseIp = import.meta.env.VITE_WS_BASE_IP || '192.168.2.174';
+    const wsPath = import.meta.env.VITE_WS_PATH || '/ws';
+    const url = `ws://${baseIp}:${task.container_port}${wsPath}`;
+    return url;
   }
-  // Fallback URL (shouldn't reach here if properly filtered)
-  return `ws://192.168.2.22:6001/ws`;
-};
 
-// Helper function to determine detection type
-const getDetectionType = (taskType: string): 'train' | 'traffic' => {
-  if (taskType.startsWith('train_detection')) {
-    return 'train';
-  } else if (taskType.startsWith('traffic_statistics')) {
-    return 'traffic';
-  }
-  // Default fallback
-  return 'train';
+  // No WebSocket URL available if no container_port
+  return null;
 };
 
 export const TaskDetectionTab: React.FC<TaskDetectionTabProps> = ({
   task,
-  recipe,
   isRecipeLoading = false,
   onStart,
   onStop,
@@ -55,7 +40,12 @@ export const TaskDetectionTab: React.FC<TaskDetectionTabProps> = ({
   isRestarting = false,
   getStatusColor,
 }) => {
-  const { t } = useTranslation(['tasks']);
+  // Memoize WebSocket URL to prevent excessive recalculation
+  // Must be called before any conditional returns to follow React's rules of hooks
+  const wsUrl = useMemo(() => {
+    return getDetectionWebSocketUrl(task);
+  }, [task.container_port, task.id]); // Only recalculate when container_port or task id changes
+
   // Don't show loading state here since it's handled at the parent level
   // This prevents double loading indicators
 
@@ -64,62 +54,13 @@ export const TaskDetectionTab: React.FC<TaskDetectionTabProps> = ({
     return null;
   }
 
-  // Check if recipe has detection capabilities
-  if (!recipe?.taskType) {
-    return (
-      <Center h={400}>
-        <Stack align="center" gap="sm">
-          <Icons.AlertCircle size={48} style={{ opacity: 0.3 }} />
-          <Text size="sm" c="dimmed" ta="center">
-            Recipe information not available
-          </Text>
-        </Stack>
-      </Center>
-    );
-  }
-
-  // Check if task type supports detection
-  const taskType = recipe.taskType;
-  const supportsDetection =
-    taskType.startsWith('train_detection') || taskType.startsWith('traffic_statistics');
-
-  if (!supportsDetection) {
-    return (
-      <Center h={400}>
-        <Stack align="center" gap="sm">
-          <Icons.Eye size={48} style={{ opacity: 0.3 }} />
-          <Text size="sm" c="dimmed" ta="center">
-            {t('tasks:detection.notSupported')}
-          </Text>
-          <Text size="xs" c="dimmed" ta="center">
-            {t('tasks:detection.supportedTypes')}
-          </Text>
-        </Stack>
-      </Center>
-    );
-  }
-
-  // Construct WebSocket URL and detection type
-  const wsUrl = getDetectionWebSocketUrl(taskType, String(task.id));
-  const detectionType = getDetectionType(taskType);
+  // Always pass through to UnifiedDetectionViewer
+  // It will handle the appropriate placeholder states based on task status
+  // If wsUrl is null, UnifiedDetectionViewer will show appropriate messages
 
   return (
     <UnifiedDetectionViewer
       wsUrl={wsUrl}
-      detectionType={detectionType}
-      taskId={String(task.id)}
-      showRawData={false} // Hide raw data in production
-      showDebugPanel={false} // Hide debug panel in production
-      onDetectionReceived={(data) => {
-        // Optional: Log detection data for debugging
-        console.log('Detection received in task detail view:', {
-          detectionType,
-          frameIndex: data.frame_index,
-          kind: data.kind,
-          resultsCount: data.results?.length || 0,
-          taskId: task.id,
-        });
-      }}
       // Task control props
       taskStatus={task.status}
       taskProgress={task.progress}

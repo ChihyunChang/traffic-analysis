@@ -253,28 +253,26 @@ export function useExportRecipe() {
   });
 }
 
-// Import recipe from file (requires recipe ID)
+// Import recipe from file (creates a new recipe)
 export function useImportRecipe() {
   const queryClient = useQueryClient();
-  const updateRecipe = useRecipeStore((state) => state.updateRecipe);
+  const addRecipe = useRecipeStore((state) => state.addRecipe);
 
   return useMutation({
-    mutationFn: async ({ recipeId, file }: { recipeId: string; file: File }) => {
+    mutationFn: async (file: File) => {
       // Use the actual API service
-      await recipeService.importRecipe(recipeId, file);
-      const updatedRecipe = await recipeService.getRecipe(recipeId);
-      return updatedRecipe;
+      const newRecipe = await recipeService.importRecipe(file);
+      return newRecipe;
     },
     onSuccess: (data) => {
-      // Update the recipe in the store
-      updateRecipe(data.id, data);
+      // Add the new recipe to the store
+      if (data && data.id) {
+        addRecipe(data);
+      }
 
       // Invalidate queries
       queryClient.invalidateQueries({
         queryKey: recipeKeys.lists(),
-      });
-      queryClient.invalidateQueries({
-        queryKey: recipeKeys.detail(data.id),
       });
     },
   });

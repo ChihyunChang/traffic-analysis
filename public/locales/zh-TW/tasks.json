@@ -185,7 +185,7 @@
 
   "// ========== TABS ==========": "",
   "tabs": {
-    "taskInfo": "任務資訊",
+    "taskInfo": "即時偵測",
     "regions": "區域",
     "modelConfig": "模型配置"
   },
@@ -204,6 +204,10 @@
     "detectionStopped": "偵測已停止",
     "restartTaskToViewLiveDetection": "重新啟動任務以檢視即時偵測",
     "notSupported": "此任務類型不支援即時偵測",
-    "supportedTypes": "偵測功能適用於列車偵測和交通統計任務"
+    "supportedTypes": "偵測功能適用於列車偵測和交通統計任務",
+    "task_not_running": "任務未執行",
+    "start_task_for_detection": "啟動任務以檢視即時偵測",
+    "waiting_for_container": "等待容器分配",
+    "container_starting": "容器正在分配中，請稍候..."
   }
 }

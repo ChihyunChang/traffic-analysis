@@ -19,6 +19,10 @@ interface TrafficStatisticsDisplayProps {
   results: TrafficResult[];
   regions: TrafficRegion[];
   currentPredictions: BasePrediction[];
+  labels?: Array<{
+    name: string;
+    color: string;
+  }>;
 }
 
 // Function to generate a consistent color based on the type string
@@ -36,64 +40,50 @@ export const TrafficStatisticsDisplay: React.FC<TrafficStatisticsDisplayProps> =
   results,
   regions,
   currentPredictions = [],
+  labels,
 }) => {
   const { t } = useTranslation('components');
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
 
-  // Get current vehicle counts from predictions
-  const currentVehicleCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    currentPredictions.forEach((pred) => {
-      counts[pred.name] = (counts[pred.name] || 0) + 1;
-    });
-    return counts;
-  }, [currentPredictions]);
-
   // Get all unique vehicle types across all results
   const allVehicleTypes = useMemo(() => {
     const types = new Set<string>();
-    results.forEach(result => {
-      Object.keys(result.counts).forEach(type => types.add(type));
+    results.forEach((result) => {
+      Object.keys(result.counts).forEach((type) => types.add(type));
     });
     return Array.from(types).sort();
   }, [results]);
 
-  // Extract colors from predictions and build a comprehensive color map
+  // Extract colors from labels and build a comprehensive color map
   const vehicleColorMap = useMemo(() => {
     const colorMap: Record<string, string> = {};
-    
-    // First, collect colors from current predictions
+
+    // First priority: Use colors from labels array
+    if (labels) {
+      labels.forEach((label) => {
+        colorMap[label.name] = label.color;
+      });
+    }
+
+    // Second priority: Use colors from current predictions (if not already in colorMap)
     currentPredictions.forEach((pred) => {
       if (pred.color && !colorMap[pred.name]) {
         colorMap[pred.name] = pred.color;
       }
     });
-    
-    // Then, ensure all vehicle types have colors (using generated colors for any missing)
+
+    // Third priority: Generate colors for any remaining vehicle types
     allVehicleTypes.forEach((type) => {
       if (!colorMap[type]) {
         colorMap[type] = getVehicleColor(type);
       }
     });
-    
-    return colorMap;
-  }, [currentPredictions, allVehicleTypes]);
 
-  // Debug logging - only log when data actually changes
-  React.useEffect(() => {
-    if (results.length > 0 || currentPredictions.length > 0) {
-      console.log('TrafficStatisticsDisplay data update:', {
-        currentPredictionsCount: currentPredictions.length,
-        currentVehicleCounts: currentVehicleCounts,
-        firstResult: results[0],
-        regions: regions,
-        regionsCount: regions.length,
-        resultsCount: results.length,
-      });
-    }
-  }, [results.length, regions.length, currentPredictions.length]);
+    return colorMap;
+  }, [labels, currentPredictions, allVehicleTypes]);
+
 
   // Group results by hour (like in the HTML example)
   const hourlyStats = useMemo(() => {
@@ -199,42 +189,49 @@ export const TrafficStatisticsDisplay: React.FC<TrafficStatisticsDisplayProps> =
                           }}
                         >
                           {/* Route Header with overlapping badge */}
-                          <div style={{ 
-                            position: 'relative', 
-                            marginBottom: '12px',
-                            overflow: 'hidden', // Prevent content overflow
-                          }}>
-                            <div style={{ 
-                              display: 'grid', 
-                              gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
-                              gap: '8px',
-                              alignItems: 'center',
-                              paddingRight: '50px', // More space for badge
-                              maxWidth: '100%',
-                            }}>
-                              {/* From Route */}
-                              <div style={{ 
-                                display: 'flex', 
-                                alignItems: 'center', 
+                          <div
+                            style={{
+                              marginBottom: '12px',
+                              overflow: 'hidden',
+                              position: 'relative', // Prevent content overflow
+                            }}
+                          >
+                            <div
+                              style={{
+                                alignItems: 'center',
+                                display: 'grid',
                                 gap: '8px',
-                                minWidth: 0, // Allow shrinking
-                              }}>
+                                gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
+                                // More space for badge
+                                maxWidth: '100%',
+                                paddingRight: '50px',
+                              }}
+                            >
+                              {/* From Route */}
+                              <div
+                                style={{
+                                  alignItems: 'center',
+                                  display: 'flex',
+                                  gap: '8px',
+                                  minWidth: 0, // Allow shrinking
+                                }}
+                              >
                                 <div
                                   style={{
                                     backgroundColor: result.fromColor,
+                                    flexShrink: 0,
                                     height: 16,
                                     width: 3,
-                                    flexShrink: 0,
                                   }}
                                 />
-                                <Text 
-                                  size="sm" 
+                                <Text
+                                  size="sm"
                                   fw={500}
-                                  style={{ 
+                                  style={{
+                                    flex: 1,
                                     overflow: 'hidden',
                                     textOverflow: 'ellipsis',
                                     whiteSpace: 'nowrap',
-                                    flex: 1,
                                   }}
                                   title={result.fromName}
                                 >
@@ -248,28 +245,30 @@ export const TrafficStatisticsDisplay: React.FC<TrafficStatisticsDisplayProps> =
                               </Text>
 
                               {/* To Route */}
-                              <div style={{ 
-                                display: 'flex', 
-                                alignItems: 'center', 
-                                gap: '8px',
-                                minWidth: 0, // Allow shrinking
-                              }}>
+                              <div
+                                style={{
+                                  alignItems: 'center',
+                                  display: 'flex',
+                                  gap: '8px',
+                                  minWidth: 0, // Allow shrinking
+                                }}
+                              >
                                 <div
                                   style={{
                                     backgroundColor: result.toColor,
+                                    flexShrink: 0,
                                     height: 16,
                                     width: 3,
-                                    flexShrink: 0,
                                   }}
                                 />
-                                <Text 
-                                  size="sm" 
+                                <Text
+                                  size="sm"
                                   fw={500}
-                                  style={{ 
+                                  style={{
+                                    flex: 1,
                                     overflow: 'hidden',
                                     textOverflow: 'ellipsis',
                                     whiteSpace: 'nowrap',
-                                    flex: 1,
                                   }}
                                   title={result.toName}
                                 >
@@ -279,34 +278,34 @@ export const TrafficStatisticsDisplay: React.FC<TrafficStatisticsDisplayProps> =
                             </div>
 
                             {/* Total badge overlapping with gradient fade */}
-                            <div style={{
-                              position: 'absolute',
-                              right: 0,
-                              top: 0,
-                              bottom: 0,
-                              display: 'flex',
-                              alignItems: 'center',
-                              paddingLeft: '20px',
-                              background: isDark 
-                                ? 'linear-gradient(to right, transparent, rgba(26, 27, 30, 0.8) 20%, rgba(26, 27, 30, 1))'
-                                : 'linear-gradient(to right, transparent, rgba(250, 250, 250, 0.8) 20%, rgba(250, 250, 250, 1))',
-                            }}>
-                              <Badge
-                                color="blue"
-                                variant="filled"
-                                size="sm"
-                              >
+                            <div
+                              style={{
+                                alignItems: 'center',
+                                background: isDark
+                                  ? 'linear-gradient(to right, transparent, rgba(26, 27, 30, 0.8) 20%, rgba(26, 27, 30, 1))'
+                                  : 'linear-gradient(to right, transparent, rgba(250, 250, 250, 0.8) 20%, rgba(250, 250, 250, 1))',
+                                bottom: 0,
+                                display: 'flex',
+                                paddingLeft: '20px',
+                                position: 'absolute',
+                                right: 0,
+                                top: 0,
+                              }}
+                            >
+                              <Badge color="blue" variant="filled" size="sm">
                                 {total}
                               </Badge>
                             </div>
                           </div>
 
                           {/* Vehicle Counts - Always show all categories from data */}
-                          <div style={{ 
-                            display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))',
-                            gap: '8px',
-                          }}>
+                          <div
+                            style={{
+                              display: 'grid',
+                              gap: '8px',
+                              gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))',
+                            }}
+                          >
                             {allVehicleTypes.map((type) => {
                               const count = result.counts[type] || 0;
 
@@ -316,21 +315,24 @@ export const TrafficStatisticsDisplay: React.FC<TrafficStatisticsDisplayProps> =
                                     style={{
                                       backgroundColor: vehicleColorMap[type],
                                       borderRadius: '50%',
+                                      flexShrink: 0,
                                       height: 8,
                                       width: 8,
-                                      flexShrink: 0,
                                     }}
                                   />
-                                  <Text 
-                                    size="xs" 
-                                    c={count === 0 ? 'dimmed' : (isDark ? 'gray.3' : 'gray.7')}
+                                  <Text
+                                    size="xs"
+                                    c={count === 0 ? 'dimmed' : isDark ? 'gray.3' : 'gray.7'}
                                     style={{
                                       overflow: 'hidden',
                                       textOverflow: 'ellipsis',
                                       whiteSpace: 'nowrap',
                                     }}
                                   >
-                                    {type}: <span style={{ fontWeight: count === 0 ? 400 : 600 }}>{count}</span>
+                                    {type}:{' '}
+                                    <span style={{ fontWeight: count === 0 ? 400 : 600 }}>
+                                      {count}
+                                    </span>
                                   </Text>
                                 </Group>
                               );

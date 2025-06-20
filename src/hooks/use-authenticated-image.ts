@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { constructRecipeFrameUrl } from '@/lib/utils/image-utils';
 
 export type ImageStatus = 'loading' | 'loaded' | 'failed';
 
@@ -23,8 +24,11 @@ export function useAuthenticatedImage(url: string): [HTMLImageElement | undefine
       try {
         setStatus('loading');
         
+        // Construct full URL for relative paths
+        const fullUrl = constructRecipeFrameUrl(url);
+        
         // Fetch the image with auth headers
-        const response = await fetch(url, {
+        const response = await fetch(fullUrl, {
           headers: {
             'Authorization': token ? `Token ${token}` : '',
           },
@@ -45,14 +49,12 @@ export function useAuthenticatedImage(url: string): [HTMLImageElement | undefine
         };
         
         img.onerror = () => {
-          console.error('Image load error:', url);
           setStatus('failed');
           URL.revokeObjectURL(objectUrl);
         };
         
         img.src = objectUrl;
       } catch (error) {
-        console.error('Failed to load authenticated image:', error);
         setStatus('failed');
       }
     };

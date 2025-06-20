@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next';
 
 import { Icons } from '@/components/icons';
-import type { BasePrediction, DetectionData, TrafficRegion } from '@/types/detection';
+import type { BasePrediction, DetectionData } from '@/types/detection';
 import { isTrafficStatistic, isTrainDetection } from '@/types/detection';
 
 interface EnhancedCanvasViewerProps {
@@ -14,6 +14,10 @@ interface EnhancedCanvasViewerProps {
   frameImageUrl?: string | null;
   onDetectionClick?: (prediction: BasePrediction) => void;
   enableZoomPan?: boolean;
+  labels?: Array<{
+    name: string;
+    color: string;
+  }>;
 }
 
 interface Transform {
@@ -30,6 +34,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
   frameImageUrl,
   onDetectionClick,
   enableZoomPan = true,
+  labels,
 }) => {
   const { t } = useTranslation('components');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -54,6 +59,17 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
 
   // Image cache
   const imageCache = useMemo(() => new Map<string, HTMLImageElement>(), []);
+
+  // Create label color map from labels prop
+  const labelColorMap = useMemo(() => {
+    const colorMap: Record<string, string> = {};
+    if (labels) {
+      labels.forEach((label) => {
+        colorMap[label.name] = label.color;
+      });
+    }
+    return colorMap;
+  }, [labels]);
 
   // Load frame image when URL changes
   useEffect(() => {
@@ -255,9 +271,20 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
         let foundRegion = null;
 
         if (detectionData && isTrafficStatistic(detectionData)) {
-          const regions = detectionData.region_and_direction?.regions || [];
-          for (const region of regions) {
-            if (region.polygon && isPointInPolygon({ x, y }, region.polygon)) {
+          // Handle both single region and multiple regions
+          const regionsToCheck: any[] = [];
+          
+          if (detectionData.region_and_direction?.region) {
+            regionsToCheck.push(detectionData.region_and_direction.region);
+          }
+          
+          if (detectionData.region_and_direction?.regions) {
+            regionsToCheck.push(...detectionData.region_and_direction.regions);
+          }
+          
+          for (const region of regionsToCheck) {
+            const points = region.polygon || region.points;
+            if (points && isPointInPolygon({ x, y }, points)) {
               foundRegion = region.name;
               break;
             }
@@ -316,8 +343,9 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
       const boxWidth = x2 - x1;
       const boxHeight = y2 - y1;
 
-      // Draw bounding box
-      ctx.strokeStyle = prediction.color || '#00FF00';
+      // Draw bounding box - use color from labels map first, then fallback to prediction color
+      const predictionColor = labelColorMap[prediction.name] || prediction.color || '#00FF00';
+      ctx.strokeStyle = predictionColor;
       ctx.lineWidth = 2 / transform.scale; // Keep line width consistent
       ctx.strokeRect(x1, y1, boxWidth, boxHeight);
 
@@ -345,7 +373,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
           : y1 - textHeight - strokeOffset; // Place above otherwise (aligned with outer edge)
 
       // Draw semi-transparent background with rounded corners effect
-      const colorRgb = hexToRgb(prediction.color || '#00FF00');
+      const colorRgb = hexToRgb(predictionColor);
       ctx.fillStyle = `rgba(${colorRgb.r}, ${colorRgb.g}, ${colorRgb.b}, 0.85)`;
 
       // Draw rectangle without rounded corners on the side that touches the box
@@ -405,7 +433,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
 
       if (trackingPoints && Array.isArray(trackingPoints) && trackingPoints.length > 0) {
         // Determine point type for styling
-        let pointColor = prediction.color || '#00FF00';
+        let pointColor = predictionColor;
 
         if (prediction.bottom_center) {
           pointColor = '#FF6B6B'; // Red for bottom center
@@ -414,7 +442,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
         } else if (prediction.any_corner_point) {
           pointColor = '#FFE66D'; // Yellow for corner
         } else {
-          pointColor = prediction.color || '#00FF00'; // Green for legacy
+          pointColor = predictionColor; // Use the same color as the bounding box
         }
 
         trackingPoints.forEach((point) => {
@@ -439,7 +467,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
         });
       }
     },
-    [transform.scale]
+    [transform.scale, labelColorMap]
   );
 
   // Draw region with optional direction labels
@@ -611,14 +639,30 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
         drawRegion(ctx, region.points, region.color, 0.1, directionLabels);
       }
     } else if (detectionData && isTrafficStatistic(detectionData)) {
-      if (detectionData.region_and_direction?.regions) {
-        detectionData.region_and_direction.regions.forEach((region: TrafficRegion) => {
-          if (region.polygon && region.polygon.length > 2) {
-            // Draw region without label
-            drawRegion(ctx, region.polygon, region.color, 0.15);
-          }
-        });
+      // Drawing traffic regions
+      
+      // Handle both single region and multiple regions
+      const regionsToProcess: any[] = [];
+      
+      // Check for single region
+      if (detectionData.region_and_direction?.region) {
+        regionsToProcess.push(detectionData.region_and_direction.region);
       }
+      
+      // Check for multiple regions
+      if (detectionData.region_and_direction?.regions) {
+        regionsToProcess.push(...detectionData.region_and_direction.regions);
+      }
+      
+      regionsToProcess.forEach((region: any) => {
+        // Check for both 'polygon' and 'points' field names
+        const points = region.polygon || region.points;
+        // Process region points
+        if (points && points.length > 2) {
+          // Draw region without label
+          drawRegion(ctx, points, region.color || '#00FF00', 0.15);
+        }
+      });
     }
 
     // Draw detections

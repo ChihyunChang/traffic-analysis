@@ -62,6 +62,9 @@ export function UnifiedVideoPlayer({
     progress: 0,
     state: 'idle',
   });
+  
+  // Track if FFmpeg is giving invalid progress
+  const [hasInvalidProgress, setHasInvalidProgress] = useState(false);
 
   // Video state
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -97,9 +100,19 @@ export function UnifiedVideoPlayer({
         ffmpeg.on('log', () => {});
 
         ffmpeg.on('progress', ({ progress }) => {
+          // Debug log for unusual progress values
+          if (progress < 0 || progress > 1 || isNaN(progress)) {
+            setHasInvalidProgress(true);
+            return; // Don't update progress with invalid values
+          }
+          
+          // Valid progress received
+          setHasInvalidProgress(false);
+          const percentage = Math.round(progress * 100);
+          
           setLoadingStatus((prev) => ({
             ...prev,
-            progress: Math.round(progress * 100),
+            progress: Math.max(0, Math.min(100, percentage)),
           }));
         });
 
@@ -121,7 +134,6 @@ export function UnifiedVideoPlayer({
 
         ffmpegLoadedRef.current = true;
       } catch (error) {
-        console.error('Failed to initialize FFmpeg:', error);
 
         // Provide helpful error message based on the error type
         let errorMessage = 'Failed to load video processor. Please refresh the page and try again.';
@@ -186,6 +198,7 @@ export function UnifiedVideoPlayer({
           progress: 0,
           state: 'loading-ffmpeg',
         });
+        setHasInvalidProgress(false);
 
         // Ensure FFmpeg is loaded
         if (!ffmpegLoadedRef.current) {
@@ -339,7 +352,6 @@ export function UnifiedVideoPlayer({
           state: 'ready',
         });
       } catch (error) {
-        console.error('Video processing error:', error);
         setLoadingStatus({
           message: 'Failed to process video. Please try another file.',
           progress: 0,
@@ -438,7 +450,7 @@ export function UnifiedVideoPlayer({
 
   // Render loading state
   if (loadingStatus.state === 'loading-ffmpeg' || loadingStatus.state === 'processing-video') {
-    const isIndeterminate = loadingStatus.progress === 0;
+    const isIndeterminate = loadingStatus.progress === 0 || hasInvalidProgress;
 
     return (
       <Paper p="xl" radius="md" withBorder style={{ minHeight: height }}>

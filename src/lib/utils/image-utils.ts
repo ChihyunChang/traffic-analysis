@@ -33,8 +33,36 @@ export async function convertExtractedFrameToFile(extractedFrame: string | null)
       return await dataURLToFile(frameData.imageDataUrl, fileName);
     }
   } catch (error) {
-    console.error('Failed to convert extracted frame:', error);
   }
 
   return null;
+}
+
+/**
+ * Construct full URL for recipe frame images
+ * Handles both relative paths (e.g., "recipes/123/123.jpg") and absolute URLs
+ * @param framePath - The frame path returned from the API
+ * @returns The full URL to access the image
+ */
+export function constructRecipeFrameUrl(framePath: string | null | undefined): string {
+  if (!framePath) return '';
+  
+  // If it's a data URL, return as-is
+  if (framePath.startsWith('data:')) {
+    return framePath;
+  }
+  
+  // If it's already a full URL (http/https), return as-is
+  if (framePath.startsWith('http://') || framePath.startsWith('https://')) {
+    return framePath;
+  }
+  
+  // If it's an absolute path starting with /, return as-is (will use current domain)
+  if (framePath.startsWith('/')) {
+    return framePath;
+  }
+  
+  // For relative paths like "recipes/123/123.jpg", prepend the images API endpoint
+  // The backend serves images at /api/v1/images/
+  return `/api/v1/images/${framePath}`;
 }

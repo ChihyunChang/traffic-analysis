@@ -174,43 +174,9 @@ export function RecipesPage() {
   const handleConfirmImport = async () => {
     if (selectedFile) {
       try {
-        // Read the file content
-        const text = await selectedFile.text();
-        const data = JSON.parse(text);
-
-        // Validate the imported data structure
-        if (!data.metadata || !data.configuration) {
-          notifications.show({
-            color: 'red',
-            message: t('recipes:importModal.invalidFormat', 'Invalid recipe file format'),
-            title: t('recipes:importModal.error', 'Import Error'),
-          });
-          return;
-        }
-
-        // TODO: Create a new recipe from the imported data
-        // const newRecipe = {
-        //   classFilter: data.configuration.classFilter || [],
-        //   confidenceThreshold: data.configuration.confidenceThreshold || 0.7,
-        //   connections: data.configuration.connections || [],
-        //   createdAt: new Date().toISOString(),
-        //   description: data.metadata.description || "",
-        //   enableTracking: data.configuration.enableTracking || false,
-        //   id: `recipe-${Date.now()}`,
-        //   inferenceStep: data.configuration.inferenceStep || 5,
-        //   modelConfig: data.configuration.modelConfig,
-        //   modelId: data.configuration.modelId || "",
-        //   modelName: data.configuration.modelName || "",
-        //   name: data.metadata.name || "Imported Recipe",
-        //   regions: data.configuration.regions || [],
-        //   roadType: data.configuration.roadType,
-        //   roi: data.configuration.roi,
-        //   status: "active" as const,
-        //   taskType: data.metadata.taskType || "trafficStatistics",
-        // };
-
-        // Add the new recipe (in production, this would be an API call)
-        // For now, we'll show a success message
+        // Use the import mutation to upload the file directly
+        await importRecipeMutation.mutateAsync(selectedFile);
+        
         notifications.show({
           color: 'green',
           message: t('recipes:importModal.successMessage', 'Recipe has been imported successfully'),
