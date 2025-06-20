@@ -208,7 +208,7 @@
     "supportedTypes": "Detection features are available for train detection and traffic statistics tasks",
     "task_not_running": "Task is not running",
     "start_task_for_detection": "Start the task to view real-time detection",
-    "waiting_for_container": "Waiting for container assignment",
-    "container_starting": "Container is being allocated, please wait..."
+    "waiting_for_container": "Setting up detection environment...",
+    "container_starting": "Detection service is initializing..."
   }
 }
