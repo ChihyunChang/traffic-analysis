@@ -3,6 +3,7 @@
   "action": {
     "cancel": "取消任務",
     "delete": "刪除任務",
+    "downloadResults": "下載結果",
     "edit": "編輯任務",
     "viewDetails": "查看詳情",
     "viewMetrics": "檢視指標"

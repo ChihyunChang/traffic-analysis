@@ -39,26 +39,48 @@ function mapFromAPITask(apiTask: APITask): UITask {
     createdAt: apiTask.created_time,
     created_time: apiTask.created_time,
     created_user: apiTask.created_user,
-    created_user_id: apiTask.created_user_id,
-    description: apiTask.description || '',
-    finished_time: apiTask.finished_time || undefined,
+    // Container port for websocket connection
+container_port: apiTask.container_port || undefined,
+    
+created_user_id: apiTask.created_user_id,
+    
+description: apiTask.description || '',
+    
+
+finished_time: apiTask.finished_time || undefined,
     
 folder: apiTask.folder,
-    id: apiTask.id.toString(),
-    localPath: apiTask.folder,
-    name: apiTask.name, 
-    // API doesn't provide progress in main endpoint, use status endpoint for progress
-    priority: 'medium', 
-    progress: undefined, 
-    recipeId: apiTask.recipes_id.toString(),
     
+id: apiTask.id.toString(),
+    
+localPath: apiTask.folder, 
+    
+    
+name: apiTask.name, 
+    
+// API doesn't provide progress in main endpoint, use status endpoint for progress
+priority: 'medium', 
+    
+progress: undefined,
+    
+
+recipeId: apiTask.recipes_id.toString(),
+    
+
 recipeName: '',
-    // Will be updated by status polling
-recipes_id: apiTask.recipes_id,
-    resultType: apiTask.kind === 'intersection' ? 'traffic_statistics' : 'train_detection',
-    startTime: apiTask.start_time || undefined,
-    start_time: apiTask.start_time || undefined,
     
+// Will be updated by status polling
+recipes_id: apiTask.recipes_id,
+    
+resultType: apiTask.kind === 'intersection' ? 'traffic_statistics' : 'train_detection',
+    
+startTime: apiTask.start_time || undefined,
+    
+
+start_time: apiTask.start_time || undefined, 
+    
+
+
 status: (() => {
       // Map API status to UI status
       if (!apiTask.status) {
@@ -87,21 +109,22 @@ status: (() => {
       }
     })(), 
     
+
+
 // API doesn't provide priority
 taskType: apiTask.kind === 'intersection' ? 'traffic_statistics' : 'train_detection', 
     
 
-updated_time: apiTask.updated_time, 
+
+updated_time: apiTask.updated_time,
     
+
+
 
 userId: apiTask.created_user.id,
     
 
-
 userName: apiTask.created_user.username,
-    
-// Container port for websocket connection
-container_port: apiTask.container_port || undefined,
 
 // Would need to fetch recipe details
 videoId: '',
@@ -423,5 +446,24 @@ taskType: recipeResponse.taskType,
     // Real API call
     const { data } = await api.patch<APITask>(`/tasks/${taskId}`, updateData, config);
     return mapFromAPITask(data);
+  },
+
+  // Download task results
+  async downloadTaskResults(taskId: string): Promise<{ blob: Blob; filename?: string }> {
+    const response = await api.get(`/tasks/${taskId}/download`, {
+      responseType: 'blob',
+    });
+    
+    // Try to get filename from Content-Disposition header
+    let filename: string | undefined;
+    const contentDisposition = response.headers['content-disposition'];
+    if (contentDisposition) {
+      const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+      if (filenameMatch && filenameMatch[1]) {
+        filename = filenameMatch[1].replace(/['"]/g, '');
+      }
+    }
+    
+    return { blob: response.data, filename };
   },
 };

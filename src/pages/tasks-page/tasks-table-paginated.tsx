@@ -20,6 +20,7 @@ interface TasksTablePaginatedProps {
   onDelete?: (task: Task) => void;
   onEdit?: (task: Task) => void;
   onView?: (task: Task) => void;
+  onDownload?: (task: Task) => void;
   height?: number;
   currentPage: number;
   pageSize: number;
@@ -40,6 +41,7 @@ export function TasksTablePaginated({
   onDelete,
   onEdit,
   onView,
+  onDownload,
   height = 700,
   currentPage,
   pageSize,
@@ -269,6 +271,20 @@ export function TasksTablePaginated({
             yes={
               <Menu.Item leftSection={<Icons.Eye size={16} />} onClick={() => onView?.(task)}>
                 {t('tasks:action.viewDetails')}
+              </Menu.Item>
+            }
+          />
+
+          <Can
+            perform="update"
+            on="tasks"
+            yes={
+              <Menu.Item
+                leftSection={<Icons.Download size={16} />}
+                onClick={() => onDownload?.(task)}
+                disabled={task.status !== 'completed'}
+              >
+                {t('tasks:action.downloadResults')}
               </Menu.Item>
             }
           />

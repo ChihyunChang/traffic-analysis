@@ -29,6 +29,7 @@ import { useTaskStatusPolling } from '@/hooks/use-task-status-polling';
 import { formatDateTime, formatRelativeTime } from '@/lib/display-utils';
 import {
   useDeleteTask,
+  useDownloadTaskResults,
   useStartTask,
   useStopTask,
   useTask,
@@ -55,6 +56,7 @@ export function TaskDetailsPage() {
   const { mutate: stopTask, isPending: isStoppingTask } = useStopTask();
   const { mutate: deleteTask, isPending: isDeletingTask } = useDeleteTask();
   const { mutate: startTask, isPending: isStartingTask } = useStartTask();
+  const { mutate: downloadResults, isPending: isDownloading } = useDownloadTaskResults();
   const { startTaskOptimistically, stopTaskOptimistically } = useOptimisticTaskUpdate();
   const [showStopModal, setShowStopModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -290,6 +292,25 @@ export function TaskDetailsPage() {
             </Group>
 
             <Group gap="sm">
+              {/* Download Results button - only enabled when task is completed */}
+              <Can
+                perform="update"
+                on="tasks"
+                yes={
+                  <Button
+                    leftSection={<Icons.Download size={16} />}
+                    variant="light"
+                    onClick={() =>
+                      downloadResults({ taskId: String(task.id), taskName: task.name })
+                    }
+                    loading={isDownloading}
+                    disabled={isDownloading || task.status !== 'completed'}
+                  >
+                    {t('tasks:action.downloadResults')}
+                  </Button>
+                }
+              />
+
               {/* Edit button - disabled while running */}
               <Can
                 perform="update"

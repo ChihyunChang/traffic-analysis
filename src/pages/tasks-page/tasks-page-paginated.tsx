@@ -10,7 +10,7 @@ import { ConfirmationDialog } from '@/components/ui';
 import { usePagination } from '@/hooks/use-pagination';
 import { useTaskListPolling } from '@/hooks/use-task-list-polling';
 import { usePageTableHeight } from '@/lib/hooks';
-import { useDeleteTask, useTasksPaginated } from '@/lib/queries/task';
+import { useDeleteTask, useDownloadTaskResults, useTasksPaginated } from '@/lib/queries/task';
 import { Can } from '@/lib/rbac';
 import type { Task } from '@/types/task';
 
@@ -40,6 +40,7 @@ export function TasksPagePaginated() {
   // Use paginated tasks query
   const { data: tasksData, isLoading, refetch } = useTasksPaginated(queryParams);
   const deleteTaskMutation = useDeleteTask();
+  const { mutate: downloadResults } = useDownloadTaskResults();
 
   const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -90,6 +91,13 @@ export function TasksPagePaginated() {
     setTaskToDelete(task);
     setShowDeleteModal(true);
   }, []);
+
+  const handleDownloadTask = useCallback(
+    (task: Task) => {
+      downloadResults({ taskId: String(task.id), taskName: task.name });
+    },
+    [downloadResults]
+  );
 
   const confirmDeleteTask = async () => {
     if (!taskToDelete) return;
@@ -170,6 +178,7 @@ export function TasksPagePaginated() {
         onDelete={handleDeleteTask}
         onEdit={handleEditTask}
         onView={handleViewDetails}
+        onDownload={handleDownloadTask}
         height={tableHeight}
         currentPage={page}
         pageSize={pageSize}

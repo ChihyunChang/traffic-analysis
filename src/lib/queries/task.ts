@@ -244,3 +244,31 @@ export function useStopTask() {
     }
   });
 }
+
+// Download task results
+export function useDownloadTaskResults() {
+  return useMutation({
+    mutationFn: async ({ taskId, taskName }: { taskId: string; taskName: string }) => {
+      // Use the task service to download results
+      const { blob, filename } = await taskService.downloadTaskResults(taskId);
+      return { blob, filename, taskName, taskId };
+    },
+    onSuccess: ({ blob, filename, taskId }) => {
+      // Create download link from blob
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      
+      // Use filename from API response if available, otherwise use taskId with .xlsx extension
+      link.download = filename || `${taskId}_result.xlsx`;
+
+      // Trigger download
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      // Clean up
+      URL.revokeObjectURL(url);
+    },
+  });
+}

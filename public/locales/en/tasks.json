@@ -3,6 +3,7 @@
   "action": {
     "cancel": "Cancel Task",
     "delete": "Delete Task",
+    "downloadResults": "Download Results",
     "edit": "Edit Task",
     "viewDetails": "View Details",
     "viewMetrics": "View Metrics"
