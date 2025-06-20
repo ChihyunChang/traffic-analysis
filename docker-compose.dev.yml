@@ -3,7 +3,7 @@ version: '3.8'
 services:
   dev_traffic_ui:
     container_name: dev_traffic_ui
-    image: node:20-alpine
+    image: node:20
     ports:
       - '3000:5173'
     volumes:
