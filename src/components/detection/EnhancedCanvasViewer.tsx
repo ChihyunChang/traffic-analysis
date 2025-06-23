@@ -6,6 +6,12 @@ import { Icons } from '@/components/icons';
 import type { BasePrediction, DetectionData, TrafficRegion } from '@/types/detection';
 import { isTrafficStatistic, isTrainDetection } from '@/types/detection';
 
+// Helper function to determine cursor style based on zoom and drag state
+const getCursorStyle = (enableZoomPan: boolean, isDragging: boolean): string => {
+  if (!enableZoomPan) return 'default';
+  return isDragging ? 'grabbing' : 'grab';
+};
+
 interface EnhancedCanvasViewerProps {
   detectionData: DetectionData | null;
   width?: number;
@@ -798,7 +804,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
         onMouseLeave={handleMouseLeave}
         onClick={handleClick}
         style={{
-          cursor: enableZoomPan ? (isDragging ? 'grabbing' : 'grab') : 'default',
+          cursor: getCursorStyle(enableZoomPan, isDragging),
           height: '100%',
           left: 0,
           position: 'absolute',

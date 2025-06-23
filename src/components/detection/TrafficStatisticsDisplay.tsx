@@ -13,6 +13,12 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Icons } from '@/components/icons';
+
+// Helper function to determine text color based on count and theme
+const getCountTextColor = (count: number, isDark: boolean): string => {
+  if (count === 0) return 'dimmed';
+  return isDark ? 'gray.3' : 'gray.7';
+};
 import type { BasePrediction, TrafficRegion, TrafficResult } from '@/types/detection';
 
 interface TrafficStatisticsDisplayProps {
@@ -322,7 +328,7 @@ export const TrafficStatisticsDisplay: React.FC<TrafficStatisticsDisplayProps> =
                                   />
                                   <Text
                                     size="xs"
-                                    c={count === 0 ? 'dimmed' : isDark ? 'gray.3' : 'gray.7'}
+                                    c={getCountTextColor(count, isDark)}
                                     style={{
                                       overflow: 'hidden',
                                       textOverflow: 'ellipsis',

@@ -23,6 +23,7 @@ import {
   useComputedColorScheme,
   useMantineTheme,
 } from '@mantine/core';
+import type { TFunction } from 'i18next';
 import type { Stage as KonvaStage } from 'konva/lib/Stage';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -37,6 +38,31 @@ import {
   Text as KonvaText,
 } from 'react-konva';
 import { v4 as uuidv4 } from 'uuid';
+
+// Helper functions for badge configuration
+const getBadgeColor = (isTrainDetection: boolean, hasValidROI: boolean | undefined): string => {
+  if (!isTrainDetection) return 'blue';
+  return hasValidROI ? 'green' : 'red';
+};
+
+const getBadgeText = (
+  isTrainDetection: boolean,
+  hasValidROI: boolean | undefined,
+  regions: unknown[],
+  connections: unknown[],
+  t: TFunction<readonly ["recipes", "common"], undefined>
+): string => {
+  if (!isTrainDetection) {
+    return t('recipes:region.summary', '{{regions}} regions • {{connections}} connections', {
+      connections: connections.length,
+      regions: regions.length,
+    });
+  }
+  
+  return hasValidROI
+    ? t('recipes:region.roiConfigured', '1 ROI configured')
+    : t('recipes:region.noROI', 'No ROI defined');
+};
 
 import { useAuthenticatedImage } from '../../../hooks/use-authenticated-image';
 import { getBaseTaskType, MODEL_TASK_TYPES } from '../../../lib/constants/task-types';
@@ -530,16 +556,9 @@ export function RegionSetupStep() {
             <Badge
               size="sm"
               variant={isDark ? 'filled' : 'light'}
-              color={isTrainDetection ? (formValues.points && formValues.points.length > 0 ? 'green' : 'red') : 'blue'}
+              color={getBadgeColor(isTrainDetection, formValues.points && formValues.points.length > 0)}
             >
-              {isTrainDetection
-                ? formValues.points && formValues.points.length > 0
-                  ? t('recipes:region.roiConfigured', '1 ROI configured')
-                  : t('recipes:region.noROI', 'No ROI defined')
-                : t('recipes:region.summary', '{{regions}} regions • {{connections}} connections', {
-                    connections: connections.length,
-                    regions: regions.length,
-                  })}
+              {getBadgeText(isTrainDetection, formValues.points && formValues.points.length > 0, regions, connections, t)}
             </Badge>
           </Group>
         </Group>

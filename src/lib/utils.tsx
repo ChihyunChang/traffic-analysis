@@ -116,6 +116,25 @@ function escapeRegex(string: string): string {
   return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// Helper functions for theme-based color selection
+const getHighlightBackgroundColor = (
+  customColor: string | undefined,
+  theme: MantineTheme | undefined
+): string => {
+  if (customColor) return customColor;
+  return theme ? theme.colors.yellow[3] : '#ffeb3b';
+};
+
+const getHighlightTextColor = (
+  customColor: string | undefined,
+  theme: MantineTheme | undefined,
+  isDark: boolean | undefined
+): string => {
+  if (customColor) return customColor;
+  if (theme && isDark) return theme.colors.yellow[9];
+  return '#000000';
+};
+
 // Highlight search term in text
 export function highlightSearchTerm(
   text: string | null | undefined, 
@@ -143,10 +162,8 @@ export function highlightSearchTerm(
   const highlighted = parts.map((part, index) => {
     if (part.toLowerCase() === searchTerm.toLowerCase()) {
       // Use theme colors if provided, otherwise fallback to hardcoded values
-      const backgroundColor = options?.backgroundColor || 
-        (options?.theme ? options.theme.colors.yellow[3] : '#ffeb3b');
-      const textColor = options?.textColor || 
-        (options?.theme && options?.isDark ? options.theme.colors.yellow[9] : '#000000');
+      const backgroundColor = getHighlightBackgroundColor(options?.backgroundColor, options?.theme);
+      const textColor = getHighlightTextColor(options?.textColor, options?.theme, options?.isDark);
       
       return (
         <mark

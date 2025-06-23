@@ -32,6 +32,17 @@ import { useCallback,useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { VideoPlayer } from '@/components/video-player';
+
+// Helper function to determine video status text
+const getVideoStatusText = (
+  uploadedFile: File | null,
+  streamUrl: string | null | undefined,
+  t: (key: string) => string
+): string => {
+  if (uploadedFile) return t('components:video.uploaded');
+  if (streamUrl) return t('components:video.liveStream');
+  return t('components:video.ready');
+};
 import type { Task } from '@/types/task';
 
 interface TaskVideoStreamProps {
@@ -217,7 +228,7 @@ export function TaskVideoStream({
                 size="lg"
                 radius="md"
               >
-                {uploadedFile ? t('components:video.uploaded') : streamUrl ? t('components:video.liveStream') : t('components:video.ready')}
+                {getVideoStatusText(uploadedFile, streamUrl, t)}
               </Badge>
               {duration > 0 && (
                 <Badge 

@@ -22,6 +22,14 @@ import {
 import { notifications } from '@mantine/notifications';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+// Helper function to determine step text color based on state and theme
+const getStepTextColor = (isActive: boolean, isCompleted: boolean, isDark: boolean): string => {
+  if (isActive || isCompleted) {
+    return isDark ? 'white' : 'black';
+  }
+  return 'dimmed';
+};
 import { useNavigate } from 'react-router-dom';
 
 import { useUpdateRecipe } from '../../lib/queries/recipe';
@@ -396,7 +404,7 @@ color: "red",
                         <Text
                           size="xs"
                           fw={isActive ? 600 : 400}
-                          c={isActive || isCompleted ? (isDark ? 'white' : 'black') : 'dimmed'}
+                          c={getStepTextColor(isActive, isCompleted, isDark)}
                         >
                           {t(step.title)}
                         </Text>
