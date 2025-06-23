@@ -142,6 +142,7 @@ export class ModelParser {
       const baseName = configJson.name || file.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' ');
 
       // Extract model_id from config if available, otherwise try to extract from filename
+      console.log('configJson', configJson);
       let modelId = configJson.id || configJson.model_id;
       if (!modelId && typeof configJson.modelId === 'number') {
         modelId = configJson.modelId;
@@ -153,6 +154,13 @@ export class ModelParser {
         if (filenameMatch) {
           modelId = parseInt(filenameMatch[1], 10);
         }
+      }
+
+      // If still no model_id, generate a unique one based on timestamp
+      // This ensures we always have a valid model_id for the API
+      if (!modelId) {
+        modelId = Date.now();
+        console.log('Generated model_id:', modelId);
       }
 
       const modelConfig: ModelConfig = {

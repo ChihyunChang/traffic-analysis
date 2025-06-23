@@ -11,9 +11,10 @@ import { ConfirmationDialog } from '@/components/ui';
 import { ModelFilters } from '@/components/ui/filters';
 import { usePagination } from '@/hooks/use-pagination';
 import { usePageTableHeight } from '@/lib/hooks';
-import { useCreateModel, useDeleteModel, useModelsPaginated } from '@/lib/queries/model';
+import { useCreateModel, useDeleteModel, useModelsPaginated, useUpdateModel } from '@/lib/queries/model';
 import { Can } from '@/lib/rbac';
 import type { Model as UIModel } from '@/lib/store/model-store';
+import type { ModelConfig } from '@/lib/validator/model';
 
 import { ModelsTablePaginated } from './models-table-paginated';
 
@@ -46,6 +47,7 @@ export function ModelsPagePaginated() {
   // Use paginated models query
   const { data: modelsData, isLoading, refetch } = useModelsPaginated(queryParams);
   const createModelMutation = useCreateModel();
+  const updateModelMutation = useUpdateModel();
   const deleteModelMutation = useDeleteModel();
 
   // Default empty data if loading
@@ -65,6 +67,39 @@ export function ModelsPagePaginated() {
   const handleEdit = (model: UIModel) => {
     setEditingModel(model);
     setCreateModalOpened(true);
+  };
+
+  const handleModelConfigured = async (config: ModelConfig, file?: File) => {
+    try {
+      if (file && !editingModel) {
+        // New model creation
+        await createModelMutation.mutateAsync({
+          file,
+          kind: config.kind,
+          labels: config.labels,
+          licenses_id: config.licensesId,
+          modelId: config.modelId,
+          name: config.name,
+        });
+        
+        setCreateModalOpened(false);
+        refetch();
+      } else if (editingModel) {
+        // Edit existing model - update name and labels
+        await updateModelMutation.mutateAsync({
+          id: editingModel.id,
+          labels: config.labels,
+          name: config.name,
+        });
+        
+        setCreateModalOpened(false);
+        setEditingModel(null);
+        refetch();
+      }
+    } catch (error) {
+      // Error is handled by the mutation
+      console.error('Error creating/updating model:', error);
+    }
   };
 
   const handleDeleteClick = (modelId: string) => {
@@ -142,6 +177,7 @@ export function ModelsPagePaginated() {
           setEditingModel(null);
           refetch(); // Refresh data after create/edit
         }}
+        onModelConfigured={handleModelConfigured}
         isEditMode={!!editingModel}
         initialConfig={editingModel ? {
           description: editingModel.description || '',

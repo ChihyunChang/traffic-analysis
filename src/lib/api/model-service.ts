@@ -1,7 +1,13 @@
 import type { ModelPaginationParams, PaginatedResponse } from '../../types/pagination';
 import { handleError } from '../errors/error-handler';
 import type { Model as UIModel } from '../store/model-store';
-import type { CreateModelRequest, Model, ModelLabel, UIModelLabel,UpdateModelRequest } from '../validator/model';
+import type {
+  CreateModelRequest,
+  Model,
+  ModelLabel,
+  UIModelLabel,
+  UpdateModelRequest,
+} from '../validator/model';
 import { ModelKind, toUILabel } from '../validator/model';
 import { clients } from './index';
 
@@ -39,9 +45,7 @@ function hasCamelCaseFields(label: APILabelVariant): boolean {
 }
 
 // Helper to convert between API and UI model formats
-function convertModelFromAPI(
-  apiModel: Model
-): UIModel {
+function convertModelFromAPI(apiModel: Model): UIModel {
   // Handle case where labels might be a string (JSON) or missing
   let labelsArray = apiModel.labels;
 
@@ -59,59 +63,60 @@ function convertModelFromAPI(
     labelsArray = [];
   }
 
-
   // Convert labels from ModelLabel[] to UIModelLabel[]
-  const uiLabels = labelsArray.map((label: APILabelVariant | ModelLabel | UIModelLabel, index: number) => {
-    const apiLabel = label as APILabelVariant;
+  const uiLabels = labelsArray.map(
+    (label: APILabelVariant | ModelLabel | UIModelLabel, index: number) => {
+      const apiLabel = label as APILabelVariant;
 
-    // Determine the correct field values based on what's available
-    let widthThreshold: number;
-    let heightThreshold: number;
-    let areaThreshold: number;
-    let labelName: string;
+      // Determine the correct field values based on what's available
+      let widthThreshold: number;
+      let heightThreshold: number;
+      let areaThreshold: number;
+      let labelName: string;
 
-    // Check which format we have
-    if (hasSnakeCaseFields(apiLabel)) {
-      // Correct snake_case format - use toUILabel for proper conversion
-      const properAPILabel = {
-        area_threshold: apiLabel.area_threshold,
-        categorize: apiLabel.categorize,
-        color: apiLabel.color,
-        confidence: apiLabel.confidence,
-        enabled: apiLabel.enabled,
-        height_threshold: apiLabel.height_threshold!,
-        label: apiLabel.label,
-        width_threshold: apiLabel.width_threshold!,
+      // Check which format we have
+      if (hasSnakeCaseFields(apiLabel)) {
+        // Correct snake_case format - use toUILabel for proper conversion
+        const properAPILabel = {
+          area_threshold: apiLabel.area_threshold,
+          categorize: apiLabel.categorize,
+          color: apiLabel.color,
+          confidence: apiLabel.confidence,
+          enabled: apiLabel.enabled,
+          height_threshold: apiLabel.height_threshold!,
+          label: apiLabel.label,
+          width_threshold: apiLabel.width_threshold!,
+        };
+        return toUILabel(properAPILabel, index);
+      } else if (hasCamelCaseFields(apiLabel)) {
+        // Incorrect camelCase format from buggy API
+        widthThreshold = apiLabel.widthThreshold!;
+        heightThreshold = apiLabel.heightThreshold!;
+        areaThreshold = apiLabel.areaThreshold ?? widthThreshold * heightThreshold;
+        labelName = apiLabel.name || apiLabel.label || `Label ${index + 1}`;
+      } else {
+        // Missing required fields - use defaults
+        widthThreshold = 32;
+        heightThreshold = 32;
+        areaThreshold = 1024;
+        labelName = apiLabel.name || apiLabel.label || `Label ${index + 1}`;
+      }
+
+      // Create UI label with normalized data (for legacy/buggy formats)
+      const uiLabel: UIModelLabel = {
+        areaThreshold,
+        color: apiLabel.color || '#FF6B6B',
+        confidence: apiLabel.confidence || 0.75,
+        enabled: apiLabel.enabled ?? true,
+        heightThreshold,
+        id: `label_${labelName.toLowerCase().replace(/\s+/g, '_')}`,
+        name: labelName,
+        widthThreshold,
       };
-      return toUILabel(properAPILabel, index);
-    } else if (hasCamelCaseFields(apiLabel)) {
-      // Incorrect camelCase format from buggy API
-      widthThreshold = apiLabel.widthThreshold!;
-      heightThreshold = apiLabel.heightThreshold!;
-      areaThreshold = apiLabel.areaThreshold ?? widthThreshold * heightThreshold;
-      labelName = apiLabel.name || apiLabel.label || `Label ${index + 1}`;
-    } else {
-      // Missing required fields - use defaults
-      widthThreshold = 32;
-      heightThreshold = 32;
-      areaThreshold = 1024;
-      labelName = apiLabel.name || apiLabel.label || `Label ${index + 1}`;
+
+      return uiLabel;
     }
-
-    // Create UI label with normalized data (for legacy/buggy formats)
-    const uiLabel: UIModelLabel = {
-      areaThreshold,
-      color: apiLabel.color || '#FF6B6B',
-      confidence: apiLabel.confidence || 0.75,
-      enabled: apiLabel.enabled ?? true,
-      heightThreshold,
-      id: `label_${labelName.toLowerCase().replace(/\s+/g, '_')}`,
-      name: labelName,
-      widthThreshold,
-    };
-
-    return uiLabel;
-  });
+  );
 
   return {
     createdAt: apiModel.created_time || new Date().toISOString(),
@@ -161,10 +166,10 @@ export const modelService = {
   async createModel(file: File, modelData: Omit<CreateModelRequest, 'model_file'>) {
     // All fields are required per OpenAPI spec, but TypeScript already enforces this
     const formData = new FormData();
-    
+
     // Add the file first
     formData.append('model_file', file);
-    
+
     // Add all required fields from API spec in the exact order from curl example
     formData.append('name', modelData.name);
     formData.append('model_kind', modelData.model_kind);
@@ -173,7 +178,7 @@ export const modelService = {
     formData.append('file_name', modelData.file_name);
     formData.append('labels', modelData.labels);
     formData.append('licenses_id', modelData.licenses_id);
-    
+
     // Add description field (required by API, can be empty)
     formData.append('description', modelData.description || '');
 
@@ -225,7 +230,9 @@ export const modelService = {
     }
   },
 
-  async getModelsPaginated(params: ModelPaginationParams = {}): Promise<PaginatedResponse<UIModel>> {
+  async getModelsPaginated(
+    params: ModelPaginationParams = {}
+  ): Promise<PaginatedResponse<UIModel>> {
     try {
       const { data } = await clients.v1.private.get('/models', { params });
 
@@ -268,7 +275,10 @@ export const modelService = {
     }
   },
 
-  async uploadModel(file: File, config?: { name?: string; labels?: ModelLabel[]; modelId?: number; licenses_id?: string }) {
+  async uploadModel(
+    file: File,
+    config?: { name?: string; labels?: ModelLabel[]; modelId?: number; licenses_id?: string }
+  ) {
     // This uses the createModel endpoint with file upload
     // Note: Progress tracking would be implemented if the API supported it
     if (!config?.modelId) {
@@ -277,7 +287,7 @@ export const modelService = {
     if (!config?.licenses_id) {
       throw new Error('licenses_id is required');
     }
-    
+
     return this.createModel(file, {
       file_name: file.name,
       labels: JSON.stringify(config?.labels || []),

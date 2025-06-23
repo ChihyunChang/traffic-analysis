@@ -125,7 +125,8 @@
     "fileTooLarge": "File is too large. Maximum size is {{maxSize}}MB.",
     "modelLoadedMessage": "Model configuration loaded with {{count}} labels. You can now customize the settings below.",
     "fileName": "File Name",
-    "changeFile": "Change File"
+    "changeFile": "Change File",
+    "fileSupport": "Support: .zip files up to 100MB"
   },
 
   "// ========== NOTIFICATIONS ==========": "",

@@ -7,8 +7,7 @@ import { ErrorService } from '../errors';
 import type { Model } from '../store/model-store';
 import { useModelStore } from '../store/model-store';
 import type { APIModelLabel, UIModelLabel } from '../validator/model';
-import { ModelKind } from '../validator/model';
-import { toAPILabels } from '../validator/model';
+import { ModelKind, toAPILabels } from '../validator/model';
 
 export const modelKeys = {
   all: ['models'] as const,
@@ -43,7 +42,7 @@ export function useModels() {
     },
     queryKey: modelKeys.lists(),
     // Always fetch fresh data
-refetchOnMount: true, 
+    refetchOnMount: true,
     refetchOnWindowFocus: true,
     staleTime: 0,
   });
@@ -213,18 +212,17 @@ export function useCreateModel() {
       const apiLabels = toAPILabels(data.labels);
 
       const newModel = await modelService.createModel(data.file, {
-        
-description: '', 
-        
-file_name: data.file.name,
-        
-labels: JSON.stringify(apiLabels),
-        
-licenses_id: data.licenses_id,
-        
-model_id: data.modelId, 
+        description: '',
+
+        file_name: data.file.name,
+
+        labels: JSON.stringify(apiLabels),
+
+        licenses_id: data.licenses_id,
+
+        model_id: data.modelId,
         // New required field
-model_kind: data.kind as ModelKind, 
+        model_kind: data.kind as ModelKind,
         model_name: data.name,
         name: data.name, // Add empty description
       });
@@ -253,7 +251,7 @@ model_kind: data.kind as ModelKind,
       // Show success notification
       ErrorService.showSuccess({ key: 'success.modelCreated' });
 
-      // Trigger background refetch to ensure data consistency  
+      // Trigger background refetch to ensure data consistency
       queryClient.invalidateQueries({
         queryKey: modelKeys.lists(),
       });
@@ -266,9 +264,17 @@ export function useUpdateModel() {
   const updateModel = useModelStore((state) => state.updateModel);
 
   return useMutation({
-    mutationFn: async ({ id, labels, name }: { id: string; labels?: UIModelLabel[]; name?: string }) => {
+    mutationFn: async ({
+      id,
+      labels,
+      name,
+    }: {
+      id: string;
+      labels?: UIModelLabel[];
+      name?: string;
+    }) => {
       const updateData: { labels?: APIModelLabel[]; name?: string } = {};
-      
+
       if (labels) {
         updateData.labels = toAPILabels(labels);
       }
@@ -312,7 +318,7 @@ export function useModelLabels(modelId: string, taskType?: string) {
 
       // If no labels from API, provide sensible defaults based on model kind
       const fallbackLabels: UIModelLabel[] = [];
-      
+
       // Check if it's a traffic statistics model
       if (model.model_kind === ModelKind.TrafficStatistics || taskType === 'trafficStatistics') {
         // Common traffic detection labels
@@ -324,7 +330,7 @@ export function useModelLabels(modelId: string, taskType?: string) {
           { color: '#48DBFB', id: 'bicycle', name: 'bicycle' },
           { color: '#FF9FF3', id: 'person', name: 'person' },
         ];
-        
+
         trafficLabels.forEach((labelInfo, index) => {
           fallbackLabels.push({
             areaThreshold: 1024,
@@ -337,10 +343,10 @@ export function useModelLabels(modelId: string, taskType?: string) {
             widthThreshold: 32,
           });
         });
-        
+
         return fallbackLabels;
       }
-      
+
       // Return empty array if no labels and no applicable fallbacks
       return [];
     },

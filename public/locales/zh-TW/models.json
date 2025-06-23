@@ -125,7 +125,8 @@
     "fileTooLarge": "檔案太大。最大大小為 {{maxSize}}MB。",
     "modelLoadedMessage": "模型配置已載入 {{count}} 個標籤。您現在可以自訂下方設定。",
     "fileName": "檔案名稱",
-    "changeFile": "更換檔案"
+    "changeFile": "更換檔案",
+    "fileSupport": "支援：.zip 檔案，最大 100MB"
   },
 
   "// ========== NOTIFICATIONS ==========": "",

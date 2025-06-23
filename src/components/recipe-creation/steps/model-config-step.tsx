@@ -361,7 +361,7 @@ export function ModelConfigStep() {
     // Map recipe_kind to model_kind for API filtering
     if (formValues.taskType) {
       const recipeKindPrefix = formValues.taskType.split('_').slice(0, 2).join('_');
-      
+
       if (recipeKindPrefix === 'traffic_statistics') {
         params.model_kind = 'traffic_statistics';
       } else if (recipeKindPrefix === 'train_detection') {
@@ -443,7 +443,7 @@ export function ModelConfigStep() {
 
     // Get all labels from the model API
     const modelLabels = apiLabels || [];
-    
+
     // Get enabled labels from the recipe (if editing) - only on initial load
     const recipeLabelNames = new Set(
       formValues.modelConfig?.labels?.map((label) => label.name.toLowerCase()) || []
@@ -466,11 +466,11 @@ export function ModelConfigStep() {
         enabled: isEnabled,
         heightThreshold: recipeLabel?.heightThreshold ?? modelLabel.heightThreshold ?? 32,
         id: modelLabel.id || `label_${modelLabel.name.toLowerCase().replace(/\s+/g, '_')}`,
-        
-name: modelLabel.name || 'Unknown',
-        
+
+        name: modelLabel.name || 'Unknown',
+
         // Preserve vehicleCategory and categorize fields
-vehicleCategory: recipeLabel?.vehicleCategory ?? modelLabel.vehicleCategory,
+        vehicleCategory: recipeLabel?.vehicleCategory ?? modelLabel.vehicleCategory,
         widthThreshold: recipeLabel?.widthThreshold ?? modelLabel.widthThreshold ?? 32,
       };
     });
@@ -495,12 +495,7 @@ vehicleCategory: recipeLabel?.vehicleCategory ?? modelLabel.vehicleCategory,
         setModelConfig(newConfig);
       }
     }
-  }, [
-    labels,
-    formValues.modelId,
-    formValues.confidenceThreshold,
-    setModelConfig,
-  ]);
+  }, [labels, formValues.modelId, formValues.confidenceThreshold, setModelConfig]);
 
   // Handlers
   const handleSearch = useCallback(() => {
@@ -1357,7 +1352,7 @@ vehicleCategory: recipeLabel?.vehicleCategory ?? modelLabel.vehicleCategory,
                                   arrowSize={8}
                                   transitionProps={{
                                     duration: 200,
-                                    transition: 'fade'
+                                    transition: 'fade',
                                   }}
                                 >
                                   <div style={{ width: '100%' }}>{option.label}</div>
@@ -1392,6 +1387,13 @@ vehicleCategory: recipeLabel?.vehicleCategory ?? modelLabel.vehicleCategory,
         onModelConfigured={handleModelConfigured}
         title={t('models:recipeCreation.createConfigureModel')}
         initialFile={uploadingFile}
+        defaultKind={
+          baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS
+            ? ModelKind.TrafficStatistics
+            : baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION
+              ? ModelKind.TrainDetection
+              : undefined
+        }
       />
 
       {/* Delete Confirmation Dialog */}

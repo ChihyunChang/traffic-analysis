@@ -24,7 +24,7 @@ import { useTranslation } from 'react-i18next';
 import { useResponsiveModal } from '@/lib/hooks/use-responsive-modal';
 import { ModelParser } from '@/lib/model-parser';
 import { useLicenses } from '@/lib/queries/license';
-import type { License,LicensesList } from '@/lib/validator/license';
+import type { License, LicensesList } from '@/lib/validator/license';
 import type { ModelConfig } from '@/lib/validator/model';
 
 import { ModelConfigEditor } from './model-config-editor';
@@ -37,6 +37,7 @@ interface ModelUploadDialogProps {
   isEditMode?: boolean;
   initialConfig?: ModelConfig;
   initialFile?: File | null;
+  defaultKind?: string;
 }
 
 // Form validation schema
@@ -51,21 +52,25 @@ interface ModelFormData {
 }
 
 // Convert ModelConfig to form data
-const configToFormData = (config: ModelConfig | null, licensesData?: LicensesList): ModelFormData => {
+const configToFormData = (
+  config: ModelConfig | null,
+  licensesData?: LicensesList,
+  defaultKind?: string
+): ModelFormData => {
   if (!config) {
     // Set default license for new models
     const licenses = licensesData?.results || [];
     const defaultLicense = licenses.find((l: License) => l.is_default) || licenses[0];
-    
+
     return {
       description: '',
-      kind: '',
+      kind: defaultKind || '',
       labels: [],
       licensesId: defaultLicense?.id?.toString() || '',
       name: '',
     };
   }
-  
+
   // Map kind values to our standard constants
   let mappedKind = config.kind || '';
   if (mappedKind === 'intersection' || mappedKind === 'trafficStatistics') {
@@ -73,7 +78,7 @@ const configToFormData = (config: ModelConfig | null, licensesData?: LicensesLis
   } else if (mappedKind === 'train' || mappedKind === 'trainDetection') {
     mappedKind = 'train_detection';
   }
-  
+
   return {
     description: config.description || '',
     fileName: config.fileName,
@@ -106,15 +111,16 @@ export function ModelUploadDialog({
   isEditMode = false,
   initialConfig,
   initialFile,
+  defaultKind,
 }: ModelUploadDialogProps) {
   const { t } = useTranslation('models');
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
-  
+
   // Fetch licenses for default selection
   const { data: licensesData } = useLicenses();
-  
+
   // Use responsive modal hook
   const responsiveModal = useResponsiveModal({
     maxHeight: 900,
@@ -132,8 +138,12 @@ export function ModelUploadDialog({
 
   // React Hook Form setup
   const methods = useForm<ModelFormData>({
-    defaultValues: configToFormData(isEditMode && initialConfig ? initialConfig : null, licensesData),
-    mode: 'onBlur',
+    defaultValues: configToFormData(
+      isEditMode && initialConfig ? initialConfig : null,
+      licensesData,
+      defaultKind
+    ),
+    mode: 'onChange', // Change to onChange to get immediate validation feedback
   });
 
   const {
@@ -188,8 +198,13 @@ export function ModelUploadDialog({
           setUploadProgress(100);
 
           // Update form with parsed config
-          const formData = configToFormData(result.config, licensesData);
+          const formData = configToFormData(result.config, licensesData, defaultKind);
           formData.fileName = file.name;
+          
+          // If config doesn't have a kind, use the defaultKind
+          if (!formData.kind && defaultKind) {
+            formData.kind = defaultKind;
+          }
 
           // Reset form with new data
           reset(formData);
@@ -240,7 +255,7 @@ export function ModelUploadDialog({
     if (opened) {
       if (isEditMode && initialConfig) {
         // Edit mode: immediately set up the configuration
-        reset(configToFormData(initialConfig, licensesData));
+        reset(configToFormData(initialConfig, licensesData, defaultKind));
         setHasUploadedFile(true);
         setUploadError(null);
         setUploadProgress(0);
@@ -251,7 +266,7 @@ export function ModelUploadDialog({
         handleFileUpload([initialFile]);
       } else if (!isEditMode) {
         // Create mode without file: ensure clean state with default license
-        const formData = configToFormData(null, licensesData);
+        const formData = configToFormData(null, licensesData, defaultKind);
         reset(formData);
         setHasUploadedFile(false);
         setUploadedFile(null);
@@ -262,15 +277,15 @@ export function ModelUploadDialog({
     }
   }, [opened, isEditMode, initialConfig, initialFile, reset, handleFileUpload, licensesData]);
 
-
   const handleClose = useCallback(() => {
     // Call onClose first to start closing the modal
     onClose();
-    
+
     // Reset state after a short delay to prevent flash
     setTimeout(() => {
-      if (!opened) { // Only reset if modal is actually closed
-        reset(configToFormData(null, licensesData));
+      if (!opened) {
+        // Only reset if modal is actually closed
+        reset(configToFormData(null, licensesData, defaultKind));
         setUploadError(null);
         setUploadProgress(0);
         setIsUploading(false);
@@ -288,11 +303,17 @@ export function ModelUploadDialog({
         ...config,
         modelId: typeof config.id === 'number' ? config.id : undefined,
       };
+      
       if (onModelConfigured) {
         // Pass the actual file for new uploads, undefined for edits
-        await onModelConfigured(configWithModelId as ModelConfig, !isEditMode ? uploadedFile || undefined : undefined);
-        handleClose();
+        await onModelConfigured(
+          configWithModelId as ModelConfig,
+          !isEditMode ? uploadedFile || undefined : undefined
+        );
       }
+      
+      // Always close the dialog after successful submission
+      handleClose();
     } catch {
       // Error is handled by parent component
     }
@@ -468,17 +489,42 @@ export function ModelUploadDialog({
                     </Box>
 
                     <Stack gap="sm" align="center">
-                      <Title order={3} fw={600} className="dropzone-text" style={{ fontSize: '1.5rem', transition: 'all 0.3s ease' }}>
+                      <Title
+                        order={3}
+                        fw={600}
+                        className="dropzone-text"
+                        style={{ fontSize: '1.5rem', transition: 'all 0.3s ease' }}
+                      >
                         {t('upload.title')}
                       </Title>
-                      <Text size="md" c="dimmed" ta="center" maw={400} className="dropzone-text" style={{ transition: 'all 0.3s ease' }}>
+                      <Text
+                        size="md"
+                        c="dimmed"
+                        ta="center"
+                        maw={400}
+                        className="dropzone-text"
+                        style={{ transition: 'all 0.3s ease' }}
+                      >
                         {t('upload.dropzone_text')}
                       </Text>
-                      <Text size="sm" c="dimmed" style={{ opacity: 0.8, transition: 'all 0.3s ease' }} ta="center" className="dropzone-text">
+                      <Text
+                        size="sm"
+                        c="dimmed"
+                        style={{ opacity: 0.8, transition: 'all 0.3s ease' }}
+                        ta="center"
+                        className="dropzone-text"
+                      >
                         {t('upload.dropzone_hint')}
                       </Text>
-                      <Text size="xs" c="dimmed" style={{ opacity: 0.6, transition: 'all 0.3s ease' }} ta="center" mt="xs" className="dropzone-text">
-                        Support: .zip files up to 100MB
+                      <Text
+                        size="xs"
+                        c="dimmed"
+                        style={{ opacity: 0.6, transition: 'all 0.3s ease' }}
+                        ta="center"
+                        mt="xs"
+                        className="dropzone-text"
+                      >
+                        {t('upload.fileSupport')}
                       </Text>
                     </Stack>
 
@@ -705,7 +751,7 @@ export function ModelUploadDialog({
                                 setUploadError(null);
                                 setUploadProgress(0);
                                 setIsUploading(false);
-                                reset(configToFormData(null, licensesData));
+                                reset(configToFormData(null, licensesData, defaultKind));
                               }}
                             >
                               {t('upload.changeFile', 'Change File')}
@@ -713,10 +759,10 @@ export function ModelUploadDialog({
                           )}
                         </div>
                         <Group gap="md">
-                          <Button 
-                            variant="subtle" 
-                            size="md" 
-                            onClick={handleClose} 
+                          <Button
+                            variant="subtle"
+                            size="md"
+                            onClick={handleClose}
                             type="button"
                             disabled={isSubmitting}
                           >
