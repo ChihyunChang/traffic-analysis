@@ -64,15 +64,15 @@ const configToFormData = (
 
     return {
       description: '',
-      kind: defaultKind || '',
+      kind: defaultKind ?? '',
       labels: [],
-      licensesId: defaultLicense?.id?.toString() || '',
+      licensesId: defaultLicense?.id?.toString() ?? '',
       name: '',
     };
   }
 
   // Map kind values to our standard constants
-  let mappedKind = config.kind || '';
+  let mappedKind = config.kind ?? '';
   if (mappedKind === 'intersection' || mappedKind === 'trafficStatistics') {
     mappedKind = 'traffic_statistics';
   } else if (mappedKind === 'train' || mappedKind === 'trainDetection') {
@@ -308,7 +308,7 @@ export function ModelUploadDialog({
         // Pass the actual file for new uploads, undefined for edits
         await onModelConfigured(
           configWithModelId as ModelConfig,
-          !isEditMode ? uploadedFile || undefined : undefined
+          !isEditMode ? uploadedFile ?? undefined : undefined
         );
       }
       

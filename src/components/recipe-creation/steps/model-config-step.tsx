@@ -323,6 +323,17 @@ const PaginationControls: React.FC<PaginationControlsProps> = ({
   );
 };
 
+// Helper function to determine default model kind
+function getDefaultModelKind(baseTaskType: string | null | undefined): ModelKind | undefined {
+  if (baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS) {
+    return ModelKind.TrafficStatistics;
+  }
+  if (baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION) {
+    return ModelKind.TrainDetection;
+  }
+  return undefined;
+}
+
 // Main component
 export function ModelConfigStep() {
   const { t, i18n } = useTranslation(['models', 'common']);
@@ -1387,13 +1398,7 @@ export function ModelConfigStep() {
         onModelConfigured={handleModelConfigured}
         title={t('models:recipeCreation.createConfigureModel')}
         initialFile={uploadingFile}
-        defaultKind={
-          baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS
-            ? ModelKind.TrafficStatistics
-            : baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION
-              ? ModelKind.TrainDetection
-              : undefined
-        }
+        defaultKind={getDefaultModelKind(baseTaskType)}
       />
 
       {/* Delete Confirmation Dialog */}

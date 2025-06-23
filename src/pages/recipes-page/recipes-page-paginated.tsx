@@ -251,7 +251,7 @@ export function RecipesPagePaginated() {
       key: 'creator',
       label: t('recipes:table.creator'),
       render: (recipe: RecipeResponse) => (
-        <Text size="sm">{recipe.createdBy?.username || '—'}</Text>
+        <Text size="sm">{recipe.createdBy?.username ?? '—'}</Text>
       ),
       sortable: false,
       width: 120,
