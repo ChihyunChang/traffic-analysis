@@ -7,7 +7,7 @@
     "edit": "編輯模型",
     "editTitle": "編輯模型設定"
   },
-  
+
   "// ========== DETAILS ==========": "",
   "details": {
     "activity": "活動時間線",
@@ -42,7 +42,7 @@
     "uploaded_date": "上傳日期",
     "version": "版本"
   },
-  
+
   "// ========== EDIT ==========": "",
   "edit": {
     "error": {
@@ -55,7 +55,7 @@
     },
     "title": "編輯模型配置"
   },
-  
+
   "// ========== LIST ==========": "",
   "list": {
     "columns": {
@@ -75,13 +75,13 @@
     "labels": "個標籤",
     "noModels": "找不到模型"
   },
-  
+
   "// ========== PAGE ==========": "",
   "page": {
     "description": "管理和上傳用於分析的AI模型",
     "title": "模型"
   },
-  
+
   "// ========== UPLOAD ==========": "",
   "upload": {
     "dropzone_hint": "或點擊選擇檔案",
@@ -221,11 +221,10 @@
     "searchPlaceholder": "搜尋模型...",
     "noModelsFound": "沒有找到符合「{{query}}」的模型",
     "noModelsAvailable": "沒有可用的模型。創建您的第一個模型以開始使用。",
-    "noLabelsAvailable": "沒有可用的標籤。",
     "tableHeaders": {
       "modelName": "模型名稱",
       "type": "類型",
-      "size": "大小", 
+      "size": "大小",
       "status": "狀態",
       "created": "創建時間",
       "actions": "操作"
@@ -270,12 +269,6 @@
     "noSpecialVehicles": "沒有需要分類的特殊車輛"
   },
 
-  "// ========== TASK TYPES ==========": "",
-  "type": {
-    "trafficStatistics": "交通統計",
-    "trainDetection": "列車偵測"
-  },
-
   "// ========== DELETE ==========": "",
   "delete": {
     "itemType": "模型",
@@ -318,8 +311,8 @@
     "color": "顏色",
     "detectionSettings": "偵測設定",
     "detectionSettingsTooltip": "配置此標籤的偵測參數",
-    "confidence": "信心度",
-    "confidenceDescription": "最小偵測分數",
+    "confidence": "信心值",
+    "confidenceDescription": "最小偵測值",
     "confidenceTooltip": "較高的值 = 更準確但可能錯過偵測",
     "minWidth": "最小寬度",
     "minHeight": "最小高度",
@@ -336,6 +329,11 @@
   "// ========== TASK TYPES ==========": "",
   "taskType": {
     "trafficStatistics": "車流量統計",
+    "trainDetection": "列車偵測"
+  },
+
+  "type": {
+    "trafficStatistics": "交通統計",
     "trainDetection": "列車偵測"
   },
 

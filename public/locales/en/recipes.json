@@ -107,7 +107,7 @@
     "title": "Edit Recipe",
     "editBasicInfo": "Edit Basic Information",
     "editingRecipe": "Editing Recipe",
-    "taskType": "Task Type",
+    "taskType": "Type",
     "unsavedChanges": {
       "message": "You have unsaved changes. Do you want to discard them and exit?",
       "title": "Unsaved Changes"
@@ -149,7 +149,7 @@
     "detectionLabels": "Detection Labels",
     "detectionLabelsDescription": "Objects the model will detect with their confidence thresholds",
     "noDetectionLabels": "No detection labels configured for this model",
-    "taskType": "Task Type",
+    "taskType": "Type",
     "status": "Status",
     "created": "Created",
     "model": "Model",
@@ -222,7 +222,7 @@
     "regions": "Regions",
     "search": "Search recipes...",
     "status": "Status",
-    "taskType": "Task Type",
+    "taskType": "Type",
     "title": "All Recipes",
     "updated": "Updated",
     "usage": "Usage"
@@ -424,9 +424,10 @@
 
   "// ========== COMMON LABELS ==========": "",
   "labels": {
-    "taskType": "Task Type",
+    "taskType": "Type",
     "status": "Status",
     "created": "Created",
+    "creator": "Creator",
     "lastModified": "Last Modified",
     "model": "Model",
     "straight": "Straight Road",

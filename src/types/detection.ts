@@ -86,7 +86,10 @@ export interface TrafficStatisticData extends BaseDetectionData {
     regions?: TrafficRegion[]; // Multiple regions (array)
     region?: TrafficRegion; // Single region (object)
     routes?: TrafficRoute[];
-    direction?: any; // For compatibility
+    direction?: {
+      right: string;
+      left: string;
+    }; // For compatibility with train detection
   };
 }
 

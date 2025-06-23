@@ -111,13 +111,19 @@
     "licenseDetailsDescription": "為授權提供名稱並配置設定",
     "localFilePath": "本地檔案路徑",
     "maxFileSize": "最大檔案大小：10MB",
-    "supportedFormats": "支援格式：.rsa, .pem, .key, .lic, .txt",
+    "supportedFormats": "支援格式：.rsa",
     "taskConfiguration": "任務配置",
     "taskConfigurationDescription": "選擇要執行的任務類型並配置授權檔案路徑",
     "taskType": {
       "placeholder": "選擇任務類型",
       "title": "任務類型"
-    }
+    },
+    "fileRejected": "檔案被拒絕",
+    "fileTooLarge": "檔案大小超過 10MB 限制",
+    "invalidFileType": "無效的檔案類型。只接受 .rsa 檔案",
+    "uploadLicense": "上傳授權",
+    "dragAndDrop": "拖放授權檔案到此處",
+    "selectFile": "選擇檔案"
   },
 
   "// ========== STATUS ==========": "",

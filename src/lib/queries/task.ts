@@ -251,7 +251,7 @@ export function useDownloadTaskResults() {
     mutationFn: async ({ taskId, taskName }: { taskId: string; taskName: string }) => {
       // Use the task service to download results
       const { blob, filename } = await taskService.downloadTaskResults(taskId);
-      return { blob, filename, taskName, taskId };
+      return { blob, filename, taskId, taskName };
     },
     onSuccess: ({ blob, filename, taskId }) => {
       // Create download link from blob

@@ -5,12 +5,14 @@ A comprehensive React hook that calculates optimal table heights by filling avai
 ## 🎯 Problem Solved
 
 **Before**: Fixed table heights (700px) causing:
+
 - Excessive whitespace on large screens
-- Scroll issues on small screens  
+- Scroll issues on small screens
 - Inconsistent user experience
 - Wasted screen real estate
 
 **After**: Dynamic calculation that:
+
 - Fills available space perfectly
 - Adapts to different screen sizes
 - Accounts for all layout components
@@ -44,6 +46,7 @@ Available Height Calculation:
 ## 🔧 Hook Variants
 
 ### 1. **Main Hook: `useDynamicTableHeight`**
+
 Full control with all configuration options.
 
 ```typescript
@@ -59,6 +62,7 @@ const { tableHeight, isReady, recalculate } = useDynamicTableHeight({
 ```
 
 ### 2. **Page Tables: `usePageTableHeight`**
+
 Optimized for main table pages (models, users, recipes, tasks, licenses).
 
 ```typescript
@@ -66,7 +70,8 @@ const { tableHeight } = usePageTableHeight();
 // Includes: search + pagination + standard offsets
 ```
 
-### 3. **Simple Tables: `useSimpleTableHeight`**  
+### 3. **Simple Tables: `useSimpleTableHeight`**
+
 For basic tables without search/pagination.
 
 ```typescript
@@ -75,6 +80,7 @@ const { tableHeight } = useSimpleTableHeight(200); // minHeight
 ```
 
 ### 4. **Modal Tables: `useModalTableHeight`**
+
 For tables inside modals with constrained height.
 
 ```typescript
@@ -90,12 +96,12 @@ const { tableHeight } = useModalTableHeight(400); // maxHeight
 // pages/models-page/models-page.tsx
 import { usePageTableHeight } from '@/lib/hooks';
 
-export function ModelsPage() {
+export function ModelsPagePaginated() {
   const { tableHeight } = usePageTableHeight();
 
   return (
     <PageLayout title="Models">
-      <ModelsTable 
+      <ModelsTable
         models={models}
         height={tableHeight}
         // ... other props
@@ -157,29 +163,30 @@ return (
 
 ## ⚙️ Configuration Options
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `hasSearch` | boolean | `true` | Include search bar height (60px) |
-| `hasPagination` | boolean | `true` | Include pagination height (60px) |
-| `additionalOffset` | number | `0` | Extra height to subtract |
-| `minHeight` | number | `300` | Minimum table height |
-| `maxHeight` | number | `Infinity` | Maximum table height |
-| `containerSelector` | string | - | CSS selector for precise calculation |
-| `debounceDelay` | number | `150` | Resize debounce delay (ms) |
+| Option              | Type    | Default    | Description                          |
+| ------------------- | ------- | ---------- | ------------------------------------ |
+| `hasSearch`         | boolean | `true`     | Include search bar height (60px)     |
+| `hasPagination`     | boolean | `true`     | Include pagination height (60px)     |
+| `additionalOffset`  | number  | `0`        | Extra height to subtract             |
+| `minHeight`         | number  | `300`      | Minimum table height                 |
+| `maxHeight`         | number  | `Infinity` | Maximum table height                 |
+| `containerSelector` | string  | -          | CSS selector for precise calculation |
+| `debounceDelay`     | number  | `150`      | Resize debounce delay (ms)           |
 
 ## 📏 Return Values
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `tableHeight` | number | Calculated table height |
-| `containerHeight` | number | Available container height |
-| `viewportHeight` | number | Current viewport height |
-| `isReady` | boolean | Whether calculation is complete |
-| `recalculate` | function | Manual recalculation trigger |
+| Property          | Type     | Description                     |
+| ----------------- | -------- | ------------------------------- |
+| `tableHeight`     | number   | Calculated table height         |
+| `containerHeight` | number   | Available container height      |
+| `viewportHeight`  | number   | Current viewport height         |
+| `isReady`         | boolean  | Whether calculation is complete |
+| `recalculate`     | function | Manual recalculation trigger    |
 
 ## 🎨 Integration Guide
 
 ### **Step 1: Update Table Component**
+
 Add optional height prop with fallback:
 
 ```typescript
@@ -193,6 +200,7 @@ function MyTable({ height = 700 }: TableProps) {
 ```
 
 ### **Step 2: Use Hook in Page**
+
 Import and use appropriate hook variant:
 
 ```typescript
@@ -202,6 +210,7 @@ const { tableHeight } = usePageTableHeight();
 ```
 
 ### **Step 3: Pass Height to Table**
+
 Connect hook result to table component:
 
 ```typescript
@@ -213,15 +222,15 @@ Connect hook result to table component:
 Apply to all main table pages:
 
 - ✅ **Models Page** (implemented)
-- ⏳ **Users Page** 
+- ⏳ **Users Page**
 - ⏳ **Recipes Page**
-- ⏳ **Tasks Page** 
+- ⏳ **Tasks Page**
 - ⏳ **Licenses Page**
 
 ## 📱 Responsive Behavior
 
 - **Desktop (>1024px)**: Full calculation with all offsets
-- **Tablet (768-1024px)**: Reduced header estimates  
+- **Tablet (768-1024px)**: Reduced header estimates
 - **Mobile (<768px)**: Optimized for smaller screens
 
 ## ⚡ Performance Features
@@ -234,6 +243,7 @@ Apply to all main table pages:
 ## 🔄 Advanced Features
 
 ### **Navbar Toggle Support**
+
 Automatically recalculates when navbar expands/collapses:
 
 ```typescript
@@ -242,6 +252,7 @@ window.dispatchEvent(new Event('navbar-toggle'));
 ```
 
 ### **Manual Recalculation**
+
 Force recalculation for dynamic content:
 
 ```typescript
@@ -254,6 +265,7 @@ useEffect(() => {
 ```
 
 ### **Container-Based Precision**
+
 Use specific containers for accurate measurements:
 
 ```typescript

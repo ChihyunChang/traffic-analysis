@@ -50,8 +50,8 @@ export class MessageParser {
       return this.parseBinaryMessage(arrayBuffer);
     } catch (error) {
       return {
-        format: MessageFormat.UNKNOWN,
         error: error instanceof Error ? error : new Error('Unknown parsing error'),
+        format: MessageFormat.UNKNOWN,
       };
     }
   }
@@ -63,8 +63,8 @@ export class MessageParser {
     try {
       const detectionData: DetectionData = JSON.parse(data);
       return {
-        format: MessageFormat.JSON_DATA,
         detectionData,
+        format: MessageFormat.JSON_DATA,
       };
     } catch (error) {
       throw new Error(`Failed to parse JSON: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -165,9 +165,9 @@ export class MessageParser {
     }
 
     return {
+      detectionData,
       format: MessageFormat.BINARY_WITH_HEADER,
       imageData: imageBlob,
-      detectionData,
     };
   }
 

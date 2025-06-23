@@ -28,11 +28,11 @@ import {
   Arrow,
   Group as KonvaGroup,
   Image as KonvaImage,
-  Text as KonvaText,
   Layer,
   Line,
   Rect,
   Stage,
+  Text as KonvaText,
 } from 'react-konva';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -744,15 +744,7 @@ export function RecipeDetailsPage() {
                         ? ((recipe.modelConfig as Record<string, unknown>).name as string)
                         : recipe.modelName || 'Traffic Vehicle Detector'}
                     </Text>
-                    <Text size="sm" c="dimmed">
-                      {getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAFFIC_STATISTICS
-                        ? 'Traffic Analysis Model'
-                        : 'Detection Model'}
-                    </Text>
                   </div>
-                  <Badge size="sm" color="green" variant="dot">
-                    {t('recipes:modelConfig.active')}
-                  </Badge>
                 </Group>
 
                 <Divider />
@@ -811,11 +803,6 @@ export function RecipeDetailsPage() {
                   <Text fw={600} size="lg">
                     {t('recipes:modelConfig.detectionConfiguration')}
                   </Text>
-                  <Text size="sm" c="dimmed">
-                    {getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAFFIC_STATISTICS
-                      ? 'Vehicle detection parameters'
-                      : 'Object detection settings'}
-                  </Text>
                 </div>
 
                 <Divider />
@@ -873,29 +860,32 @@ export function RecipeDetailsPage() {
                                   </Badge>
                                 )}
                               </Group>
-                              <Group gap="lg" mt="xs" wrap="wrap">
+                              <Group gap="md" mt="xs" wrap="wrap">
                                 <Group gap="xs">
                                   <Icons.Target size={14} style={{ opacity: 0.6 }} />
                                   <Text size="sm" c="dimmed">
-                                    Confidence: {((label.confidence || 0.75) * 100).toFixed(0)}%
+                                    {t('models:labelEditor.confidence')}:{' '}
+                                    {(label.confidence || 0.75).toFixed(2)}
                                   </Text>
                                 </Group>
                                 <Group gap="xs">
                                   <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
                                   <Text size="sm" c="dimmed">
-                                    Width: {label.widthThreshold || 32}px
+                                    {t('models:labelEditor.minWidth')}: {label.widthThreshold || 32}
+                                    px
                                   </Text>
                                 </Group>
                                 <Group gap="xs">
                                   <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
                                   <Text size="sm" c="dimmed">
-                                    Height: {label.heightThreshold || 32}px
+                                    {t('models:labelEditor.minHeight')}:{' '}
+                                    {label.heightThreshold || 32}px
                                   </Text>
                                 </Group>
                                 <Group gap="xs">
                                   <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
                                   <Text size="sm" c="dimmed">
-                                    Area:{' '}
+                                    {t('models:labelEditor.minArea')}:{' '}
                                     {label.areaThreshold ||
                                       (label.widthThreshold || 32) * (label.heightThreshold || 32)}
                                     px²

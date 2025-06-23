@@ -36,11 +36,14 @@ function mapToAPITask(taskData: Partial<UITask>): CreateTaskRequest {
 // Map API task to UI format  
 function mapFromAPITask(apiTask: APITask): UITask {
   return {
-    createdAt: apiTask.created_time,
-    created_time: apiTask.created_time,
-    created_user: apiTask.created_user,
     // Container port for websocket connection
 container_port: apiTask.container_port || undefined,
+    
+createdAt: apiTask.created_time,
+    
+created_time: apiTask.created_time,
+    
+created_user: apiTask.created_user,
     
 created_user_id: apiTask.created_user_id,
     
@@ -181,17 +184,40 @@ name: `Task from Recipe ${recipeId}`,
   },
 
   
-  async getTask(id: string): Promise<UITask> {
+  // Download task results
+async downloadTaskResults(taskId: string): Promise<{ blob: Blob; filename?: string }> {
+    const response = await api.get(`/tasks/${taskId}/download`, {
+      responseType: 'blob',
+    });
+    
+    // Try to get filename from Content-Disposition header
+    let filename: string | undefined;
+    const contentDisposition = response.headers['content-disposition'];
+    if (contentDisposition) {
+      const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+      if (filenameMatch && filenameMatch[1]) {
+        filename = filenameMatch[1].replace(/['"]/g, '');
+      }
+    }
+    
+    return { blob: response.data, filename };
+  },
+
+  
+
+async getTask(id: string): Promise<UITask> {
     const { data } = await api.get<APITask>(`/tasks/${id}`);
     return mapFromAPITask(data);
   },
 
-  // Alias for getTask
+  
+// Alias for getTask
 async getTaskById(taskId: string): Promise<UITask> {
     return this.getTask(taskId);
   },
 
-  async getTaskRecipe(taskId: string, config?: AxiosRequestConfig): Promise<Recipe> {
+  
+async getTaskRecipe(taskId: string, config?: AxiosRequestConfig): Promise<Recipe> {
     // Real API call to get task-specific recipe
     try {
       // The API returns the recipe data in the APIRecipe format from the backend
@@ -240,7 +266,7 @@ roi: undefined,
         
         if (data.recipe_kind?.includes('train_detection')) {
           // Type cast annotations as TrainDetectionAnnotation
-          const trainAnnotations = data.annotations as TrainDetectionAnnotation;
+          const trainAnnotations = data.annotations as unknown as TrainDetectionAnnotation;
           
           // Train detection has points and direction
           points = trainAnnotations.points || [];
@@ -260,7 +286,7 @@ roi: undefined,
           }
         } else if ('regions' in data.annotations) {
           // Type cast annotations as TrafficStatisticsAnnotation
-          const trafficAnnotations = data.annotations as TrafficStatisticsAnnotation;
+          const trafficAnnotations = data.annotations as unknown as TrafficStatisticsAnnotation;
           
           // Traffic statistics has regions
           if (trafficAnnotations.regions) {
@@ -362,7 +388,8 @@ taskType: recipeResponse.taskType,
     }
   },
 
-  async getTaskStats(): Promise<TaskStats> {
+  
+async getTaskStats(): Promise<TaskStats> {
     // Get all tasks to calculate stats
     const tasks = await this.getTasks();
     
@@ -388,13 +415,15 @@ taskType: recipeResponse.taskType,
     return stats;
   },
 
-  async getTaskStatus(taskId: string, config?: AxiosRequestConfig): Promise<TaskStatusResponse> {
+  
+async getTaskStatus(taskId: string, config?: AxiosRequestConfig): Promise<TaskStatusResponse> {
     // Call the status endpoint to get detailed progress information
     const { data } = await api.post<TaskStatusResponse>(`/tasks/${taskId}/status`, {}, config);
     return data;
   },
 
-  async getTasks(filter?: TaskFilter): Promise<UITask[]> {
+  
+async getTasks(filter?: TaskFilter): Promise<UITask[]> {
     const { data } = await api.get<TasksResponse>('/tasks', {
       params: { 
         page_size: 'all',
@@ -412,7 +441,8 @@ taskType: recipeResponse.taskType,
     return data.results.map(mapFromAPITask);
   },
 
-  async getTasksPaginated(params: TaskPaginationParams = {}): Promise<PaginatedResponse<UITask>> {
+  
+async getTasksPaginated(params: TaskPaginationParams = {}): Promise<PaginatedResponse<UITask>> {
     const { data } = await api.get<TasksResponse>('/tasks', { params });
     
     // API should always return TasksResponse format
@@ -424,20 +454,23 @@ taskType: recipeResponse.taskType,
     };
   },
 
-  async startTask(taskId: string, config?: AxiosRequestConfig): Promise<UITask> {
+  
+async startTask(taskId: string, config?: AxiosRequestConfig): Promise<UITask> {
     // Real API call
     await api.post(`/tasks/${taskId}/start`, undefined, config);
     const { data } = await api.get<APITask>(`/tasks/${taskId}`, config);
     return mapFromAPITask(data);
   },
 
-  async stopTask(taskId: string, config?: AxiosRequestConfig): Promise<UITask> {
+  
+async stopTask(taskId: string, config?: AxiosRequestConfig): Promise<UITask> {
     // Real API call
     await api.post(`/tasks/${taskId}/stop`, undefined, config);
     const { data } = await api.get<APITask>(`/tasks/${taskId}`, config);
     return mapFromAPITask(data);
   },
 
+  
   async updateTask(
     taskId: string,
     updateData: UpdateTaskRequest,
@@ -446,24 +479,5 @@ taskType: recipeResponse.taskType,
     // Real API call
     const { data } = await api.patch<APITask>(`/tasks/${taskId}`, updateData, config);
     return mapFromAPITask(data);
-  },
-
-  // Download task results
-  async downloadTaskResults(taskId: string): Promise<{ blob: Blob; filename?: string }> {
-    const response = await api.get(`/tasks/${taskId}/download`, {
-      responseType: 'blob',
-    });
-    
-    // Try to get filename from Content-Disposition header
-    let filename: string | undefined;
-    const contentDisposition = response.headers['content-disposition'];
-    if (contentDisposition) {
-      const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-      if (filenameMatch && filenameMatch[1]) {
-        filename = filenameMatch[1].replace(/['"]/g, '');
-      }
-    }
-    
-    return { blob: response.data, filename };
   },
 };

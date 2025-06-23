@@ -1,6 +1,7 @@
 import type { DetectionData } from '@/types/detection';
-import { MessageParser } from './messageParser';
+
 import { FrameManager } from './frameManager';
+import { MessageParser } from './messageParser';
 
 /**
  * WebSocket message handler interface
@@ -139,8 +140,8 @@ export class WebSocketProtocol {
   getStats() {
     const frameStats = this.frameManager.getStats();
     return {
-      framesReceived: this.frameCounter,
       activeBlobUrls: frameStats.frameCount,
+      framesReceived: this.frameCounter,
       ...frameStats,
     };
   }

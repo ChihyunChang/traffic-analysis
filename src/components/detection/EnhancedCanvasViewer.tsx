@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next';
 
 import { Icons } from '@/components/icons';
-import type { BasePrediction, DetectionData } from '@/types/detection';
+import type { BasePrediction, DetectionData, TrafficRegion } from '@/types/detection';
 import { isTrafficStatistic, isTrainDetection } from '@/types/detection';
 
 interface EnhancedCanvasViewerProps {
@@ -272,7 +272,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
 
         if (detectionData && isTrafficStatistic(detectionData)) {
           // Handle both single region and multiple regions
-          const regionsToCheck: any[] = [];
+          const regionsToCheck: TrafficRegion[] = [];
           
           if (detectionData.region_and_direction?.region) {
             regionsToCheck.push(detectionData.region_and_direction.region);
@@ -642,7 +642,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
       // Drawing traffic regions
       
       // Handle both single region and multiple regions
-      const regionsToProcess: any[] = [];
+      const regionsToProcess: TrafficRegion[] = [];
       
       // Check for single region
       if (detectionData.region_and_direction?.region) {
@@ -654,7 +654,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
         regionsToProcess.push(...detectionData.region_and_direction.regions);
       }
       
-      regionsToProcess.forEach((region: any) => {
+      regionsToProcess.forEach((region: TrafficRegion) => {
         // Check for both 'polygon' and 'points' field names
         const points = region.polygon || region.points;
         // Process region points

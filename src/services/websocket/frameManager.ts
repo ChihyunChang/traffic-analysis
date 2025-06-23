@@ -21,7 +21,7 @@ export class FrameManager {
     const timestamp = Date.now();
 
     // Store the frame
-    this.frames.set(frameNumber, { url, timestamp });
+    this.frames.set(frameNumber, { timestamp, url });
 
     // Schedule cleanup of old frames
     this.scheduleCleanup();
@@ -99,8 +99,8 @@ export class FrameManager {
   getStats() {
     return {
       frameCount: this.frames.size,
-      oldestFrame: this.frames.size > 0 ? Math.min(...this.frames.keys()) : null,
       newestFrame: this.frames.size > 0 ? Math.max(...this.frames.keys()) : null,
+      oldestFrame: this.frames.size > 0 ? Math.min(...this.frames.keys()) : null,
     };
   }
 

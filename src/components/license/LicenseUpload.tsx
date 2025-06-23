@@ -14,16 +14,12 @@ import {
 } from '@mantine/core';
 import { Dropzone } from '@mantine/dropzone';
 import { useForm, zodResolver } from '@mantine/form';
-import {
-  IconFile,
-  IconLicense,
-  IconUpload,
-  IconX,
-} from '@tabler/icons-react';
+import { notifications } from '@mantine/notifications';
+import { IconFile, IconLicense, IconUpload, IconX } from '@tabler/icons-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { CreateLicenseFormData,CreateLicenseRequest } from '../../lib/validator/license';
+import type { CreateLicenseFormData, CreateLicenseRequest } from '../../lib/validator/license';
 import { createLicenseFormSchema } from '../../lib/validator/license';
 
 interface LicenseUploadProps {
@@ -57,7 +53,7 @@ export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadPr
       description: values.description || '',
       file: file,
       is_default: values.is_default,
-      name: values.name
+      name: values.name,
     };
     onSubmit(submitData);
   };
@@ -97,165 +93,228 @@ export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadPr
         <Stack gap="lg">
           {/* License Details Section */}
           <Paper withBorder radius="md" p="lg">
-          <Stack gap="md">
-            <div>
-              <Title order={5} mb={4}>{t('licenses:upload.licenseDetails')}</Title>
-              <Text size="sm" c="dimmed">
-                {t('licenses:upload.licenseDetailsDescription')}
-              </Text>
-            </div>
-            
-            <TextInput
-              label={t('licenses:form.name')}
-              placeholder={t('licenses:form.namePlaceholder')}
-              leftSection={<IconLicense size={16} />}
-              size="md"
-              withAsterisk
-              {...form.getInputProps('name')}
-            />
+            <Stack gap="md">
+              <div>
+                <Title order={5} mb={4}>
+                  {t('licenses:upload.licenseDetails')}
+                </Title>
+                <Text size="sm" c="dimmed">
+                  {t('licenses:upload.licenseDetailsDescription')}
+                </Text>
+              </div>
 
-            <Textarea
-              label={t('licenses:form.description')}
-              placeholder={t('licenses:form.descriptionPlaceholder')}
-              size="md"
-              minRows={2}
-              maxRows={3}
-              autosize
-              {...form.getInputProps('description')}
-            />
+              <TextInput
+                label={t('licenses:form.name')}
+                placeholder={t('licenses:form.namePlaceholder')}
+                leftSection={<IconLicense size={16} />}
+                size="md"
+                withAsterisk
+                {...form.getInputProps('name')}
+              />
 
-            <Switch
-              label={t('licenses:form.setAsDefault')}
-              description={t('licenses:form.setAsDefaultDescription')}
-              size="md"
-              {...form.getInputProps('is_default', { type: 'checkbox' })}
-            />
-          </Stack>
-        </Paper>
+              <Textarea
+                label={t('licenses:form.description')}
+                placeholder={t('licenses:form.descriptionPlaceholder')}
+                size="md"
+                minRows={2}
+                maxRows={3}
+                autosize
+                {...form.getInputProps('description')}
+              />
 
-        {/* File Upload Section */}
-        <Paper withBorder radius="md" p="lg">
-          <Stack gap="md">
-            <div>
-              <Title order={5} mb={4}>{t('licenses:upload.fileUpload')}</Title>
-              <Text size="sm" c="dimmed">
-                {t('licenses:upload.fileUploadDescription')}
-              </Text>
-            </div>
+              <Switch
+                label={t('licenses:form.setAsDefault')}
+                description={t('licenses:form.setAsDefaultDescription')}
+                size="md"
+                {...form.getInputProps('is_default', { type: 'checkbox' })}
+              />
+            </Stack>
+          </Paper>
 
-            {!file ? (
-              <Dropzone
-                onDrop={(files) => handleFileSelect(files[0])}
-                onReject={(files) => console.log('rejected files', files)}
-                maxSize={10 * 1024 ** 2} // 10MB
-                accept={{
-                  'application/octet-stream': ['.rsa', '.key', '.lic'],
-                  'application/pkcs7-mime': ['.p7b', '.p7c'],
-                  'application/x-pem-file': ['.pem'],
-                  'application/x-pkcs7': ['.rsa'],
-                  'application/x-x509-ca-cert': ['.pem', '.crt', '.cer'],
-                  'text/plain': ['.txt', '.key', '.lic'],
-                }}
-                multiple={false}
-                style={{ cursor: 'pointer' }}
-              >
-                <Stack align="center" gap="md" py="xl" style={{ pointerEvents: 'none' }}>
-                  <Dropzone.Accept>
-                    <IconUpload
-                      style={{ color: 'var(--mantine-color-blue-6)', height: 52, width: 52 }}
-                      stroke={1.5}
-                    />
-                  </Dropzone.Accept>
-                  <Dropzone.Reject>
-                    <IconX
-                      style={{ color: 'var(--mantine-color-red-6)', height: 52, width: 52 }}
-                      stroke={1.5}
-                    />
-                  </Dropzone.Reject>
-                  <Dropzone.Idle>
-                    <IconUpload
-                      style={{ color: 'var(--mantine-color-dimmed)', height: 52, width: 52 }}
-                      stroke={1.5}
-                    />
-                  </Dropzone.Idle>
+          {/* File Upload Section */}
+          <Paper withBorder radius="md" p="lg">
+            <Stack gap="md">
+              <div>
+                <Title order={5} mb={4}>
+                  {t('licenses:upload.fileUpload')}
+                </Title>
+                <Text size="sm" c="dimmed">
+                  {t('licenses:upload.fileUploadDescription')}
+                </Text>
+              </div>
 
-                  <Stack align="center" gap="xs">
-                    <Text size="lg" fw={500}>
-                      {t('licenses:upload.clickToUpload')}
-                    </Text>
-                    <Text size="sm" c="dimmed">
-                      {t('licenses:upload.supportedFormats')}
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      {t('licenses:upload.maxFileSize')}
-                    </Text>
-                  </Stack>
-                </Stack>
-              </Dropzone>
-            ) : (
-              <Paper
-                withBorder
-                p="md"
-                radius="md"
-                style={{
-                  backgroundColor: isDark 
-                    ? theme.colors.dark?.[7] || theme.colors.gray[8]
-                    : theme.colors.gray[0],
-                }}
-              >
-                <Group justify="space-between" wrap="nowrap">
-                  <Group gap="sm" style={{ flex: 1, minWidth: 0 }}>
-                    <IconFile 
-                      size={32} 
-                      color={theme.colors.blue[5]}
-                    />
-                    <Box style={{ flex: 1, minWidth: 0 }}>
-                      <Text size="sm" fw={500} truncate>
-                        {file.name}
-                      </Text>
-                      <Text size="xs" c="dimmed">
-                        {formatFileSize(file.size)}
-                      </Text>
+              {!file ? (
+                <Dropzone
+                  onDrop={(files) => handleFileSelect(files[0])}
+                  onReject={(files) => {
+                    const errors = files[0]?.errors;
+                    if (errors?.length) {
+                      const errorMessage = errors
+                        .map((err) => {
+                          if (err.code === 'file-too-large') {
+                            return t('licenses:upload.fileTooLarge');
+                          }
+                          if (err.code === 'file-invalid-type') {
+                            return t('licenses:upload.invalidFileType');
+                          }
+                          return err.message;
+                        })
+                        .join(', ');
+
+                      notifications.show({
+                        color: 'red',
+                        message: errorMessage,
+                        title: t('licenses:upload.fileRejected'),
+                      });
+                    }
+                  }}
+                  maxSize={10 * 1024 ** 2} // 10MB
+                  accept={{
+                    'application/octet-stream': ['.rsa'],
+                    'application/x-pkcs7': ['.rsa'],
+                  }}
+                  multiple={false}
+                  styles={{
+                    inner: {
+                      pointerEvents: 'all',
+                    },
+                    root: {
+                      '&:hover': {
+                        backgroundColor: isDark
+                          ? theme.colors.dark?.[5] || theme.colors.gray[6]
+                          : theme.colors.blue[0],
+                        borderColor: theme.colors.blue[6],
+                      },
+                      backgroundColor: isDark
+                        ? theme.colors.dark?.[6] || theme.colors.gray[7]
+                        : theme.colors.gray[0],
+                      border: `2px dashed ${isDark ? theme.colors.dark?.[4] || theme.colors.gray[6] : theme.colors.gray[4]}`,
+                      borderRadius: theme.radius.lg,
+                      cursor: 'pointer',
+                      minHeight: 200,
+                      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    },
+                  }}
+                >
+                  <Stack gap="md" align="center" justify="center" style={{ minHeight: 180, pointerEvents: 'none' }}>
+                    <Box
+                      style={{
+                        alignItems: 'center',
+                        backgroundColor: isDark
+                          ? theme.colors.dark?.[4] || theme.colors.gray[6]
+                          : theme.colors.gray[2],
+                        borderRadius: '50%',
+                        display: 'flex',
+                        height: 64,
+                        justifyContent: 'center',
+                        width: 64,
+                      }}
+                    >
+                      <Dropzone.Accept>
+                        <IconUpload
+                          style={{ color: theme.colors.blue[6] }}
+                          size={32}
+                          stroke={1.5}
+                        />
+                      </Dropzone.Accept>
+                      <Dropzone.Reject>
+                        <IconX
+                          style={{ color: theme.colors.red[6] }}
+                          size={32}
+                          stroke={1.5}
+                        />
+                      </Dropzone.Reject>
+                      <Dropzone.Idle>
+                        <IconLicense
+                          style={{ color: theme.colors.gray[6] }}
+                          size={32}
+                          stroke={1.5}
+                        />
+                      </Dropzone.Idle>
                     </Box>
-                  </Group>
-                  <Button
-                    variant="subtle"
-                    color="red"
-                    size="sm"
-                    onClick={handleRemoveFile}
-                    leftSection={<IconX size={16} />}
-                  >
-                    {t('common:button.remove')}
-                  </Button>
-                </Group>
-              </Paper>
-            )}
-          </Stack>
-        </Paper>
 
-        {/* Action Buttons */}
-        <Group justify="flex-end">
-          {onCancel && (
-            <Button 
-              variant="outline" 
-              onClick={onCancel} 
-              disabled={isLoading}
+                    <Stack gap="xs" align="center">
+                      <Title order={4} fw={600}>
+                        {t('licenses:upload.uploadLicense')}
+                      </Title>
+                      <Text size="sm" c="dimmed" ta="center">
+                        {t('licenses:upload.dragAndDrop')}
+                      </Text>
+                      <Text size="xs" c="dimmed" ta="center">
+                        {t('licenses:upload.supportedFormats')} • {t('licenses:upload.maxFileSize')}
+                      </Text>
+                    </Stack>
+
+                    <Button
+                      variant="filled"
+                      color="blue"
+                      size="md"
+                      leftSection={<IconUpload size={18} />}
+                      style={{
+                        borderRadius: theme.radius.xl,
+                        pointerEvents: 'none',
+                      }}
+                    >
+                      {t('licenses:upload.selectFile')}
+                    </Button>
+                  </Stack>
+                </Dropzone>
+              ) : (
+                <Paper
+                  withBorder
+                  p="sm"
+                  radius="md"
+                  style={{
+                    backgroundColor: isDark
+                      ? theme.colors.dark?.[7] || theme.colors.gray[8]
+                      : theme.colors.gray[0],
+                  }}
+                >
+                  <Group justify="space-between" wrap="nowrap">
+                    <Group gap="xs" style={{ flex: 1, minWidth: 0 }}>
+                      <IconFile size={24} color={theme.colors.blue[5]} />
+                      <Box style={{ flex: 1, minWidth: 0 }}>
+                        <Text size="sm" fw={500} truncate>
+                          {file.name}
+                        </Text>
+                        <Text size="xs" c="dimmed">
+                          {formatFileSize(file.size)}
+                        </Text>
+                      </Box>
+                    </Group>
+                    <Button
+                      variant="subtle"
+                      color="red"
+                      size="xs"
+                      onClick={handleRemoveFile}
+                      leftSection={<IconX size={14} />}
+                    >
+                      {t('common:button.remove')}
+                    </Button>
+                  </Group>
+                </Paper>
+              )}
+            </Stack>
+          </Paper>
+
+          {/* Action Buttons */}
+          <Group justify="flex-end">
+            {onCancel && (
+              <Button variant="outline" onClick={onCancel} disabled={isLoading} size="md">
+                {t('common:button.cancel')}
+              </Button>
+            )}
+            <Button
+              type="submit"
+              loading={isLoading}
+              disabled={!isComplete}
+              leftSection={<IconUpload size={18} />}
               size="md"
+              color="blue"
             >
-              {t('common:button.cancel')}
+              {t('licenses:form.uploadLicense')}
             </Button>
-          )}
-          <Button 
-            type="submit" 
-            loading={isLoading}
-            disabled={!isComplete}
-            leftSection={<IconUpload size={18} />}
-            size="md"
-            color="blue"
-          >
-            {t('licenses:form.uploadLicense')}
-          </Button>
-        </Group>
+          </Group>
         </Stack>
       </Box>
     </form>

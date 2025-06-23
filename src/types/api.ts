@@ -98,7 +98,11 @@ export interface Recipe {
     model_id: number;
     model_name: string;
   };
-  annotations?: any;
+  annotations?: {
+    polygons?: RecipePolygon[];
+    routes?: RecipeRoute[];
+    [key: string]: unknown;
+  };
   // Legacy fields for backward compatibility
   kind?: 'train' | 'intersection';
   sub_type?: 'cross' | 't' | 'general' | null;
@@ -202,7 +206,7 @@ export interface Task {
   container_id?: string | null;
   container_port?: string | null;
   message?: string | null;
-  volumes?: Record<string, any>;
+  volumes?: Record<string, string | number | boolean>;
   created_time: string;
   updated_time: string;
   created_user_id: string;

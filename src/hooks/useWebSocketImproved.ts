@@ -1,15 +1,15 @@
+import { notifications } from '@mantine/notifications';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { notifications } from '@mantine/notifications';
 
-import type { DetectionData } from '@/types/detection';
-import { 
-  ConnectionState, 
-  ConnectionEvent,
-  ConnectionStateMachine 
-} from '@/services/websocket/connectionStateMachine';
 import type { ConnectionContext } from '@/services/websocket/connectionStateMachine';
+import {
+  ConnectionEvent,
+  ConnectionState,
+  ConnectionStateMachine,
+} from '@/services/websocket/connectionStateMachine';
 import { WebSocketProtocol } from '@/services/websocket/protocol';
+import type { DetectionData } from '@/types/detection';
 
 interface UseWebSocketOptions {
   url: string | null;
@@ -52,12 +52,12 @@ export const useWebSocketImproved = ({
   validateMessages = true,
 }: UseWebSocketOptions): UseWebSocketReturn => {
   const { t } = useTranslation(['components']);
-  
+
   // State
   const [state, setState] = useState<ConnectionState>(ConnectionState.IDLE);
   const [error, setError] = useState<Error | null>(null);
   const [reconnectAttempts, setReconnectAttempts] = useState(0);
-  const [stats, setStats] = useState({ framesReceived: 0, activeBlobUrls: 0 });
+  const [stats, setStats] = useState({ activeBlobUrls: 0, framesReceived: 0 });
 
   // Refs
   const socketRef = useRef<WebSocket | null>(null);
@@ -72,13 +72,13 @@ export const useWebSocketImproved = ({
       maxRetries: reconnectionAttempts,
       retryDelay: reconnectionDelay,
     };
-    
+
     stateMachineRef.current = new ConnectionStateMachine(initialContext);
 
     // Subscribe to state changes
     const unsubscribe = stateMachineRef.current.subscribe((newState, context) => {
       if (!mountedRef.current) return;
-      
+
       setState(newState);
       setError(context.error);
       setReconnectAttempts(context.retryCount);
@@ -94,11 +94,11 @@ export const useWebSocketImproved = ({
     protocolRef.current = new WebSocketProtocol(
       {
         onDetectionData,
-        onFrameData,
         onError: (error) => {
           setError(error);
           onError?.(error);
         },
+        onFrameData,
       },
       {
         blobCleanupDelay,
@@ -118,11 +118,11 @@ export const useWebSocketImproved = ({
       // Since handlers is now public, we can access it directly
       protocolRef.current.handlers = {
         onDetectionData,
-        onFrameData,
         onError: (error: Error) => {
           setError(error);
           onError?.(error);
         },
+        onFrameData,
       };
     }
   }, [onDetectionData, onFrameData, onError]);
@@ -150,14 +150,13 @@ export const useWebSocketImproved = ({
   // WebSocket event handlers
   const handleOpen = useCallback(() => {
     if (!mountedRef.current || !stateMachineRef.current) return;
-    
-    console.log('WebSocket connected');
+
     stateMachineRef.current.transition(ConnectionEvent.CONNECTION_SUCCESS);
   }, []);
 
   const handleMessage = useCallback((event: MessageEvent) => {
     if (!mountedRef.current || !protocolRef.current) return;
-    
+
     // Handle message asynchronously to avoid blocking
     Promise.resolve().then(() => {
       if (mountedRef.current && protocolRef.current) {
@@ -170,62 +169,65 @@ export const useWebSocketImproved = ({
 
   const handleError = useCallback((event: Event) => {
     if (!mountedRef.current || !stateMachineRef.current) return;
-    
+
     console.error('WebSocket error:', event);
     const error = new Error('WebSocket connection failed');
-    
+
     stateMachineRef.current.transition(ConnectionEvent.CONNECTION_ERROR, { error });
   }, []);
 
-  const handleClose = useCallback((event: CloseEvent) => {
-    if (!mountedRef.current || !stateMachineRef.current) return;
-    
-    socketRef.current = null;
-    const context = stateMachineRef.current.getContext();
+  const handleClose = useCallback(
+    (event: CloseEvent) => {
+      if (!mountedRef.current || !stateMachineRef.current) return;
 
-    // Handle different close scenarios
-    if (context.isIntentionalClose || event.code === 1000 || event.code === 1001) {
-      stateMachineRef.current.transition(ConnectionEvent.CLOSE);
-      return;
-    }
+      socketRef.current = null;
+      const context = stateMachineRef.current.getContext();
 
-    // Check if should retry
-    if (stateMachineRef.current.shouldRetry()) {
-      stateMachineRef.current.transition(ConnectionEvent.CLOSE);
-      
-      // Show reconnection notification
-      notifications.show({
-        color: 'orange',
-        message: t('components:detection.reconnecting', {
-          current: context.retryCount + 1,
-          max: context.maxRetries,
-        }),
-        title: t('components:detection.webSocketDisconnected'),
-      });
+      // Handle different close scenarios
+      if (context.isIntentionalClose || event.code === 1000 || event.code === 1001) {
+        stateMachineRef.current.transition(ConnectionEvent.CLOSE);
+        return;
+      }
 
-      // Schedule reconnection
-      const delay = stateMachineRef.current.getRetryDelay();
-      reconnectTimeoutRef.current = setTimeout(() => {
-        if (mountedRef.current && enabled) {
-          connect();
-        }
-      }, delay);
-    } else {
-      // Max retries reached
-      stateMachineRef.current.transition(ConnectionEvent.MAX_RETRIES_REACHED);
-      
-      notifications.show({
-        color: 'red',
-        message: t('components:detection.maxReconnectReached'),
-        title: t('components:detection.connectionFailed'),
-      });
-    }
-  }, [enabled, t]);
+      // Check if should retry
+      if (stateMachineRef.current.shouldRetry()) {
+        stateMachineRef.current.transition(ConnectionEvent.CLOSE);
+
+        // Show reconnection notification
+        notifications.show({
+          color: 'orange',
+          message: t('components:detection.reconnecting', {
+            current: context.retryCount + 1,
+            max: context.maxRetries,
+          }),
+          title: t('components:detection.webSocketDisconnected'),
+        });
+
+        // Schedule reconnection
+        const delay = stateMachineRef.current.getRetryDelay();
+        reconnectTimeoutRef.current = setTimeout(() => {
+          if (mountedRef.current && enabled) {
+            connect();
+          }
+        }, delay);
+      } else {
+        // Max retries reached
+        stateMachineRef.current.transition(ConnectionEvent.MAX_RETRIES_REACHED);
+
+        notifications.show({
+          color: 'red',
+          message: t('components:detection.maxReconnectReached'),
+          title: t('components:detection.connectionFailed'),
+        });
+      }
+    },
+    [enabled, t]
+  );
 
   // Connect function
   const connect = useCallback(() => {
     if (!url || !enabled || !mountedRef.current || !stateMachineRef.current) return;
-    
+
     // Check if can transition to connecting
     if (!stateMachineRef.current.canTransition(ConnectionEvent.CONNECT)) {
       console.warn('Cannot connect in current state:', stateMachineRef.current.getState());
@@ -277,18 +279,18 @@ export const useWebSocketImproved = ({
     // Close WebSocket if exists
     if (socketRef.current) {
       const socket = socketRef.current;
-      
+
       // Remove event listeners
       socket.removeEventListener('open', handleOpen);
       socket.removeEventListener('message', handleMessage);
       socket.removeEventListener('error', handleError);
       socket.removeEventListener('close', handleClose);
-      
+
       // Close connection
       if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) {
         socket.close(1000, 'User requested disconnect');
       }
-      
+
       socketRef.current = null;
     }
 
@@ -302,19 +304,30 @@ export const useWebSocketImproved = ({
 
     if (enabled) {
       // Should be connected
-      if (state === ConnectionState.IDLE || state === ConnectionState.DISCONNECTED || state === ConnectionState.ERROR) {
+      if (
+        state === ConnectionState.IDLE ||
+        state === ConnectionState.DISCONNECTED ||
+        state === ConnectionState.ERROR
+      ) {
         // Add initial delay for container readiness
-        const timer = setTimeout(() => {
-          if (mountedRef.current && enabled) {
-            connect();
-          }
-        }, state === ConnectionState.IDLE ? 3000 : 1000);
-        
+        const timer = setTimeout(
+          () => {
+            if (mountedRef.current && enabled) {
+              connect();
+            }
+          },
+          state === ConnectionState.IDLE ? 3000 : 1000
+        );
+
         return () => clearTimeout(timer);
       }
     } else {
       // Should be disconnected
-      if (state === ConnectionState.CONNECTED || state === ConnectionState.CONNECTING || state === ConnectionState.RECONNECTING) {
+      if (
+        state === ConnectionState.CONNECTED ||
+        state === ConnectionState.CONNECTING ||
+        state === ConnectionState.RECONNECTING
+      ) {
         disconnect();
       }
     }
@@ -323,7 +336,7 @@ export const useWebSocketImproved = ({
   // Cleanup on unmount only
   useEffect(() => {
     mountedRef.current = true;
-    
+
     return () => {
       mountedRef.current = false;
       // Only disconnect on actual unmount
@@ -333,7 +346,7 @@ export const useWebSocketImproved = ({
         socket.removeEventListener('message', handleMessage);
         socket.removeEventListener('error', handleError);
         socket.removeEventListener('close', handleClose);
-        
+
         if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) {
           socket.close(1000, 'Component unmounting');
         }
@@ -343,14 +356,14 @@ export const useWebSocketImproved = ({
   }, []); // Empty deps - only run on mount/unmount
 
   return {
+    connect,
+    disconnect,
+    error,
     isConnected: state === ConnectionState.CONNECTED,
     isConnecting: state === ConnectionState.CONNECTING,
     isReconnecting: state === ConnectionState.RECONNECTING,
-    error,
     reconnectAttempts,
     state,
-    connect,
-    disconnect,
     stats,
   };
 };

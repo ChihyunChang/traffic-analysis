@@ -111,13 +111,19 @@
     "licenseDetailsDescription": "Provide a name for the license and configure settings",
     "localFilePath": "Local File Path",
     "maxFileSize": "Maximum file size: 10MB",
-    "supportedFormats": "Supported formats: .rsa, .pem, .key, .lic, .txt",
+    "supportedFormats": "Supported format: .rsa",
     "taskConfiguration": "Task Configuration",
     "taskConfigurationDescription": "Select the type of task to execute and configure the license file path",
     "taskType": {
       "placeholder": "Select task type",
       "title": "Task Type"
-    }
+    },
+    "fileRejected": "File Rejected",
+    "fileTooLarge": "File size exceeds 10MB limit",
+    "invalidFileType": "Invalid file type. Only .rsa files are accepted",
+    "uploadLicense": "Upload License",
+    "dragAndDrop": "Drag and drop license file here",
+    "selectFile": "Select File"
   },
 
   "// ========== STATUS ==========": "",

@@ -67,7 +67,7 @@
       "taskWithVideo": "類型與影片"
     },
     "taskType": {
-      "description": "選擇此流程的分析任務類型",
+      "description": "選擇此流程的分析類型",
       "descriptions": {
         "trafficStatistics": "分析和收集路口交通流量統計，監控車輛數量、速度和移動模式",
         "trainDetection": "在鐵路環境中偵測和追蹤火車，監控火車存在、方向和時間",
@@ -103,7 +103,7 @@
     "title": "編輯流程",
     "editBasicInfo": "編輯基本資訊",
     "editingRecipe": "編輯流程",
-    "taskType": "任務類型",
+    "taskType": "類型",
     "unsavedChanges": {
       "message": "您有未保存的更改。是否要放棄更改並退出？",
       "title": "未保存的更改"
@@ -145,7 +145,7 @@
     "detectionLabels": "偵測標籤",
     "detectionLabelsDescription": "模型將偵測的物件及其信心閾值",
     "noDetectionLabels": "此模型未配置偵測標籤",
-    "taskType": "任務類型",
+    "taskType": "類型",
     "status": "狀態",
     "created": "創建時間",
     "model": "模型",
@@ -157,7 +157,7 @@
     "enabled": "已啟用",
     "modelId": "模型 ID",
     "active": "啟用中",
-    "confidence": "信心度：{{percent}}%",
+    "confidence": "信心值：{{percent}}%",
     "minSize": "最小尺寸：{{width}}×{{height}}像素",
     "regionSetup": "區域設置",
     "modelConfig": "模型配置",
@@ -218,7 +218,7 @@
     "regions": "區域",
     "search": "搜索流程...",
     "status": "狀態",
-    "taskType": "任務類型",
+    "taskType": "類型",
     "title": "所有流程",
     "updated": "更新時間",
     "usage": "使用率"
@@ -271,8 +271,6 @@
   "// ========== REGION ==========": "",
   "region": {
     "addRegion": "添加區域",
-    "upward": "上行",
-    "downward": "下行",
     "regionColor": "顏色",
     "detectionAreaColor": "偵測區域顏色",
     "changeRoadTypeConfirm": "更改道路類型",
@@ -350,16 +348,6 @@
     "clearROI": "清除 ROI"
   },
 
-  "// ========== TASK TYPES ==========": "",
-  "taskType": {
-    "trafficStatisticsStraightRoad": "車流量統計 - 路段",
-    "trafficStatisticsIntersection": "車流量統計 - 十字路口",
-    "trafficStatisticsTJunction": "車流量統計 - T型路口",
-    "trainDetectionTRA": "列車偵測 - 台鐵",
-    "trainDetectionTHSR": "列車偵測 - 高鐵",
-    "trainDetectionMetro": "列車偵測 - 捷運"
-  },
-
   "// ========== TABS ==========": "",
   "tabs": {
     "regions": "區域",
@@ -392,7 +380,7 @@
     "detectionConfiguration": "偵測配置",
     "processingSettings": "處理設定",
     "labelName": "標籤",
-    "confidence": "信心度",
+    "confidence": "信心值",
     "minSize": "最小尺寸",
     "disabled": "已停用",
     "inferenceSettings": "推論設定",
@@ -428,7 +416,7 @@
 
   "// ========== COMMON LABELS ==========": "",
   "labels": {
-    "taskType": "任務類型",
+    "taskType": "類型",
     "status": "狀態",
     "created": "創建時間",
     "lastModified": "最後修改",

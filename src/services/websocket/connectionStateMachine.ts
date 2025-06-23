@@ -58,104 +58,104 @@ export class ConnectionStateMachine {
   private transitions: StateTransition[] = [
     // Initial connection
     {
-      from: [ConnectionState.IDLE, ConnectionState.DISCONNECTED, ConnectionState.ERROR],
-      event: ConnectionEvent.CONNECT,
-      to: ConnectionState.CONNECTING,
       action: (ctx) => {
         ctx.error = null;
         ctx.isIntentionalClose = false;
       },
+      event: ConnectionEvent.CONNECT,
+      from: [ConnectionState.IDLE, ConnectionState.DISCONNECTED, ConnectionState.ERROR],
+      to: ConnectionState.CONNECTING,
     },
     
     // Connection success
     {
-      from: [ConnectionState.CONNECTING, ConnectionState.RECONNECTING],
-      event: ConnectionEvent.CONNECTION_SUCCESS,
-      to: ConnectionState.CONNECTED,
       action: (ctx) => {
         ctx.error = null;
         ctx.retryCount = 0;
       },
+      event: ConnectionEvent.CONNECTION_SUCCESS,
+      from: [ConnectionState.CONNECTING, ConnectionState.RECONNECTING],
+      to: ConnectionState.CONNECTED,
     },
     
     // Connection error
     {
-      from: [ConnectionState.CONNECTING],
       event: ConnectionEvent.CONNECTION_ERROR,
+      from: [ConnectionState.CONNECTING],
       to: ConnectionState.ERROR,
       // No action needed - error is set via updateContext
     },
     
     // Reconnection error - try again
     {
-      from: [ConnectionState.RECONNECTING],
-      event: ConnectionEvent.CONNECTION_ERROR,
-      to: ConnectionState.RECONNECTING,
       action: (ctx) => {
         ctx.retryCount++;
       },
+      event: ConnectionEvent.CONNECTION_ERROR,
+      from: [ConnectionState.RECONNECTING],
+      to: ConnectionState.RECONNECTING,
     },
     
     // Intentional disconnect
     {
-      from: [ConnectionState.CONNECTED, ConnectionState.CONNECTING, ConnectionState.RECONNECTING],
-      event: ConnectionEvent.DISCONNECT,
-      to: ConnectionState.DISCONNECTING,
       action: (ctx) => {
         ctx.isIntentionalClose = true;
       },
+      event: ConnectionEvent.DISCONNECT,
+      from: [ConnectionState.CONNECTED, ConnectionState.CONNECTING, ConnectionState.RECONNECTING],
+      to: ConnectionState.DISCONNECTING,
     },
     
     // Disconnection complete
     {
-      from: [ConnectionState.DISCONNECTING],
       event: ConnectionEvent.CLOSE,
+      from: [ConnectionState.DISCONNECTING],
       to: ConnectionState.DISCONNECTED,
     },
     
     // Unexpected close - attempt reconnection
     {
-      from: [ConnectionState.CONNECTED],
-      event: ConnectionEvent.CLOSE,
-      to: ConnectionState.RECONNECTING,
       action: (ctx) => {
         if (!ctx.isIntentionalClose) {
           ctx.retryCount++;
         }
       },
+      event: ConnectionEvent.CLOSE,
+      from: [ConnectionState.CONNECTED],
+      to: ConnectionState.RECONNECTING,
     },
     
     // Max retries reached
     {
-      from: [ConnectionState.RECONNECTING],
-      event: ConnectionEvent.MAX_RETRIES_REACHED,
-      to: ConnectionState.ERROR,
       action: (ctx) => {
         ctx.error = new Error(`Maximum reconnection attempts (${ctx.maxRetries}) reached`);
       },
+      event: ConnectionEvent.MAX_RETRIES_REACHED,
+      from: [ConnectionState.RECONNECTING],
+      to: ConnectionState.ERROR,
     },
     
     // Manual reconnect
     {
-      from: [ConnectionState.ERROR, ConnectionState.DISCONNECTED],
-      event: ConnectionEvent.RECONNECT,
-      to: ConnectionState.RECONNECTING,
       action: (ctx) => {
         ctx.error = null;
         ctx.retryCount = 0;
         ctx.isIntentionalClose = false;
       },
+      event: ConnectionEvent.RECONNECT,
+      from: [ConnectionState.ERROR, ConnectionState.DISCONNECTED],
+      to: ConnectionState.RECONNECTING,
     },
   ];
 
   constructor(initialContext: Partial<ConnectionContext> = {}) {
     this.context = {
-      url: null,
       error: null,
-      retryCount: 0,
-      maxRetries: 5,
-      retryDelay: 1000,
       isIntentionalClose: false,
+      maxRetries: 5,
+      retryCount: 0,
+      retryDelay: 1000,
+      url: null,
       ...initialContext,
     };
   }
@@ -261,12 +261,12 @@ export class ConnectionStateMachine {
   reset(): void {
     this.currentState = ConnectionState.IDLE;
     this.context = {
-      url: this.context.url,
       error: null,
-      retryCount: 0,
-      maxRetries: this.context.maxRetries,
-      retryDelay: this.context.retryDelay,
       isIntentionalClose: false,
+      maxRetries: this.context.maxRetries,
+      retryCount: 0,
+      retryDelay: this.context.retryDelay,
+      url: this.context.url,
     };
     this.notifyListeners();
   }

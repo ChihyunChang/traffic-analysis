@@ -14,7 +14,6 @@ import {
 import { useTranslation } from 'react-i18next';
 
 import { Icons } from '@/components/icons';
-import { getBaseTaskType, MODEL_TASK_TYPES } from '@/lib/constants/task-types';
 import { getTaskTypeColor } from '@/lib/utils';
 import type { Recipe } from '@/types/recipe';
 
@@ -23,14 +22,14 @@ interface TaskRecipeModelTabProps {
 }
 
 export function TaskRecipeModelTab({ recipe }: TaskRecipeModelTabProps) {
-  const { t } = useTranslation(['recipes']);
+  const { t } = useTranslation(['recipes', 'models']);
   const theme = useMantineTheme();
 
   return (
     <Stack gap="lg">
       <Grid gutter="lg">
         {/* Model Information */}
-        <Grid.Col span={{ base: 12, lg: 5 }}>
+        <Grid.Col span={{ base: 12, lg: 4 }}>
           <Card withBorder p="lg" h="552px">
             <Stack gap="md" h="100%">
               <Group gap="sm">
@@ -41,15 +40,12 @@ export function TaskRecipeModelTab({ recipe }: TaskRecipeModelTabProps) {
                       ? ((recipe.modelConfig as Record<string, unknown>).name as string)
                       : recipe.modelName || 'Traffic Vehicle Detector'}
                   </Text>
-                  <Text size="sm" c="dimmed">
+                  {/* <Text size="sm" c="dimmed">
                     {getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAFFIC_STATISTICS
                       ? 'Traffic Analysis Model'
                       : 'Detection Model'}
-                  </Text>
+                  </Text> */}
                 </div>
-                <Badge size="sm" color="green" variant="dot">
-                  {t('recipes:modelConfig.active')}
-                </Badge>
               </Group>
 
               <Divider />
@@ -59,12 +55,7 @@ export function TaskRecipeModelTab({ recipe }: TaskRecipeModelTabProps) {
                   <Text size="sm" c="dimmed">
                     {t('recipes:labels.taskType')}
                   </Text>
-                  <Badge
-                    color={getTaskTypeColor(recipe.taskType)}
-                    variant="light"
-                    size="lg"
-                    mt={4}
-                  >
+                  <Badge color={getTaskTypeColor(recipe.taskType)} variant="light" size="lg" mt={4}>
                     {t(`recipes:taskTypes.${recipe.taskType}`)}
                   </Badge>
                 </div>
@@ -101,17 +92,12 @@ export function TaskRecipeModelTab({ recipe }: TaskRecipeModelTabProps) {
         </Grid.Col>
 
         {/* Detection Configuration */}
-        <Grid.Col span={{ base: 12, lg: 7 }}>
+        <Grid.Col span={{ base: 12, lg: 8 }}>
           <Card withBorder p="lg" h="552px" style={{ display: 'flex', flexDirection: 'column' }}>
             <Stack gap="md" h="100%" style={{ display: 'flex', flexDirection: 'column' }}>
               <div>
                 <Text fw={600} size="lg">
                   {t('recipes:modelConfig.detectionConfiguration')}
-                </Text>
-                <Text size="sm" c="dimmed">
-                  {getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAFFIC_STATISTICS
-                    ? 'Vehicle detection parameters'
-                    : 'Object detection settings'}
                 </Text>
               </div>
 
@@ -144,30 +130,33 @@ export function TaskRecipeModelTab({ recipe }: TaskRecipeModelTabProps) {
                                 {label.name}
                               </Text>
                             </Group>
-                            <Group gap="lg" mt="xs" wrap="wrap">
+                            <Group gap="md" mt="xs" wrap="wrap">
                               <Group gap="xs">
                                 <Icons.Target size={14} style={{ opacity: 0.6 }} />
                                 <Text size="sm" c="dimmed">
-                                  Confidence: {((label.confidence || 0.75) * 100).toFixed(0)}%
+                                  {t('models:labelEditor.confidence')}:{' '}
+                                  {(label.confidence || 0.75).toFixed(2)}
                                 </Text>
                               </Group>
                               <Group gap="xs">
                                 <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
                                 <Text size="sm" c="dimmed">
-                                  Width: {label.width_threshold || 32}px
+                                  {t('models:labelEditor.minWidth')}: {label.width_threshold || 32}
+                                  px
                                 </Text>
                               </Group>
                               <Group gap="xs">
                                 <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
                                 <Text size="sm" c="dimmed">
-                                  Height: {label.height_threshold || 32}px
+                                  {t('models:labelEditor.minHeight')}:{' '}
+                                  {label.height_threshold || 32}px
                                 </Text>
                               </Group>
                               {label.area_threshold && (
                                 <Group gap="xs">
                                   <Icons.Square size={14} style={{ opacity: 0.6 }} />
                                   <Text size="sm" c="dimmed">
-                                    Area: {label.area_threshold}px²
+                                    {t('models:labelEditor.minArea')}: {label.area_threshold}px²
                                   </Text>
                                 </Group>
                               )}

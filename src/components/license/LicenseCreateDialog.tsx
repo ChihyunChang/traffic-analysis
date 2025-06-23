@@ -1,7 +1,8 @@
-import { Divider, Modal, Text, useComputedColorScheme,useMantineTheme } from '@mantine/core';
+import { Divider, Modal, Text, useComputedColorScheme, useMantineTheme } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 
 import { handleError } from '@/lib/errors/error-handler';
+import { useResponsiveModal } from '@/lib/hooks/use-responsive-modal';
 
 import { useUploadLicense } from '../../lib/queries/license';
 import type { CreateLicenseRequest } from '../../lib/validator/license';
@@ -19,23 +20,34 @@ export function LicenseCreateDialog({ opened, onClose, onSuccess }: LicenseCreat
   const colorScheme = useComputedColorScheme();
   const isDark = colorScheme === 'dark';
   const uploadLicense = useUploadLicense();
+  const modalProps = useResponsiveModal({
+    maxHeight: 600,
+    minHeight: 400, 
+    // Reasonable padding from viewport edges
+size: 'lg', 
+    // Reduced max height to ensure content fits
+viewportPadding: 80,
+  });
 
   const handleSubmit = async (values: CreateLicenseRequest & { file: File }) => {
     try {
-      console.log('Submitting license upload with values:', values);
       await uploadLicense.mutateAsync(values);
       // Notification is handled by the mutation hook
       onSuccess?.();
       onClose();
     } catch (error) {
       console.error('License upload error:', error);
-      handleError(error, {
-        action: 'upload',
-        resource: 'license',
-      }, {
-        showNotification: true,
-        t,
-      });
+      handleError(
+        error,
+        {
+          action: 'upload',
+          resource: 'license',
+        },
+        {
+          showNotification: true,
+          t,
+        }
+      );
     }
   };
 
@@ -44,40 +56,48 @@ export function LicenseCreateDialog({ opened, onClose, onSuccess }: LicenseCreat
       opened={opened}
       onClose={onClose}
       title={
-        <Text size="xl" fw={700} c={isDark ? 'gray.0' : 'gray.9'} ta="center" style={{ width: '100%' }}>
+        <Text
+          size="xl"
+          fw={700}
+          c={isDark ? 'gray.0' : 'gray.9'}
+          ta="center"
+          style={{ width: '100%' }}
+        >
           {t('licenses:createDialog.title')}
         </Text>
       }
-      size="lg"
-      centered
+      size={modalProps.size}
+      centered={modalProps.centered}
       radius="md"
       withinPortal
       styles={{
+        ...modalProps.styles,
         body: {
-          maxHeight: 'calc(100vh - 120px)',
-          overflow: 'hidden',
-          padding: 0,
+          ...modalProps.styles.body,
+          overflow: 'auto',
+          paddingBottom: '1rem',
         },
         content: {
+          ...modalProps.styles.content,
           display: 'flex',
           flexDirection: 'column',
-          maxHeight: 'calc(100vh - 120px)',
         },
         header: {
           borderBottom: 'none',
           flexShrink: 0,
           padding: '1rem',
           paddingBottom: theme.spacing.md,
-        }
+        },
       }}
-      scrollAreaComponent={undefined}
     >
       <Divider mb="lg" mx="1rem" />
-      <LicenseUpload 
-        onSubmit={handleSubmit} 
-        isLoading={uploadLicense.isPending}
-        onCancel={onClose}
-      />
+      <div style={{ flex: 1, overflowY: 'auto' }}>
+        <LicenseUpload
+          onSubmit={handleSubmit}
+          isLoading={uploadLicense.isPending}
+          onCancel={onClose}
+        />
+      </div>
     </Modal>
   );
 }
