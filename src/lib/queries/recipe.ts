@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { RecipePaginationParams } from '../../types/pagination';
 import { recipeService } from '../api/recipe-service';
+import { handleError } from '../errors/error-handler';
 import { useRecipeStore } from '../store/recipe-store';
-
 
 // Define query keys for recipes
 export const recipeKeys = {
@@ -38,8 +38,12 @@ export function useRecipes() {
         setError(null);
         return sortedRecipes;
       } catch (error) {
-        setError(error instanceof Error ? error.message : 'Failed to fetch recipes');
-        throw error;
+        const standardError = handleError(error, {
+          action: 'fetch',
+          resource: 'recipes',
+        });
+        setError(standardError.message);
+        throw new Error(standardError.message);
       } finally {
         setLoading(false);
       }
@@ -55,19 +59,28 @@ export function useRecipes() {
 export function useRecipesPaginated(params: RecipePaginationParams = {}) {
   return useQuery({
     queryFn: async () => {
-      const result = await recipeService.getRecipesPaginated(params);
+      try {
+        const result = await recipeService.getRecipesPaginated(params);
 
-      // Sort recipes by createdAt date in descending order (newest first)
-      const sortedRecipes = [...result.results].sort((a, b) => {
-        const dateA = new Date(a.createdAt).getTime();
-        const dateB = new Date(b.createdAt).getTime();
-        return dateB - dateA; // Descending order (newest first)
-      });
+        // Sort recipes by createdAt date in descending order (newest first)
+        const sortedRecipes = [...result.results].sort((a, b) => {
+          const dateA = new Date(a.createdAt).getTime();
+          const dateB = new Date(b.createdAt).getTime();
+          return dateB - dateA; // Descending order (newest first)
+        });
 
-      return {
-        ...result,
-        results: sortedRecipes,
-      };
+        return {
+          ...result,
+          results: sortedRecipes,
+        };
+      } catch (error) {
+        const standardError = handleError(error, {
+          action: 'fetch',
+          resource: 'recipes',
+          details: { params },
+        });
+        throw new Error(standardError.message);
+      }
     },
     queryKey: recipeKeys.paginated(params),
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -90,7 +103,12 @@ export function useRecipe(id: string) {
         updateRecipe(id, result);
         return result;
       } catch (error) {
-        throw error;
+        const standardError = handleError(error, {
+          action: 'fetch',
+          details: { recipeId: id },
+          resource: 'recipe',
+        });
+        throw new Error(standardError.message);
       }
     },
     queryKey: recipeKeys.detail(id),
@@ -113,18 +131,24 @@ export function useCreateRecipe() {
 
   return useMutation({
     mutationFn: async () => {
+      try {
+        // Generate the API payload from the store
+        const payload = generateAPIPayload();
 
-      // Generate the API payload from the store
-      const payload = generateAPIPayload();
+        if (!payload) {
+          throw new Error(
+            'Failed to generate API payload. Please ensure all required fields are filled.'
+          );
+        }
 
-      if (!payload) {
-        throw new Error(
-          'Failed to generate API payload. Please ensure all required fields are filled.'
-        );
+        return await recipeService.createRecipe(payload);
+      } catch (error) {
+        const standardError = handleError(error, {
+          action: 'create',
+          resource: 'recipe',
+        });
+        throw new Error(standardError.message);
       }
-
-
-      return await recipeService.createRecipe(payload);
     },
     onSuccess: (data) => {
       // Add the new recipe to the store
@@ -146,9 +170,18 @@ export function useDeleteRecipe() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      await recipeService.deleteRecipe(id);
-      removeRecipe(id);
-      return id;
+      try {
+        await recipeService.deleteRecipe(id);
+        removeRecipe(id);
+        return id;
+      } catch (error) {
+        const standardError = handleError(error, {
+          action: 'delete',
+          resource: 'recipe',
+          details: { recipeId: id },
+        });
+        throw new Error(standardError.message);
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -188,7 +221,7 @@ export function useRecommendedModels(taskType?: string) {
 
       // TODO: Implement actual API call when backend is ready
       throw new Error('useRecommendedModels: API not implemented. Please connect to real backend.');
-      
+
       // Example of future implementation:
       // const { data } = await clients.v1.private.get(`/models/recommended?taskType=${taskType}`);
       // return data.models;
@@ -204,17 +237,26 @@ export function useUpdateRecipe() {
 
   return useMutation({
     mutationFn: async ({ id }: { id: string }) => {
-      // Get the recipe store to generate the API payload
-      const store = useRecipeStore.getState();
-      const payload = store.generateAPIPayload();
+      try {
+        // Get the recipe store to generate the API payload
+        const store = useRecipeStore.getState();
+        const payload = store.generateAPIPayload();
 
-      if (!payload) {
-        throw new Error('Failed to generate update payload');
+        if (!payload) {
+          throw new Error('Failed to generate update payload');
+        }
+
+        // For updates, we need to send the same format as create
+        // The API expects the full payload, not partial updates
+        return await recipeService.updateRecipe(id, payload);
+      } catch (error) {
+        const standardError = handleError(error, {
+          action: 'update',
+          resource: 'recipe',
+          details: { recipeId: id },
+        });
+        throw new Error(standardError.message);
       }
-
-      // For updates, we need to send the same format as create
-      // The API expects the full payload, not partial updates
-      return await recipeService.updateRecipe(id, payload);
     },
     onSuccess: (data, variables) => {
       // Update the recipe in the store
@@ -231,9 +273,18 @@ export function useUpdateRecipe() {
 export function useExportRecipe() {
   return useMutation({
     mutationFn: async (recipeId: string) => {
-      // Use the actual API service
-      const blob = await recipeService.exportRecipe(recipeId);
-      return blob;
+      try {
+        // Use the actual API service
+        const blob = await recipeService.exportRecipe(recipeId);
+        return blob;
+      } catch (error) {
+        const standardError = handleError(error, {
+          action: 'export',
+          resource: 'recipe',
+          details: { recipeId },
+        });
+        throw new Error(standardError.message);
+      }
     },
     onSuccess: (blob, recipeId) => {
       // Create download link from blob
@@ -256,23 +307,28 @@ export function useExportRecipe() {
 // Import recipe from file (creates a new recipe)
 export function useImportRecipe() {
   const queryClient = useQueryClient();
-  const addRecipe = useRecipeStore((state) => state.addRecipe);
 
   return useMutation({
     mutationFn: async (file: File) => {
-      // Use the actual API service
-      const newRecipe = await recipeService.importRecipe(file);
-      return newRecipe;
-    },
-    onSuccess: (data) => {
-      // Add the new recipe to the store
-      if (data && data.id) {
-        addRecipe(data);
+      try {
+        // Use the actual API service
+        await recipeService.importRecipe(file);
+      } catch (error) {
+        const standardError = handleError(error, {
+          action: 'import',
+          resource: 'recipe',
+          details: { fileName: file.name, fileSize: file.size },
+        });
+        throw new Error(standardError.message);
       }
-
-      // Invalidate queries
+    },
+    onSuccess: () => {
+      // Invalidate queries to refresh the recipe list
       queryClient.invalidateQueries({
         queryKey: recipeKeys.lists(),
+      });
+      queryClient.invalidateQueries({
+        queryKey: recipeKeys.all,
       });
     },
   });

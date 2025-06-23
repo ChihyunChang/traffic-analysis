@@ -1,4 +1,4 @@
-import { Divider, Modal, Text, useComputedColorScheme, useMantineTheme } from '@mantine/core';
+import { Box, Divider, Modal, Text, useComputedColorScheme, useMantineTheme } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 
 import { handleError } from '@/lib/errors/error-handler';
@@ -61,9 +61,19 @@ export function UserCreateDialog({ opened, onClose, onSuccess }: UserCreateDialo
       withinPortal
       styles={{
         ...responsiveModal.styles,
+        body: {
+          ...responsiveModal.styles.body,
+          display: 'flex',
+          flexDirection: 'column',
+          padding: 0,
+          overflow: 'hidden',
+        },
         content: {
           ...responsiveModal.styles.content,
           backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+        },
+        inner: {
+          padding: 0,
         },
         header: {
           backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
@@ -72,12 +82,14 @@ export function UserCreateDialog({ opened, onClose, onSuccess }: UserCreateDialo
         },
       }}
     >
-      <Divider mb="lg" />
-      <UserForm 
-        onSubmit={handleSubmit} 
-        isLoading={createUser.isPending}
-        onCancel={onClose}
-      />
+      <Box style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+        <Divider mb="lg" mx="1rem" style={{ flexShrink: 0 }} />
+        <UserForm 
+          onSubmit={handleSubmit} 
+          isLoading={createUser.isPending}
+          onCancel={onClose}
+        />
+      </Box>
     </Modal>
   );
 }

@@ -36,7 +36,7 @@ interface DynamicTableHeightReturn {
 const LAYOUT_CONSTANTS = {
   APP_SHELL_HEADER: 70,          
   // Pagination height when enabled
-BOTTOM_MARGIN: 20,        
+BOTTOM_MARGIN: 5,        
   
 
 // Extra margin for better appearance
@@ -136,10 +136,10 @@ export function useDynamicTableHeight(config: DynamicTableHeightConfig = {}): Dy
       // Mobile adjustments
       if (viewportWidth < LAYOUT_CONSTANTS.MOBILE_BREAKPOINT) {
         // On mobile, reduce offsets for more space
-        totalOffset -= 30;
+        totalOffset -= 60; // Further increased to maximize table space
       } else {
         // On desktop, be much more aggressive to match Users page behavior
-        totalOffset -= 50; // Significantly reduce offset to fill more space like Users page
+        totalOffset -= 100; // Further increased to use almost all available space
       }
 
       availableHeight = viewportHeight - totalOffset;
@@ -184,9 +184,9 @@ export function useDynamicTableHeight(config: DynamicTableHeightConfig = {}): Dy
     const viewportWidthInit = window.innerWidth;
     
     if (viewportWidthInit < LAYOUT_CONSTANTS.MOBILE_BREAKPOINT) {
-      totalOffset -= 30;
+      totalOffset -= 60;
     } else {
-      totalOffset -= 50;
+      totalOffset -= 100;
     }
 
     const availableHeight = viewportHeightInit - totalOffset;

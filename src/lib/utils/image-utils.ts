@@ -1,3 +1,5 @@
+import { handleError } from '@/lib/errors/error-handler';
+
 /**
  * Convert a base64 data URL to a File object
  */
@@ -33,6 +35,13 @@ export async function convertExtractedFrameToFile(extractedFrame: string | null)
       return await dataURLToFile(frameData.imageDataUrl, fileName);
     }
   } catch (error) {
+    handleError(error, {
+      action: 'convert',
+      resource: 'extracted_frame',
+      details: { functionName: 'convertExtractedFrameToFile' }
+    }, {
+      showNotification: false, // Don't show notification for this utility function
+    });
   }
 
   return null;

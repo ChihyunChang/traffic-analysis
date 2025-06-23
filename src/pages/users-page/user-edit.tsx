@@ -1,4 +1,4 @@
-import { Divider, Modal, Text, useComputedColorScheme, useMantineTheme } from "@mantine/core";
+import { Box, Divider, Modal, Text, useComputedColorScheme, useMantineTheme } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 
 import { handleError } from '@/lib/errors/error-handler';
@@ -60,8 +60,19 @@ export function UserEdit({ user, opened, onClose, onSuccess }: UserEditProps) {
       centered
       withinPortal
       styles={{
+        body: {
+          display: 'flex',
+          flexDirection: 'column',
+          padding: 0,
+          overflow: 'hidden',
+        },
         content: {
           backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+          display: 'flex',
+          flexDirection: 'column',
+        },
+        inner: {
+          padding: 0,
         },
         header: {
           backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
@@ -70,18 +81,21 @@ export function UserEdit({ user, opened, onClose, onSuccess }: UserEditProps) {
         },
       }}
     >
-      <Divider mb="lg" />
-      <UserForm
-        initialValues={{
-          email: user.email,
-          groups: user.groups,
-          username: user.username,
-        }}
-        onSubmit={handleSubmit}
-        submitLabel={t("common:action.save")}
-        isLoading={updateMutation.isPending}
-        isEdit
-      />
+      <Box style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+        <Divider mb="lg" mx="1rem" style={{ flexShrink: 0 }} />
+        <UserForm
+          initialValues={{
+            email: user.email,
+            groups: user.groups,
+            username: user.username,
+          }}
+          onSubmit={handleSubmit}
+          submitLabel={t("common:action.save")}
+          isLoading={updateMutation.isPending}
+          isEdit
+          onCancel={onClose}
+        />
+      </Box>
     </Modal>
   );
 }

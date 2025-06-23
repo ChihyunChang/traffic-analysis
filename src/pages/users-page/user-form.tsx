@@ -1,10 +1,13 @@
 import {
+  Box,
   Button,
   Group,
   MultiSelect,
   PasswordInput,
   Stack,
   TextInput,
+  useComputedColorScheme,
+  useMantineTheme,
 } from '@mantine/core';
 import { useForm, zodResolver } from '@mantine/form';
 import { useTranslation } from 'react-i18next';
@@ -20,18 +23,23 @@ interface UserFormProps {
   onCancel?: () => void;
   submitLabel?: string;
   isEdit?: boolean;
-  initialValues?: Partial<CreateUserRequest & { username: string; email: string; groups?: UserGroups }>;
+  initialValues?: Partial<
+    CreateUserRequest & { username: string; email: string; groups?: UserGroups }
+  >;
 }
 
-export function UserForm({ 
-  onSubmit, 
-  isLoading, 
-  onCancel, 
+export function UserForm({
+  onSubmit,
+  isLoading,
+  onCancel,
   submitLabel,
   isEdit = false,
-  initialValues 
+  initialValues,
 }: UserFormProps) {
   const { t } = useTranslation(['users', 'common']);
+  const theme = useMantineTheme();
+  const computedColorScheme = useComputedColorScheme();
+  const isDark = computedColorScheme === 'dark';
 
   const form = useForm<CreateUserRequest>({
     initialValues: {
@@ -59,59 +67,91 @@ export function UserForm({
   };
 
   return (
-    <form onSubmit={form.onSubmit(handleSubmit)}>
-      <Stack gap="md">
-        <TextInput
-          label={t('users:form.username')}
-          placeholder={t('users:form.usernamePlaceholder')}
-          leftSection={<Icons.User size={16} />}
-          required={!isEdit}
-          disabled={isEdit}
-          {...form.getInputProps('username')}
-        />
+    <form
+      onSubmit={form.onSubmit(handleSubmit)}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        minHeight: 0,
+        overflow: 'hidden',
+      }}
+    >
+      {/* Scrollable content */}
+      <Box
+        style={{
+          flex: '1 1 auto',
+          maxHeight: '100%',
+          minHeight: 0,
+          overflowX: 'hidden',
+          overflowY: 'auto',
+        }}
+        px="1rem"
+        py="md"
+      >
+        <Stack gap="md">
+          <TextInput
+            label={t('users:form.username')}
+            placeholder={t('users:form.usernamePlaceholder')}
+            leftSection={<Icons.User size={16} />}
+            required={!isEdit}
+            disabled={isEdit}
+            {...form.getInputProps('username')}
+          />
 
-        <TextInput
-          label={t('users:form.email')}
-          placeholder={t('users:form.emailPlaceholder')}
-          type="email"
-          leftSection={<Icons.Mail size={16} />}
-          required={!isEdit}
-          disabled={isEdit}
-          {...form.getInputProps('email')}
-        />
+          <TextInput
+            label={t('users:form.email')}
+            placeholder={t('users:form.emailPlaceholder')}
+            type="email"
+            leftSection={<Icons.Mail size={16} />}
+            required={!isEdit}
+            disabled={isEdit}
+            {...form.getInputProps('email')}
+          />
 
-        {!isEdit && (
-          <>
-            <PasswordInput
-              label={t('users:form.password')}
-              placeholder={t('users:form.passwordPlaceholder')}
-              leftSection={<Icons.Lock size={16} />}
-              required
-              {...form.getInputProps('password')}
-            />
+          {!isEdit && (
+            <>
+              <PasswordInput
+                label={t('users:form.password')}
+                placeholder={t('users:form.passwordPlaceholder')}
+                leftSection={<Icons.Lock size={16} />}
+                required
+                {...form.getInputProps('password')}
+              />
 
-            <PasswordInput
-              label={t('users:form.confirmPassword')}
-              placeholder={t('users:form.confirmPasswordPlaceholder')}
-              leftSection={<Icons.Lock size={16} />}
-              required
-              {...form.getInputProps('password2')}
-            />
-          </>
-        )}
+              <PasswordInput
+                label={t('users:form.confirmPassword')}
+                placeholder={t('users:form.confirmPasswordPlaceholder')}
+                leftSection={<Icons.Lock size={16} />}
+                required
+                {...form.getInputProps('password2')}
+              />
+            </>
+          )}
 
-        <MultiSelect
-          label={t('users:form.role')}
-          placeholder={t('users:form.rolePlaceholder')}
-          leftSection={<Icons.UserCircle size={16} />}
-          data={groupOptions}
-          required
-          {...form.getInputProps('groups')}
-        />
+          <MultiSelect
+            label={t('users:form.role')}
+            placeholder={t('users:form.rolePlaceholder')}
+            leftSection={<Icons.UserCircle size={16} />}
+            data={groupOptions}
+            required
+            {...form.getInputProps('groups')}
+          />
+        </Stack>
+      </Box>
 
-        <Group justify="flex-end" mt="xl">
+      {/* Fixed footer */}
+      <Box
+        style={{
+          backgroundColor: isDark ? theme.colors.dark?.[7] : theme.white,
+          borderTop: `1px solid ${isDark ? theme.colors.dark?.[4] : theme.colors.gray[2]}`,
+          flexShrink: 0,
+          paddingTop: `${theme.spacing.sm}`,
+        }}
+      >
+        <Group justify="flex-end">
           {onCancel && (
-            <Button variant="subtle" onClick={onCancel} disabled={isLoading}>
+            <Button variant="outline" onClick={onCancel} disabled={isLoading}>
               {t('common:button.cancel')}
             </Button>
           )}
@@ -119,7 +159,7 @@ export function UserForm({
             {submitLabel || t('users:form.createUser')}
           </Button>
         </Group>
-      </Stack>
+      </Box>
     </form>
   );
 }

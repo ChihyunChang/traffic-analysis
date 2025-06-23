@@ -1,17 +1,17 @@
-
 import type { Recipe } from '@/types/recipe';
 
 import type { PaginatedResponse, RecipePaginationParams } from '../../types/pagination';
+import { handleError } from '../errors/error-handler';
 import { parseAPIRecipeListToUI, parseAPIRecipeToUI } from '../recipe-parser';
 import type { TrafficStatisticsPayload, TrainDetectionPayload } from '../store/recipe-store';
 import { formatAPIError, logAPIError } from '../utils/error-formatter';
 import { convertExtractedFrameToFile } from '../utils/image-utils';
 import type { Point, RecipeResponse } from '../validator/recipe';
 import {
+  RecipeKind,
   apiRecipeSchema,
   isTrafficStatisticsRecipe,
   isTrainDetectionRecipe,
-  RecipeKind,
 } from '../validator/recipe';
 import { api } from './index';
 
@@ -42,23 +42,25 @@ export const recipeService = {
       id: recipe.id,
       inferenceStep: recipe.inferenceStep,
       // Convert modelConfig from Recipe type to RecipeResponse type
-      modelConfig: recipe.modelConfig ? {
-        confidence: recipe.modelConfig.labels[0]?.confidence || 0.75,
-        labels: recipe.modelConfig.labels.map(label => ({
-          areaThreshold: label.area_threshold || 0,
-          categorize: undefined,
-          color: label.color,
-          confidence: label.confidence || 0.75,
-          enabled: label.enabled,
-          heightThreshold: label.height_threshold || 0,
-          id: label.id,
-          name: label.name,
-          // Will need to map based on label.name or other logic
-vehicleCategory: undefined, 
-          widthThreshold: label.width_threshold || 0, // Will need to map based on label.name or other logic
-        })),
-        modelId: recipe.modelConfig.id
-      } : undefined,
+      modelConfig: recipe.modelConfig
+        ? {
+            confidence: recipe.modelConfig.labels[0]?.confidence || 0.75,
+            labels: recipe.modelConfig.labels.map((label) => ({
+              areaThreshold: label.area_threshold || 0,
+              categorize: undefined,
+              color: label.color,
+              confidence: label.confidence || 0.75,
+              enabled: label.enabled,
+              heightThreshold: label.height_threshold || 0,
+              id: label.id,
+              name: label.name,
+              // Will need to map based on label.name or other logic
+              vehicleCategory: undefined,
+              widthThreshold: label.width_threshold || 0, // Will need to map based on label.name or other logic
+            })),
+            modelId: recipe.modelConfig.id,
+          }
+        : undefined,
       modelId: recipe.modelId,
       modelName: recipe.modelName,
       name: recipe.name,
@@ -313,15 +315,33 @@ vehicleCategory: undefined,
 
   // Delete recipe
   async deleteRecipe(id: string): Promise<void> {
-    await api.delete(`/recipes/${id}`);
+    try {
+      await api.delete(`/recipes/${id}`);
+    } catch (error) {
+      const standardError = handleError(error, {
+        action: 'delete',
+        details: { recipeId: id },
+        resource: 'recipe',
+      });
+      throw new Error(standardError.message);
+    }
   },
 
   // Export recipe as JSON
   async exportRecipe(id: string): Promise<Blob> {
-    const response = await api.get(`/recipes/${id}/export`, {
-      responseType: 'blob',
-    });
-    return response.data;
+    try {
+      const response = await api.get(`/recipes/${id}/export`, {
+        responseType: 'blob',
+      });
+      return response.data;
+    } catch (error) {
+      const standardError = handleError(error, {
+        action: 'export',
+        details: { recipeId: id },
+        resource: 'recipe',
+      });
+      throw new Error(standardError.message);
+    }
   },
 
   // Get single recipe
@@ -342,7 +362,12 @@ vehicleCategory: undefined,
       const uiRecipe = parseAPIRecipeToUI(apiRecipe);
       return uiRecipe;
     } catch (error) {
-      throw error;
+      const standardError = handleError(error, {
+        action: 'fetch',
+        details: { recipeId: id },
+        resource: 'recipe',
+      });
+      throw new Error(standardError.message);
     }
   },
 
@@ -357,7 +382,11 @@ vehicleCategory: undefined,
       const parsedRecipes = parseAPIRecipeListToUI(response.data);
       return parsedRecipes;
     } catch (error) {
-      throw error;
+      const standardError = handleError(error, {
+        action: 'fetch',
+        resource: 'recipes',
+      });
+      throw new Error(standardError.message);
     }
   },
 
@@ -389,7 +418,12 @@ vehicleCategory: undefined,
         };
       }
     } catch (error) {
-      throw error;
+      const standardError = handleError(error, {
+        action: 'fetch',
+        details: { params },
+        resource: 'recipes',
+      });
+      throw new Error(standardError.message);
     }
   },
 
@@ -397,15 +431,23 @@ vehicleCategory: undefined,
   async getRecommendedModels(
     taskType: string
   ): Promise<Array<{ id: string; name: string; description: string }>> {
-    const response = await api.get(`/models`, {
-      params: { kind: taskType },
-    });
-    return response.data;
+    try {
+      const response = await api.get(`/models`, {
+        params: { kind: taskType },
+      });
+      return response.data;
+    } catch (error) {
+      const standardError = handleError(error, {
+        action: 'fetch',
+        details: { taskType },
+        resource: 'models',
+      });
+      throw new Error(standardError.message);
+    }
   },
 
-  
   // Import recipe from file - creates a new recipe from imported data
-  async importRecipe(file: File): Promise<RecipeResponse> {
+  async importRecipe(file: File): Promise<void> {
     try {
       // Basic file validation
       const MAX_IMPORT_FILE_SIZE = 50 * 1024 * 1024; // 50MB
@@ -415,9 +457,10 @@ vehicleCategory: undefined,
 
       const validTypes = ['application/json', 'text/plain'];
       const validExtensions = ['.json', '.recipe', '.txt'];
-      const isValidType = validTypes.includes(file.type) || 
-        validExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
-      
+      const isValidType =
+        validTypes.includes(file.type) ||
+        validExtensions.some((ext) => file.name.toLowerCase().endsWith(ext));
+
       if (!isValidType) {
         throw new Error('Invalid file type. Only JSON and recipe files are supported');
       }
@@ -425,14 +468,13 @@ vehicleCategory: undefined,
       const formData = new FormData();
       formData.append('file', file);
 
-      const response = await api.post(`/recipes/import`, formData);
+      await api.post(`/recipes/import`, formData);
 
-      // Parse the imported recipe data
-      const apiRecipe = apiRecipeSchema.parse(response.data);
-      return parseAPIRecipeToUI(apiRecipe);
+      // API handles the parsing and creation, no need to parse response
+      // The UI will invalidate queries to refresh the recipe list
     } catch (error) {
       logAPIError('Import Recipe', error, { fileName: file.name });
-      
+
       // Re-throw with formatted error
       const formatted = formatAPIError(error);
       throw new Error(
@@ -443,10 +485,8 @@ vehicleCategory: undefined,
     }
   },
 
-  
-  
-// Update recipe - uses FormData format, same as create
-async updateRecipe(
+  // Update recipe - uses FormData format, same as create
+  async updateRecipe(
     id: string,
     payload: Partial<TrainDetectionPayload | TrafficStatisticsPayload>
   ): Promise<RecipeResponse> {
@@ -631,19 +671,26 @@ async updateRecipe(
     }
   },
 
-  
   // Upload video
-async uploadVideo(file: File): Promise<{ id: string; url: string }> {
-    const formData = new FormData();
-    formData.append('video', file);
+  async uploadVideo(file: File): Promise<{ id: string; url: string }> {
+    try {
+      const formData = new FormData();
+      formData.append('video', file);
 
-    const response = await api.post('/videos/upload', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
+      const response = await api.post('/videos/upload', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
 
-    return response.data;
+      return response.data;
+    } catch (error) {
+      const standardError = handleError(error, {
+        action: 'upload',
+        details: { fileName: file.name, fileSize: file.size },
+        resource: 'video',
+      });
+      throw new Error(standardError.message);
+    }
   },
-
 };

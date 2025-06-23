@@ -88,8 +88,28 @@ export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadPr
   };
 
   return (
-    <form onSubmit={form.onSubmit((values) => handleSubmit(values))}>
-      <Box px="1rem">
+    <form
+      onSubmit={form.onSubmit((values) => handleSubmit(values))}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        minHeight: 0,
+        overflow: 'hidden',
+      }}
+    >
+      {/* Scrollable content */}
+      <Box
+        style={{
+          flex: '1 1 auto',
+          maxHeight: '100%',
+          minHeight: 0,
+          overflowX: 'hidden',
+          overflowY: 'auto',
+        }}
+        px="1rem"
+        py="md"
+      >
         <Stack gap="lg">
           {/* License Details Section */}
           <Paper withBorder radius="md" p="lg">
@@ -196,7 +216,12 @@ export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadPr
                     },
                   }}
                 >
-                  <Stack gap="md" align="center" justify="center" style={{ minHeight: 180, pointerEvents: 'none' }}>
+                  <Stack
+                    gap="md"
+                    align="center"
+                    justify="center"
+                    style={{ minHeight: 180, pointerEvents: 'none' }}
+                  >
                     <Box
                       style={{
                         alignItems: 'center',
@@ -218,11 +243,7 @@ export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadPr
                         />
                       </Dropzone.Accept>
                       <Dropzone.Reject>
-                        <IconX
-                          style={{ color: theme.colors.red[6] }}
-                          size={32}
-                          stroke={1.5}
-                        />
+                        <IconX style={{ color: theme.colors.red[6] }} size={32} stroke={1.5} />
                       </Dropzone.Reject>
                       <Dropzone.Idle>
                         <IconLicense
@@ -296,26 +317,35 @@ export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadPr
               )}
             </Stack>
           </Paper>
-
-          {/* Action Buttons */}
-          <Group justify="flex-end">
-            {onCancel && (
-              <Button variant="outline" onClick={onCancel} disabled={isLoading} size="md">
-                {t('common:button.cancel')}
-              </Button>
-            )}
-            <Button
-              type="submit"
-              loading={isLoading}
-              disabled={!isComplete}
-              leftSection={<IconUpload size={18} />}
-              size="md"
-              color="blue"
-            >
-              {t('licenses:form.uploadLicense')}
-            </Button>
-          </Group>
         </Stack>
+      </Box>
+
+      {/* Fixed footer */}
+      <Box
+        style={{
+          backgroundColor: isDark ? theme.colors.dark?.[7] : theme.white,
+          borderTop: `1px solid ${isDark ? theme.colors.dark?.[4] : theme.colors.gray[2]}`,
+          flexShrink: 0,
+          paddingTop: `${theme.spacing.sm}`,
+        }}
+      >
+        <Group justify="flex-end">
+          {onCancel && (
+            <Button variant="outline" onClick={onCancel} disabled={isLoading} size="md">
+              {t('common:button.cancel')}
+            </Button>
+          )}
+          <Button
+            type="submit"
+            loading={isLoading}
+            disabled={!isComplete}
+            leftSection={<IconUpload size={18} />}
+            size="md"
+            color="blue"
+          >
+            {t('licenses:form.uploadLicense')}
+          </Button>
+        </Group>
       </Box>
     </form>
   );

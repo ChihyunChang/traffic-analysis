@@ -1,7 +1,9 @@
 import {
   ActionIcon,
   Badge,
+  Box,
   Button,
+  Divider,
   FileButton,
   Group,
   Menu,
@@ -9,6 +11,7 @@ import {
   Paper,
   Stack,
   Text,
+  useComputedColorScheme,
   useMantineTheme,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
@@ -55,8 +58,10 @@ export function RecipesPagePaginated() {
   const { t, i18n } = useTranslation(['recipes', 'common']);
   const navigate = useNavigate();
   const theme = useMantineTheme();
+  const computedColorScheme = useComputedColorScheme();
+  const isDark = computedColorScheme === 'dark';
   const { tableHeight } = usePageTableHeight();
-  
+
   // Use pagination hook
   const {
     page,
@@ -75,7 +80,7 @@ export function RecipesPagePaginated() {
 
   // Use paginated recipes query
   const { data: recipesData, isLoading, refetch } = useRecipesPaginated(queryParams);
-  
+
   const deleteRecipeMutation = useDeleteRecipe();
   const importRecipeMutation = useImportRecipe();
   const exportRecipeMutation = useExportRecipe();
@@ -110,7 +115,7 @@ export function RecipesPagePaginated() {
       try {
         // Use the import mutation to upload the file directly
         await importRecipeMutation.mutateAsync(selectedFile);
-        
+
         notifications.show({
           color: 'green',
           message: t('recipes:importModal.successMessage', 'Recipe has been imported successfully'),
@@ -181,7 +186,7 @@ export function RecipesPagePaginated() {
       label: t('recipes:table.name'),
       render: (recipe: RecipeResponse, searchTerm?: string) => {
         const recipeName = recipe.name || 'Recipe';
-        
+
         return (
           <Text fw={500} size="sm">
             {searchTerm ? highlightSearchTerm(recipeName, searchTerm) : recipeName}
@@ -245,7 +250,9 @@ export function RecipesPagePaginated() {
     {
       key: 'creator',
       label: t('recipes:table.creator'),
-      render: (recipe: RecipeResponse) => <Text size="sm">{recipe.createdBy?.username || '—'}</Text>,
+      render: (recipe: RecipeResponse) => (
+        <Text size="sm">{recipe.createdBy?.username || '—'}</Text>
+      ),
       sortable: false,
       width: 120,
     },
@@ -391,62 +398,116 @@ export function RecipesPagePaginated() {
           setImportModalOpen(false);
           setSelectedFile(null);
         }}
-        title={t('recipes:importModal.title', 'Upload Recipe Configuration')}
+        title={
+          <Text
+            size="xl"
+            fw={700}
+            c={isDark ? 'gray.0' : 'gray.9'}
+            ta="center"
+            style={{ width: '100%' }}
+          >
+            {t('recipes:importModal.title', 'Upload Recipe Configuration')}
+          </Text>
+        }
         size="sm"
         centered
+        styles={{
+          body: {
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            padding: 0,
+          },
+          content: {
+            display: 'flex',
+            flexDirection: 'column',
+          },
+          header: {
+            borderBottom: 'none',
+            paddingBottom: theme.spacing.md,
+          },
+          inner: {
+            padding: 0,
+          },
+        }}
       >
-        <Stack gap="lg" align="center">
-          <Icons.Upload size={48} color={theme.colors.blue[6]} />
+        <Box style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+          <Divider mb="lg" mx="1rem" style={{ flexShrink: 0 }} />
 
-          <Stack gap="xs" align="center">
-            <Text size="lg" fw={600}>
-              {t('recipes:importModal.heading', 'Import Recipe File')}
-            </Text>
-            <Text size="sm" c="dimmed" ta="center">
-              {t(
-                'recipes:importModal.description',
-                'Upload a recipe configuration file to create a new recipe'
-              )}
-            </Text>
-          </Stack>
+          {/* Scrollable content */}
+          <Box
+            style={{
+              flex: '1 1 auto',
+              maxHeight: '100%',
+              minHeight: 0,
+              overflowX: 'hidden',
+              overflowY: 'auto',
+            }}
+            px="1rem"
+            py="md"
+          >
+            <Stack gap="lg" align="center">
+              <Icons.Upload size={48} color={theme.colors.blue[6]} />
 
-          {selectedFile && (
-            <Paper withBorder p="md" w="100%" radius="md">
-              <Group justify="space-between">
-                <Group gap="xs">
-                  <Icons.FileText size={20} />
-                  <Text size="sm" fw={500}>
-                    {selectedFile.name}
-                  </Text>
-                </Group>
-                <Text size="xs" c="dimmed">
-                  {(selectedFile.size / 1024).toFixed(1)} KB
+              <Stack gap="xs" align="center">
+                <Text size="lg" fw={600}>
+                  {t('recipes:importModal.heading', 'Import Recipe File')}
                 </Text>
-              </Group>
-            </Paper>
-          )}
+                <Text size="sm" c="dimmed" ta="center">
+                  {t(
+                    'recipes:importModal.description',
+                    'Upload a recipe configuration file to create a new recipe'
+                  )}
+                </Text>
+              </Stack>
 
-          <Group gap="sm" w="100%">
-            <Button
-              variant="subtle"
-              onClick={() => {
-                setImportModalOpen(false);
-                setSelectedFile(null);
-              }}
-              fullWidth
-            >
-              {t('common:action.cancel')}
-            </Button>
-            <Button
-              onClick={handleConfirmImport}
-              disabled={!selectedFile}
-              loading={importRecipeMutation.isPending}
-              fullWidth
-            >
-              {t('recipes:importModal.confirm', 'Import Recipe')}
-            </Button>
-          </Group>
-        </Stack>
+              {selectedFile && (
+                <Paper withBorder p="md" w="100%" radius="md">
+                  <Group justify="space-between">
+                    <Group gap="xs">
+                      <Icons.FileText size={20} />
+                      <Text size="sm" fw={500}>
+                        {selectedFile.name}
+                      </Text>
+                    </Group>
+                    <Text size="xs" c="dimmed">
+                      {(selectedFile.size / 1024).toFixed(1)} KB
+                    </Text>
+                  </Group>
+                </Paper>
+              )}
+            </Stack>
+          </Box>
+
+          {/* Fixed footer */}
+          <Box
+            style={{
+              backgroundColor: isDark ? theme.colors.dark?.[7] : theme.white,
+              borderTop: `1px solid ${isDark ? theme.colors.dark?.[4] : theme.colors.gray[2]}`,
+              flexShrink: 0,
+              paddingTop: `${theme.spacing.sm}`,
+            }}
+          >
+            <Group justify="flex-end">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setImportModalOpen(false);
+                  setSelectedFile(null);
+                }}
+              >
+                {t('common:action.cancel')}
+              </Button>
+              <Button
+                onClick={handleConfirmImport}
+                disabled={!selectedFile}
+                loading={importRecipeMutation.isPending}
+              >
+                {t('recipes:importModal.confirm', 'Import Recipe')}
+              </Button>
+            </Group>
+          </Box>
+        </Box>
       </Modal>
 
       {/* Delete Confirmation Modal */}

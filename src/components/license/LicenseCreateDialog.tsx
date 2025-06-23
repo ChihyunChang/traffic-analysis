@@ -1,4 +1,4 @@
-import { Divider, Modal, Text, useComputedColorScheme, useMantineTheme } from '@mantine/core';
+import { Box, Divider, Modal, Text, useComputedColorScheme, useMantineTheme } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 
 import { handleError } from '@/lib/errors/error-handler';
@@ -74,13 +74,13 @@ viewportPadding: 80,
         ...modalProps.styles,
         body: {
           ...modalProps.styles.body,
-          overflow: 'auto',
-          paddingBottom: '1rem',
-        },
-        content: {
-          ...modalProps.styles.content,
           display: 'flex',
           flexDirection: 'column',
+          padding: 0,
+          overflow: 'hidden',
+        },
+        inner: {
+          padding: 0,
         },
         header: {
           borderBottom: 'none',
@@ -90,14 +90,14 @@ viewportPadding: 80,
         },
       }}
     >
-      <Divider mb="lg" mx="1rem" />
-      <div style={{ flex: 1, overflowY: 'auto' }}>
+      <Box style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+        <Divider mb="lg" mx="1rem" style={{ flexShrink: 0 }} />
         <LicenseUpload
           onSubmit={handleSubmit}
           isLoading={uploadLicense.isPending}
           onCancel={onClose}
         />
-      </div>
+      </Box>
     </Modal>
   );
 }
