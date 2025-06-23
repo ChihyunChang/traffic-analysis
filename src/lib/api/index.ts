@@ -118,7 +118,7 @@ export class ApiError extends Error {
 export function handleApiError(error: unknown): never {
   if (axios.isAxiosError<ApiErrorData>(error) && error.response) {
     throw new ApiError(
-      error.response.data?.message || 'API request failed',
+      error.response.data?.message ?? 'API request failed',
       error.response.status,
       error.response.data
     );

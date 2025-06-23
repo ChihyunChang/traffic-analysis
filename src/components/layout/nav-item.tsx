@@ -24,11 +24,11 @@ export function NavItem({ path, label, icon, isActive, onClick, iconOnly = false
 
     // Special handling for theme's other properties
     if (colorName === 'ui') {
-      return theme.other?.ui?.[index] || colorPath;
+      return theme.other?.ui?.[index] ?? colorPath;
     }
 
     if (colorName === 'backgrounds') {
-      return theme.other?.backgrounds?.[index] || colorPath;
+      return theme.other?.backgrounds?.[index] ?? colorPath;
     }
 
     // Standard color from theme colors

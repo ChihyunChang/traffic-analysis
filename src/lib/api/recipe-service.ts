@@ -29,7 +29,7 @@ export const recipeService = {
   // Helper method to convert Recipe type to RecipeResponse type
   convertRecipeToRecipeResponse(recipe: Recipe): RecipeResponse {
     return {
-      activeUsedTasksCount: recipe.activeUsedTasksCount || 0,
+      activeUsedTasksCount: recipe.activeUsedTasksCount ?? 0,
       classFilter: recipe.classFilter,
       confidenceThreshold: recipe.confidenceThreshold,
       connections: recipe.connections,
@@ -44,19 +44,19 @@ export const recipeService = {
       // Convert modelConfig from Recipe type to RecipeResponse type
       modelConfig: recipe.modelConfig
         ? {
-            confidence: recipe.modelConfig.labels[0]?.confidence || 0.75,
+            confidence: recipe.modelConfig.labels[0]?.confidence ?? 0.75,
             labels: recipe.modelConfig.labels.map((label) => ({
-              areaThreshold: label.area_threshold || 0,
+              areaThreshold: label.area_threshold ?? 0,
               categorize: undefined,
               color: label.color,
-              confidence: label.confidence || 0.75,
+              confidence: label.confidence ?? 0.75,
               enabled: label.enabled,
-              heightThreshold: label.height_threshold || 0,
+              heightThreshold: label.height_threshold ?? 0,
               id: label.id,
               name: label.name,
               // Will need to map based on label.name or other logic
               vehicleCategory: undefined,
-              widthThreshold: label.width_threshold || 0, // Will need to map based on label.name or other logic
+              widthThreshold: label.width_threshold ?? 0, // Will need to map based on label.name or other logic
             })),
             modelId: recipe.modelConfig.id,
           }
@@ -103,7 +103,7 @@ export const recipeService = {
             confidence: label.confidence || 0.75,
             height_threshold: label.heightThreshold || 32,
             label: label.name,
-            width_threshold: label.widthThreshold || 32,
+            width_threshold: label.widthThreshold ?? 32,
           })) || [];
 
       // Convert taskType to recipe_kind

@@ -574,7 +574,7 @@ export function RegionSetupStep() {
             radius="md"
             style={{
               backgroundColor: isDark
-                ? theme.colors.dark?.[7] || theme.colors.gray[8]
+                ? theme.colors.dark?.[7] ?? theme.colors.gray[8]
                 : theme.white,
               display: 'flex',
               flexDirection: 'column',
@@ -721,7 +721,7 @@ export function RegionSetupStep() {
                   onMouseUp={handleStageMouseUp}
                   style={{
                     backgroundColor: isDark
-                      ? theme.colors.dark?.[8] || theme.colors.gray[9]
+                      ? theme.colors.dark?.[8] ?? theme.colors.gray[9]
                       : theme.white,
                     borderRadius: theme.radius.md,
                   }}
@@ -740,7 +740,7 @@ export function RegionSetupStep() {
                       <Rect
                         width={videoSize.width}
                         height={videoSize.height}
-                        fill={isDark ? theme.colors.dark?.[7] || theme.colors.gray[8] : theme.white}
+                        fill={isDark ? theme.colors.dark?.[7] ?? theme.colors.gray[8] : theme.white}
                       />
                     )}
 
@@ -1144,7 +1144,7 @@ export function RegionSetupStep() {
               mb="sm"
               style={{
                 backgroundColor: isDark
-                  ? theme.colors.dark?.[7] || theme.colors.gray[8]
+                  ? theme.colors.dark?.[7] ?? theme.colors.gray[8]
                   : theme.white,
                 flexShrink: 0,
               }}
@@ -1213,7 +1213,7 @@ export function RegionSetupStep() {
             radius="md"
             style={{
               backgroundColor: isDark
-                ? theme.colors.dark?.[7] || theme.colors.gray[8]
+                ? theme.colors.dark?.[7] ?? theme.colors.gray[8]
                 : theme.white,
               display: 'flex',
               flex: 1,
@@ -1846,10 +1846,10 @@ export function RegionSetupStep() {
         size="sm"
         styles={{
           content: {
-            backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+            backgroundColor: isDark ? theme.colors.dark?.[7] ?? theme.colors.gray[9] : theme.white,
           },
           header: {
-            backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+            backgroundColor: isDark ? theme.colors.dark?.[7] ?? theme.colors.gray[9] : theme.white,
           },
         }}
       >

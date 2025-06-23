@@ -182,7 +182,7 @@ export function DataTable<T extends RowData>({
                     backgroundColor: theme.colors.blue[6],
                     borderColor: theme.colors.blue[6],
                   },
-                  border: `1.5px solid ${isDark ? theme.colors.dark?.[3] || theme.colors.gray[6] : theme.colors.gray[4]}`,
+                  border: `1.5px solid ${isDark ? theme.colors.dark?.[3] ?? theme.colors.gray[6] : theme.colors.gray[4]}`,
                   cursor: "pointer",
                 },
               }}
@@ -203,7 +203,7 @@ export function DataTable<T extends RowData>({
                     backgroundColor: theme.colors.blue[6],
                     borderColor: theme.colors.blue[6],
                   },
-                  border: `1.5px solid ${isDark ? theme.colors.dark?.[3] || theme.colors.gray[6] : theme.colors.gray[4]}`,
+                  border: `1.5px solid ${isDark ? theme.colors.dark?.[3] ?? theme.colors.gray[6] : theme.colors.gray[4]}`,
                   cursor: "pointer",
                 },
               }}
@@ -375,9 +375,9 @@ export function DataTable<T extends RowData>({
         radius="lg"
         style={{
           background: isDark
-            ? theme.colors.dark?.[7] || theme.colors.gray[8]
+            ? theme.colors.dark?.[7] ?? theme.colors.gray[8]
             : theme.white,
-          border: `1px solid ${isDark ? theme.colors.dark?.[5] || theme.colors.gray[6] : theme.colors.gray[2]}`,
+          border: `1px solid ${isDark ? theme.colors.dark?.[5] ?? theme.colors.gray[6] : theme.colors.gray[2]}`,
           height,
           overflow: "hidden",
         }}
@@ -399,9 +399,9 @@ export function DataTable<T extends RowData>({
       radius="lg"
       style={{
         background: isDark
-          ? theme.colors.dark?.[7] || theme.colors.gray[8]
+          ? theme.colors.dark?.[7] ?? theme.colors.gray[8]
           : theme.white,
-        border: `1px solid ${isDark ? theme.colors.dark?.[5] || theme.colors.gray[6] : theme.colors.gray[2]}`,
+        border: `1px solid ${isDark ? theme.colors.dark?.[5] ?? theme.colors.gray[6] : theme.colors.gray[2]}`,
         boxShadow: isDark
           ? "0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2)"
           : "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)",
@@ -416,9 +416,9 @@ export function DataTable<T extends RowData>({
         <Box
           style={{
             background: isDark
-              ? theme.colors.dark?.[6] || theme.colors.gray[7]
+              ? theme.colors.dark?.[6] ?? theme.colors.gray[7]
               : theme.colors.gray[0],
-            borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] || theme.colors.gray[6] : theme.colors.gray[2]}`,
+            borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] ?? theme.colors.gray[6] : theme.colors.gray[2]}`,
             flexShrink: 0,
             padding: "12px 20px",
           }}
@@ -453,9 +453,9 @@ export function DataTable<T extends RowData>({
                       borderColor: theme.colors.blue[5],
                     },
                     backgroundColor: isDark
-                      ? theme.colors.dark?.[7] || theme.colors.gray[8]
+                      ? theme.colors.dark?.[7] ?? theme.colors.gray[8]
                       : theme.white,
-                    border: `1px solid ${isDark ? theme.colors.dark?.[4] || theme.colors.gray[6] : theme.colors.gray[3]}`,
+                    border: `1px solid ${isDark ? theme.colors.dark?.[4] ?? theme.colors.gray[6] : theme.colors.gray[3]}`,
                     paddingRight: searchInput ? "36px" : undefined,
                   },
                 }}
@@ -497,7 +497,7 @@ export function DataTable<T extends RowData>({
                   "&:last-child": {
                     borderBottom: "none",
                   },
-                  borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] || theme.colors.gray[6] : theme.colors.gray[1]}`,
+                  borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] ?? theme.colors.gray[6] : theme.colors.gray[1]}`,
                   transition: "all 0.15s ease",
                 },
               },
@@ -514,9 +514,9 @@ export function DataTable<T extends RowData>({
                       key={header.id}
                       style={{
                         background: isDark
-                          ? theme.colors.dark?.[7] || theme.colors.gray[8]
+                          ? theme.colors.dark?.[7] ?? theme.colors.gray[8]
                           : theme.white,
-                        borderBottom: `2px solid ${isDark ? theme.colors.dark?.[5] || theme.colors.gray[6] : theme.colors.gray[2]}`,
+                        borderBottom: `2px solid ${isDark ? theme.colors.dark?.[5] ?? theme.colors.gray[6] : theme.colors.gray[2]}`,
                         fontWeight: 600,
                         padding: "14px 20px",
                         position: stickyHeader ? "sticky" : undefined,
@@ -657,9 +657,9 @@ export function DataTable<T extends RowData>({
         <Box
           style={{
             background: isDark
-              ? theme.colors.dark?.[6] || theme.colors.gray[7]
+              ? theme.colors.dark?.[6] ?? theme.colors.gray[7]
               : theme.colors.gray[0],
-            borderTop: `1px solid ${isDark ? theme.colors.dark?.[5] || theme.colors.gray[6] : theme.colors.gray[2]}`,
+            borderTop: `1px solid ${isDark ? theme.colors.dark?.[5] ?? theme.colors.gray[6] : theme.colors.gray[2]}`,
             flexShrink: 0,
             padding: "12px 20px",
           }}
@@ -752,9 +752,9 @@ export function DataTable<T extends RowData>({
                         borderColor: theme.colors.blue[6],
                       },
                       backgroundColor: isDark
-                        ? theme.colors.dark?.[7] || theme.colors.gray[8]
+                        ? theme.colors.dark?.[7] ?? theme.colors.gray[8]
                         : theme.white,
-                      border: `1px solid ${isDark ? theme.colors.dark?.[4] || theme.colors.gray[6] : theme.colors.gray[3]}`,
+                      border: `1px solid ${isDark ? theme.colors.dark?.[4] ?? theme.colors.gray[6] : theme.colors.gray[3]}`,
                     },
                   }}
                 />

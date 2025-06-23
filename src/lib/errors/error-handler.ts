@@ -65,7 +65,7 @@ const errorTypeMap: Record<number, ErrorType> = {
 
 // Get error type from HTTP status code
 function getErrorTypeFromStatus(status: number): ErrorType {
-  return errorTypeMap[status] || ErrorType.UNKNOWN;
+  return errorTypeMap[status] ?? ErrorType.UNKNOWN;
 }
 
 // Extract message from nested error objects
@@ -106,7 +106,7 @@ function handleAxiosNetworkError(error: AxiosError): {
 } {
   return {
     code: 'NETWORK_ERROR',
-    message: error.message || 'Network connection failed',
+    message: error.message ?? 'Network connection failed',
     type: ErrorType.NETWORK,
   };
 }
@@ -132,7 +132,7 @@ function handleAxiosApiError(error: AxiosError): {
   code?: string;
   details?: Record<string, unknown>;
 } {
-  const status = error.response?.status || 0;
+  const status = error.response?.status ?? 0;
   const data = error.response?.data;
   
   const errorMessage = extractNestedErrorMessage(data) || error.message || 'Request failed';
@@ -285,8 +285,8 @@ export function getUserFriendlyMessage(
   namespace = 'errors'
 ): { title: string; message: string } {
   const { type, context } = error;
-  const resource = context?.resource || 'resource';
-  const action = context?.action || 'action';
+  const resource = context?.resource ?? 'resource';
+  const action = context?.action ?? 'action';
 
   // Define message patterns for each error type
   const messagePatterns: Record<ErrorType, { title: string; message: string }> = {

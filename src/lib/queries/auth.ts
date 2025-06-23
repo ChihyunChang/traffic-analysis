@@ -53,7 +53,7 @@ export function useLogout() {
           }
           if (error.response?.status === 500) {
             // Check for the specific "NoneType" error that occurs when token doesn't exist
-            const errorMessage = JSON.stringify(error.response?.data || '');
+            const errorMessage = JSON.stringify(error.response?.data ?? '');
             if (errorMessage.includes('NoneType') || errorMessage.includes('delete')) {
               // Token doesn't exist on backend, treat as successful logout
               return;

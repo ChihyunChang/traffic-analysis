@@ -105,8 +105,8 @@ function convertModelFromAPI(apiModel: Model): UIModel {
       // Create UI label with normalized data (for legacy/buggy formats)
       const uiLabel: UIModelLabel = {
         areaThreshold,
-        color: apiLabel.color || '#FF6B6B',
-        confidence: apiLabel.confidence || 0.75,
+        color: apiLabel.color ?? '#FF6B6B',
+        confidence: apiLabel.confidence ?? 0.75,
         enabled: apiLabel.enabled ?? true,
         heightThreshold,
         id: `label_${labelName.toLowerCase().replace(/\s+/g, '_')}`,

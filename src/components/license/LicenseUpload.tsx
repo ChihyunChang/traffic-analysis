@@ -201,14 +201,14 @@ export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadPr
                     root: {
                       '&:hover': {
                         backgroundColor: isDark
-                          ? theme.colors.dark?.[5] || theme.colors.gray[6]
+                          ? theme.colors.dark?.[5] ?? theme.colors.gray[6]
                           : theme.colors.blue[0],
                         borderColor: theme.colors.blue[6],
                       },
                       backgroundColor: isDark
-                        ? theme.colors.dark?.[6] || theme.colors.gray[7]
+                        ? theme.colors.dark?.[6] ?? theme.colors.gray[7]
                         : theme.colors.gray[0],
-                      border: `2px dashed ${isDark ? theme.colors.dark?.[4] || theme.colors.gray[6] : theme.colors.gray[4]}`,
+                      border: `2px dashed ${isDark ? theme.colors.dark?.[4] ?? theme.colors.gray[6] : theme.colors.gray[4]}`,
                       borderRadius: theme.radius.lg,
                       cursor: 'pointer',
                       minHeight: 200,
@@ -226,7 +226,7 @@ export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadPr
                       style={{
                         alignItems: 'center',
                         backgroundColor: isDark
-                          ? theme.colors.dark?.[4] || theme.colors.gray[6]
+                          ? theme.colors.dark?.[4] ?? theme.colors.gray[6]
                           : theme.colors.gray[2],
                         borderRadius: '50%',
                         display: 'flex',
@@ -287,7 +287,7 @@ export function LicenseUpload({ onSubmit, isLoading, onCancel }: LicenseUploadPr
                   radius="md"
                   style={{
                     backgroundColor: isDark
-                      ? theme.colors.dark?.[7] || theme.colors.gray[8]
+                      ? theme.colors.dark?.[7] ?? theme.colors.gray[8]
                       : theme.colors.gray[0],
                   }}
                 >

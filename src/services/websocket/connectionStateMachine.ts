@@ -52,7 +52,10 @@ interface StateTransition {
 export class ConnectionStateMachine {
   private currentState: ConnectionState = ConnectionState.IDLE;
   private context: ConnectionContext;
-  private listeners: Map<string, Set<(state: ConnectionState, context: ConnectionContext) => void>> = new Map();
+  private listeners: Map<
+    string,
+    Set<(state: ConnectionState, context: ConnectionContext) => void>
+  > = new Map();
 
   // Define valid state transitions
   private transitions: StateTransition[] = [
@@ -66,7 +69,7 @@ export class ConnectionStateMachine {
       from: [ConnectionState.IDLE, ConnectionState.DISCONNECTED, ConnectionState.ERROR],
       to: ConnectionState.CONNECTING,
     },
-    
+
     // Connection success
     {
       action: (ctx) => {
@@ -77,7 +80,7 @@ export class ConnectionStateMachine {
       from: [ConnectionState.CONNECTING, ConnectionState.RECONNECTING],
       to: ConnectionState.CONNECTED,
     },
-    
+
     // Connection error
     {
       event: ConnectionEvent.CONNECTION_ERROR,
@@ -85,7 +88,7 @@ export class ConnectionStateMachine {
       to: ConnectionState.ERROR,
       // No action needed - error is set via updateContext
     },
-    
+
     // Reconnection error - try again
     {
       action: (ctx) => {
@@ -95,7 +98,7 @@ export class ConnectionStateMachine {
       from: [ConnectionState.RECONNECTING],
       to: ConnectionState.RECONNECTING,
     },
-    
+
     // Intentional disconnect
     {
       action: (ctx) => {
@@ -105,14 +108,14 @@ export class ConnectionStateMachine {
       from: [ConnectionState.CONNECTED, ConnectionState.CONNECTING, ConnectionState.RECONNECTING],
       to: ConnectionState.DISCONNECTING,
     },
-    
+
     // Disconnection complete
     {
       event: ConnectionEvent.CLOSE,
       from: [ConnectionState.DISCONNECTING],
       to: ConnectionState.DISCONNECTED,
     },
-    
+
     // Unexpected close - attempt reconnection
     {
       action: (ctx) => {
@@ -124,7 +127,7 @@ export class ConnectionStateMachine {
       from: [ConnectionState.CONNECTED],
       to: ConnectionState.RECONNECTING,
     },
-    
+
     // Max retries reached
     {
       action: (ctx) => {
@@ -134,7 +137,7 @@ export class ConnectionStateMachine {
       from: [ConnectionState.RECONNECTING],
       to: ConnectionState.ERROR,
     },
-    
+
     // Manual reconnect
     {
       action: (ctx) => {
@@ -186,7 +189,7 @@ export class ConnectionStateMachine {
    */
   transition(event: ConnectionEvent, updates?: Partial<ConnectionContext>): boolean {
     const transition = this.findTransition(event);
-    
+
     if (!transition) {
       console.warn(`Invalid transition: ${this.currentState} + ${event}`);
       return false;
@@ -201,13 +204,11 @@ export class ConnectionStateMachine {
     transition.action?.(this.context);
 
     // Update state
-    const previousState = this.currentState;
     this.currentState = transition.to;
 
     // Notify listeners
     this.notifyListeners();
 
-    console.log(`State transition: ${previousState} -> ${this.currentState} (${event})`);
     return true;
   }
 
@@ -224,11 +225,11 @@ export class ConnectionStateMachine {
    */
   subscribe(listener: (state: ConnectionState, context: ConnectionContext) => void): () => void {
     const id = Math.random().toString(36);
-    
+
     if (!this.listeners.has(id)) {
       this.listeners.set(id, new Set());
     }
-    
+
     this.listeners.get(id)!.add(listener);
 
     // Return unsubscribe function
@@ -275,9 +276,7 @@ export class ConnectionStateMachine {
    * Find valid transition
    */
   private findTransition(event: ConnectionEvent): StateTransition | undefined {
-    return this.transitions.find(
-      (t) => t.event === event && t.from.includes(this.currentState)
-    );
+    return this.transitions.find((t) => t.event === event && t.from.includes(this.currentState));
   }
 
   /**

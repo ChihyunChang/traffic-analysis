@@ -32,7 +32,7 @@ export function getBackgroundColor(theme: MantineTheme, level: number, isDark: b
       8: 9,
       9: 9,
     };
-    return theme.colors.gray[grayFallbacks[level] || 8];
+    return theme.colors.gray[grayFallbacks[level] ?? 8];
   }
 
   // Light mode backgrounds
@@ -49,7 +49,7 @@ export function getBackgroundColor(theme: MantineTheme, level: number, isDark: b
     9: theme.white,
   };
 
-  return lightMapping[level] || theme.white;
+  return lightMapping[level] ?? theme.white;
 }
 
 /**
@@ -228,7 +228,7 @@ export function getGlassMorphism(theme: MantineTheme, isDark: boolean) {
     WebkitBackdropFilter: 'blur(10px)',
     backdropFilter: 'blur(10px)',
     backgroundColor:
-      theme.other?.backgrounds?.glassMorphism ||
+      theme.other?.backgrounds?.glassMorphism ??
       (isDark ? 'rgba(17, 25, 40, 0.9)' : 'rgba(255, 255, 255, 0.9)'),
     border: `1px solid ${getBorderColor(theme, isDark, 'subtle')}`,
   };
@@ -272,7 +272,7 @@ export function getStatusBadgeColor(
       stopped: { color: theme.colors.orange[5], variant: 'light' },
     };
 
-  return statusMapping[status.toLowerCase()] || statusMapping.pending;
+  return statusMapping[status.toLowerCase()] ?? statusMapping.pending;
 }
 
 /**
@@ -283,7 +283,7 @@ export function getStatusBadgeColor(
  */
 export function getVideoPlayerColors(theme: MantineTheme, isDark: boolean) {
   return {
-    background: theme.other?.backgrounds?.videoPlayer || theme.black,
+    background: theme.other?.backgrounds?.videoPlayer ?? theme.black,
     controlsBackground: getBackgroundColor(theme, isDark ? 8 : 0, isDark),
     controlsBorder: getBorderColor(theme, isDark, 'default'),
     overlayBackground: getOverlayColor(theme, 'controls', isDark),

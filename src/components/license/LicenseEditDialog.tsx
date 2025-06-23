@@ -92,12 +92,12 @@ export function LicenseEditDialog({ license, opened, onClose, onSuccess }: Licen
           padding: 0,
         },
         content: {
-          backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+          backgroundColor: isDark ? theme.colors.dark?.[7] ?? theme.colors.gray[9] : theme.white,
           display: 'flex',
           flexDirection: 'column',
         },
         header: {
-          backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+          backgroundColor: isDark ? theme.colors.dark?.[7] ?? theme.colors.gray[9] : theme.white,
           borderBottom: 'none',
           paddingBottom: theme.spacing.md,
         },

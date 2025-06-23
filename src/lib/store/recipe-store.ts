@@ -43,14 +43,14 @@ function normalizeToUILabel(label: unknown, index: number): UIModelLabel {
   // Fallback for partial/legacy formats - assume it's a partial UI label
   const partialLabel = label as Partial<UIModelLabel & APIModelLabel>;
   return {
-    areaThreshold: partialLabel.areaThreshold || partialLabel.area_threshold || 0,
+    areaThreshold: partialLabel.areaThreshold ?? partialLabel.area_threshold ?? 0,
     color: partialLabel.color || '#1890ff',
-    confidence: partialLabel.confidence || 0.75,
+    confidence: partialLabel.confidence ?? 0.75,
     enabled: partialLabel.enabled !== false,
-    heightThreshold: partialLabel.heightThreshold || partialLabel.height_threshold || 32,
+    heightThreshold: partialLabel.heightThreshold ?? partialLabel.height_threshold ?? 32,
     id: partialLabel.id || `label_${index}`,
     name: partialLabel.name || partialLabel.label || `Label ${index + 1}`,
-    widthThreshold: partialLabel.widthThreshold || partialLabel.width_threshold || 32,
+    widthThreshold: partialLabel.widthThreshold ?? partialLabel.width_threshold ?? 32,
     ...(partialLabel.vehicleCategory && { vehicleCategory: partialLabel.vehicleCategory }),
     ...(partialLabel.categorize && { categorize: partialLabel.categorize }),
   };
@@ -404,7 +404,7 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         connections:
           state.formValues.connections?.filter(
             (conn) => conn.sourceId !== regionId && conn.destinationId !== regionId
-          ) || [],
+          ) ?? [],
 
         regions: state.formValues.regions.filter((r) => r.id !== regionId),
       },

@@ -112,7 +112,7 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
       >
         <Table.Td
           style={{
-            borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] || theme.colors.gray[6] : theme.colors.gray[2]}`,
+            borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] ?? theme.colors.gray[6] : theme.colors.gray[2]}`,
             padding: '0.75rem 0.25rem 0.75rem 0.75rem',
             verticalAlign: 'middle',
           }}
@@ -131,7 +131,7 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
         </Table.Td>
         <Table.Td
           style={{
-            borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] || theme.colors.gray[6] : theme.colors.gray[2]}`,
+            borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] ?? theme.colors.gray[6] : theme.colors.gray[2]}`,
             padding: '0.75rem 0.5rem',
             verticalAlign: 'middle',
           }}
@@ -154,7 +154,7 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
         </Table.Td>
         <Table.Td
           style={{
-            borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] || theme.colors.gray[6] : theme.colors.gray[2]}`,
+            borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] ?? theme.colors.gray[6] : theme.colors.gray[2]}`,
             padding: '0.75rem 0.5rem',
             verticalAlign: 'middle',
           }}
@@ -181,7 +181,7 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
         </Table.Td>
         <Table.Td
           style={{
-            borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] || theme.colors.gray[6] : theme.colors.gray[2]}`,
+            borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] ?? theme.colors.gray[6] : theme.colors.gray[2]}`,
             padding: '0.75rem 0.5rem',
             verticalAlign: 'middle',
           }}
@@ -194,7 +194,7 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
         </Table.Td>
         <Table.Td
           style={{
-            borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] || theme.colors.gray[6] : theme.colors.gray[2]}`,
+            borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] ?? theme.colors.gray[6] : theme.colors.gray[2]}`,
             padding: '0.75rem 0.5rem',
             verticalAlign: 'middle',
           }}
@@ -213,7 +213,7 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
         </Table.Td>
         <Table.Td
           style={{
-            borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] || theme.colors.gray[6] : theme.colors.gray[2]}`,
+            borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] ?? theme.colors.gray[6] : theme.colors.gray[2]}`,
             padding: '0.75rem 0.5rem',
             verticalAlign: 'middle',
           }}
@@ -224,7 +224,7 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
         </Table.Td>
         <Table.Td
           style={{
-            borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] || theme.colors.gray[6] : theme.colors.gray[2]}`,
+            borderBottom: `1px solid ${isDark ? theme.colors.dark?.[5] ?? theme.colors.gray[6] : theme.colors.gray[2]}`,
             padding: '0.75rem 0.5rem',
             verticalAlign: 'middle',
           }}
@@ -848,9 +848,9 @@ export function ModelConfigStep() {
                           borderColor: theme.colors.blue?.[6] || theme.colors.blue[5],
                         },
                         backgroundColor: isDark
-                          ? theme.colors.dark?.[7] || theme.colors.gray[8]
+                          ? theme.colors.dark?.[7] ?? theme.colors.gray[8]
                           : theme.white,
-                        border: `1px solid ${isDark ? theme.colors.dark?.[4] || theme.colors.gray[6] : theme.colors.gray[3]}`,
+                        border: `1px solid ${isDark ? theme.colors.dark?.[4] ?? theme.colors.gray[6] : theme.colors.gray[3]}`,
                         paddingRight: searchInput ? '36px' : undefined,
                       },
                     }}
