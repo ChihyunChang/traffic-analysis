@@ -310,7 +310,7 @@ export const taskService = {
               id: region.id || `region-${index}`,
               name: region.name || `Region ${index + 1}`,
               points: region.points || [],
-              roadType: region.roadType as RoadType | undefined,
+              roadType: region.roadType,
             }));
           }
         }
