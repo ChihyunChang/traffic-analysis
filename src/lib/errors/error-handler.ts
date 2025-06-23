@@ -19,7 +19,7 @@ export const ErrorType = {
   VALIDATION: 'VALIDATION',
 } as const;
 
-export type ErrorType = typeof ErrorType[keyof typeof ErrorType];
+export type ErrorType = (typeof ErrorType)[keyof typeof ErrorType];
 
 // Error severity levels
 export const ErrorSeverity = {
@@ -29,7 +29,7 @@ export const ErrorSeverity = {
   WARNING: 'warning',
 } as const;
 
-export type ErrorSeverity = typeof ErrorSeverity[keyof typeof ErrorSeverity];
+export type ErrorSeverity = (typeof ErrorSeverity)[keyof typeof ErrorSeverity];
 
 // Error context interface
 export interface ErrorContext {
@@ -73,27 +73,27 @@ function extractNestedErrorMessage(data: unknown): string {
   if (!data || typeof data !== 'object') {
     return 'Request failed';
   }
-  
+
   const errorData = data as Record<string, unknown>;
-  
+
   if (typeof errorData.message === 'string') {
     return errorData.message;
   }
-  
+
   if (typeof errorData.error === 'string') {
     return errorData.error;
   }
-  
+
   if (typeof errorData.message === 'object' && errorData.message) {
     const firstError = Object.values(errorData.message)[0];
     return typeof firstError === 'string' ? firstError : JSON.stringify(errorData.message);
   }
-  
+
   if (typeof errorData.error === 'object' && errorData.error) {
     const firstError = Object.values(errorData.error)[0];
     return typeof firstError === 'string' ? firstError : JSON.stringify(errorData.error);
   }
-  
+
   return 'Request failed';
 }
 
@@ -134,20 +134,20 @@ function handleAxiosApiError(error: AxiosError): {
 } {
   const status = error.response?.status ?? 0;
   const data = error.response?.data;
-  
-  const errorMessage = extractNestedErrorMessage(data) || error.message || 'Request failed';
-  
+
+  const errorMessage = extractNestedErrorMessage(data) ?? error.message ?? 'Request failed';
+
   return {
-    code: (data && typeof data === 'object' && 'code' in data && typeof data.code === 'string') 
-      ? data.code 
-      : `HTTP_${status}`,
-    details: (data && typeof data === 'object') 
-      ? (
-          ('details' in data && data.details as Record<string, unknown>) ||
-          ('errors' in data && data.errors as Record<string, unknown>) ||
+    code:
+      data && typeof data === 'object' && 'code' in data && typeof data.code === 'string'
+        ? data.code
+        : `HTTP_${status}`,
+    details:
+      data && typeof data === 'object'
+        ? ('details' in data && (data.details as Record<string, unknown>)) ||
+          ('errors' in data && (data.errors as Record<string, unknown>)) ||
           undefined
-        )
-      : undefined,
+        : undefined,
     message: errorMessage,
     type: getErrorTypeFromStatus(status),
   };
@@ -164,14 +164,14 @@ function handleAxiosError(error: AxiosError): {
   if (!error.response) {
     return handleAxiosNetworkError(error);
   }
-  
+
   const status = error.response.status;
-  
+
   // Timeout error
   if (error.code === 'ECONNABORTED' || status === 408 || status === 504) {
     return handleAxiosTimeoutError();
   }
-  
+
   // API error with response
   return handleAxiosApiError(error);
 }
@@ -258,23 +258,23 @@ export function extractErrorDetails(error: unknown): {
   if (error instanceof AxiosError) {
     return handleAxiosError(error);
   }
-  
+
   if (error instanceof ApiError) {
     return handleApiError(error);
   }
-  
+
   if (error instanceof z.ZodError) {
     return handleZodError(error);
   }
-  
+
   if (error instanceof Error) {
     return handleStandardError(error);
   }
-  
+
   if (typeof error === 'string') {
     return handleStringError(error);
   }
-  
+
   return handleUnknownError();
 }
 
