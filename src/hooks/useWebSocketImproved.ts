@@ -133,7 +133,7 @@ export const useWebSocketImproved = ({
       return;
     }
 
-    const interval = setInterval(() => {
+    const updateStats = () => {
       if (protocolRef.current && mountedRef.current) {
         // Use requestAnimationFrame to avoid blocking
         requestAnimationFrame(() => {
@@ -142,8 +142,9 @@ export const useWebSocketImproved = ({
           }
         });
       }
-    }, 2000); // Reduced frequency
+    };
 
+    const interval = setInterval(updateStats, 2000); // Reduced frequency
     return () => clearInterval(interval);
   }, [state]);
 
@@ -157,14 +158,16 @@ export const useWebSocketImproved = ({
   const handleMessage = useCallback((event: MessageEvent) => {
     if (!mountedRef.current || !protocolRef.current) return;
 
-    // Handle message asynchronously to avoid blocking
-    Promise.resolve().then(() => {
+    const processMessage = () => {
       if (mountedRef.current && protocolRef.current) {
         protocolRef.current.handleMessage(event).catch((error) => {
           console.error('Error handling message:', error);
         });
       }
-    });
+    };
+
+    // Handle message asynchronously to avoid blocking
+    Promise.resolve().then(processMessage);
   }, []);
 
   const handleError = useCallback((event: Event) => {
@@ -175,6 +178,33 @@ export const useWebSocketImproved = ({
 
     stateMachineRef.current.transition(ConnectionEvent.CONNECTION_ERROR, { error });
   }, []);
+
+  const showReconnectionNotification = useCallback((context: ConnectionContext) => {
+    notifications.show({
+      color: 'orange',
+      message: t('components:detection.reconnecting', {
+        current: context.retryCount + 1,
+        max: context.maxRetries,
+      }),
+      title: t('components:detection.webSocketDisconnected'),
+    });
+  }, [t]);
+
+  const showMaxRetriesNotification = useCallback(() => {
+    notifications.show({
+      color: 'red',
+      message: t('components:detection.maxReconnectReached'),
+      title: t('components:detection.connectionFailed'),
+    });
+  }, [t]);
+
+  const scheduleReconnection = useCallback((delay: number) => {
+    reconnectTimeoutRef.current = setTimeout(() => {
+      if (mountedRef.current && enabled) {
+        connect();
+      }
+    }, delay);
+  }, [enabled]);
 
   const handleClose = useCallback(
     (event: CloseEvent) => {
@@ -192,36 +222,17 @@ export const useWebSocketImproved = ({
       // Check if should retry
       if (stateMachineRef.current.shouldRetry()) {
         stateMachineRef.current.transition(ConnectionEvent.CLOSE);
-
-        // Show reconnection notification
-        notifications.show({
-          color: 'orange',
-          message: t('components:detection.reconnecting', {
-            current: context.retryCount + 1,
-            max: context.maxRetries,
-          }),
-          title: t('components:detection.webSocketDisconnected'),
-        });
-
-        // Schedule reconnection
+        showReconnectionNotification(context);
+        
         const delay = stateMachineRef.current.getRetryDelay();
-        reconnectTimeoutRef.current = setTimeout(() => {
-          if (mountedRef.current && enabled) {
-            connect();
-          }
-        }, delay);
+        scheduleReconnection(delay);
       } else {
         // Max retries reached
         stateMachineRef.current.transition(ConnectionEvent.MAX_RETRIES_REACHED);
-
-        notifications.show({
-          color: 'red',
-          message: t('components:detection.maxReconnectReached'),
-          title: t('components:detection.connectionFailed'),
-        });
+        showMaxRetriesNotification();
       }
     },
-    [enabled, t]
+    [enabled, t, showReconnectionNotification, showMaxRetriesNotification, scheduleReconnection]
   );
 
   // Connect function
@@ -298,40 +309,53 @@ export const useWebSocketImproved = ({
     protocolRef.current?.cleanup();
   }, [handleOpen, handleMessage, handleError, handleClose]);
 
+  const shouldConnect = (currentState: ConnectionState) => {
+    return currentState === ConnectionState.IDLE ||
+           currentState === ConnectionState.DISCONNECTED ||
+           currentState === ConnectionState.ERROR;
+  };
+
+  const shouldDisconnect = (currentState: ConnectionState) => {
+    return currentState === ConnectionState.CONNECTED ||
+           currentState === ConnectionState.CONNECTING ||
+           currentState === ConnectionState.RECONNECTING;
+  };
+
+  const scheduleConnection = (delay: number) => {
+    return setTimeout(() => {
+      if (mountedRef.current && enabled) {
+        connect();
+      }
+    }, delay);
+  };
+
   // Manage connection based on enabled state
   useEffect(() => {
     if (!url) return;
 
-    if (enabled) {
-      // Should be connected
-      if (
-        state === ConnectionState.IDLE ||
-        state === ConnectionState.DISCONNECTED ||
-        state === ConnectionState.ERROR
-      ) {
-        // Add initial delay for container readiness
-        const timer = setTimeout(
-          () => {
-            if (mountedRef.current && enabled) {
-              connect();
-            }
-          },
-          state === ConnectionState.IDLE ? 3000 : 1000
-        );
-
-        return () => clearTimeout(timer);
-      }
-    } else {
-      // Should be disconnected
-      if (
-        state === ConnectionState.CONNECTED ||
-        state === ConnectionState.CONNECTING ||
-        state === ConnectionState.RECONNECTING
-      ) {
-        disconnect();
-      }
+    if (enabled && shouldConnect(state)) {
+      // Add initial delay for container readiness
+      const delay = state === ConnectionState.IDLE ? 3000 : 1000;
+      const timer = scheduleConnection(delay);
+      return () => clearTimeout(timer);
+    } else if (!enabled && shouldDisconnect(state)) {
+      disconnect();
     }
   }, [enabled, url, state]); // Removed connect/disconnect from deps
+
+  const cleanupSocket = useCallback(() => {
+    if (socketRef.current) {
+      const socket = socketRef.current;
+      socket.removeEventListener('open', handleOpen);
+      socket.removeEventListener('message', handleMessage);
+      socket.removeEventListener('error', handleError);
+      socket.removeEventListener('close', handleClose);
+
+      if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) {
+        socket.close(1000, 'Component unmounting');
+      }
+    }
+  }, [handleOpen, handleMessage, handleError, handleClose]);
 
   // Cleanup on unmount only
   useEffect(() => {
@@ -339,21 +363,10 @@ export const useWebSocketImproved = ({
 
     return () => {
       mountedRef.current = false;
-      // Only disconnect on actual unmount
-      if (socketRef.current) {
-        const socket = socketRef.current;
-        socket.removeEventListener('open', handleOpen);
-        socket.removeEventListener('message', handleMessage);
-        socket.removeEventListener('error', handleError);
-        socket.removeEventListener('close', handleClose);
-
-        if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) {
-          socket.close(1000, 'Component unmounting');
-        }
-      }
+      cleanupSocket();
       protocolRef.current?.cleanup();
     };
-  }, []); // Empty deps - only run on mount/unmount
+  }, [cleanupSocket]); // Empty deps - only run on mount/unmount
 
   return {
     connect,

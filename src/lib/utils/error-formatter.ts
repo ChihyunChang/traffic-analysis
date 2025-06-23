@@ -30,23 +30,25 @@ function formatFieldName(field: string): string {
     .join(' ');
 }
 
-/**
- * Extract all error messages from a Django REST Framework error response
- */
-function extractDRFErrors(errors: DRFErrorResponse, parentField = ''): string[] {
+// Extract general error messages
+function extractGeneralErrors(errors: DRFErrorResponse): string[] {
   const messages: string[] = [];
-
-  // Handle general detail message
+  
   if (errors.detail && typeof errors.detail === 'string') {
     messages.push(errors.detail);
   }
-
-  // Handle non-field errors
+  
   if (errors.non_field_errors && Array.isArray(errors.non_field_errors)) {
     messages.push(...errors.non_field_errors);
   }
+  
+  return messages;
+}
 
-  // Handle field-specific errors
+// Extract field-specific error messages
+function extractFieldErrors(errors: DRFErrorResponse, parentField = ''): string[] {
+  const messages: string[] = [];
+  
   Object.entries(errors).forEach(([field, value]) => {
     if (field === 'detail' || field === 'non_field_errors') return;
 
@@ -67,8 +69,17 @@ function extractDRFErrors(errors: DRFErrorResponse, parentField = ''): string[] 
       messages.push(...nestedErrors);
     }
   });
-
+  
   return messages;
+}
+
+/**
+ * Extract all error messages from a Django REST Framework error response
+ */
+function extractDRFErrors(errors: DRFErrorResponse, parentField = ''): string[] {
+  const generalErrors = extractGeneralErrors(errors);
+  const fieldErrors = extractFieldErrors(errors, parentField);
+  return [...generalErrors, ...fieldErrors];
 }
 
 export class ErrorFormatter {
@@ -180,90 +191,93 @@ export class ErrorFormatter {
     };
   }
 
+  // Handle network errors
+  private static formatNetworkError(axiosError: AxiosError): FormattedError {
+    if (axiosError.code === 'ECONNABORTED') {
+      return {
+        message: 'The request took too long to complete. Please check your connection and try again.',
+        title: 'Request Timeout',
+        type: 'network'
+      };
+    }
+    
+    return {
+      details: [axiosError.message || 'Network request failed'],
+      message: 'Unable to connect to the server. Please check your internet connection.',
+      title: 'Network Error',
+      type: 'network'
+    };
+  }
+
+  // Get status-specific error messages
+  private static getStatusErrorMessages(status: number): { message: string; title: string } {
+    switch (status) {
+      case 400:
+        return { message: 'Invalid data sent to server', title: 'Validation Error' };
+      case 401:
+        return { message: 'Please log in to continue', title: 'Authentication Required' };
+      case 403:
+        return { message: 'You don\'t have permission to access this resource', title: 'Permission Denied' };
+      case 404:
+        return { message: 'The requested resource does not exist', title: 'Not Found' };
+      case 409:
+        return { message: 'The request conflicts with the current state', title: 'Conflict' };
+      case 422:
+        return { message: 'The provided data is invalid', title: 'Invalid Data' };
+      case 500:
+        return { message: 'Something went wrong on our end', title: 'Server Error' };
+      case 502:
+      case 503:
+        return { message: 'Please try again later', title: 'Service Unavailable' };
+      default:
+        return { message: 'An error occurred while processing your request.', title: 'Request Failed' };
+    }
+  }
+
+  // Format error messages from response data
+  private static formatResponseErrors(data: DRFErrorResponse): { details?: string[]; message: string } {
+    const errors = extractDRFErrors(data);
+    
+    if (errors.length === 0) {
+      return { message: 'An error occurred while processing your request.' };
+    }
+    
+    if (errors.length === 1) {
+      return { message: errors[0] };
+    }
+    
+    return {
+      details: errors.slice(1),
+      message: errors[0]
+    };
+  }
+
   /**
    * Format Axios/API errors
    */
   private static formatAxiosError(axiosError: AxiosError<DRFErrorResponse>): FormattedError {
     // Network or timeout errors
     if (!axiosError.response) {
-      if (axiosError.code === 'ECONNABORTED') {
-        return {
-          message: 'The request took too long to complete. Please check your connection and try again.',
-          title: 'Request Timeout',
-          type: 'network'
-        };
-      }
-      return {
-        details: [axiosError.message || 'Network request failed'],
-        message: 'Unable to connect to the server. Please check your internet connection.',
-        title: 'Network Error',
-        type: 'network'
-      };
+      return this.formatNetworkError(axiosError);
     }
 
     const { status, data } = axiosError.response;
-
-    // Handle different status codes
-    let title = 'Request Failed';
-    let message = 'An error occurred while processing your request.';
+    const statusMessages = this.getStatusErrorMessages(status);
     
-    switch (status) {
-      case 400:
-        title = 'Validation Error';
-        message = 'Invalid data sent to server';
-        break;
-      case 401:
-        title = 'Authentication Required';
-        message = 'Please log in to continue';
-        break;
-      case 403:
-        title = 'Permission Denied';
-        message = 'You don\'t have permission to access this resource';
-        break;
-      case 404:
-        title = 'Not Found';
-        message = 'The requested resource does not exist';
-        break;
-      case 409:
-        title = 'Conflict';
-        message = 'The request conflicts with the current state';
-        break;
-      case 422:
-        title = 'Invalid Data';
-        message = 'The provided data is invalid';
-        break;
-      case 500:
-        title = 'Server Error';
-        message = 'Something went wrong on our end';
-        break;
-      case 502:
-      case 503:
-        title = 'Service Unavailable';
-        message = 'Please try again later';
-        break;
-    }
-
     // Extract error messages from response data
+    let finalMessage = statusMessages.message;
     let details: string[] | undefined;
+    
     if (data && typeof data === 'object') {
-      const errors = extractDRFErrors(data);
-      
-      if (errors.length > 0) {
-        // For single error, use it as the message
-        if (errors.length === 1) {
-          message = errors[0];
-        } else {
-          // For multiple errors, use first as message and rest as details
-          message = errors[0];
-          details = errors.slice(1);
-        }
-      }
+      const responseErrors = this.formatResponseErrors(data);
+      finalMessage = responseErrors.message;
+      details = responseErrors.details;
     }
 
     return {
       details,
-      message,
-      title,
+      message: finalMessage,
+      title: statusMessages.title,
       type: 'api'
     };
   }

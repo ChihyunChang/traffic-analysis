@@ -68,6 +68,186 @@ function getErrorTypeFromStatus(status: number): ErrorType {
   return errorTypeMap[status] || ErrorType.UNKNOWN;
 }
 
+// Extract message from nested error objects
+function extractNestedErrorMessage(data: unknown): string {
+  if (!data || typeof data !== 'object') {
+    return 'Request failed';
+  }
+  
+  const errorData = data as Record<string, unknown>;
+  
+  if (typeof errorData.message === 'string') {
+    return errorData.message;
+  }
+  
+  if (typeof errorData.error === 'string') {
+    return errorData.error;
+  }
+  
+  if (typeof errorData.message === 'object' && errorData.message) {
+    const firstError = Object.values(errorData.message)[0];
+    return typeof firstError === 'string' ? firstError : JSON.stringify(errorData.message);
+  }
+  
+  if (typeof errorData.error === 'object' && errorData.error) {
+    const firstError = Object.values(errorData.error)[0];
+    return typeof firstError === 'string' ? firstError : JSON.stringify(errorData.error);
+  }
+  
+  return 'Request failed';
+}
+
+// Handle Axios network errors
+function handleAxiosNetworkError(error: AxiosError): {
+  message: string;
+  type: ErrorType;
+  code?: string;
+  details?: Record<string, unknown>;
+} {
+  return {
+    code: 'NETWORK_ERROR',
+    message: error.message || 'Network connection failed',
+    type: ErrorType.NETWORK,
+  };
+}
+
+// Handle Axios timeout errors
+function handleAxiosTimeoutError(): {
+  message: string;
+  type: ErrorType;
+  code?: string;
+  details?: Record<string, unknown>;
+} {
+  return {
+    code: 'TIMEOUT',
+    message: 'Request timed out. Please try again.',
+    type: ErrorType.TIMEOUT,
+  };
+}
+
+// Handle Axios API response errors
+function handleAxiosApiError(error: AxiosError): {
+  message: string;
+  type: ErrorType;
+  code?: string;
+  details?: Record<string, unknown>;
+} {
+  const status = error.response?.status || 0;
+  const data = error.response?.data;
+  
+  const errorMessage = extractNestedErrorMessage(data) || error.message || 'Request failed';
+  
+  return {
+    code: (data && typeof data === 'object' && 'code' in data && typeof data.code === 'string') 
+      ? data.code 
+      : `HTTP_${status}`,
+    details: (data && typeof data === 'object') 
+      ? (
+          ('details' in data && data.details as Record<string, unknown>) ||
+          ('errors' in data && data.errors as Record<string, unknown>) ||
+          undefined
+        )
+      : undefined,
+    message: errorMessage,
+    type: getErrorTypeFromStatus(status),
+  };
+}
+
+// Handle Axios errors
+function handleAxiosError(error: AxiosError): {
+  message: string;
+  type: ErrorType;
+  code?: string;
+  details?: Record<string, unknown>;
+} {
+  // Network error (no response)
+  if (!error.response) {
+    return handleAxiosNetworkError(error);
+  }
+  
+  const status = error.response.status;
+  
+  // Timeout error
+  if (error.code === 'ECONNABORTED' || status === 408 || status === 504) {
+    return handleAxiosTimeoutError();
+  }
+  
+  // API error with response
+  return handleAxiosApiError(error);
+}
+
+// Handle Zod validation errors
+function handleZodError(error: z.ZodError): {
+  message: string;
+  type: ErrorType;
+  code?: string;
+  details?: Record<string, unknown>;
+} {
+  const issues = error.errors.map((e) => `${e.path.join('.')}: ${e.message}`);
+  return {
+    code: 'VALIDATION_ERROR',
+    details: { issues },
+    message: issues.length === 1 ? issues[0] : 'Validation failed',
+    type: ErrorType.VALIDATION,
+  };
+}
+
+// Handle ApiError (custom API error class)
+function handleApiError(error: ApiError): {
+  message: string;
+  type: ErrorType;
+  code?: string;
+  details?: Record<string, unknown>;
+} {
+  return {
+    code: error.data?.code,
+    details: error.data?.details,
+    message: error.message,
+    type: getErrorTypeFromStatus(error.status),
+  };
+}
+
+// Handle standard Error instances
+function handleStandardError(error: Error): {
+  message: string;
+  type: ErrorType;
+  code?: string;
+  details?: Record<string, unknown>;
+} {
+  return {
+    code: error.name,
+    message: error.message,
+    type: ErrorType.UNKNOWN,
+  };
+}
+
+// Handle string errors
+function handleStringError(error: string): {
+  message: string;
+  type: ErrorType;
+  code?: string;
+  details?: Record<string, unknown>;
+} {
+  return {
+    message: error,
+    type: ErrorType.UNKNOWN,
+  };
+}
+
+// Handle unknown errors
+function handleUnknownError(): {
+  message: string;
+  type: ErrorType;
+  code?: string;
+  details?: Record<string, unknown>;
+} {
+  return {
+    code: 'UNKNOWN_ERROR',
+    message: 'An unexpected error occurred',
+    type: ErrorType.UNKNOWN,
+  };
+}
+
 // Extract error details from various error types
 export function extractErrorDetails(error: unknown): {
   message: string;
@@ -75,101 +255,27 @@ export function extractErrorDetails(error: unknown): {
   code?: string;
   details?: Record<string, unknown>;
 } {
-  // Handle Axios errors
   if (error instanceof AxiosError) {
-    const status = error.response?.status || 0;
-    const data = error.response?.data;
-
-    // Network error (no response)
-    if (!error.response) {
-      return {
-        code: 'NETWORK_ERROR',
-        message: error.message || 'Network connection failed',
-        type: ErrorType.NETWORK,
-      };
-    }
-
-    // Timeout error
-    if (error.code === 'ECONNABORTED' || status === 408 || status === 504) {
-      return {
-        code: 'TIMEOUT',
-        message: 'Request timed out. Please try again.',
-        type: ErrorType.TIMEOUT,
-      };
-    }
-
-    // API error with response
-    // Handle case where message/error might be an object (e.g., field validation errors)
-    let errorMessage = 'Request failed';
-    
-    if (typeof data?.message === 'string') {
-      errorMessage = data.message;
-    } else if (typeof data?.error === 'string') {
-      errorMessage = data.error;
-    } else if (typeof data?.message === 'object' && data?.message) {
-      // Handle field-specific errors like {email: "Email already exists"}
-      const firstError = Object.values(data.message)[0];
-      errorMessage = typeof firstError === 'string' ? firstError : JSON.stringify(data.message);
-    } else if (typeof data?.error === 'object' && data?.error) {
-      // Handle field-specific errors in error field
-      const firstError = Object.values(data.error)[0];
-      errorMessage = typeof firstError === 'string' ? firstError : JSON.stringify(data.error);
-    } else if (error.message) {
-      errorMessage = error.message;
-    }
-    
-    return {
-      code: data?.code || `HTTP_${status}`,
-      details: data?.details || data?.errors,
-      message: errorMessage,
-      type: getErrorTypeFromStatus(status),
-    };
+    return handleAxiosError(error);
   }
-
-  // Handle ApiError (custom API error class)
+  
   if (error instanceof ApiError) {
-    return {
-      code: error.data?.code,
-      details: error.data?.details,
-      message: error.message,
-      type: getErrorTypeFromStatus(error.status),
-    };
+    return handleApiError(error);
   }
-
-  // Handle Zod validation errors
+  
   if (error instanceof z.ZodError) {
-    const issues = error.errors.map((e) => `${e.path.join('.')}: ${e.message}`);
-    return {
-      code: 'VALIDATION_ERROR',
-      details: { issues },
-      message: issues.length === 1 ? issues[0] : 'Validation failed',
-      type: ErrorType.VALIDATION,
-    };
+    return handleZodError(error);
   }
-
-  // Handle standard Error
+  
   if (error instanceof Error) {
-    return {
-      code: error.name,
-      message: error.message,
-      type: ErrorType.UNKNOWN,
-    };
+    return handleStandardError(error);
   }
-
-  // Handle string errors
+  
   if (typeof error === 'string') {
-    return {
-      message: error,
-      type: ErrorType.UNKNOWN,
-    };
+    return handleStringError(error);
   }
-
-  // Fallback for unknown errors
-  return {
-    code: 'UNKNOWN_ERROR',
-    message: 'An unexpected error occurred',
-    type: ErrorType.UNKNOWN,
-  };
+  
+  return handleUnknownError();
 }
 
 // Get user-friendly error message based on error type and context
