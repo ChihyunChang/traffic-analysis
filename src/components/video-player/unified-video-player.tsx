@@ -351,7 +351,7 @@ export function UnifiedVideoPlayer({
           progress: 100,
           state: 'ready',
         });
-      } catch (error) {
+      } catch {
         setLoadingStatus({
           message: 'Failed to process video. Please try another file.',
           progress: 0,
@@ -555,7 +555,9 @@ export function UnifiedVideoPlayer({
                 // Seeking completed
               }}
               crossOrigin="anonymous"
-            />
+            >
+              <track kind="captions" src="" label="Captions" />
+            </video>
           </Box>
         )}
       </Paper>

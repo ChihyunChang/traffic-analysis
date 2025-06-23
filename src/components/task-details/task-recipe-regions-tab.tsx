@@ -389,9 +389,7 @@ export function TaskRecipeRegionsTab({ recipe }: TaskRecipeRegionsTabProps) {
           >
             <Group justify="space-between" mb="md">
               <Title order={5}>
-                {getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAIN_DETECTION
-                  ? t('recipes:details.definedRegions')
-                  : t('recipes:details.definedRegions')}
+                {t('recipes:details.definedRegions')}
               </Title>
               <Badge size="sm" variant="light" color="blue">
                 {`${recipe.regions?.length || 0} ${t('recipes:details.regions')}`}

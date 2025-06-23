@@ -76,10 +76,7 @@ viewportPadding: 80,
           ...modalProps.styles.body,
           display: 'flex',
           flexDirection: 'column',
-          padding: 0,
           overflow: 'hidden',
-        },
-        inner: {
           padding: 0,
         },
         header: {
@@ -87,6 +84,9 @@ viewportPadding: 80,
           flexShrink: 0,
           padding: '1rem',
           paddingBottom: theme.spacing.md,
+        },
+        inner: {
+          padding: 0,
         },
       }}
     >

@@ -37,8 +37,8 @@ export async function convertExtractedFrameToFile(extractedFrame: string | null)
   } catch (error) {
     handleError(error, {
       action: 'convert',
-      resource: 'extracted_frame',
-      details: { functionName: 'convertExtractedFrameToFile' }
+      details: { functionName: 'convertExtractedFrameToFile' },
+      resource: 'extracted_frame'
     }, {
       showNotification: false, // Don't show notification for this utility function
     });

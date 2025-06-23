@@ -84,74 +84,6 @@ export class ModelParser {
 
       // If still no files found, create a basic config from the model file itself
       if (!labelFile && !configFile) {
-        // Look for any model files to infer task type
-        const modelFiles = Object.keys(zipContent.files).filter(
-          (name) =>
-            name.endsWith('.onnx') ||
-            name.endsWith('.pt') ||
-            name.endsWith('.pth') ||
-            name.endsWith('.pb') ||
-            name.endsWith('.tflite')
-        );
-
-        // TODO: remove this is for mock
-        if (modelFiles.length > 0) {
-          // Create a basic config based on file name
-          const modelFileName = modelFiles[0];
-          const baseName = modelFileName.split('/').pop()?.split('.')[0] || 'model';
-
-          // Infer task type from filename
-          let taskType: string | undefined;
-          if (baseName.toLowerCase().includes('train') || baseName.toLowerCase().includes('rail')) {
-            taskType = 'trainDetection';
-          } else if (
-            baseName.toLowerCase().includes('traffic') ||
-            baseName.toLowerCase().includes('vehicle')
-          ) {
-            taskType = 'trafficStatistics';
-          }
-          // If we can't infer, leave taskType undefined so user must select
-
-          // Create default labels based on task type (only if task type is determined)
-          const defaultLabels =
-            taskType === 'trainDetection'
-              ? ['train', 'rail', 'platform']
-              : taskType === 'trafficStatistics'
-                ? ['vehicle']
-                : []; // No labels when task type is unknown - user must select task first
-
-          // Try to extract model_id from filename
-          let modelId: number | undefined;
-          const filenameMatch = file.name.match(/model[_-]?(\d+)/i);
-          if (filenameMatch) {
-            modelId = parseInt(filenameMatch[1], 10);
-          }
-
-          // Create a minimal config
-          const modelConfig: ModelConfig = {
-            id: modelId,
-            kind: taskType || '',
-            // No default description - let user decide
-            labels: defaultLabels.map((name, index) => ({
-              areaThreshold: 0,
-              color: this.generateDefaultColor(index),
-              confidence: 0.5,
-              enabled: false,
-              heightThreshold: 32,
-              id: uuidv4(),
-              name,
-              widthThreshold: 32,
-            })),
-            name: baseName.replace(/_/g, ' '),
-          };
-
-          return {
-            config: modelConfig,
-            labelFile: defaultLabels,
-            success: true,
-          };
-        }
-
         return {
           error: 'noConfigurationFound', // Return translation key instead of hardcoded message
           success: false,
@@ -160,7 +92,7 @@ export class ModelParser {
 
       // Parse available files
       let labels: string[] = [];
-      let configJson: Partial<ModelConfig> & { 
+      let configJson: Partial<ModelConfig> & {
         labels?: (string | ModelLabel)[];
         model_id?: number | string;
         modelId?: number;
@@ -208,13 +140,13 @@ export class ModelParser {
 
       // Create model config with defaults
       const baseName = configJson.name || file.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' ');
-      
+
       // Extract model_id from config if available, otherwise try to extract from filename
       let modelId = configJson.id || configJson.model_id;
       if (!modelId && typeof configJson.modelId === 'number') {
         modelId = configJson.modelId;
       }
-      
+
       // If still no model_id, try to extract from filename (e.g., "model_1234.zip" -> 1234)
       if (!modelId) {
         const filenameMatch = file.name.match(/model[_-]?(\d+)/i);
@@ -222,7 +154,7 @@ export class ModelParser {
           modelId = parseInt(filenameMatch[1], 10);
         }
       }
-      
+
       const modelConfig: ModelConfig = {
         algorithm: configJson.algorithm,
         created_time: configJson.created_time,

@@ -55,7 +55,7 @@ export function useAuthenticatedImage(url: string): [HTMLImageElement | undefine
         };
         
         img.src = objectUrl;
-      } catch (error) {
+      } catch {
         setStatus('failed');
       }
     };

@@ -376,7 +376,9 @@ export function FFmpegVideoPlayer({
           style={{ display: 'block' }}
           onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
           onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
-        />
+        >
+          <track kind="captions" src="" label="Captions" />
+        </video>
       </Paper>
 
       {onFrameCaptured && videoReady && (

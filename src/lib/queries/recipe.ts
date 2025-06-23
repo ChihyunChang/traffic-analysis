@@ -76,8 +76,8 @@ export function useRecipesPaginated(params: RecipePaginationParams = {}) {
       } catch (error) {
         const standardError = handleError(error, {
           action: 'fetch',
-          resource: 'recipes',
           details: { params },
+          resource: 'recipes',
         });
         throw new Error(standardError.message);
       }
@@ -177,8 +177,8 @@ export function useDeleteRecipe() {
       } catch (error) {
         const standardError = handleError(error, {
           action: 'delete',
-          resource: 'recipe',
           details: { recipeId: id },
+          resource: 'recipe',
         });
         throw new Error(standardError.message);
       }
@@ -212,24 +212,6 @@ export function useUploadVideo() {
   });
 }
 
-// Get recommended models for a specific task type
-export function useRecommendedModels(taskType?: string) {
-  return useQuery({
-    enabled: !!taskType,
-    queryFn: async () => {
-      if (!taskType) return [];
-
-      // TODO: Implement actual API call when backend is ready
-      throw new Error('useRecommendedModels: API not implemented. Please connect to real backend.');
-
-      // Example of future implementation:
-      // const { data } = await clients.v1.private.get(`/models/recommended?taskType=${taskType}`);
-      // return data.models;
-    },
-    queryKey: ['recommendedModels', taskType],
-  });
-}
-
 // Hook for updating a recipe
 export function useUpdateRecipe() {
   const queryClient = useQueryClient();
@@ -252,8 +234,8 @@ export function useUpdateRecipe() {
       } catch (error) {
         const standardError = handleError(error, {
           action: 'update',
-          resource: 'recipe',
           details: { recipeId: id },
+          resource: 'recipe',
         });
         throw new Error(standardError.message);
       }
@@ -280,8 +262,8 @@ export function useExportRecipe() {
       } catch (error) {
         const standardError = handleError(error, {
           action: 'export',
-          resource: 'recipe',
           details: { recipeId },
+          resource: 'recipe',
         });
         throw new Error(standardError.message);
       }
@@ -316,8 +298,8 @@ export function useImportRecipe() {
       } catch (error) {
         const standardError = handleError(error, {
           action: 'import',
-          resource: 'recipe',
           details: { fileName: file.name, fileSize: file.size },
+          resource: 'recipe',
         });
         throw new Error(standardError.message);
       }

@@ -404,7 +404,7 @@ export function Layout({ children }: LayoutProps) {
               mt="auto"
               pt="md"
               style={{
-                borderTop: `1px solid ${isDark ? getThemeColor('ui.border') : getThemeColor('ui.border')}`,
+                borderTop: `1px solid ${isDark ? theme.colors.gray[6] : theme.colors.gray[3]}`,
                 opacity: sidebarExpanded ? 1 : 0,
                 transition: 'opacity 300ms ease',
               }}

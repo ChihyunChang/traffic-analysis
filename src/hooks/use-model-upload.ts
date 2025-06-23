@@ -134,12 +134,12 @@ export function useModelUpload() {
   const handleDelete = useCallback(
     (id: string, onConfirm?: () => void) => {
       const model = models.find((m) => m.id === id);
-      if (!model) return model;
+      if (!model) return null;
 
       // Call the onConfirm callback if provided (for new confirmation dialog)
       if (onConfirm) {
         onConfirm();
-        return model;
+        return;
       }
 
       // Otherwise, just remove the model directly
@@ -149,7 +149,6 @@ export function useModelUpload() {
         message: t("models:notification.delete_success_message"),
         title: t("models:notification.delete_success"),
       });
-      return model;
     },
     [models, removeModel, t]
   );

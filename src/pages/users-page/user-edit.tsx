@@ -63,21 +63,21 @@ export function UserEdit({ user, opened, onClose, onSuccess }: UserEditProps) {
         body: {
           display: 'flex',
           flexDirection: 'column',
-          padding: 0,
           overflow: 'hidden',
+          padding: 0,
         },
         content: {
           backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
           display: 'flex',
           flexDirection: 'column',
         },
-        inner: {
-          padding: 0,
-        },
         header: {
           backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
           borderBottom: 'none',
           paddingBottom: theme.spacing.md,
+        },
+        inner: {
+          padding: 0,
         },
       }}
     >

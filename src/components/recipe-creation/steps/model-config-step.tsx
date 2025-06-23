@@ -450,7 +450,7 @@ export function ModelConfigStep() {
     );
 
     // Create the UI labels with proper enabled state
-    const uiLabels = modelLabels.map((modelLabel) => {
+    const uiLabels = modelLabels.map((modelLabel: UIModelLabel) => {
       const isEnabled = recipeLabelNames.has(modelLabel.name.toLowerCase());
 
       // Find the recipe label to preserve user's custom settings

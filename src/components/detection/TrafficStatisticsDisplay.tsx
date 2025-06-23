@@ -53,7 +53,7 @@ export const TrafficStatisticsDisplay: React.FC<TrafficStatisticsDisplayProps> =
     results.forEach((result) => {
       Object.keys(result.counts).forEach((type) => types.add(type));
     });
-    return Array.from(types).sort();
+    return Array.from(types).sort((a, b) => a.localeCompare(b));
   }, [results]);
 
   // Extract colors from labels and build a comprehensive color map

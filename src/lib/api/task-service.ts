@@ -1,16 +1,17 @@
 import type { AxiosRequestConfig } from 'axios';
 
 import type {
+  CreateTaskRequest,
   Recipe as APIRecipe,
   Task as APITask,
-  CreateTaskRequest,
-  TaskStatusResponse,
   TasksResponse,
+  TaskStatusResponse,
   UpdateTaskRequest,
 } from '../../types/api';
 import type { PaginatedResponse, TaskPaginationParams } from '../../types/pagination';
 import type { Recipe, RoadType } from '../../types/recipe';
-import type { TaskFilter, TaskStats, Task as UITask } from '../../types/task';
+import type { Task as UITask,TaskFilter, TaskStats } from '../../types/task';
+import { handleError } from '../errors/error-handler';
 import { parseAPIRecipeToUI } from '../recipe-parser';
 import type { APIRecipeResponse } from '../validator/recipe';
 import type {
@@ -136,67 +137,92 @@ function mapFromAPITask(apiTask: APITask): UITask {
 
 export const taskService = {
   async createTask(taskData: Partial<UITask>, config?: AxiosRequestConfig): Promise<UITask> {
-    // Real API call
-    const apiTaskData = mapToAPITask(taskData);
-    const { data } = await api.post<APITask>('/tasks', apiTaskData, config);
-    return mapFromAPITask(data);
+    try {
+      // Real API call
+      const apiTaskData = mapToAPITask(taskData);
+      const { data } = await api.post<APITask>('/tasks', apiTaskData, config);
+      return mapFromAPITask(data);
+    } catch (error) {
+      handleError(error, { action: 'create', resource: 'task' });
+      throw error;
+    }
   },
 
   async createTaskFromRecipe(recipeId: string, config?: AxiosRequestConfig): Promise<UITask> {
-    // Create a task from a recipe and automatically start it
-    const taskData: CreateTaskRequest = {
-      description: `Automatically created from recipe ${recipeId}`,
-      // Default license
-      folder: '/',
+    try {
+      // Create a task from a recipe and automatically start it
+      const taskData: CreateTaskRequest = {
+        description: `Automatically created from recipe ${recipeId}`,
+        // Default license
+        folder: '/',
 
-      // Default folder
-      kind: 'intersection',
+        // Default folder
+        kind: 'intersection',
 
-      licenses_id: 1,
+        licenses_id: 1,
 
-      name: `Task from Recipe ${recipeId}`,
-      recipes_id: parseInt(recipeId), // Default kind, should be determined by recipe
-      task_directly: true, // Start immediately
-    };
+        name: `Task from Recipe ${recipeId}`,
+        recipes_id: parseInt(recipeId), // Default kind, should be determined by recipe
+        task_directly: true, // Start immediately
+      };
 
-    const { data } = await api.post<APITask>('/tasks', taskData, config);
-    const task = mapFromAPITask(data);
+      const { data } = await api.post<APITask>('/tasks', taskData, config);
+      const task = mapFromAPITask(data);
 
-    // If task was created but not started, start it
-    if (task.status === 'not_started' || task.status === 'pending') {
-      return this.startTask(task.id.toString(), config);
+      // If task was created but not started, start it
+      if (task.status === 'not_started' || task.status === 'pending') {
+        return this.startTask(task.id.toString(), config);
+      }
+
+      return task;
+    } catch (error) {
+      handleError(error, { action: 'create from recipe', resource: 'task' });
+      throw error;
     }
-
-    return task;
   },
 
   async deleteTask(taskId: string, config?: AxiosRequestConfig): Promise<void> {
-    // Real API call
-    await api.delete(`/tasks/${taskId}`, config);
+    try {
+      // Real API call
+      await api.delete(`/tasks/${taskId}`, config);
+    } catch (error) {
+      handleError(error, { action: 'delete', resource: 'task' });
+      throw error;
+    }
   },
 
   // Download task results
   async downloadTaskResults(taskId: string): Promise<{ blob: Blob; filename?: string }> {
-    const response = await api.get(`/tasks/${taskId}/download`, {
-      responseType: 'blob',
-    });
+    try {
+      const response = await api.get(`/tasks/${taskId}/download`, {
+        responseType: 'blob',
+      });
 
-    // Try to get filename from Content-Disposition header
-    let filename: string | undefined;
-    const contentDisposition = response.headers['content-disposition'];
-    if (contentDisposition) {
-      const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-      if (filenameMatch && filenameMatch[1]) {
-        filename = filenameMatch[1].replace(/['"]/g, '');
+      // Try to get filename from Content-Disposition header
+      let filename: string | undefined;
+      const contentDisposition = response.headers['content-disposition'];
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+        if (filenameMatch && filenameMatch[1]) {
+          filename = filenameMatch[1].replace(/['"]/g, '');
+        }
       }
-    }
 
-    return { blob: response.data, filename };
+      return { blob: response.data, filename };
+    } catch (error) {
+      handleError(error, { action: 'download results', resource: 'task' });
+      throw error;
+    }
   },
 
   async getTask(id: string): Promise<UITask> {
-    const { data } = await api.get<APITask>(`/tasks/${id}`);
-    return mapFromAPITask(data);
+    try {
+      const { data } = await api.get<APITask>(`/tasks/${id}`);
+      return mapFromAPITask(data);
+    } catch (error) {
+      handleError(error, { action: 'fetch', resource: 'task' });
+      throw error;
+    }
   },
 
   // Alias for getTask
@@ -361,86 +387,116 @@ export const taskService = {
 
       return recipe;
     } catch (error) {
-      console.error('Failed to get task recipe:', error);
+      handleError(error, { action: 'fetch recipe', resource: 'task' });
       throw error;
     }
   },
 
   async getTaskStats(): Promise<TaskStats> {
-    // Get all tasks to calculate stats
-    const tasks = await this.getTasks();
+    try {
+      // Get all tasks to calculate stats
+      const tasks = await this.getTasks();
 
-    const stats: TaskStats = {
-      completed: 0,
-      failed: 0,
-      not_started: 0,
-      pending: 0,
-      running: 0,
-      stopped: 0,
-      total: tasks.length,
-    };
+      const stats: TaskStats = {
+        completed: 0,
+        failed: 0,
+        not_started: 0,
+        pending: 0,
+        running: 0,
+        stopped: 0,
+        total: tasks.length,
+      };
 
-    tasks.forEach((task) => {
-      if (task.status === 'not_started') stats.not_started++;
-      if (task.status === 'pending') stats.pending++;
-      if (task.status === 'running') stats.running++;
-      if (task.status === 'completed') stats.completed++;
-      if (task.status === 'failed') stats.failed++;
-      if (task.status === 'stopped') stats.stopped++;
-    });
+      tasks.forEach((task) => {
+        if (task.status === 'not_started') stats.not_started++;
+        if (task.status === 'pending') stats.pending++;
+        if (task.status === 'running') stats.running++;
+        if (task.status === 'completed') stats.completed++;
+        if (task.status === 'failed') stats.failed++;
+        if (task.status === 'stopped') stats.stopped++;
+      });
 
-    return stats;
+      return stats;
+    } catch (error) {
+      handleError(error, { action: 'fetch stats', resource: 'task' });
+      throw error;
+    }
   },
 
   async getTaskStatus(taskId: string, config?: AxiosRequestConfig): Promise<TaskStatusResponse> {
-    // Call the status endpoint to get detailed progress information
-    const { data } = await api.post<TaskStatusResponse>(`/tasks/${taskId}/status`, {}, config);
-    return data;
+    try {
+      // Call the status endpoint to get detailed progress information
+      const { data } = await api.post<TaskStatusResponse>(`/tasks/${taskId}/status`, {}, config);
+      return data;
+    } catch (error) {
+      handleError(error, { action: 'fetch status', resource: 'task' });
+      throw error;
+    }
   },
 
   async getTasks(filter?: TaskFilter): Promise<UITask[]> {
-    const { data } = await api.get<TasksResponse>('/tasks', {
-      params: {
-        page_size: 'all',
-        // Apply filters if provided
-        ...(filter?.status && filter.status.length > 0 && { status: filter.status.join(',') }),
-        ...(filter?.priority &&
-          filter.priority.length > 0 && { priority: filter.priority.join(',') }),
-        ...(filter?.search && { search: filter.search }),
-        ...(filter?.userId && { user_id: filter.userId }),
-        ...(filter?.dateRange && {
-          created_after: filter.dateRange.from.toISOString(),
-          created_before: filter.dateRange.to.toISOString(),
-        }),
-      },
-    });
-    return data.results.map(mapFromAPITask);
+    try {
+      const { data } = await api.get<TasksResponse>('/tasks', {
+        params: {
+          page_size: 'all',
+          // Apply filters if provided
+          ...(filter?.status && filter.status.length > 0 && { status: filter.status.join(',') }),
+          ...(filter?.priority &&
+            filter.priority.length > 0 && { priority: filter.priority.join(',') }),
+          ...(filter?.search && { search: filter.search }),
+          ...(filter?.userId && { user_id: filter.userId }),
+          ...(filter?.dateRange && {
+            created_after: filter.dateRange.from.toISOString(),
+            created_before: filter.dateRange.to.toISOString(),
+          }),
+        },
+      });
+      return data.results.map(mapFromAPITask);
+    } catch (error) {
+      handleError(error, { action: 'fetch list', resource: 'tasks' });
+      throw error;
+    }
   },
 
   async getTasksPaginated(params: TaskPaginationParams = {}): Promise<PaginatedResponse<UITask>> {
-    const { data } = await api.get<TasksResponse>('/tasks', { params });
+    try {
+      const { data } = await api.get<TasksResponse>('/tasks', { params });
 
-    // API should always return TasksResponse format
-    return {
-      count: data.count || 0,
-      next: data.next || null,
-      previous: data.previous || null,
-      results: data.results.map(mapFromAPITask),
-    };
+      // API should always return TasksResponse format
+      return {
+        count: data.count || 0,
+        next: data.next || null,
+        previous: data.previous || null,
+        results: data.results.map(mapFromAPITask),
+      };
+    } catch (error) {
+      handleError(error, { action: 'fetch paginated list', resource: 'tasks' });
+      throw error;
+    }
   },
 
   async startTask(taskId: string, config?: AxiosRequestConfig): Promise<UITask> {
-    // Real API call
-    await api.post(`/tasks/${taskId}/start`, undefined, config);
-    const { data } = await api.get<APITask>(`/tasks/${taskId}`, config);
-    return mapFromAPITask(data);
+    try {
+      // Real API call
+      await api.post(`/tasks/${taskId}/start`, undefined, config);
+      const { data } = await api.get<APITask>(`/tasks/${taskId}`, config);
+      return mapFromAPITask(data);
+    } catch (error) {
+      handleError(error, { action: 'start', resource: 'task' });
+      throw error;
+    }
   },
 
   async stopTask(taskId: string, config?: AxiosRequestConfig): Promise<UITask> {
-    // Real API call
-    await api.post(`/tasks/${taskId}/stop`, undefined, config);
-    const { data } = await api.get<APITask>(`/tasks/${taskId}`, config);
-    return mapFromAPITask(data);
+    try {
+      // Real API call
+      await api.post(`/tasks/${taskId}/stop`, undefined, config);
+      const { data } = await api.get<APITask>(`/tasks/${taskId}`, config);
+      return mapFromAPITask(data);
+    } catch (error) {
+      handleError(error, { action: 'stop', resource: 'task' });
+      throw error;
+    }
   },
 
   async updateTask(
@@ -448,8 +504,13 @@ export const taskService = {
     updateData: UpdateTaskRequest,
     config?: AxiosRequestConfig
   ): Promise<UITask> {
-    // Real API call
-    const { data } = await api.patch<APITask>(`/tasks/${taskId}`, updateData, config);
-    return mapFromAPITask(data);
+    try {
+      // Real API call
+      const { data } = await api.patch<APITask>(`/tasks/${taskId}`, updateData, config);
+      return mapFromAPITask(data);
+    } catch (error) {
+      handleError(error, { action: 'update', resource: 'task' });
+      throw error;
+    }
   },
 };

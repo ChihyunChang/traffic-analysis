@@ -740,7 +740,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
           if (url && url.startsWith('blob:')) {
             URL.revokeObjectURL(url);
           }
-        } catch (error) {
+        } catch {
           // Ignore errors during cleanup
         }
       });
@@ -755,7 +755,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
       if (frameImageUrl && frameImageUrl.startsWith('blob:')) {
         try {
           URL.revokeObjectURL(frameImageUrl);
-        } catch (error) {
+        } catch {
           // Ignore errors during cleanup
         }
       }

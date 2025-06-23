@@ -73,7 +73,7 @@ export function NavItem({ path, label, icon, isActive, onClick, iconOnly = false
             : 'none',
           fontSize: iconOnly ? '16px' : '17px',
           fontWeight: 500,
-          height: iconOnly ? '52px' : '52px',
+          height: '52px',
           padding: iconOnly ? '0' : '0 16px',
           transition: 'all 0.3s ease',
           ...(isActive

@@ -47,7 +47,7 @@ timeout: 30000
         
         return config;
       },
-      (error) => Promise.reject(error)
+      (error) => Promise.reject(error instanceof Error ? error : new Error(String(error)))
     );
   } else {
     // Add request interceptor for non-auth clients too (for Content-Type handling)
@@ -67,7 +67,7 @@ timeout: 30000
         
         return config;
       },
-      (error) => Promise.reject(error)
+      (error) => Promise.reject(error instanceof Error ? error : new Error(String(error)))
     );
   }
 
@@ -83,7 +83,7 @@ timeout: 30000
         // Redirect to login page if needed
         // window.location.href = '/login';
       }
-      return Promise.reject(error);
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
     }
   );
 

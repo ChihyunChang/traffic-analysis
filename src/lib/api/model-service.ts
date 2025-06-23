@@ -1,4 +1,5 @@
 import type { ModelPaginationParams, PaginatedResponse } from '../../types/pagination';
+import { handleError } from '../errors/error-handler';
 import type { Model as UIModel } from '../store/model-store';
 import type { CreateModelRequest, Model, ModelLabel, UIModelLabel,UpdateModelRequest } from '../validator/model';
 import { ModelKind, toUILabel } from '../validator/model';
@@ -180,7 +181,7 @@ export const modelService = {
       const { data } = await clients.v1.private.post('/models', formData);
       return convertModelFromAPI(data);
     } catch (error) {
-      // Re-throw the error
+      handleError(error);
       throw error;
     }
   },
@@ -191,7 +192,7 @@ export const modelService = {
     try {
       await clients.v1.private.delete(`/models/${modelId}`);
     } catch (error) {
-      // Re-throw the error
+      handleError(error);
       throw error;
     }
   },
@@ -204,7 +205,7 @@ export const modelService = {
       const converted = convertModelFromAPI(data);
       return converted;
     } catch (error) {
-      // Re-throw the error
+      handleError(error);
       throw error;
     }
   },
@@ -219,7 +220,7 @@ export const modelService = {
       const converted = models.map(convertModelFromAPI);
       return converted;
     } catch (error) {
-      // Re-throw the error
+      handleError(error);
       throw error;
     }
   },
@@ -249,7 +250,7 @@ export const modelService = {
         };
       }
     } catch (error) {
-      // Re-throw the error
+      handleError(error);
       throw error;
     }
   },
@@ -262,7 +263,7 @@ export const modelService = {
       const { data } = await clients.v1.private.patch(`/models/${modelId}`, updateData);
       return convertModelFromAPI(data);
     } catch (error) {
-      // Re-throw the error
+      handleError(error);
       throw error;
     }
   },

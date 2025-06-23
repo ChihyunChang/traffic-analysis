@@ -10,7 +10,6 @@ interface ProgressUpdate {
 
 interface UseEfficientTaskProgressOptions {
   tasks: Task[];
-  pollingInterval?: number;
   throttleMs?: number;
   enableOptimizations?: boolean;
 }
@@ -25,7 +24,6 @@ interface UseEfficientTaskProgressOptions {
  */
 export function useEfficientTaskProgress({
   tasks,
-  pollingInterval: _pollingInterval = 3000,
   throttleMs = 100,
   enableOptimizations = true,
 }: UseEfficientTaskProgressOptions) {

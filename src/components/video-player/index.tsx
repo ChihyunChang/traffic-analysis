@@ -170,7 +170,9 @@ export const VideoPlayer = forwardRef<HTMLVideoElement, VideoPlayerProps>(({
           objectFit: 'contain',
           width: '100%'
         }}
-      />
+      >
+        <track kind="captions" src="" label="Captions" />
+      </video>
     </Box>
   );
 });

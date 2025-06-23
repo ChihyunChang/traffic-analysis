@@ -107,11 +107,7 @@ export function useTaskStatusPolling({
           }
 
           // Update previous status
-          if (!previousStatusRef.current) {
-            previousStatusRef.current = taskWithProgress.status;
-          } else {
-            previousStatusRef.current = taskWithProgress.status;
-          }
+          previousStatusRef.current = taskWithProgress.status;
 
           // Reset retry count on success
           retryCountRef.current = 0;
@@ -133,6 +129,7 @@ export function useTaskStatusPolling({
         
         // Only log non-cancellation errors
         if (!(error instanceof Error && error.message.includes('cancelled'))) {
+          // Non-cancellation errors are handled silently
         }
         retryCountRef.current += 1;
         
