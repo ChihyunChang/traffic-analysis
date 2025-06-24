@@ -157,7 +157,7 @@ export function useCreateRecipe() {
       }
 
       queryClient.invalidateQueries({
-        queryKey: recipeKeys.lists(),
+        queryKey: recipeKeys.all,
       });
     },
   });
@@ -185,7 +185,7 @@ export function useDeleteRecipe() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: recipeKeys.lists(),
+        queryKey: recipeKeys.all,
       });
     },
   });
@@ -245,7 +245,7 @@ export function useUpdateRecipe() {
       updateRecipe(variables.id, data);
 
       // Invalidate queries
-      queryClient.invalidateQueries({ queryKey: ['recipes'] });
+      queryClient.invalidateQueries({ queryKey: recipeKeys.all });
       queryClient.invalidateQueries({ queryKey: ['recipe', variables.id] });
     },
   });

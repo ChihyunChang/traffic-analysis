@@ -29,8 +29,8 @@ import type { FrameData, TaskType } from '../../../types/recipe';
 import { Icons } from '../../icons';
 import { UnifiedVideoPlayer } from '../../video-player/unified-video-player';
 
-const STAGE_WIDTH = 500;
-const STAGE_HEIGHT = 300;
+const STAGE_WIDTH = 480;
+const STAGE_HEIGHT = 320;
 
 export function TaskTypeWithVideoStep() {
   const { t } = useTranslation(['recipes', 'common']);
@@ -95,9 +95,10 @@ export function TaskTypeWithVideoStep() {
   });
 
   const [konvaImage] = useImage(capturedFrame?.imageDataUrl || '');
-  const [videoDimensions, setLocalVideoDimensions] = useState<{ width: number; height: number } | null>(
-    null
-  );
+  const [videoDimensions, setLocalVideoDimensions] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
 
   const taskTypes: Array<{
     color: string;
@@ -423,20 +424,6 @@ export function TaskTypeWithVideoStep() {
                             <Text size="sm" c="dimmed">
                               {t('recipes:creation.importVideo.time', 'Time')}:{' '}
                               {(capturedFrame.frameTime || 0).toFixed(2)}s
-                            </Text>
-                            <Text size="sm" c="dimmed">
-                              •
-                            </Text>
-                            <Text size="sm" c="dimmed">
-                              {STAGE_WIDTH} × {STAGE_HEIGHT} px
-                            </Text>
-                          </>
-                        )}
-                        {!capturedFrame && videoDimensions && (
-                          <>
-                            <Text size="sm" c="dimmed">
-                              {t('recipes:creation.importVideo.videoDimensions', 'Video')}:{' '}
-                              {videoDimensions.width} × {videoDimensions.height} px
                             </Text>
                           </>
                         )}

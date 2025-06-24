@@ -484,12 +484,12 @@ export const useRecipeStore = create<RecipeState>((set) => ({
       };
 
       // Determine train subtype from task type
-      const subtype = formValues.taskType.includes('tra')
-        ? 'tra'
-        : formValues.taskType.includes('thsr')
+      const subtype = formValues.taskType.includes('_metro')
+        ? 'metro'
+        : formValues.taskType.includes('_thsr')
           ? 'thsr'
-          : formValues.taskType.includes('metro')
-            ? 'metro'
+          : formValues.taskType.includes('_tra')
+            ? 'tra'
             : 'tra'; // default
 
       // Map task type to proper recipe_kind for API
