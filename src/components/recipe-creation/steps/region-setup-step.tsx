@@ -86,11 +86,14 @@ export function RegionSetupStep() {
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
 
-  // Use the same dimensions as task-type-with-video-step
-  const STAGE_WIDTH = 600;
-  const STAGE_HEIGHT = 400;
+  // Use video dimensions from store, with defaults
+  const DEFAULT_STAGE_WIDTH = 720;
+  const DEFAULT_STAGE_HEIGHT = 480;
+  
+  const STAGE_WIDTH = formValues.videoWidth || DEFAULT_STAGE_WIDTH;
+  const STAGE_HEIGHT = formValues.videoHeight || DEFAULT_STAGE_HEIGHT;
 
-  const [videoSize] = useState({ height: STAGE_HEIGHT, width: STAGE_WIDTH });
+  const videoSize = { height: STAGE_HEIGHT, width: STAGE_WIDTH };
 
   // All tasks now use polygon drawing mode
   const baseTaskType = formValues.taskType ? getBaseTaskType(formValues.taskType) : null;

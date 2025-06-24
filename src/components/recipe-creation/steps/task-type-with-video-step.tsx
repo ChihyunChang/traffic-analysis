@@ -29,8 +29,8 @@ import type { FrameData, TaskType } from '../../../types/recipe';
 import { Icons } from '../../icons';
 import { UnifiedVideoPlayer } from '../../video-player/unified-video-player';
 
-const DEFAULT_STAGE_WIDTH = 500;
-const DEFAULT_STAGE_HEIGHT = 300;
+const DEFAULT_STAGE_WIDTH = 720;
+const DEFAULT_STAGE_HEIGHT = 480;
 const MAX_STAGE_WIDTH = 800;
 const MAX_STAGE_HEIGHT = 600;
 
@@ -40,6 +40,7 @@ export function TaskTypeWithVideoStep() {
     formValues,
     setTaskType,
     setVideo,
+    setVideoDimensions,
     setExtractedFrame,
     clearVideoData,
     updateForm,
@@ -125,7 +126,7 @@ export function TaskTypeWithVideoStep() {
   });
 
   const [konvaImage] = useImage(capturedFrame?.imageDataUrl || '');
-  const [videoDimensions, setVideoDimensions] = useState<{ width: number; height: number } | null>(
+  const [videoDimensions, setLocalVideoDimensions] = useState<{ width: number; height: number } | null>(
     null
   );
   const [stageDimensions, setStageDimensions] = useState({
@@ -219,7 +220,7 @@ export function TaskTypeWithVideoStep() {
     const videoId = `video-${Date.now()}`;
     setVideo(videoId, file);
     // Reset video dimensions when a new file is selected
-    setVideoDimensions(null);
+    setLocalVideoDimensions(null);
     setStageDimensions({
       height: DEFAULT_STAGE_HEIGHT,
       width: DEFAULT_STAGE_WIDTH,
@@ -227,7 +228,9 @@ export function TaskTypeWithVideoStep() {
   };
 
   const handleVideoMetadata = (width: number, height: number) => {
-    setVideoDimensions({ height, width });
+    setLocalVideoDimensions({ height, width });
+    // Store video dimensions in the recipe store for use in region setup
+    setVideoDimensions(width, height);
     const newStageDimensions = calculateStageDimensions(width, height);
     setStageDimensions(newStageDimensions);
   };
@@ -495,7 +498,7 @@ export function TaskTypeWithVideoStep() {
                             } else {
                               setSelectedVideoFile(null);
                               setCapturedFrame(null);
-                              setVideoDimensions(null);
+                              setLocalVideoDimensions(null);
                               setStageDimensions({
                                 height: DEFAULT_STAGE_HEIGHT,
                                 width: DEFAULT_STAGE_WIDTH,
@@ -646,7 +649,7 @@ export function TaskTypeWithVideoStep() {
               onClick={() => {
                 setSelectedVideoFile(null);
                 setCapturedFrame(null);
-                setVideoDimensions(null);
+                setLocalVideoDimensions(null);
                 setStageDimensions({
                   height: DEFAULT_STAGE_HEIGHT,
                   width: DEFAULT_STAGE_WIDTH,
@@ -704,7 +707,7 @@ export function TaskTypeWithVideoStep() {
                   setTaskType(pendingTaskType);
                   setSelectedVideoFile(null);
                   setCapturedFrame(null);
-                  setVideoDimensions(null);
+                  setLocalVideoDimensions(null);
                   setStageDimensions({
                     height: DEFAULT_STAGE_HEIGHT,
                     width: DEFAULT_STAGE_WIDTH,

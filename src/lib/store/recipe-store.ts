@@ -143,6 +143,8 @@ export interface RecipeFormValues {
   videoId?: string;
   videoFile?: File | null;
   videoName?: string;
+  videoWidth?: number;
+  videoHeight?: number;
   extractedFrame?: string | null;
   extractedFrameTime?: number | null;
   extractedFrameFilename?: string; // For API payload
@@ -293,6 +295,7 @@ interface RecipeState {
 
   // Video
   setVideo: (videoId: string, file?: File | null) => void;
+  setVideoDimensions: (width: number, height: number) => void;
   setExtractedFrame: (frame: string | null, time: number | null, filename?: string) => void;
   clearVideoData: () => void;
 
@@ -387,8 +390,10 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         extractedFrameFilename: '',
         extractedFrameTime: null,
         videoFile: null,
+        videoHeight: undefined,
         videoId: '',
         videoName: '',
+        videoWidth: undefined,
       },
       stepCompleted: {
         ...state.stepCompleted,
@@ -851,6 +856,15 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         videoName: file?.name || '',
       },
       isDirty: true,
+    })),
+
+  setVideoDimensions: (width, height) =>
+    set((state) => ({
+      formValues: {
+        ...state.formValues,
+        videoHeight: height,
+        videoWidth: width,
+      },
     })),
 
   stepCompleted: {
