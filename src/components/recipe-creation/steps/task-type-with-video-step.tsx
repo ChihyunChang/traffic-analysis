@@ -29,10 +29,8 @@ import type { FrameData, TaskType } from '../../../types/recipe';
 import { Icons } from '../../icons';
 import { UnifiedVideoPlayer } from '../../video-player/unified-video-player';
 
-const DEFAULT_STAGE_WIDTH = 720;
-const DEFAULT_STAGE_HEIGHT = 480;
-const MAX_STAGE_WIDTH = 800;
-const MAX_STAGE_HEIGHT = 600;
+const STAGE_WIDTH = 500;
+const STAGE_HEIGHT = 300;
 
 export function TaskTypeWithVideoStep() {
   const { t } = useTranslation(['recipes', 'common']);
@@ -58,35 +56,6 @@ export function TaskTypeWithVideoStep() {
   const showNameError = formValues.showNameError || false;
 
   // Theme color utility function
-  // Calculate stage dimensions based on video dimensions while maintaining aspect ratio
-  const calculateStageDimensions = (videoWidth: number, videoHeight: number) => {
-    // If video dimensions are smaller than defaults, use video dimensions
-    if (videoWidth <= DEFAULT_STAGE_WIDTH && videoHeight <= DEFAULT_STAGE_HEIGHT) {
-      return { height: videoHeight, width: videoWidth };
-    }
-
-    // Calculate aspect ratio
-    const aspectRatio = videoWidth / videoHeight;
-
-    // Calculate dimensions based on constraints
-    let width = Math.min(videoWidth, MAX_STAGE_WIDTH);
-    let height = width / aspectRatio;
-
-    // If height exceeds max, recalculate based on height constraint
-    if (height > MAX_STAGE_HEIGHT) {
-      height = MAX_STAGE_HEIGHT;
-      width = height * aspectRatio;
-    }
-
-    // Ensure minimum dimensions
-    width = Math.max(width, DEFAULT_STAGE_WIDTH);
-    height = Math.max(height, DEFAULT_STAGE_HEIGHT);
-
-    return {
-      height: Math.round(height),
-      width: Math.round(width),
-    };
-  };
 
   const getThemeColor = (colorPath: string): string => {
     // Parse the color path (e.g., "blue.6" -> theme.colors.blue[6])
@@ -129,10 +98,6 @@ export function TaskTypeWithVideoStep() {
   const [videoDimensions, setLocalVideoDimensions] = useState<{ width: number; height: number } | null>(
     null
   );
-  const [stageDimensions, setStageDimensions] = useState({
-    height: DEFAULT_STAGE_HEIGHT,
-    width: DEFAULT_STAGE_WIDTH,
-  });
 
   const taskTypes: Array<{
     color: string;
@@ -221,18 +186,12 @@ export function TaskTypeWithVideoStep() {
     setVideo(videoId, file);
     // Reset video dimensions when a new file is selected
     setLocalVideoDimensions(null);
-    setStageDimensions({
-      height: DEFAULT_STAGE_HEIGHT,
-      width: DEFAULT_STAGE_WIDTH,
-    });
   };
 
   const handleVideoMetadata = (width: number, height: number) => {
     setLocalVideoDimensions({ height, width });
     // Store video dimensions in the recipe store for use in region setup
     setVideoDimensions(width, height);
-    const newStageDimensions = calculateStageDimensions(width, height);
-    setStageDimensions(newStageDimensions);
   };
 
   // Check if step is complete
@@ -469,7 +428,7 @@ export function TaskTypeWithVideoStep() {
                               •
                             </Text>
                             <Text size="sm" c="dimmed">
-                              {stageDimensions.width} × {stageDimensions.height} px
+                              {STAGE_WIDTH} × {STAGE_HEIGHT} px
                             </Text>
                           </>
                         )}
@@ -499,10 +458,6 @@ export function TaskTypeWithVideoStep() {
                               setSelectedVideoFile(null);
                               setCapturedFrame(null);
                               setLocalVideoDimensions(null);
-                              setStageDimensions({
-                                height: DEFAULT_STAGE_HEIGHT,
-                                width: DEFAULT_STAGE_WIDTH,
-                              });
                               clearVideoData();
                             }
                           }}
@@ -517,14 +472,14 @@ export function TaskTypeWithVideoStep() {
                       <Box
                         style={{
                           margin: '0 auto',
-                          maxWidth: stageDimensions.width,
+                          maxWidth: STAGE_WIDTH,
                           position: 'relative',
                           width: '100%',
                         }}
                       >
                         <Stage
-                          width={stageDimensions.width}
-                          height={stageDimensions.height}
+                          width={STAGE_WIDTH}
+                          height={STAGE_HEIGHT}
                           style={{
                             background: isDark ? getThemeColor('gray.8') : getThemeColor('gray.1'),
                             borderRadius: 8,
@@ -535,8 +490,8 @@ export function TaskTypeWithVideoStep() {
                             {konvaImage && (
                               <KonvaImage
                                 image={konvaImage}
-                                width={stageDimensions.width}
-                                height={stageDimensions.height}
+                                width={STAGE_WIDTH}
+                                height={STAGE_HEIGHT}
                               />
                             )}
                           </Layer>
@@ -545,8 +500,8 @@ export function TaskTypeWithVideoStep() {
                     ) : (
                       <UnifiedVideoPlayer
                         file={selectedVideoFile}
-                        width={stageDimensions.width}
-                        height={stageDimensions.height}
+                        width={STAGE_WIDTH}
+                        height={STAGE_HEIGHT}
                         onFrameCaptured={handleFrameCaptured}
                         onVideoMetadata={handleVideoMetadata}
                         fastMode={true}
@@ -650,10 +605,6 @@ export function TaskTypeWithVideoStep() {
                 setSelectedVideoFile(null);
                 setCapturedFrame(null);
                 setLocalVideoDimensions(null);
-                setStageDimensions({
-                  height: DEFAULT_STAGE_HEIGHT,
-                  width: DEFAULT_STAGE_WIDTH,
-                });
                 clearVideoData();
                 setShowVideoChangeModal(false);
               }}
@@ -708,10 +659,6 @@ export function TaskTypeWithVideoStep() {
                   setSelectedVideoFile(null);
                   setCapturedFrame(null);
                   setLocalVideoDimensions(null);
-                  setStageDimensions({
-                    height: DEFAULT_STAGE_HEIGHT,
-                    width: DEFAULT_STAGE_WIDTH,
-                  });
                   clearVideoData();
                 }
                 setShowTaskChangeModal(false);

@@ -50,7 +50,7 @@ const getBadgeText = (
   hasValidROI: boolean | undefined,
   regions: unknown[],
   connections: unknown[],
-  t: TFunction<readonly ["recipes", "common"], undefined>
+  t: TFunction<readonly ['recipes', 'common'], undefined>
 ): string => {
   if (!isTrainDetection) {
     return t('recipes:region.summary', '{{regions}} regions • {{connections}} connections', {
@@ -58,7 +58,7 @@ const getBadgeText = (
       regions: regions.length,
     });
   }
-  
+
   return hasValidROI
     ? t('recipes:region.roiConfigured', '1 ROI configured')
     : t('recipes:region.noROI', 'No ROI defined');
@@ -89,7 +89,7 @@ export function RegionSetupStep() {
   // Use video dimensions from store, with defaults
   const DEFAULT_STAGE_WIDTH = 720;
   const DEFAULT_STAGE_HEIGHT = 480;
-  
+
   const STAGE_WIDTH = formValues.videoWidth || DEFAULT_STAGE_WIDTH;
   const STAGE_HEIGHT = formValues.videoHeight || DEFAULT_STAGE_HEIGHT;
 
@@ -179,7 +179,6 @@ export function RegionSetupStep() {
       setConnections(formValues.connections);
     }
   }, [formValues.connections]); // Include formValues.connections in dependencies
-
 
   // Define 20 distinct colors for regions
   const REGION_PALETTE = [
@@ -295,7 +294,11 @@ export function RegionSetupStep() {
         setRegionName('');
       }
       // Set a new random color for each new region
-      setRegionColor(isTrainDetection ? theme.colors.orange[5] : DEFAULT_REGION_COLORS[regions.length % DEFAULT_REGION_COLORS.length]);
+      setRegionColor(
+        isTrainDetection
+          ? theme.colors.orange[5]
+          : DEFAULT_REGION_COLORS[regions.length % DEFAULT_REGION_COLORS.length]
+      );
     }
   };
 
@@ -366,7 +369,9 @@ export function RegionSetupStep() {
     setSelectedRegion(region);
     setRegionName(region.name);
     // Use the region's saved color if available, otherwise use defaults
-    setRegionColor(region.color || DEFAULT_REGION_COLORS[regions.indexOf(region) % DEFAULT_REGION_COLORS.length]);
+    setRegionColor(
+      region.color || DEFAULT_REGION_COLORS[regions.indexOf(region) % DEFAULT_REGION_COLORS.length]
+    );
     setEditablePoints([...region.points]);
     setShowNameError(false);
   };
@@ -390,7 +395,11 @@ export function RegionSetupStep() {
       }
 
       const updatedRegion: Region = {
-        color: regionColor || DEFAULT_REGION_COLORS[regions.findIndex(r => r.id === editingRegion) % DEFAULT_REGION_COLORS.length],
+        color:
+          regionColor ||
+          DEFAULT_REGION_COLORS[
+            regions.findIndex((r) => r.id === editingRegion) % DEFAULT_REGION_COLORS.length
+          ],
         id: editingRegion,
         name: trimmedName,
         points: editablePoints,
@@ -559,9 +568,18 @@ export function RegionSetupStep() {
             <Badge
               size="sm"
               variant={isDark ? 'filled' : 'light'}
-              color={getBadgeColor(isTrainDetection, formValues.points && formValues.points.length > 0)}
+              color={getBadgeColor(
+                isTrainDetection,
+                formValues.points && formValues.points.length > 0
+              )}
             >
-              {getBadgeText(isTrainDetection, formValues.points && formValues.points.length > 0, regions, connections, t)}
+              {getBadgeText(
+                isTrainDetection,
+                formValues.points && formValues.points.length > 0,
+                regions,
+                connections,
+                t
+              )}
             </Badge>
           </Group>
         </Group>
@@ -577,11 +595,11 @@ export function RegionSetupStep() {
             radius="md"
             style={{
               backgroundColor: isDark
-                ? theme.colors.dark?.[7] ?? theme.colors.gray[8]
+                ? (theme.colors.dark?.[7] ?? theme.colors.gray[8])
                 : theme.white,
               display: 'flex',
               flexDirection: 'column',
-              height: 524,
+              height: 548,
               width: '100%',
             }}
           >
@@ -641,7 +659,9 @@ export function RegionSetupStep() {
                   {!isDrawing && !isEditMode && (
                     <Button
                       leftSection={
-                        isTrainDetection && (regions.length > 0 || (formValues.points && formValues.points.length > 0)) ? (
+                        isTrainDetection &&
+                        (regions.length > 0 ||
+                          (formValues.points && formValues.points.length > 0)) ? (
                           <Icons.Edit size={14} />
                         ) : (
                           <Icons.Plus size={14} />
@@ -651,7 +671,8 @@ export function RegionSetupStep() {
                       size="xs"
                       variant="light"
                     >
-                      {isTrainDetection && (regions.length > 0 || (formValues.points && formValues.points.length > 0))
+                      {isTrainDetection &&
+                      (regions.length > 0 || (formValues.points && formValues.points.length > 0))
                         ? t('recipes:region.updateRegion', 'Update Region')
                         : t('recipes:region.addRegion', 'Add Region')}
                     </Button>
@@ -724,7 +745,7 @@ export function RegionSetupStep() {
                   onMouseUp={handleStageMouseUp}
                   style={{
                     backgroundColor: isDark
-                      ? theme.colors.dark?.[8] ?? theme.colors.gray[9]
+                      ? (theme.colors.dark?.[8] ?? theme.colors.gray[9])
                       : theme.white,
                     borderRadius: theme.radius.md,
                   }}
@@ -743,7 +764,9 @@ export function RegionSetupStep() {
                       <Rect
                         width={videoSize.width}
                         height={videoSize.height}
-                        fill={isDark ? theme.colors.dark?.[7] ?? theme.colors.gray[8] : theme.white}
+                        fill={
+                          isDark ? (theme.colors.dark?.[7] ?? theme.colors.gray[8]) : theme.white
+                        }
                       />
                     )}
 
@@ -953,149 +976,146 @@ export function RegionSetupStep() {
                     )}
 
                     {/* Train direction labels for train detection */}
-                    {isTrainDetection &&
-                      !isDrawing &&
-                      !isEditMode &&
-                      regions.length > 0 && (
-                        <>
-                          {/* Train direction labels with smart positioning */}
-                          {(() => {
-                            // Get bounding box from points or regions
-                            const pointsToUse = formValues.points || regions[0]?.points || [];
-                            const roiX1 = pointsToUse.length > 0 
-                              ? Math.min(...pointsToUse.map((p) => p.x))
-                              : 0;
-                            const roiY1 = pointsToUse.length > 0
-                              ? Math.min(...pointsToUse.map((p) => p.y))
-                              : 0;
-                            const roiX2 = pointsToUse.length > 0
+                    {isTrainDetection && !isDrawing && !isEditMode && regions.length > 0 && (
+                      <>
+                        {/* Train direction labels with smart positioning */}
+                        {(() => {
+                          // Get bounding box from points or regions
+                          const pointsToUse = formValues.points || regions[0]?.points || [];
+                          const roiX1 =
+                            pointsToUse.length > 0 ? Math.min(...pointsToUse.map((p) => p.x)) : 0;
+                          const roiY1 =
+                            pointsToUse.length > 0 ? Math.min(...pointsToUse.map((p) => p.y)) : 0;
+                          const roiX2 =
+                            pointsToUse.length > 0
                               ? Math.max(...pointsToUse.map((p) => p.x))
                               : STAGE_WIDTH;
-                            const roiY2 = pointsToUse.length > 0
+                          const roiY2 =
+                            pointsToUse.length > 0
                               ? Math.max(...pointsToUse.map((p) => p.y))
                               : STAGE_HEIGHT;
-                            const roiCenterY = roiY1 + Math.abs(roiY2 - roiY1) / 2;
-                            const roiWidth = Math.abs(roiX2 - roiX1);
-                            const roiHeight = Math.abs(roiY2 - roiY1);
+                          const roiCenterY = roiY1 + Math.abs(roiY2 - roiY1) / 2;
+                          const roiWidth = Math.abs(roiX2 - roiX1);
+                          const roiHeight = Math.abs(roiY2 - roiY1);
 
-                            // Determine positioning strategy based on ROI size and position
-                            const isROIFullWidth = roiWidth > STAGE_WIDTH * 0.8;
-                            const isROIFullHeight = roiHeight > STAGE_HEIGHT * 0.8;
-                            const labelWidth = 100;
-                            const labelHeight = 40;
-                            const hasLeftSpace = roiX1 > labelWidth + 15;
-                            const hasRightSpace = roiX2 < STAGE_WIDTH - labelWidth - 15;
+                          // Determine positioning strategy based on ROI size and position
+                          const isROIFullWidth = roiWidth > STAGE_WIDTH * 0.8;
+                          const isROIFullHeight = roiHeight > STAGE_HEIGHT * 0.8;
+                          const labelWidth = 100;
+                          const labelHeight = 40;
+                          const hasLeftSpace = roiX1 > labelWidth + 15;
+                          const hasRightSpace = roiX2 < STAGE_WIDTH - labelWidth - 15;
 
-                            let leftLabelX, rightLabelX, labelY;
+                          let leftLabelX, rightLabelX, labelY;
 
-                            if (isROIFullWidth || (!hasLeftSpace && !hasRightSpace)) {
-                              // Place labels inside ROI when it's too wide or no space outside
-                              leftLabelX = roiX1 + 15;
-                              rightLabelX = roiX2 - labelWidth - 15;
-                              labelY = isROIFullHeight ? roiY1 + 15 : roiCenterY - labelHeight / 2;
-                            } else {
-                              // Place labels outside ROI when there's space
-                              leftLabelX = hasLeftSpace ? roiX1 - labelWidth - 10 : roiX1 + 15;
-                              rightLabelX = hasRightSpace ? roiX2 + 10 : roiX2 - labelWidth - 15;
-                              labelY = roiCenterY - labelHeight / 2;
-                            }
+                          if (isROIFullWidth || (!hasLeftSpace && !hasRightSpace)) {
+                            // Place labels inside ROI when it's too wide or no space outside
+                            leftLabelX = roiX1 + 15;
+                            rightLabelX = roiX2 - labelWidth - 15;
+                            labelY = isROIFullHeight ? roiY1 + 15 : roiCenterY - labelHeight / 2;
+                          } else {
+                            // Place labels outside ROI when there's space
+                            leftLabelX = hasLeftSpace ? roiX1 - labelWidth - 10 : roiX1 + 15;
+                            rightLabelX = hasRightSpace ? roiX2 + 10 : roiX2 - labelWidth - 15;
+                            labelY = roiCenterY - labelHeight / 2;
+                          }
 
-                            return (
-                              <>
-                                {/* Left label with improved visibility */}
-                                <KonvaGroup>
-                                  {/* Shadow for better contrast */}
-                                  <Rect
-                                    x={leftLabelX - 2}
-                                    y={labelY - 2}
-                                    width={104}
-                                    height={44}
-                                    fill="black"
-                                    opacity={0.3}
-                                    cornerRadius={8}
-                                  />
-                                  {/* Left label background */}
-                                  <Rect
-                                    x={leftLabelX}
-                                    y={labelY}
-                                    width={100}
-                                    height={40}
-                                    fill={theme.colors.blue[6]}
-                                    stroke={theme.colors.blue[8]}
-                                    strokeWidth={3}
-                                    cornerRadius={8}
-                                    shadowBlur={5}
-                                    shadowColor="rgba(0,0,0,0.3)"
-                                    shadowOffset={{ x: 2, y: 2 }}
-                                  />
-                                  {/* Left label text - centered without arrow */}
-                                  <KonvaText
-                                    x={leftLabelX}
-                                    y={labelY + 12}
-                                    width={100}
-                                    align="center"
-                                    text={
-                                      (formValues.trainDirections?.upperbound || 'upward') ===
-                                      'upward'
-                                        ? t('recipes:region.upward', '上行')
-                                        : t('recipes:region.downward', '下行')
-                                    }
-                                    fontSize={16}
-                                    fontFamily="Arial"
-                                    fill="white"
-                                    fontStyle="bold"
-                                  />
-                                </KonvaGroup>
+                          return (
+                            <>
+                              {/* Left label with improved visibility */}
+                              <KonvaGroup>
+                                {/* Shadow for better contrast */}
+                                <Rect
+                                  x={leftLabelX - 2}
+                                  y={labelY - 2}
+                                  width={104}
+                                  height={44}
+                                  fill="black"
+                                  opacity={0.3}
+                                  cornerRadius={8}
+                                />
+                                {/* Left label background */}
+                                <Rect
+                                  x={leftLabelX}
+                                  y={labelY}
+                                  width={100}
+                                  height={40}
+                                  fill={theme.colors.blue[6]}
+                                  stroke={theme.colors.blue[8]}
+                                  strokeWidth={3}
+                                  cornerRadius={8}
+                                  shadowBlur={5}
+                                  shadowColor="rgba(0,0,0,0.3)"
+                                  shadowOffset={{ x: 2, y: 2 }}
+                                />
+                                {/* Left label text - centered without arrow */}
+                                <KonvaText
+                                  x={leftLabelX}
+                                  y={labelY + 12}
+                                  width={100}
+                                  align="center"
+                                  text={
+                                    (formValues.trainDirections?.upperbound || 'upward') ===
+                                    'upward'
+                                      ? t('recipes:region.upward', '上行')
+                                      : t('recipes:region.downward', '下行')
+                                  }
+                                  fontSize={16}
+                                  fontFamily="Arial"
+                                  fill="white"
+                                  fontStyle="bold"
+                                />
+                              </KonvaGroup>
 
-                                {/* Right label with improved visibility */}
-                                <KonvaGroup>
-                                  {/* Shadow for better contrast */}
-                                  <Rect
-                                    x={rightLabelX - 2}
-                                    y={labelY - 2}
-                                    width={104}
-                                    height={44}
-                                    fill="black"
-                                    opacity={0.3}
-                                    cornerRadius={8}
-                                  />
-                                  {/* Right label background */}
-                                  <Rect
-                                    x={rightLabelX}
-                                    y={labelY}
-                                    width={100}
-                                    height={40}
-                                    fill={theme.colors.green[6]}
-                                    stroke={theme.colors.green[8]}
-                                    strokeWidth={3}
-                                    cornerRadius={8}
-                                    shadowBlur={5}
-                                    shadowColor="rgba(0,0,0,0.3)"
-                                    shadowOffset={{ x: 2, y: 2 }}
-                                  />
-                                  {/* Right label text - centered without arrow */}
-                                  <KonvaText
-                                    x={rightLabelX}
-                                    y={labelY + 12}
-                                    width={100}
-                                    align="center"
-                                    text={
-                                      (formValues.trainDirections?.lowerbound || 'downward') ===
-                                      'upward'
-                                        ? t('recipes:region.upward', '上行')
-                                        : t('recipes:region.downward', '下行')
-                                    }
-                                    fontSize={16}
-                                    fontFamily="Arial"
-                                    fill="white"
-                                    fontStyle="bold"
-                                  />
-                                </KonvaGroup>
-                              </>
-                            );
-                          })()}
-                        </>
-                      )}
+                              {/* Right label with improved visibility */}
+                              <KonvaGroup>
+                                {/* Shadow for better contrast */}
+                                <Rect
+                                  x={rightLabelX - 2}
+                                  y={labelY - 2}
+                                  width={104}
+                                  height={44}
+                                  fill="black"
+                                  opacity={0.3}
+                                  cornerRadius={8}
+                                />
+                                {/* Right label background */}
+                                <Rect
+                                  x={rightLabelX}
+                                  y={labelY}
+                                  width={100}
+                                  height={40}
+                                  fill={theme.colors.green[6]}
+                                  stroke={theme.colors.green[8]}
+                                  strokeWidth={3}
+                                  cornerRadius={8}
+                                  shadowBlur={5}
+                                  shadowColor="rgba(0,0,0,0.3)"
+                                  shadowOffset={{ x: 2, y: 2 }}
+                                />
+                                {/* Right label text - centered without arrow */}
+                                <KonvaText
+                                  x={rightLabelX}
+                                  y={labelY + 12}
+                                  width={100}
+                                  align="center"
+                                  text={
+                                    (formValues.trainDirections?.lowerbound || 'downward') ===
+                                    'upward'
+                                      ? t('recipes:region.upward', '上行')
+                                      : t('recipes:region.downward', '下行')
+                                  }
+                                  fontSize={16}
+                                  fontFamily="Arial"
+                                  fill="white"
+                                  fontStyle="bold"
+                                />
+                              </KonvaGroup>
+                            </>
+                          );
+                        })()}
+                      </>
+                    )}
                   </Layer>
                 </Stage>
 
@@ -1133,10 +1153,10 @@ export function RegionSetupStep() {
             display: 'flex',
             flexDirection: 'column',
             flexShrink: 0,
-            height: 524,
-            minWidth: 350,
+            height: 548,
+            minWidth: 308,
             overflow: 'hidden',
-            width: '450px',
+            width: '308px',
           }}
         >
           {/* Region Name and Color Input - Shows when drawing/editing */}
@@ -1148,48 +1168,57 @@ export function RegionSetupStep() {
               mb="sm"
               style={{
                 backgroundColor: isDark
-                  ? theme.colors.dark?.[7] ?? theme.colors.gray[8]
+                  ? (theme.colors.dark?.[7] ?? theme.colors.gray[8])
                   : theme.white,
                 flexShrink: 0,
               }}
             >
               <Stack gap="sm">
-                <Group gap="md" align="flex-end">
-                  {!isTrainDetection && (
-                    <Box style={{ flex: 1 }}>
-                      <TextInput
-                        label={t('recipes:region.regionName')}
-                        value={regionName}
-                        onChange={(e) => {
-                          setRegionName(e.currentTarget.value);
-                          setShowNameError(false);
-                        }}
-                        placeholder={t('recipes:region.regionNamePlaceholder')}
-                        size="sm"
-                        error={
-                          showNameError
-                            ? regionName.trim() === ''
-                              ? t('recipes:region.regionNameRequired')
-                              : regions.some(
-                                    (r) =>
-                                      r.name.toLowerCase() === regionName.trim().toLowerCase() &&
-                                      r.id !== editingRegion
-                                  )
-                                ? t('recipes:region.regionNameExists')
-                                : null
-                            : null
-                        }
-                      />
-                    </Box>
-                  )}
-                  <Box style={{ flexShrink: 0, ...(isTrainDetection ? { flex: 1 } : {}) }}>
+                {isTrainDetection ? (
+                  <Box style={{ flex: 1 }}>
                     <ColorPicker
-                      label={isTrainDetection ? t('recipes:region.detectionAreaColor', 'Detection Area Color') : t('recipes:region.regionColor', 'Color')}
+                      label={t('recipes:region.detectionAreaColor', 'Detection Area Color')}
                       value={regionColor}
                       onChange={setRegionColor}
                     />
                   </Box>
-                </Group>
+                ) : (
+                  <>
+                    <TextInput
+                      label={t('recipes:region.regionName')}
+                      value={regionName}
+                      onChange={(e) => {
+                        setRegionName(e.currentTarget.value);
+                        setShowNameError(false);
+                      }}
+                      placeholder={t('recipes:region.regionNamePlaceholder')}
+                      size="sm"
+                      error={
+                        showNameError
+                          ? regionName.trim() === ''
+                            ? t('recipes:region.regionNameRequired')
+                            : regions.some(
+                                  (r) =>
+                                    r.name.toLowerCase() === regionName.trim().toLowerCase() &&
+                                    r.id !== editingRegion
+                                )
+                              ? t('recipes:region.regionNameExists')
+                              : null
+                          : null
+                      }
+                      styles={{
+                        label: {
+                          marginBottom: 8
+                        }
+                      }}
+                    />
+                    <ColorPicker
+                      label={t('recipes:region.regionColor', 'Color')}
+                      value={regionColor}
+                      onChange={setRegionColor}
+                    />
+                  </>
+                )}
                 <Group justify="space-between">
                   <Text size="xs" c="dimmed">
                     {t('recipes:region.points')}:{' '}
@@ -1217,7 +1246,7 @@ export function RegionSetupStep() {
             radius="md"
             style={{
               backgroundColor: isDark
-                ? theme.colors.dark?.[7] ?? theme.colors.gray[8]
+                ? (theme.colors.dark?.[7] ?? theme.colors.gray[8])
                 : theme.white,
               display: 'flex',
               flex: 1,
@@ -1240,7 +1269,11 @@ export function RegionSetupStep() {
                   <Tabs.Tab
                     value="detection-area"
                     leftSection={
-                      <Badge size="xs" variant="filled" color={formValues.points && formValues.points.length > 0 ? 'green' : 'red'}>
+                      <Badge
+                        size="xs"
+                        variant="filled"
+                        color={formValues.points && formValues.points.length > 0 ? 'green' : 'red'}
+                      >
                         {formValues.points && formValues.points.length > 0 ? '✓' : '!'}
                       </Badge>
                     }
@@ -1263,10 +1296,10 @@ export function RegionSetupStep() {
                     <Tabs.Tab
                       value="connections"
                       leftSection={
-                        <Badge 
-                          size="xs" 
-                          variant="filled" 
-                          color={regions.length > 1 && connections.length === 0 ? "red" : "green"}
+                        <Badge
+                          size="xs"
+                          variant="filled"
+                          color={regions.length > 1 && connections.length === 0 ? 'red' : 'green'}
                         >
                           {connections.length}
                         </Badge>
@@ -1598,7 +1631,9 @@ export function RegionSetupStep() {
                                 <Group gap="xs" style={{ flex: 1, minWidth: 0 }} wrap="nowrap">
                                   <Box
                                     style={{
-                                      backgroundColor: regions.find(r => r.id === conn.sourceId)?.color || getRegionColor(conn.sourceId),
+                                      backgroundColor:
+                                        regions.find((r) => r.id === conn.sourceId)?.color ||
+                                        getRegionColor(conn.sourceId),
                                       borderRadius: '50%',
                                       flexShrink: 0,
                                       height: 10,
@@ -1629,7 +1664,9 @@ export function RegionSetupStep() {
                                   />
                                   <Box
                                     style={{
-                                      backgroundColor: regions.find(r => r.id === conn.destinationId)?.color || getRegionColor(conn.destinationId),
+                                      backgroundColor:
+                                        regions.find((r) => r.id === conn.destinationId)?.color ||
+                                        getRegionColor(conn.destinationId),
                                       borderRadius: '50%',
                                       flexShrink: 0,
                                       height: 10,
@@ -1681,7 +1718,6 @@ export function RegionSetupStep() {
                 </Stack>
               </Tabs.Panel>
 
-
               {/* Detection Area Tab for Train Detection */}
               {isTrainDetection && (
                 <Tabs.Panel
@@ -1698,7 +1734,8 @@ export function RegionSetupStep() {
                             <Text size="sm" fw={600}>
                               {t('recipes:region.roiStatus', 'ROI Status')}
                             </Text>
-                            {(regions.length > 0 || (formValues.points && formValues.points.length > 0)) && (
+                            {(regions.length > 0 ||
+                              (formValues.points && formValues.points.length > 0)) && (
                               <Badge color="green" size="sm">
                                 {t('recipes:region.configured')}
                               </Badge>
@@ -1715,123 +1752,140 @@ export function RegionSetupStep() {
                             </Text>
                           )}
 
-                          {!isDrawing && (regions.length > 0 || (formValues.points && formValues.points.length > 0)) && (
-                            <>
-                              <Divider />
-                              <Group gap="md">
-                                <Box>
-                                  <Text size="xs" c="dimmed">
-                                    {t('recipes:region.position')}
-                                  </Text>
-                                  <Text size="sm" fw={500}>
-                                    {formValues.points && formValues.points.length > 0
-                                      ? `(${Math.round(Math.min(...formValues.points.map(p => p.x)))}, ${Math.round(Math.min(...formValues.points.map(p => p.y)))})`
-                                      : regions.length > 0
-                                        ? `(${Math.round(regions[0].points[0].x)}, ${Math.round(regions[0].points[0].y)})`
-                                        : '—'}
-                                  </Text>
-                                </Box>
-                                <Box>
-                                  <Text size="xs" c="dimmed">
-                                    {t('recipes:region.size')}
-                                  </Text>
-                                  <Text size="sm" fw={500}>
-                                    {formValues.points && formValues.points.length > 0
-                                      ? (() => {
-                                          const minX = Math.min(...formValues.points.map(p => p.x));
-                                          const maxX = Math.max(...formValues.points.map(p => p.x));
-                                          const minY = Math.min(...formValues.points.map(p => p.y));
-                                          const maxY = Math.max(...formValues.points.map(p => p.y));
-                                          return `${Math.round(Math.abs(maxX - minX))} × ${Math.round(Math.abs(maxY - minY))} px`;
-                                        })()
-                                      : regions.length > 0 && regions[0].points.length >= 2
-                                        ? `${Math.round(Math.abs(regions[0].points[2].x - regions[0].points[0].x))} × ${Math.round(Math.abs(regions[0].points[2].y - regions[0].points[0].y))} px`
-                                        : '—'}
-                                  </Text>
-                                </Box>
-                              </Group>
-                            </>
-                          )}
+                          {!isDrawing &&
+                            (regions.length > 0 ||
+                              (formValues.points && formValues.points.length > 0)) && (
+                              <>
+                                <Divider />
+                                <Group gap="md">
+                                  <Box>
+                                    <Text size="xs" c="dimmed">
+                                      {t('recipes:region.position')}
+                                    </Text>
+                                    <Text size="sm" fw={500}>
+                                      {formValues.points && formValues.points.length > 0
+                                        ? `(${Math.round(Math.min(...formValues.points.map((p) => p.x)))}, ${Math.round(Math.min(...formValues.points.map((p) => p.y)))})`
+                                        : regions.length > 0
+                                          ? `(${Math.round(regions[0].points[0].x)}, ${Math.round(regions[0].points[0].y)})`
+                                          : '—'}
+                                    </Text>
+                                  </Box>
+                                  <Box>
+                                    <Text size="xs" c="dimmed">
+                                      {t('recipes:region.size')}
+                                    </Text>
+                                    <Text size="sm" fw={500}>
+                                      {formValues.points && formValues.points.length > 0
+                                        ? (() => {
+                                            const minX = Math.min(
+                                              ...formValues.points.map((p) => p.x)
+                                            );
+                                            const maxX = Math.max(
+                                              ...formValues.points.map((p) => p.x)
+                                            );
+                                            const minY = Math.min(
+                                              ...formValues.points.map((p) => p.y)
+                                            );
+                                            const maxY = Math.max(
+                                              ...formValues.points.map((p) => p.y)
+                                            );
+                                            return `${Math.round(Math.abs(maxX - minX))} × ${Math.round(Math.abs(maxY - minY))} px`;
+                                          })()
+                                        : regions.length > 0 && regions[0].points.length >= 2
+                                          ? `${Math.round(Math.abs(regions[0].points[2].x - regions[0].points[0].x))} × ${Math.round(Math.abs(regions[0].points[2].y - regions[0].points[0].y))} px`
+                                          : '—'}
+                                    </Text>
+                                  </Box>
+                                </Group>
+                              </>
+                            )}
                         </Stack>
                       </Paper>
 
                       {/* Train Direction Configuration */}
-                      {!isDrawing && (regions.length > 0 || (formValues.points && formValues.points.length > 0)) && (
-                        <Paper p="md" withBorder radius="md">
-                          <Stack gap="md">
-                            <Text size="sm" fw={600}>
-                              {t(
-                                'recipes:region.trainDirections',
-                                '列車方向設定 (Train Direction Configuration)'
-                              )}
-                            </Text>
+                      {!isDrawing &&
+                        (regions.length > 0 ||
+                          (formValues.points && formValues.points.length > 0)) && (
+                          <Paper p="md" withBorder radius="md">
+                            <Stack gap="md">
+                              <Text size="sm" fw={600}>
+                                {t(
+                                  'recipes:region.trainDirections',
+                                  '列車方向設定 (Train Direction Configuration)'
+                                )}
+                              </Text>
 
-                            {/* Simplified Direction Control */}
-                            <Paper
-                              p="sm"
-                              withBorder
-                              style={{
-                                backgroundColor: isDark
-                                  ? theme.colors.dark[6]
-                                  : theme.colors.gray[0],
-                              }}
-                            >
-                              <Stack gap="sm">
-                                <Text size="sm" fw={500}>
-                                  {t(
-                                    'recipes:region.leftSideDirection',
-                                    '左側軌道方向 (Left Track Direction)'
-                                  )}
-                                </Text>
-                                <SegmentedControl
-                                  value={formValues.trainDirections?.upperbound || 'upward'}
-                                  onChange={(value) => {
-                                    // Always keep one upward, one downward
-                                    if (value === 'upward') {
-                                      setTrainDirections({
-                                        lowerbound: 'downward',
-                                        upperbound: 'upward',
-                                      });
-                                    } else {
-                                      setTrainDirections({
-                                        lowerbound: 'upward',
-                                        upperbound: 'downward',
-                                      });
-                                    }
-                                  }}
-                                  data={[
-                                    { label: t('recipes:region.upward', '上行'), value: 'upward' },
-                                    {
-                                      label: t('recipes:region.downward', '下行'),
-                                      value: 'downward',
-                                    },
-                                  ]}
-                                  size="sm"
-                                  fullWidth
-                                />
-                              </Stack>
-                            </Paper>
-                          </Stack>
-                        </Paper>
-                      )}
+                              {/* Simplified Direction Control */}
+                              <Paper
+                                p="sm"
+                                withBorder
+                                style={{
+                                  backgroundColor: isDark
+                                    ? theme.colors.dark[6]
+                                    : theme.colors.gray[0],
+                                }}
+                              >
+                                <Stack gap="sm">
+                                  <Text size="sm" fw={500}>
+                                    {t(
+                                      'recipes:region.leftSideDirection',
+                                      '左側軌道方向 (Left Track Direction)'
+                                    )}
+                                  </Text>
+                                  <SegmentedControl
+                                    value={formValues.trainDirections?.upperbound || 'upward'}
+                                    onChange={(value) => {
+                                      // Always keep one upward, one downward
+                                      if (value === 'upward') {
+                                        setTrainDirections({
+                                          lowerbound: 'downward',
+                                          upperbound: 'upward',
+                                        });
+                                      } else {
+                                        setTrainDirections({
+                                          lowerbound: 'upward',
+                                          upperbound: 'downward',
+                                        });
+                                      }
+                                    }}
+                                    data={[
+                                      {
+                                        label: t('recipes:region.upward', '上行'),
+                                        value: 'upward',
+                                      },
+                                      {
+                                        label: t('recipes:region.downward', '下行'),
+                                        value: 'downward',
+                                      },
+                                    ]}
+                                    size="sm"
+                                    fullWidth
+                                  />
+                                </Stack>
+                              </Paper>
+                            </Stack>
+                          </Paper>
+                        )}
 
                       {/* Clear ROI Button */}
-                      {!isDrawing && (regions.length > 0 || (formValues.points && formValues.points.length > 0)) && (
-                        <Button
-                          size="sm"
-                          variant="light"
-                          color="red"
-                          leftSection={<Icons.Trash size={14} />}
-                          onClick={() => {
-                            // Clear both regions and ROI for clean state
-                            regions.forEach((r) => deleteRegion(r.id));
-                            setPoints(undefined);
-                          }}
-                          fullWidth
-                        >
-                          {t('recipes:region.clearROI', 'Clear ROI')}
-                        </Button>
-                      )}
+                      {!isDrawing &&
+                        (regions.length > 0 ||
+                          (formValues.points && formValues.points.length > 0)) && (
+                          <Button
+                            size="sm"
+                            variant="light"
+                            color="red"
+                            leftSection={<Icons.Trash size={14} />}
+                            onClick={() => {
+                              // Clear both regions and ROI for clean state
+                              regions.forEach((r) => deleteRegion(r.id));
+                              setPoints(undefined);
+                            }}
+                            fullWidth
+                          >
+                            {t('recipes:region.clearROI', 'Clear ROI')}
+                          </Button>
+                        )}
                     </Stack>
                   </ScrollArea>
                 </Tabs.Panel>
@@ -1850,10 +1904,14 @@ export function RegionSetupStep() {
         size="sm"
         styles={{
           content: {
-            backgroundColor: isDark ? theme.colors.dark?.[7] ?? theme.colors.gray[9] : theme.white,
+            backgroundColor: isDark
+              ? (theme.colors.dark?.[7] ?? theme.colors.gray[9])
+              : theme.white,
           },
           header: {
-            backgroundColor: isDark ? theme.colors.dark?.[7] ?? theme.colors.gray[9] : theme.white,
+            backgroundColor: isDark
+              ? (theme.colors.dark?.[7] ?? theme.colors.gray[9])
+              : theme.white,
           },
         }}
       >
