@@ -23,6 +23,7 @@ import { Icons } from '../icons';
 interface UnifiedVideoPlayerProps {
   file: File | null;
   onFrameCaptured?: (frame: FrameData) => void;
+  onVideoMetadata?: (width: number, height: number) => void;
   width?: number;
   height?: number;
   fastMode?: boolean; // Enable ultra-fast conversion mode
@@ -49,6 +50,7 @@ const CACHE_DURATION = 30 * 60 * 1000; // 30 minutes
 export function UnifiedVideoPlayer({
   file,
   onFrameCaptured,
+  onVideoMetadata,
   width = 500,
   height = 300,
   fastMode = false,
@@ -543,8 +545,12 @@ export function UnifiedVideoPlayer({
                 objectFit: 'contain',
                 width: '100%',
               }}
-              onLoadedMetadata={() => {
+              onLoadedMetadata={(e) => {
                 // Video loaded successfully
+                const video = e.currentTarget;
+                if (onVideoMetadata) {
+                  onVideoMetadata(video.videoWidth, video.videoHeight);
+                }
               }}
               onTimeUpdate={() => {
                 // Time update handled by browser

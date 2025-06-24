@@ -93,6 +93,9 @@ export function TaskTypeWithVideoStep() {
   });
 
   const [konvaImage] = useImage(capturedFrame?.imageDataUrl || '');
+  const [videoDimensions, setVideoDimensions] = useState<{ width: number; height: number } | null>(
+    null
+  );
 
   const taskTypes: Array<{
     color: string;
@@ -179,6 +182,12 @@ export function TaskTypeWithVideoStep() {
     // Generate a temporary ID for the video
     const videoId = `video-${Date.now()}`;
     setVideo(videoId, file);
+    // Reset video dimensions when a new file is selected
+    setVideoDimensions(null);
+  };
+
+  const handleVideoMetadata = (width: number, height: number) => {
+    setVideoDimensions({ height, width });
   };
 
   // Check if step is complete
@@ -419,6 +428,14 @@ export function TaskTypeWithVideoStep() {
                             </Text>
                           </>
                         )}
+                        {!capturedFrame && videoDimensions && (
+                          <>
+                            <Text size="sm" c="dimmed">
+                              {t('recipes:creation.importVideo.videoDimensions', 'Video')}:{' '}
+                              {videoDimensions.width} × {videoDimensions.height} px
+                            </Text>
+                          </>
+                        )}
                       </Group>
                       <Group gap="xs">
                         {capturedFrame && (
@@ -436,6 +453,7 @@ export function TaskTypeWithVideoStep() {
                             } else {
                               setSelectedVideoFile(null);
                               setCapturedFrame(null);
+                              setVideoDimensions(null);
                               clearVideoData();
                             }
                           }}
@@ -481,6 +499,7 @@ export function TaskTypeWithVideoStep() {
                         width={STAGE_WIDTH}
                         height={STAGE_HEIGHT}
                         onFrameCaptured={handleFrameCaptured}
+                        onVideoMetadata={handleVideoMetadata}
                         fastMode={true}
                       />
                     )}
@@ -581,6 +600,7 @@ export function TaskTypeWithVideoStep() {
               onClick={() => {
                 setSelectedVideoFile(null);
                 setCapturedFrame(null);
+                setVideoDimensions(null);
                 clearVideoData();
                 setShowVideoChangeModal(false);
               }}
@@ -634,6 +654,7 @@ export function TaskTypeWithVideoStep() {
                   setTaskType(pendingTaskType);
                   setSelectedVideoFile(null);
                   setCapturedFrame(null);
+                  setVideoDimensions(null);
                   clearVideoData();
                 }
                 setShowTaskChangeModal(false);
