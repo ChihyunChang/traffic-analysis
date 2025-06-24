@@ -568,9 +568,9 @@ export function RegionSetupStep() {
       </Box>
 
       {/* Main Content - Side by side layout */}
-      <Flex gap="md" style={{ flex: 1, overflow: 'hidden' }}>
+      <Flex gap="md" style={{ flex: 1, overflowX: 'auto', overflowY: 'hidden' }}>
         {/* Left Panel - Canvas */}
-        <Box style={{ display: 'flex', flex: 1, minWidth: 0 }}>
+        <Box style={{ display: 'flex', flex: '1 1 720px', minWidth: 720 }}>
           <Card
             withBorder
             p="sm"
@@ -1134,6 +1134,7 @@ export function RegionSetupStep() {
             flexDirection: 'column',
             flexShrink: 0,
             height: 524,
+            minWidth: 350,
             overflow: 'hidden',
             width: '450px',
           }}
