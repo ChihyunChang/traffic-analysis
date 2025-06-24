@@ -44,12 +44,12 @@
       "browse": "瀏覽檔案",
       "capturedFrame": "已擷取影格",
       "changeVideo": "更改影片",
-      "description": "上傳要分析的影片檔案。支援格式：MP4、AVI、MOV、WebM。此影片將用於物件偵測和追蹤。",
+      "description": "上傳要分析的影片檔案。此影片將用於物體偵測和追蹤。",
       "dragDrop": "拖放影片至此處",
       "or": "或",
       "selectTaskFirst": "請先選擇類型",
       "selectTaskToBegin": "選擇類型以開始影片匯入",
-      "supportedFormats": "支援 MP4、MKV 和 WebM 格式",
+      "supportedFormats": "支援 MP4、MKV、AVI、MOV 和 WebM 格式",
       "time": "時間",
       "title": "導入影片",
       "videoPreview": "影片預覽"
@@ -239,7 +239,7 @@
 
   "// ========== VALIDATION ==========": "",
   "validation": {
-    "connectionsRequired": "請定義區域之間至少一條路線。路線決定車輛追蹤的有效交通流向路徑。",
+    "connectionsRequired": "請定義區域之間至少一條路線。這些路線用來判斷車輛的行進方向。",
     "error": "驗證錯誤",
     "frameRequired": "請從影片中擷取一個影格。此影格將用於定義偵測區域和配置AI模型。",
     "labelsRequired": "請配置至少一個偵測標籤。啟用您想要偵測的物件類型（例如：汽車、卡車、公車）。",

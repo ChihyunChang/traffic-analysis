@@ -11,7 +11,6 @@ import {
   Stack,
   Text,
   ThemeIcon,
-  Tooltip,
   useComputedColorScheme,
   useMantineTheme,
 } from '@mantine/core';
@@ -62,7 +61,7 @@ export function UnifiedVideoPlayer({
     progress: 0,
     state: 'idle',
   });
-  
+
   // Track if FFmpeg is giving invalid progress
   const [hasInvalidProgress, setHasInvalidProgress] = useState(false);
 
@@ -105,11 +104,11 @@ export function UnifiedVideoPlayer({
             setHasInvalidProgress(true);
             return; // Don't update progress with invalid values
           }
-          
+
           // Valid progress received
           setHasInvalidProgress(false);
           const percentage = Math.round(progress * 100);
-          
+
           setLoadingStatus((prev) => ({
             ...prev,
             progress: Math.max(0, Math.min(100, percentage)),
@@ -134,7 +133,6 @@ export function UnifiedVideoPlayer({
 
         ffmpegLoadedRef.current = true;
       } catch (error) {
-
         // Provide helpful error message based on the error type
         let errorMessage = 'Failed to load video processor. Please refresh the page and try again.';
         if (error instanceof Error && error.message.includes('SharedArrayBuffer')) {
@@ -564,17 +562,15 @@ export function UnifiedVideoPlayer({
 
       {/* Controls */}
       <Group justify="end" align="center">
-        <Tooltip label="Capture current frame" withArrow>
-          <Button
-            size="sm"
-            leftSection={<Icons.Camera size={16} />}
-            onClick={handleCaptureFrame}
-            disabled={!videoUrl || !onFrameCaptured}
-            variant="filled"
-          >
-            {t('components:videoPlayer.captureFrame')}
-          </Button>
-        </Tooltip>
+        <Button
+          size="sm"
+          leftSection={<Icons.Camera size={16} />}
+          onClick={handleCaptureFrame}
+          disabled={!videoUrl || !onFrameCaptured}
+          variant="filled"
+        >
+          {t('components:videoPlayer.captureFrame')}
+        </Button>
       </Group>
     </Stack>
   );
