@@ -492,14 +492,17 @@ export function ModelConfigStep() {
   // Update model config when labels change
   useEffect(() => {
     if (labels.length > 0 && formValues.modelId) {
+      // Filter to only include enabled labels in the model config
+      const enabledLabels = labels.filter((label) => label.enabled === true);
+      
       const newConfig = {
         confidence: formValues.confidenceThreshold || 0.7,
-        labels: labels,
+        labels: enabledLabels,
         modelId: formValues.modelId,
       };
 
       // Simple comparison to avoid unnecessary updates
-      const currentLabelsJson = JSON.stringify(labels);
+      const currentLabelsJson = JSON.stringify(enabledLabels);
       const storedLabelsJson = JSON.stringify(formValues.modelConfig?.labels || []);
 
       if (currentLabelsJson !== storedLabelsJson) {
@@ -589,10 +592,10 @@ export function ModelConfigStep() {
           // Load the labels with enabled state
           setLabels(enabledLabels);
 
-          // Update model config in store with enabled labels
+          // Update model config in store with enabled labels only
           setModelConfig({
             confidence: formValues.confidenceThreshold || 0.7,
-            labels: enabledLabels,
+            labels: enabledLabels.filter((label) => label.enabled === true),
             modelId: newModel.id,
           });
 
