@@ -503,7 +503,7 @@ export function RecipesPagePaginated() {
                 disabled={!selectedFile}
                 loading={importRecipeMutation.isPending}
               >
-                {t('recipes:importModal.confirm', 'Import Recipe')}
+                {t('recipes:import')}
               </Button>
             </Group>
           </Box>
