@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { createBrowserRouter, RouterProvider as RRDRouterProvider } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider as RRDRouterProvider, Navigate } from 'react-router-dom';
 
 import { AuthOutlet } from '@/components/auth-wrapper';
 import { Layout } from '@/components/layout/layout';
@@ -27,14 +27,7 @@ const router = createBrowserRouter([
     children: [
       {
         index: true,
-        async lazy() {
-          const { HomePage } = await import('../pages/home-page/home-page');
-
-          return {
-            Component: HomePage,
-            HydrateFallback: LoadingFallback,
-          };
-        },
+        element: <Navigate to="/tasks" replace />,
       },
       // Users page
       {

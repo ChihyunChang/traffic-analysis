@@ -194,11 +194,12 @@ export function ModelsPagePaginated() {
         opened={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
         onConfirm={confirmDeleteModel}
-        title={t('models:deleteModal.title')}
-        message={t('models:deleteModal.message', {
+        title={t('models:delete.title')}
+        message={t('models:delete.message', {
           name: modelToDelete?.name || '',
         })}
         confirmText={t('common:action.delete')}
+        confirmColor="red"
         loading={deleteModelMutation.isPending}
       />
     </PageLayout>

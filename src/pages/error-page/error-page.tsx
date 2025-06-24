@@ -26,10 +26,10 @@ export function ErrorPage({
             variant="filled"
             color="blue"
             onClick={() => {
-              navigate('/', { replace: true });
+              navigate('/tasks', { replace: true });
             }}
           >
-            Back to home
+            Go to Tasks
           </Button>
         </div>
       </Container>

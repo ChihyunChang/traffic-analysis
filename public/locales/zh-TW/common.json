@@ -329,8 +329,8 @@
         "description": "管理用於交通分析的AI模型"
       },
       "users": {
-        "title": "用戶",
-        "description": "管理用戶存取權限"
+        "title": "使用者",
+        "description": "管理使用者存取權限"
       }
     }
   },
@@ -347,7 +347,7 @@
   "accessibility": {
     "changeLanguage": "更換語言",
     "toggleColorTheme": "切換色彩主題",
-    "userMenuButton": "用戶選單",
+    "userMenuButton": "使用者選單",
     "toggleSidebar": "切換側邊欄"
   },
 
