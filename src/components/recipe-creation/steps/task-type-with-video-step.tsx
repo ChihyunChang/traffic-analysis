@@ -95,10 +95,6 @@ export function TaskTypeWithVideoStep() {
   });
 
   const [konvaImage] = useImage(capturedFrame?.imageDataUrl || '');
-  const [videoDimensions, setLocalVideoDimensions] = useState<{
-    width: number;
-    height: number;
-  } | null>(null);
 
   const taskTypes: Array<{
     color: string;
@@ -185,12 +181,9 @@ export function TaskTypeWithVideoStep() {
     // Generate a temporary ID for the video
     const videoId = `video-${Date.now()}`;
     setVideo(videoId, file);
-    // Reset video dimensions when a new file is selected
-    setLocalVideoDimensions(null);
   };
 
   const handleVideoMetadata = (width: number, height: number) => {
-    setLocalVideoDimensions({ height, width });
     // Store video dimensions in the recipe store for use in region setup
     setVideoDimensions(width, height);
   };
@@ -444,7 +437,6 @@ export function TaskTypeWithVideoStep() {
                             } else {
                               setSelectedVideoFile(null);
                               setCapturedFrame(null);
-                              setLocalVideoDimensions(null);
                               clearVideoData();
                             }
                           }}
@@ -591,7 +583,6 @@ export function TaskTypeWithVideoStep() {
               onClick={() => {
                 setSelectedVideoFile(null);
                 setCapturedFrame(null);
-                setLocalVideoDimensions(null);
                 clearVideoData();
                 setShowVideoChangeModal(false);
               }}
@@ -645,7 +636,6 @@ export function TaskTypeWithVideoStep() {
                   setTaskType(pendingTaskType);
                   setSelectedVideoFile(null);
                   setCapturedFrame(null);
-                  setLocalVideoDimensions(null);
                   clearVideoData();
                 }
                 setShowTaskChangeModal(false);

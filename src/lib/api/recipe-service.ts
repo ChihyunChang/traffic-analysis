@@ -8,10 +8,10 @@ import { formatAPIError, logAPIError } from '../utils/error-formatter';
 import { convertExtractedFrameToFile } from '../utils/image-utils';
 import type { Point, RecipeResponse } from '../validator/recipe';
 import {
-  RecipeKind,
   apiRecipeSchema,
   isTrafficStatisticsRecipe,
   isTrainDetectionRecipe,
+  RecipeKind,
 } from '../validator/recipe';
 import { api } from './index';
 
