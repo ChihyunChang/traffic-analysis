@@ -31,11 +31,11 @@ import {
   Circle,
   Group as KonvaGroup,
   Image as KonvaImage,
-  Text as KonvaText,
   Layer,
   Line,
   Rect,
   Stage,
+  Text as KonvaText,
 } from 'react-konva';
 import { v4 as uuidv4 } from 'uuid';
 
