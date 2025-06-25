@@ -271,10 +271,10 @@ export class ModelParser {
         color: getColor(configLabel, index),
         confidence: getConfidence(configLabel, 0.5),
         enabled: getEnabled(configLabel),
-        heightThreshold: getThresholdValue(configLabel, 'heightThreshold', 'height_threshold', 32),
+        heightThreshold: getThresholdValue(configLabel, 'heightThreshold', 'height_threshold', 0),
         id: uuidv4(),
         name,
-        widthThreshold: getThresholdValue(configLabel, 'widthThreshold', 'width_threshold', 32),
+        widthThreshold: getThresholdValue(configLabel, 'widthThreshold', 'width_threshold', 0),
       };
     });
   }

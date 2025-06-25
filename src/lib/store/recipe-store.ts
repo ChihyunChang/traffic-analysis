@@ -47,10 +47,10 @@ function normalizeToUILabel(label: unknown, index: number): UIModelLabel {
     color: partialLabel.color || '#1890ff',
     confidence: partialLabel.confidence ?? 0.75,
     enabled: partialLabel.enabled !== false,
-    heightThreshold: partialLabel.heightThreshold ?? partialLabel.height_threshold ?? 32,
+    heightThreshold: partialLabel.heightThreshold ?? partialLabel.height_threshold ?? 0,
     id: partialLabel.id || `label_${index}`,
     name: partialLabel.name || partialLabel.label || `Label ${index + 1}`,
-    widthThreshold: partialLabel.widthThreshold ?? partialLabel.width_threshold ?? 32,
+    widthThreshold: partialLabel.widthThreshold ?? partialLabel.width_threshold ?? 0,
     ...(partialLabel.vehicleCategory && { vehicleCategory: partialLabel.vehicleCategory }),
     ...(partialLabel.categorize && { categorize: partialLabel.categorize }),
   };

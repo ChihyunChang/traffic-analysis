@@ -337,10 +337,10 @@ export function useModelLabels(modelId: string, taskType?: string) {
             color: labelInfo.color,
             confidence: 0.75,
             enabled: true,
-            heightThreshold: 32,
+            heightThreshold: 0,
             id: `default_${labelInfo.id}_${index}`,
             name: labelInfo.name,
-            widthThreshold: 32,
+            widthThreshold: 0,
           });
         });
 

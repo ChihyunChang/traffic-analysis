@@ -475,14 +475,14 @@ export function ModelConfigStep() {
         color: recipeLabel?.color || modelLabel.color || '#FF6B6B',
         confidence: recipeLabel?.confidence ?? modelLabel.confidence ?? 0.75,
         enabled: isEnabled,
-        heightThreshold: recipeLabel?.heightThreshold ?? modelLabel.heightThreshold ?? 32,
+        heightThreshold: recipeLabel?.heightThreshold ?? modelLabel.heightThreshold ?? 0,
         id: modelLabel.id || `label_${modelLabel.name.toLowerCase().replace(/\s+/g, '_')}`,
 
         name: modelLabel.name || 'Unknown',
 
         // Preserve vehicleCategory and categorize fields
         vehicleCategory: recipeLabel?.vehicleCategory ?? modelLabel.vehicleCategory,
-        widthThreshold: recipeLabel?.widthThreshold ?? modelLabel.widthThreshold ?? 32,
+        widthThreshold: recipeLabel?.widthThreshold ?? modelLabel.widthThreshold ?? 0,
       };
     });
 

@@ -96,8 +96,8 @@ function convertModelFromAPI(apiModel: Model): UIModel {
         labelName = apiLabel.name || apiLabel.label || `Label ${index + 1}`;
       } else {
         // Missing required fields - use defaults
-        widthThreshold = 32;
-        heightThreshold = 32;
+        widthThreshold = 0;
+        heightThreshold = 0;
         areaThreshold = 1024;
         labelName = apiLabel.name || apiLabel.label || `Label ${index + 1}`;
       }

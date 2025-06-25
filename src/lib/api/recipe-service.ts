@@ -8,10 +8,10 @@ import { formatAPIError, logAPIError } from '../utils/error-formatter';
 import { convertExtractedFrameToFile } from '../utils/image-utils';
 import type { Point, RecipeResponse } from '../validator/recipe';
 import {
+  RecipeKind,
   apiRecipeSchema,
   isTrafficStatisticsRecipe,
   isTrainDetectionRecipe,
-  RecipeKind,
 } from '../validator/recipe';
 import { api } from './index';
 
@@ -98,12 +98,12 @@ export const recipeService = {
         uiRecipe.modelConfig?.labels
           ?.filter((label) => label.enabled === true)
           ?.map((label) => ({
-            area_threshold: label.areaThreshold || 1024,
-            color: label.color || '#FF6B6B',
-            confidence: label.confidence || 0.75,
-            height_threshold: label.heightThreshold || 32,
+            area_threshold: label.areaThreshold ?? 0,
+            color: label.color ?? '#FF6B6B',
+            confidence: label.confidence ?? 0.75,
+            height_threshold: label.heightThreshold ?? 0,
             label: label.name,
-            width_threshold: label.widthThreshold ?? 32,
+            width_threshold: label.widthThreshold ?? 0,
           })) || [];
 
       // Convert taskType to recipe_kind

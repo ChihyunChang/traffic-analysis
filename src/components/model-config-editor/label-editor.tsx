@@ -390,9 +390,9 @@ export function LabelEditor({
                   <NumberInput
                     label={t('labelEditor.minWidth')}
                     description={t('labelEditor.pixels')}
-                    value={label.widthThreshold !== undefined ? label.widthThreshold : 32}
+                    value={label.widthThreshold !== undefined ? label.widthThreshold : 0}
                     onChange={(value) =>
-                      handleUpdate('widthThreshold', value !== undefined ? value : 32)
+                      handleUpdate('widthThreshold', value !== undefined ? value : 0)
                     }
                     min={0}
                     max={1000}
@@ -411,9 +411,9 @@ export function LabelEditor({
                   <NumberInput
                     label={t('labelEditor.minHeight')}
                     description={t('labelEditor.pixels')}
-                    value={label.heightThreshold !== undefined ? label.heightThreshold : 32}
+                    value={label.heightThreshold !== undefined ? label.heightThreshold : 0}
                     onChange={(value) =>
-                      handleUpdate('heightThreshold', value !== undefined ? value : 32)
+                      handleUpdate('heightThreshold', value !== undefined ? value : 0)
                     }
                     min={0}
                     max={1000}

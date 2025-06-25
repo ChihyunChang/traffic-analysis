@@ -871,7 +871,7 @@ export function RecipeDetailsPage() {
                                 <Group gap="xs">
                                   <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
                                   <Text size="sm" c="dimmed">
-                                    {t('models:labelEditor.minWidth')}: {label.widthThreshold ?? 32}
+                                    {t('models:labelEditor.minWidth')}: {label.widthThreshold ?? 0}
                                     px
                                   </Text>
                                 </Group>
@@ -879,7 +879,7 @@ export function RecipeDetailsPage() {
                                   <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
                                   <Text size="sm" c="dimmed">
                                     {t('models:labelEditor.minHeight')}:{' '}
-                                    {label.heightThreshold ?? 32}px
+                                    {label.heightThreshold ?? 0}px
                                   </Text>
                                 </Group>
                                 <Group gap="xs">
@@ -887,7 +887,7 @@ export function RecipeDetailsPage() {
                                   <Text size="sm" c="dimmed">
                                     {t('models:labelEditor.minArea')}:{' '}
                                     {label.areaThreshold ??
-                                      (label.widthThreshold ?? 32) * (label.heightThreshold ?? 32)}
+                                      (label.widthThreshold ?? 0) * (label.heightThreshold ?? 0)}
                                     px²
                                   </Text>
                                 </Group>
