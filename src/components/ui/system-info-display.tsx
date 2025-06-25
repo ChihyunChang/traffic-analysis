@@ -26,7 +26,10 @@ const SystemInfoDisplay: React.FC = () => {
   }
 
   // Helper functions to calculate percentages
-  const getCpuUsagePercent = () => Math.round(systemInfo.cpu.used * 100);
+  const getCpuUsagePercent = () =>
+    Math.round(systemInfo.cpu.used) === 0 && systemInfo.cpu.used > 0
+      ? 1
+      : Math.round(systemInfo.cpu.used);
   const getMemoryUsagePercent = () =>
     Math.round((systemInfo.memory.used / systemInfo.memory.total) * 100);
   const getGpuUsagePercent = (gpu: GPUInfo) => Math.round((gpu.used / gpu.total) * 100);
