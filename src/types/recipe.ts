@@ -92,10 +92,12 @@ export interface Recipe {
       name: string;
       color: string;
       confidence?: number;
-      width_threshold?: number;
-      height_threshold?: number;
-      area_threshold?: number;
+      widthThreshold?: number;
+      heightThreshold?: number;
+      areaThreshold?: number;
       enabled?: boolean;
+      categorize?: 'special_vehicle' | 'construction_vehicle';
+      vehicleCategory?: string;
     }>;
   };
 

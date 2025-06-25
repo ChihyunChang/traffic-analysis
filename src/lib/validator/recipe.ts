@@ -343,7 +343,7 @@ name: z.string().optional(),
 // Parameters field - can be object or array (legacy)
 params: z.union([
     z.object({
-      determination_method: z.enum(['center', 'bottom_center']).optional(),
+      determination_method: z.enum(['center', 'bottom_center', 'any_corner_point']).optional(),
       frame_step: z.number().optional(),
     }),
     z.array(z.number()), // Legacy format - ROI as [x1, y1, x2, y2]
@@ -589,7 +589,7 @@ labels: z
   
   // Parameters field
   params: z.object({
-    determination_method: z.enum(['center', 'bottom_center']).optional(),
+    determination_method: z.enum(['center', 'bottom_center', 'any_corner_point']).optional(),
     frame_step: z.number().optional(),
   }).optional(),
 });
@@ -731,7 +731,7 @@ name: z.string().min(1, 'Recipe name is required'),
 
 // Parameters
 params: z.object({
-    determination_method: z.enum(['center', 'bottom_center']).optional(),
+    determination_method: z.enum(['center', 'bottom_center', 'any_corner_point']).optional(),
     frame_step: z.number().positive().optional().default(5),
   }).optional(),
   

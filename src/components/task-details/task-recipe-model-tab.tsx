@@ -174,7 +174,7 @@ export function TaskRecipeModelTab({ recipe }: TaskRecipeModelTabProps) {
                               <Group gap="xs">
                                 <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
                                 <Text size="sm" c="dimmed">
-                                  {t('models:labelEditor.minWidth')}: {label.width_threshold ?? 32}
+                                  {t('models:labelEditor.minWidth')}: {label.widthThreshold ?? 32}
                                   px
                                 </Text>
                               </Group>
@@ -182,14 +182,14 @@ export function TaskRecipeModelTab({ recipe }: TaskRecipeModelTabProps) {
                                 <Icons.Dimensions size={14} style={{ opacity: 0.6 }} />
                                 <Text size="sm" c="dimmed">
                                   {t('models:labelEditor.minHeight')}:{' '}
-                                  {label.height_threshold ?? 32}px
+                                  {label.heightThreshold ?? 32}px
                                 </Text>
                               </Group>
-                              {label.area_threshold !== undefined && (
+                              {label.areaThreshold !== undefined && (
                                 <Group gap="xs">
                                   <Icons.Square size={14} style={{ opacity: 0.6 }} />
                                   <Text size="sm" c="dimmed">
-                                    {t('models:labelEditor.minArea')}: {label.area_threshold}px²
+                                    {t('models:labelEditor.minArea')}: {label.areaThreshold}px²
                                   </Text>
                                 </Group>
                               )}

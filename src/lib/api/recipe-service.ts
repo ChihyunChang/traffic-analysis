@@ -46,17 +46,17 @@ export const recipeService = {
         ? {
             confidence: recipe.modelConfig.labels[0]?.confidence ?? 0.75,
             labels: recipe.modelConfig.labels.map((label) => ({
-              areaThreshold: label.area_threshold ?? 0,
+              areaThreshold: label.areaThreshold ?? 0,
               categorize: undefined,
               color: label.color,
               confidence: label.confidence ?? 0.75,
               enabled: label.enabled,
-              heightThreshold: label.height_threshold ?? 0,
+              heightThreshold: label.heightThreshold ?? 0,
               id: label.id,
               name: label.name,
               // Will need to map based on label.name or other logic
               vehicleCategory: undefined,
-              widthThreshold: label.width_threshold ?? 0, // Will need to map based on label.name or other logic
+              widthThreshold: label.widthThreshold ?? 0, // Will need to map based on label.name or other logic
             })),
             modelId: recipe.modelConfig.id,
           }

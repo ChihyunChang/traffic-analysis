@@ -265,8 +265,13 @@ export const taskService = {
         roi: undefined,
         updated_time: data.updated_time || new Date().toISOString(), // Not provided in this API response
         
-        // Include params from the API response
-        params: data.params,
+        // Include params from the API response - handle type conversion
+        params: data.params && typeof data.params === 'object' && !Array.isArray(data.params) 
+          ? {
+              frame_step: data.params.frame_step,
+              determination_method: data.params.determination_method as 'center' | 'bottom_center' | 'any_corner_point' | undefined,
+            }
+          : undefined,
       };
 
       // Use the existing parser to convert to UI Recipe format
@@ -347,19 +352,19 @@ export const taskService = {
           ? {
               id: data.model.model_id.toString(),
               labels: data.model.labels.map((label) => ({
-                area_threshold: label.area_threshold,
+                areaThreshold: label.area_threshold,
                 color: label.color,
 
                 confidence: label.confidence,
 
                 enabled: true,
 
-                height_threshold: label.height_threshold,
+                heightThreshold: label.height_threshold,
 
                 id: label.label || '',
                 // API uses 'label' field as the id
                 name: label.label || '',
-                width_threshold: label.width_threshold, // Default to enabled
+                widthThreshold: label.width_threshold, // Default to enabled
               })),
               name: data.model.model_name,
             }

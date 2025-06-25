@@ -222,14 +222,14 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
       }
 
       return {
-        area_threshold: label.area_threshold || 0,
+        areaThreshold: label.area_threshold || 0,
         color: label.color || '#FF6B6B', // Default color if missing
         confidence: label.confidence || 0.75,
         enabled: true, // These are the enabled labels from the recipe
-        height_threshold: label.height_threshold || 0,
+        heightThreshold: label.height_threshold || 0,
         id: `label_${index}`,
         name: label.label,
-        width_threshold: label.width_threshold || 0,
+        widthThreshold: label.width_threshold || 0,
         // Include categorize field if present
         ...(label.categorize && { categorize: label.categorize }),
         // Include vehicleCategory if mapped
@@ -402,8 +402,21 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
 
     updatedAt: apiRecipe.updated_time,
 
-    // Map params from API response
-    params: apiRecipe.params,
+    // Map params from API response - convert to UI format
+    params: (() => {
+      if (!apiRecipe.params) return undefined;
+      
+      // If it's already in the new object format, return it
+      if (typeof apiRecipe.params === 'object' && !Array.isArray(apiRecipe.params)) {
+        return {
+          frame_step: apiRecipe.params.frame_step,
+          determination_method: apiRecipe.params.determination_method,
+        };
+      }
+      
+      // If it's the legacy array format or null, return undefined
+      return undefined;
+    })(),
   };
 
   return result;
