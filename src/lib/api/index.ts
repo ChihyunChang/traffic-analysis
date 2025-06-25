@@ -9,19 +9,18 @@ const API_BASE_URL = '/api/v1';
 const createClient = (baseURL: string, useAuth = true) => {
   const client = axios.create({
     baseURL,
-    
-    
+
     headers: {
       common: {
         // Remove any default Content-Type
       },
       post: {
         // Remove any default Content-Type for POST requests
-      }
+      },
     },
     // Don't set default Content-Type - let requests set their own
-// FormData needs multipart/form-data, JSON needs application/json
-timeout: 30000
+    // FormData needs multipart/form-data, JSON needs application/json
+    timeout: 30000,
   });
 
   // Add request interceptor for auth if required
@@ -32,7 +31,7 @@ timeout: 30000
         if (token) {
           config.headers['Authorization'] = `Token ${token}`;
         }
-        
+
         // Handle Content-Type based on data type
         if (config.data instanceof FormData) {
           // For FormData, ensure no Content-Type is set
@@ -44,7 +43,7 @@ timeout: 30000
           // For other data types (like JSON), set appropriate Content-Type
           config.headers['Content-Type'] = 'application/json';
         }
-        
+
         return config;
       },
       (error) => Promise.reject(error instanceof Error ? error : new Error(String(error)))
@@ -64,7 +63,7 @@ timeout: 30000
           // For other data types (like JSON), set appropriate Content-Type
           config.headers['Content-Type'] = 'application/json';
         }
-        
+
         return config;
       },
       (error) => Promise.reject(error instanceof Error ? error : new Error(String(error)))

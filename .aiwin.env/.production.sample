@@ -1,0 +1,17 @@
+# Nginx Configuration
+NGINX_SERVER_NAME=localhost
+NGINX_SERVER_CONFIG=http
+
+# Backend URL (used by nginx for proxying)
+BACKEND_BASE_URL=http://localhost:8080
+
+# WebSocket Configuration
+WS_BASE_IP=[Your WebSocket IP]
+WS_PATH=/ws
+WS_MAX_RECONNECT_ATTEMPTS=5
+WS_RECONNECT_INTERVAL=3000
+WS_HEARTBEAT_INTERVAL=30000
+
+# Application Settings
+MAX_DETECTIONS_PER_TASK=100
+USE_HTTPS=false

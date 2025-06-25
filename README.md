@@ -504,8 +504,8 @@ If you encounter module errors in Docker:
 Create `.env.development` from the example:
 
 ```env
-VITE_API_BASE_URL=http://localhost:8000
-VITE_WS_BASE_URL=ws://localhost:8000
+API_BASE_URL=http://localhost:8000
+WS_BASE_URL=ws://localhost:8000
 ```
 
 ## Project Scripts

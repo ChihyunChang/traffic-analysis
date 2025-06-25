@@ -1,8 +1,7 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  readonly API_BASE_URL: string;
-  readonly BACKEND_URL: string;
+  readonly BACKEND_BASE_URL: string;
   readonly USE_HTTPS: string;
   readonly WS_BASE_IP: string;
   readonly WS_PATH?: string;
