@@ -1,5 +1,5 @@
 // Road types
-export type RoadType = "straight" | "tJunction" | "crossroads";
+export type RoadType = 'straight' | 'tJunction' | 'crossroads';
 
 export interface RegionPoint {
   x: number;
@@ -21,16 +21,16 @@ export interface RegionConnection {
 }
 
 // Recipe status
-export type RecipeStatus = "active" | "inactive" | "error";
+export type RecipeStatus = 'active' | 'inactive' | 'error';
 
 // Task types - API format (snake_case)
-export type TaskType = 
-  | "traffic_statistics_straight_road"
-  | "traffic_statistics_intersection"
-  | "traffic_statistics_t_junction"
-  | "train_detection_tra"
-  | "train_detection_thsr"
-  | "train_detection_metro";
+export type TaskType =
+  | 'traffic_statistics_straight_road'
+  | 'traffic_statistics_intersection'
+  | 'traffic_statistics_t_junction'
+  | 'train_detection_tra'
+  | 'train_detection_thsr'
+  | 'train_detection_metro';
 
 // Recipe interface
 export interface Recipe {
@@ -41,43 +41,43 @@ export interface Recipe {
   status: RecipeStatus;
   createdAt: string;
   updatedAt?: string;
-  
+
   // Creator info
   createdBy?: {
     id: string;
     username: string;
   };
-  
+
   // Usage count fields
   activeUsedTasksCount: number;
   totalUsedTasksCount: number;
-  
+
   // Video info
   videoId?: string;
   videoName?: string;
   extractedFrame?: string;
   extractedFrameTime?: number;
-  
+
   // Regions and connections
   regions: Region[];
   connections?: RegionConnection[];
-  
+
   // Points for train detection region
   points?: Array<{ x: number; y: number }>;
-  
+
   // Train direction configuration for train detection tasks
   // Supports multiple tracks with different directions
   trainDirections?: {
-    upperbound: "upward" | "downward";
-    lowerbound: "upward" | "downward";
+    upperbound: 'upward' | 'downward';
+    lowerbound: 'upward' | 'downward';
   };
-  
+
   // Detection point for counting (center, bottom, top, left, or right of bounding box)
-  detectionPoint?: "center" | "bottom" | "top" | "left" | "right";
-  
+  detectionPoint?: 'center' | 'bottom_center' | 'any_corner_point';
+
   // Frame processing frequency (every N seconds)
   frameFrequency?: number;
-  
+
   // Model configuration
   modelId: string;
   modelName?: string;
@@ -98,21 +98,27 @@ export interface Recipe {
       enabled?: boolean;
     }>;
   };
-  
+
   // Detection settings
   confidenceThreshold: number;
   classFilter?: string[];
   inferenceStep?: number;
   enableTracking?: boolean;
-  
+
   // Road type for intersection
   roadType?: RoadType;
-  
+
   // Sample frame for visualization
   sampleFrame?: string;
   frameImageUrl?: string;
   frameWidth?: number;
   frameHeight?: number;
+
+  // Parameters for advanced settings
+  params?: {
+    frame_step?: number;
+    determination_method?: string;
+  };
 }
 
 export interface RecipeFormValues {
@@ -121,7 +127,7 @@ export interface RecipeFormValues {
   description: string;
 
   // Task type
-  taskType: TaskType | "";
+  taskType: TaskType | '';
   sceneType?: string;
 
   // Video

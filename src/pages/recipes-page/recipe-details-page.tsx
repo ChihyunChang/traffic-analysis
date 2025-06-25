@@ -790,6 +790,39 @@ export function RecipeDetailsPage() {
                       </Group>
                     </div>
                   )}
+
+                  {/* Advanced Settings */}
+                  {recipe.params && (
+                    <>
+                      {recipe.params.frame_step && (
+                        <div>
+                          <Text size="sm" c="dimmed">
+                            {t('models:recipeCreation.frameFrequency')}
+                          </Text>
+                          <Text size="sm" fw={500} mt={4}>
+                            {recipe.params.frame_step} {t('models:recipeCreation.frameStepUnit')}
+                          </Text>
+                        </div>
+                      )}
+
+                      {recipe.params.determination_method && (
+                        <div>
+                          <Text size="sm" c="dimmed">
+                            {t('recipes:region.detectionPoint')}
+                          </Text>
+                          <Text size="sm" fw={500} mt={4}>
+                            {recipe.params.determination_method === 'center'
+                              ? t('recipes:region.detectionPointCenter')
+                              : recipe.params.determination_method === 'bottom_center'
+                                ? t('recipes:region.detectionPointBottomCenter')
+                                : recipe.params.determination_method === 'any_corner_point'
+                                  ? t('recipes:region.detectionPointAnyCorner')
+                                  : recipe.params.determination_method}
+                          </Text>
+                        </div>
+                      )}
+                    </>
+                  )}
                 </Stack>
               </Stack>
             </Card>

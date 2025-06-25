@@ -86,6 +86,39 @@ export function TaskRecipeModelTab({ recipe }: TaskRecipeModelTabProps) {
                     </Group>
                   </div>
                 )}
+
+                {/* Advanced Settings */}
+                {recipe.params && (
+                  <>
+                    {recipe.params.frame_step && (
+                      <div>
+                        <Text size="sm" c="dimmed">
+                          {t('models:recipeCreation.frameFrequency')}
+                        </Text>
+                        <Text size="sm" fw={500} mt={4}>
+                          {recipe.params.frame_step} {t('models:recipeCreation.frameStepUnit')}
+                        </Text>
+                      </div>
+                    )}
+
+                    {recipe.params.determination_method && (
+                      <div>
+                        <Text size="sm" c="dimmed">
+                          {t('recipes:region.detectionPoint')}
+                        </Text>
+                        <Text size="sm" fw={500} mt={4}>
+                          {recipe.params.determination_method === 'center'
+                            ? t('recipes:region.detectionPointCenter')
+                            : recipe.params.determination_method === 'bottom_center'
+                              ? t('recipes:region.detectionPointBottomCenter')
+                              : recipe.params.determination_method === 'any_corner_point'
+                                ? t('recipes:region.detectionPointAnyCorner')
+                                : recipe.params.determination_method}
+                        </Text>
+                      </div>
+                    )}
+                  </>
+                )}
               </Stack>
             </Stack>
           </Card>
@@ -152,7 +185,7 @@ export function TaskRecipeModelTab({ recipe }: TaskRecipeModelTabProps) {
                                   {label.height_threshold ?? 32}px
                                 </Text>
                               </Group>
-                              {label.area_threshold && (
+                              {label.area_threshold !== undefined && (
                                 <Group gap="xs">
                                   <Icons.Square size={14} style={{ opacity: 0.6 }} />
                                   <Text size="sm" c="dimmed">

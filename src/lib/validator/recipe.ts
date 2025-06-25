@@ -307,6 +307,24 @@ labels: z.array(
 
 
 
+// Model information from API
+model: z.object({
+  license_key: z.string().optional(),
+  labels: z.array(
+    z.object({
+      area_threshold: z.number().optional(),
+      categorize: z.enum(['special_vehicle', 'construction_vehicle']).optional(),
+      color: z.string().optional(),
+      confidence: z.number().optional(),
+      height_threshold: z.number().optional(),
+      label: z.string(),
+      width_threshold: z.number().optional(),
+    })
+  ).optional(),
+  model_id: z.number().optional(),
+  model_name: z.string().optional(),
+}).optional(),
+
 // Model operations ID
 modelops_id: z.union([z.number(), z.string()]).transform(val => typeof val === 'string' ? parseInt(val, 10) : val),
 
@@ -422,6 +440,12 @@ export const recipeSchema = z.object({
   modelName: z.string().optional(),
 
   name: z.string(),
+
+  // Parameters for advanced settings
+  params: z.object({
+    frame_step: z.number().optional(),
+    determination_method: z.string().optional(),
+  }).optional(),
 
   
   // Points for train detection region

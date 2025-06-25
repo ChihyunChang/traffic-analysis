@@ -239,28 +239,10 @@ export const recipeService = {
         }
       }
 
-      // Add params based on recipe kind
-      const params: { frame_step: number; determination_method?: string } = {
-        frame_step: payload.inference_step || 5,
-      };
-
-      // Set determination_method for traffic statistics recipes
-      if (isTrafficStatisticsRecipe(recipeKind)) {
-        const trafficPayload = payload as TrafficStatisticsPayload;
-        // Use user-selected determination_method if provided, otherwise use defaults
-        if (trafficPayload.determination_method) {
-          params.determination_method = trafficPayload.determination_method;
-        } else {
-          // Fallback to defaults based on recipe_kind
-          if (recipeKind.includes('intersection')) {
-            params.determination_method = 'center';
-          } else {
-            params.determination_method = 'bottom_center';
-          }
-        }
+      // Add params if provided in payload
+      if (payload.params) {
+        formData.append('params', JSON.stringify(payload.params));
       }
-
-      formData.append('params', JSON.stringify(params));
 
       // Log FormData contents for debugging
 
@@ -596,29 +578,9 @@ export const recipeService = {
         }
       }
 
-      // Add params if provided
-      if (payload.inference_step) {
-        const params: { frame_step: number; determination_method?: string } = {
-          frame_step: payload.inference_step,
-        };
-
-        // Set determination_method for traffic statistics recipes
-        if (recipeKind && isTrafficStatisticsRecipe(recipeKind)) {
-          const trafficPayload = payload as TrafficStatisticsPayload;
-          // Use user-selected determination_method if provided, otherwise use defaults
-          if (trafficPayload.determination_method) {
-            params.determination_method = trafficPayload.determination_method;
-          } else {
-            // Fallback to defaults based on recipe_kind
-            if (recipeKind.includes('intersection')) {
-              params.determination_method = 'center';
-            } else {
-              params.determination_method = 'bottom_center';
-            }
-          }
-        }
-
-        formData.append('params', JSON.stringify(params));
+      // Add params if provided in payload
+      if (payload.params) {
+        formData.append('params', JSON.stringify(payload.params));
       }
 
       // Log FormData contents for debugging

@@ -85,7 +85,10 @@ export interface TrainDetectionPayload {
   inference_step?: number;
   sub_type?: string;
   color?: string; // Color for the detection area
-  determination_method?: string; // Detection point for API
+  params?: {
+    frame_step: number;
+    determination_method: string;
+  };
 }
 
 // TrafficStatisticsPayload - for traffic_statistics_* recipes
@@ -120,7 +123,10 @@ export interface TrafficStatisticsPayload {
   name?: string;
   inference_step?: number;
   sub_type?: string;
-  determination_method?: string; // Detection point for API
+  params?: {
+    frame_step: number;
+    determination_method: string;
+  };
 }
 
 // For backward compatibility, keep the old names as aliases
@@ -516,6 +522,16 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         ...(formValues.regions &&
           formValues.regions.length > 0 &&
           formValues.regions[0].color && { color: formValues.regions[0].color }),
+        // Add params object with frame_step and determination_method
+        params: {
+          frame_step: formValues.frameFrequency || 5,
+          determination_method:
+            formValues.detectionPoint === 'bottom-center'
+              ? 'bottom_center'
+              : formValues.detectionPoint === 'any-corner'
+                ? 'any_corner_point'
+                : 'center', // default to 'center'
+        },
       };
 
       return payload;
@@ -560,15 +576,16 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         ...(formValues.description && { description: formValues.description }),
         // Add inference step if provided
         ...(formValues.inferenceStep && { inference_step: formValues.inferenceStep }),
-        // Map UI detection point to API determination_method
-        ...(formValues.detectionPoint && {
+        // Add params object with frame_step and determination_method
+        params: {
+          frame_step: formValues.frameFrequency || 5,
           determination_method:
             formValues.detectionPoint === 'bottom-center'
               ? 'bottom_center'
               : formValues.detectionPoint === 'any-corner'
                 ? 'any_corner_point'
-                : formValues.detectionPoint, // 'center' maps directly
-        }),
+                : 'center', // default to 'center'
+        },
       };
 
       return payload;
@@ -671,6 +688,16 @@ export const useRecipeStore = create<RecipeState>((set) => ({
           taskType: existingRecipe.taskType as TaskType,
           
           trainDirections: existingRecipe.trainDirections,
+
+          // Load advanced settings from params if available
+          frameFrequency: existingRecipe.params?.frame_step || 5,
+          detectionPoint: existingRecipe.params?.determination_method
+            ? existingRecipe.params.determination_method === 'bottom_center'
+              ? 'bottom-center'
+              : existingRecipe.params.determination_method === 'any_corner_point'
+                ? 'any-corner'
+                : 'center'
+            : 'center',
 
           videoFile: null,
 

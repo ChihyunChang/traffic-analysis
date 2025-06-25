@@ -103,6 +103,10 @@ export interface Recipe {
     routes?: RecipeRoute[];
     [key: string]: unknown;
   };
+  params?: {
+    frame_step?: number;
+    determination_method?: string;
+  };
   // Legacy fields for backward compatibility
   kind?: 'train' | 'intersection';
   sub_type?: 'cross' | 't' | 'general' | null;

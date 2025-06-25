@@ -264,6 +264,9 @@ export const taskService = {
 
         roi: undefined,
         updated_time: data.updated_time || new Date().toISOString(), // Not provided in this API response
+        
+        // Include params from the API response
+        params: data.params,
       };
 
       // Use the existing parser to convert to UI Recipe format
@@ -383,6 +386,9 @@ export const taskService = {
         updatedAt: recipeResponse.updatedAt,
         videoId: recipeResponse.videoId,
         videoName: recipeResponse.videoName,
+        
+        // Include params from the parsed recipe response
+        params: recipeResponse.params,
       };
 
       return recipe;

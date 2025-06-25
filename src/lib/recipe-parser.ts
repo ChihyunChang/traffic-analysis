@@ -206,8 +206,11 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
   // Map labels to model config - using new UI-focused structure
   // Note: The API only returns labels that are enabled in the recipe
   // We'll need to merge with all model labels later to show disabled ones
-  const labels = apiRecipe.labels || [];
+  // Use model.labels if available (newer API format), otherwise fall back to root-level labels
+  const labels = apiRecipe.model?.labels || apiRecipe.labels || [];
   const modelConfig = {
+    id: apiRecipe.model?.model_id ? apiRecipe.model.model_id.toString() : apiRecipe.modelops_id ? apiRecipe.modelops_id.toString() : '0',
+    name: apiRecipe.model?.model_name || '',
     confidence: labels[0]?.confidence || 0.75,
     labels: labels.map((label, index) => {
       // Map vehicleCategory from categorize field
@@ -219,14 +222,14 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
       }
 
       return {
-        areaThreshold: label.area_threshold || 0,
+        area_threshold: label.area_threshold || 0,
         color: label.color || '#FF6B6B', // Default color if missing
         confidence: label.confidence || 0.75,
         enabled: true, // These are the enabled labels from the recipe
-        heightThreshold: label.height_threshold || 0,
+        height_threshold: label.height_threshold || 0,
         id: `label_${index}`,
         name: label.label,
-        widthThreshold: label.width_threshold || 0,
+        width_threshold: label.width_threshold || 0,
         // Include categorize field if present
         ...(label.categorize && { categorize: label.categorize }),
         // Include vehicleCategory if mapped
@@ -398,6 +401,9 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
     })(),
 
     updatedAt: apiRecipe.updated_time,
+
+    // Map params from API response
+    params: apiRecipe.params,
   };
 
   return result;
