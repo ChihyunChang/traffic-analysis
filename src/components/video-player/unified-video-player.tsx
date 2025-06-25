@@ -27,6 +27,7 @@ interface UnifiedVideoPlayerProps {
   width?: number;
   height?: number;
   fastMode?: boolean; // Enable ultra-fast conversion mode
+  captionSrc?: string; // Optional caption/subtitle source
 }
 
 type LoadingState = 'idle' | 'loading-ffmpeg' | 'processing-video' | 'ready' | 'error';
@@ -54,6 +55,7 @@ export function UnifiedVideoPlayer({
   width = 500,
   height = 300,
   fastMode = false,
+  captionSrc,
 }: UnifiedVideoPlayerProps) {
   const { t } = useTranslation(['components']);
 
@@ -560,7 +562,8 @@ export function UnifiedVideoPlayer({
               }}
               crossOrigin="anonymous"
             >
-              <track kind="captions" src="" label="Captions" />
+              {/* Render track only when captions are available to avoid empty src warning */}
+              {captionSrc && <track kind="captions" src={captionSrc} label="Captions" />}
             </video>
           </Box>
         )}

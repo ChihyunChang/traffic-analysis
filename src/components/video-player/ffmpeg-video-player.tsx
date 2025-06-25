@@ -28,6 +28,7 @@ interface FFmpegVideoPlayerProps {
   width?: number;
   height?: number;
   fastMode?: boolean; // Enable ultra-fast conversion mode
+  captionSrc?: string; // Optional caption/subtitle source
 }
 
 export function FFmpegVideoPlayer({
@@ -36,6 +37,7 @@ export function FFmpegVideoPlayer({
   width = 500,
   height = 300,
   fastMode = false,
+  captionSrc,
 }: FFmpegVideoPlayerProps) {
   const { t } = useTranslation(['common', 'components']);
   const [loaded, setLoaded] = useState(false);
@@ -377,7 +379,7 @@ export function FFmpegVideoPlayer({
           onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
           onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
         >
-          <track kind="captions" src="" label="Captions" />
+          {captionSrc && <track kind="captions" src={captionSrc} label="Captions" />}
         </video>
       </Paper>
 

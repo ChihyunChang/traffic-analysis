@@ -312,7 +312,7 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
 
   const result = {
     // Add task count fields for table display
-    activeUsedTasksCount: 0,
+    activeUsedTasksCount: apiRecipe.task_active_count || 0,
 
     classFilter: labels.map((l) => l.label),
 
@@ -349,7 +349,7 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
 
     taskType: taskType as TaskType,
 
-    totalUsedTasksCount: 0,
+    totalUsedTasksCount: apiRecipe.task_count || 0,
 
     // Map API direction format to UI trainDirections format
     // Check both new annotations format and legacy direction field

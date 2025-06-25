@@ -147,7 +147,7 @@ export function RecipesTable({
           const recipe = info.row.original;
           return (
             <Text size="sm">
-              {recipe.totalUsedTasksCount} / {recipe.activeUsedTasksCount}
+              {recipe.activeUsedTasksCount} / {recipe.totalUsedTasksCount}
             </Text>
           );
         },

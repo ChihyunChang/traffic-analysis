@@ -16,6 +16,7 @@ interface VideoPlayerProps {
   onTimeUpdate?: (currentTime: number) => void;
   onLoadedMetadata?: (duration: number) => void;
   onError?: (error: string) => void;
+  captionSrc?: string;
 }
 
 export const VideoPlayer = forwardRef<HTMLVideoElement, VideoPlayerProps>(({
@@ -29,7 +30,8 @@ export const VideoPlayer = forwardRef<HTMLVideoElement, VideoPlayerProps>(({
   loop = false,
   onTimeUpdate,
   onLoadedMetadata,
-  onError
+  onError,
+  captionSrc
 }, ref) => {
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
@@ -171,7 +173,7 @@ export const VideoPlayer = forwardRef<HTMLVideoElement, VideoPlayerProps>(({
           width: '100%'
         }}
       >
-        <track kind="captions" src="" label="Captions" />
+        {captionSrc && <track kind="captions" src={captionSrc} label="Captions" />}
       </video>
     </Box>
   );

@@ -86,7 +86,7 @@ export function useTaskStatusPolling({
           // Update task with progress data from status endpoint
           const taskWithProgress = {
             ...updatedTask,
-            progress: progressValue || updatedTask.progress || 0,
+            progress: progressValue !== undefined ? progressValue : updatedTask.progress,
             status: normalizedStatus,
           };
 

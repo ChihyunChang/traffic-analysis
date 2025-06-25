@@ -371,6 +371,10 @@ sub_type: z.enum(['cross', 't', 'general']).nullable().optional(),
   
   
   updated_time: z.string().optional(),
+  
+  // Task usage counts
+  task_count: z.number().optional(),
+  task_active_count: z.number().optional(),
 });
 
 // UI Recipe Schema - what we use in the frontend
