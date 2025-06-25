@@ -209,9 +209,8 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
   // Use model.labels if available (newer API format), otherwise fall back to root-level labels
   const labels = apiRecipe.model?.labels || apiRecipe.labels || [];
   const modelConfig = {
-    id: apiRecipe.model?.model_id ? apiRecipe.model.model_id.toString() : apiRecipe.modelops_id ? apiRecipe.modelops_id.toString() : '0',
-    name: apiRecipe.model?.model_name || '',
     confidence: labels[0]?.confidence || 0.75,
+    id: apiRecipe.model?.model_id ? apiRecipe.model.model_id.toString() : apiRecipe.modelops_id ? apiRecipe.modelops_id.toString() : '0',
     labels: labels.map((label, index) => {
       // Map vehicleCategory from categorize field
       let vehicleCategory: string | undefined;
@@ -237,6 +236,7 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
       };
     }),
     modelId: apiRecipe.modelops_id ? apiRecipe.modelops_id.toString() : '0',
+    name: apiRecipe.model?.model_name || '',
   };
 
   // Map API recipe_kind to proper task type format (OpenAPI spec)
@@ -342,21 +342,46 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
 
     name: recipeName,
 
-    points,
+    // Map params from API response - convert to UI format
+params: (() => {
+      if (!apiRecipe.params) return undefined;
+      
+      // If it's already in the new object format, return it
+      if (typeof apiRecipe.params === 'object' && !Array.isArray(apiRecipe.params)) {
+        return {
+          determination_method: apiRecipe.params.determination_method,
+          frame_step: apiRecipe.params.frame_step,
+        };
+      }
+      
+      // If it's the legacy array format or null, return undefined
+      return undefined;
+    })(),
 
-    regions,
+    
+points,
 
-    roadType,
+    
+regions,
 
-    status: 'active' as const,
+    
+roadType,
 
-    taskType: taskType as TaskType,
+    
+status: 'active' as const,
 
-    totalUsedTasksCount: apiRecipe.task_count || 0,
+    
+taskType: taskType as TaskType,
 
-    // Map API direction format to UI trainDirections format
-    // Check both new annotations format and legacy direction field
-    trainDirections: (() => {
+    
+    
+    
+totalUsedTasksCount: apiRecipe.task_count || 0,
+
+    
+// Map API direction format to UI trainDirections format
+// Check both new annotations format and legacy direction field
+trainDirections: (() => {
       // Try new annotations format first (OpenAPI spec)
       if (apiRecipe.annotations) {
         let annotation: {
@@ -400,23 +425,8 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
       return undefined;
     })(),
 
+    
     updatedAt: apiRecipe.updated_time,
-
-    // Map params from API response - convert to UI format
-    params: (() => {
-      if (!apiRecipe.params) return undefined;
-      
-      // If it's already in the new object format, return it
-      if (typeof apiRecipe.params === 'object' && !Array.isArray(apiRecipe.params)) {
-        return {
-          frame_step: apiRecipe.params.frame_step,
-          determination_method: apiRecipe.params.determination_method,
-        };
-      }
-      
-      // If it's the legacy array format or null, return undefined
-      return undefined;
-    })(),
   };
 
   return result;

@@ -22,6 +22,7 @@ import {
 import { notifications } from '@mantine/notifications';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 
 // Helper function to determine step text color based on state and theme
 const getStepTextColor = (isActive: boolean, isCompleted: boolean, isDark: boolean): string => {
@@ -30,7 +31,6 @@ const getStepTextColor = (isActive: boolean, isCompleted: boolean, isDark: boole
   }
   return 'dimmed';
 };
-import { useNavigate } from 'react-router-dom';
 
 import { useUpdateRecipe } from '../../lib/queries/recipe';
 import { useRecipeStore } from '../../lib/store/recipe-store';
@@ -130,9 +130,12 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
           });
           return;
         }
-        
+
         // For traffic statistics with multiple regions, validate connections
-        if (formValues.regions.length > 1 && (!formValues.connections || formValues.connections.length === 0)) {
+        if (
+          formValues.regions.length > 1 &&
+          (!formValues.connections || formValues.connections.length === 0)
+        ) {
           notifications.show({
             color: 'red',
             message: t(
@@ -172,7 +175,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
     }
   };
 
-  const handleSubmit = async () => {
+  const handleSave = async () => {
     setIsSubmitting(true);
     setIsNavigating(true); // Disable blocker before navigation
     try {
@@ -185,11 +188,14 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
         autoClose: 5000,
         color: 'green',
         icon: <Icons.Check size={20} />,
-        message: t('notifications.updateSuccessMessage', 'Your recipe has been updated successfully.'),
+        message: t(
+          'notifications.updateSuccessMessage',
+          'Your recipe has been updated successfully.'
+        ),
         title: t('notifications.updateSuccess', 'Recipe Updated'),
       });
 
-      // Set flag to prevent navigation guard
+      // Set flag to prevent navigation guard and navigate to recipe detail
       sessionStorage.setItem('recipe-navigation-confirmed', 'true');
       navigate(`/recipes/${recipeId}`);
     } catch (error) {
@@ -197,15 +203,15 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
       const fullDetails = ErrorFormatter.getFullDetails(error);
       const shortSummary = ErrorFormatter.getShortSummary(error);
       const formattedMessage = formatLongMessage(fullDetails.message, 80);
-      
+
       // Store error details for modal
       setErrorDetails(fullDetails);
-      
+
       // Show notification with shortened message and view details action
       notifications.show({
         autoClose: 10000,
         // Auto-close after 10 seconds
-color: "red", 
+        color: 'red',
         icon: <Icons.X size={20} />,
         id: 'recipe-update-error',
         message: (
@@ -226,11 +232,63 @@ color: "red",
         ),
         title: shortSummary,
       });
+      setIsNavigating(false); // Re-enable blocker if error occurs
     } finally {
       setIsSubmitting(false);
-      if (!navigate) {
-        setIsNavigating(false); // Only reset if navigation didn't happen
-      }
+    }
+  };
+
+  const handleSubmit = async () => {
+    setIsSubmitting(true);
+    setIsNavigating(true); // Disable blocker before navigation
+    try {
+      // The generateAPIPayload in the store will create the proper format
+      await updateRecipe.mutateAsync({
+        id: recipeId,
+      });
+
+      notifications.show({
+        autoClose: 5000,
+        color: 'green',
+        icon: <Icons.Check size={20} />,
+        message: t(
+          'notifications.updateSuccessMessage',
+          'Your recipe has been updated successfully.'
+        ),
+        title: t('notifications.updateSuccess', 'Recipe Updated'),
+      });
+
+      // Set flag to prevent navigation guard
+      sessionStorage.setItem('recipe-navigation-confirmed', 'true');
+      navigate(`/recipes/${recipeId}`);
+    } catch (error) {
+      // Use the error formatter to parse the error
+      const fullDetails = ErrorFormatter.getFullDetails(error);
+      const shortSummary = ErrorFormatter.getShortSummary(error);
+      const formattedMessage = formatLongMessage(fullDetails.message, 80);
+
+      // Store error details for modal
+      setErrorDetails(fullDetails);
+
+      // Show notification with shortened message and view details action
+      notifications.show({
+        autoClose: 10000,
+        color: 'red',
+        icon: <Icons.X size={20} />,
+        id: 'recipe-update-error',
+        message: (
+          <Stack gap="xs">
+            <Text size="sm">{formattedMessage}</Text>
+            <Button onClick={() => setShowErrorModal(true)} size="xs" variant="subtle" color="blue">
+              {t('common:action.viewDetails', 'View Details')}
+            </Button>
+          </Stack>
+        ),
+        title: shortSummary,
+      });
+      setIsNavigating(false); // Re-enable blocker if error occurs
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -318,15 +376,15 @@ color: "red",
               <Text size="sm" c="dimmed" fw={500} style={{ flexShrink: 0 }}>
                 {t('edit.editingRecipe', 'Editing Recipe')}
               </Text>
-              <Title 
-                order={4} 
-                fw={600} 
-                style={{ 
+              <Title
+                order={4}
+                fw={600}
+                style={{
                   flexShrink: 0,
                   maxWidth: '250px',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap'
+                  whiteSpace: 'nowrap',
                 }}
               >
                 {formValues.name || t('edit.unnamedRecipe', 'Unnamed Recipe')}
@@ -340,18 +398,14 @@ color: "red",
               >
                 <Icons.Edit size={14} />
               </ActionIcon>
-              
+
               {/* Task Type */}
               <Divider orientation="vertical" h={24} mx="sm" style={{ flexShrink: 0 }} />
               <Group gap={4} align="center" wrap="nowrap" style={{ flexShrink: 0 }}>
                 <Text size="xs" c="dimmed">
                   {t('edit.taskType', 'Task Type')}:
                 </Text>
-                <Badge 
-                  size="sm" 
-                  variant="light" 
-                  color={getTaskTypeColor(formValues.taskType)}
-                >
+                <Badge size="sm" variant="light" color={getTaskTypeColor(formValues.taskType)}>
                   {t(`recipes:taskTypes.${formValues.taskType}`)}
                 </Badge>
               </Group>
@@ -491,30 +545,47 @@ color: "red",
               {t('common:button.back')}
             </Button>
 
-            <Button
-              rightSection={
-                currentStep === steps.length - 1 ? (
-                  <Icons.Check size={16} />
-                ) : (
-                  <Icons.ChevronRight size={16} />
-                )
-              }
-              onClick={handleNext}
-              loading={isSubmitting}
-              disabled={
-                currentStep === 0 && formValues.taskType?.startsWith('trainDetection') && (!formValues.points || formValues.points.length === 0)
-              }
-              size="md"
-              style={{
-                '&:hover': {
-                  backgroundColor: theme.colors.blue[7],
-                },
-                backgroundColor: theme.colors.blue[6],
-                color: 'white',
-              }}
-            >
-              {currentStep === steps.length - 1 ? t('edit.save') : t('common:button.next')}
-            </Button>
+            <Group gap="md">
+              {currentStep !== steps.length - 1 && (
+                <Button
+                  variant="light"
+                  onClick={handleSave}
+                  loading={isSubmitting}
+                  size="md"
+                  style={{
+                    '&:hover': {
+                      backgroundColor: isDark ? theme.colors.gray[8] : theme.colors.gray[0],
+                    },
+                  }}
+                >
+                  {t('edit.save')}
+                </Button>
+              )}
+              <Button
+                rightSection={
+                  currentStep === steps.length - 1 ? undefined : <Icons.ChevronRight size={16} />
+                }
+                onClick={handleNext}
+                loading={isSubmitting}
+                disabled={
+                  currentStep === 0 &&
+                  formValues.taskType?.startsWith('trainDetection') &&
+                  (!formValues.points || formValues.points.length === 0)
+                }
+                size="md"
+                style={{
+                  '&:hover': {
+                    backgroundColor: theme.colors.blue[7],
+                  },
+                  backgroundColor: theme.colors.blue[6],
+                  color: 'white',
+                }}
+              >
+                {currentStep === steps.length - 1
+                  ? t('common:button.saveAndExit')
+                  : t('common:button.next')}
+              </Button>
+            </Group>
           </Group>
         </Container>
       </Box>
@@ -620,18 +691,18 @@ color: "red",
                 const updates: { name?: string; description?: string } = {};
                 const newName = tempRecipeName || formValues.name;
                 const newDescription = tempRecipeDescription || formValues.description;
-                
+
                 if (newName.trim()) {
                   updates.name = newName.trim();
                 }
                 if (newDescription !== formValues.description) {
                   updates.description = newDescription.trim();
                 }
-                
+
                 if (Object.keys(updates).length > 0) {
                   useRecipeStore.getState().updateForm(updates);
                 }
-                
+
                 setShowEditNameModal(false);
                 setTempRecipeName('');
                 setTempRecipeDescription('');
@@ -743,7 +814,6 @@ color: "red",
                 </ScrollArea.Autosize>
               </Box>
             )}
-
           </Stack>
         )}
       </Modal>

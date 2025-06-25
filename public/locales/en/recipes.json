@@ -103,7 +103,7 @@
   "// ========== EDIT ==========": "",
   "edit": {
     "description": "Modify recipe configuration",
-    "save": "Save Changes",
+    "save": "Save",
     "title": "Edit Recipe",
     "editBasicInfo": "Edit Basic Information",
     "editingRecipe": "Editing Recipe",
@@ -326,7 +326,7 @@
     "noConnectionsYet": "No connections yet",
     "cancel": "Cancel",
     "save": "Save",
-    "saveChanges": "Save Changes",
+    "saveChanges": "Save",
     "trainDirection": "Train Direction",
     "trainDirections": "Train Direction Configuration",
     "trainDirectionsDescription": "Configure the direction of trains on each track. Upward means moving right, downward means moving left.",

@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 
 import { UnifiedDetectionViewer } from '@/components/detection/UnifiedDetectionViewer';
-import type { Task } from '@/types/task';
 import type { TaskType } from '@/types/recipe';
+import type { Task } from '@/types/task';
 
 interface TaskDetectionTabProps {
   task: Task;

@@ -5,7 +5,7 @@
     "enable": "啟用使用者",
     "viewRelationships": "查看關聯性"
   },
-  
+
   "// ========== CREATE DIALOG ==========": "",
   "createDialog": {
     "description": "新增使用者到系統",
@@ -19,10 +19,10 @@
     "confirm": "刪除使用者",
     "cancel": "取消"
   },
-  
+
   "// ========== DESCRIPTION ==========": "",
   "description": "管理系統使用者和權限",
-  
+
   "// ========== FORM ==========": "",
   "form": {
     "confirmPassword": "確認密碼",
@@ -38,10 +38,10 @@
     "username": "使用者名稱",
     "usernamePlaceholder": "輸入使用者名稱"
   },
-  
+
   "// ========== NO USERS ==========": "",
   "noUsers": "找不到使用者",
-  
+
   "// ========== NOTIFICATIONS ==========": "",
   "notifications": {
     "deleteError": "刪除使用者失敗",
@@ -52,20 +52,20 @@
     "userDisabled": "使用者已停用",
     "userEnabled": "使用者已啟用"
   },
-  
+
   "// ========== ROLE ==========": "",
   "role": {
     "admin": "管理員",
     "operator": "操作員",
     "superuser": "超級使用者"
   },
-  
+
   "// ========== STATUS ==========": "",
   "status": {
     "active": "啟用",
     "disabled": "已停用"
   },
-  
+
   "// ========== TABLE ==========": "",
   "table": {
     "created": "建立時間",
@@ -75,10 +75,10 @@
     "status": "狀態",
     "username": "使用者名稱"
   },
-  
+
   "// ========== TITLE ==========": "",
   "title": "使用者管理",
-  
+
   "// ========== FILTERS ==========": "",
   "filters": {
     "status": "狀態",
@@ -121,7 +121,7 @@
     "confirmNewPasswordPlaceholder": "確認新密碼",
     "changePassword": "變更密碼",
     "updateProfile": "更新個人檔案",
-    "saveChanges": "保存更改",
+    "saveChanges": "儲存",
     "cancel": "取消",
     "profileUpdated": "個人檔案已更新",
     "profileUpdateError": "更新個人檔案失敗",

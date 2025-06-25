@@ -5,7 +5,7 @@
     "enable": "Enable User",
     "viewRelationships": "View Relationships"
   },
-  
+
   "// ========== CREATE DIALOG ==========": "",
   "createDialog": {
     "description": "Add a new user to the system",
@@ -19,10 +19,10 @@
     "confirm": "Delete User",
     "cancel": "Cancel"
   },
-  
+
   "// ========== DESCRIPTION ==========": "",
   "description": "Manage system users and permissions",
-  
+
   "// ========== FORM ==========": "",
   "form": {
     "confirmPassword": "Confirm Password",
@@ -38,10 +38,10 @@
     "username": "Username",
     "usernamePlaceholder": "Enter username"
   },
-  
+
   "// ========== NO USERS ==========": "",
   "noUsers": "No users found",
-  
+
   "// ========== NOTIFICATIONS ==========": "",
   "notifications": {
     "deleteError": "Failed to delete user",
@@ -52,20 +52,20 @@
     "userDisabled": "User has been disabled",
     "userEnabled": "User has been enabled"
   },
-  
+
   "// ========== ROLE ==========": "",
   "role": {
     "admin": "Administrator",
     "operator": "Operator",
     "superuser": "Superuser"
   },
-  
+
   "// ========== STATUS ==========": "",
   "status": {
     "active": "Active",
     "disabled": "Disabled"
   },
-  
+
   "// ========== TABLE ==========": "",
   "table": {
     "created": "Created",
@@ -75,10 +75,10 @@
     "status": "Status",
     "username": "Username"
   },
-  
+
   "// ========== TITLE ==========": "",
   "title": "User Management",
-  
+
   "// ========== FILTERS ==========": "",
   "filters": {
     "status": "Status",
@@ -121,7 +121,7 @@
     "confirmNewPasswordPlaceholder": "Confirm new password",
     "changePassword": "Change Password",
     "updateProfile": "Update Profile",
-    "saveChanges": "Save Changes",
+    "saveChanges": "Save",
     "cancel": "Cancel",
     "profileUpdated": "Profile Updated",
     "profileUpdateError": "Failed to update profile",

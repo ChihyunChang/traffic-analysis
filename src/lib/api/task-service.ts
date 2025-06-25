@@ -260,18 +260,24 @@ export const taskService = {
 
         name: data.name || `Recipe ${data.id}`,
 
-        recipe_kind: data.recipe_kind || 'train_detection_tra',
-
-        roi: undefined,
-        updated_time: data.updated_time || new Date().toISOString(), // Not provided in this API response
-        
-        // Include params from the API response - handle type conversion
-        params: data.params && typeof data.params === 'object' && !Array.isArray(data.params) 
+        // Not provided in this API response
+// Include params from the API response - handle type conversion
+params: data.params && typeof data.params === 'object' && !Array.isArray(data.params) 
           ? {
-              frame_step: data.params.frame_step,
               determination_method: data.params.determination_method as 'center' | 'bottom_center' | 'any_corner_point' | undefined,
+              frame_step: data.params.frame_step,
             }
           : undefined,
+
+        
+
+recipe_kind: data.recipe_kind || 'train_detection_tra',
+        
+
+roi: undefined, 
+        
+        
+        updated_time: data.updated_time || new Date().toISOString(),
       };
 
       // Use the existing parser to convert to UI Recipe format
@@ -376,24 +382,34 @@ export const taskService = {
 
         name: recipeResponse.name,
 
-        points: points || recipeResponse.points,
-
-        regions: regions.length > 0 ? regions : recipeResponse.regions || [],
-
-        roadType: recipeResponse.roadType,
-
-        status: recipeResponse.status || 'active',
-
-        taskType: recipeResponse.taskType,
-
-        totalUsedTasksCount: recipeResponse.totalUsedTasksCount,
-        trainDirections: trainDirections || recipeResponse.trainDirections,
-        updatedAt: recipeResponse.updatedAt,
-        videoId: recipeResponse.videoId,
-        videoName: recipeResponse.videoName,
-        
         // Include params from the parsed recipe response
-        params: recipeResponse.params,
+params: recipeResponse.params,
+
+        
+points: points || recipeResponse.points,
+
+        
+regions: regions.length > 0 ? regions : recipeResponse.regions || [],
+
+        
+roadType: recipeResponse.roadType,
+
+        
+status: recipeResponse.status || 'active',
+
+        
+taskType: recipeResponse.taskType,
+        
+totalUsedTasksCount: recipeResponse.totalUsedTasksCount,
+        
+trainDirections: trainDirections || recipeResponse.trainDirections,
+        
+updatedAt: recipeResponse.updatedAt,
+        
+videoId: recipeResponse.videoId,
+        
+        
+        videoName: recipeResponse.videoName,
       };
 
       return recipe;

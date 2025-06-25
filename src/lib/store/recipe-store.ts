@@ -524,13 +524,13 @@ export const useRecipeStore = create<RecipeState>((set) => ({
           formValues.regions[0].color && { color: formValues.regions[0].color }),
         // Add params object with frame_step and determination_method
         params: {
-          frame_step: formValues.frameFrequency || 5,
           determination_method:
             formValues.detectionPoint === 'bottom-center'
               ? 'bottom_center'
               : formValues.detectionPoint === 'any-corner'
                 ? 'any_corner_point'
-                : 'center', // default to 'center'
+                : 'center',
+          frame_step: formValues.frameFrequency || 5, // default to 'center'
         },
       };
 
@@ -578,13 +578,13 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         ...(formValues.inferenceStep && { inference_step: formValues.inferenceStep }),
         // Add params object with frame_step and determination_method
         params: {
-          frame_step: formValues.frameFrequency || 5,
           determination_method:
             formValues.detectionPoint === 'bottom-center'
               ? 'bottom_center'
               : formValues.detectionPoint === 'any-corner'
                 ? 'any_corner_point'
-                : 'center', // default to 'center'
+                : 'center',
+          frame_step: formValues.frameFrequency || 5, // default to 'center'
         },
       };
 
@@ -657,7 +657,12 @@ export const useRecipeStore = create<RecipeState>((set) => ({
 
           inferenceStep: existingRecipe.inferenceStep || 5,
 
-          modelConfig: existingRecipe.modelConfig
+          // Load advanced settings from params if available
+frameFrequency: existingRecipe.params?.frame_step || 5,
+
+          
+          
+modelConfig: existingRecipe.modelConfig
             ? {
                 confidence: existingRecipe.confidenceThreshold || 0.5,
                 labels: existingRecipe.modelConfig.labels.map((label, index) =>
@@ -667,37 +672,50 @@ export const useRecipeStore = create<RecipeState>((set) => ({
               }
             : undefined,
 
-          // Model configuration - Load the full model config including labels
-          modelId: existingRecipe.modelId,
-
-          modelName: existingRecipe.modelName || '',
-
-          // Basic info
-          name: existingRecipe.name,
-
-          points: existingRecipe.points,
-
-          // Regions and connections
-          regions: existingRecipe.regions || [],
-
-          roadType: existingRecipe.roadType,
-
-          // Other fields
-          sceneType: '',
-
-          taskType: existingRecipe.taskType as TaskType,
           
-          trainDirections: existingRecipe.trainDirections,
 
-          // Load advanced settings from params if available
-          frameFrequency: existingRecipe.params?.frame_step || 5,
-          detectionPoint: existingRecipe.params?.determination_method
+detectionPoint: existingRecipe.params?.determination_method
             ? existingRecipe.params.determination_method === 'bottom_center'
               ? 'bottom-center'
               : existingRecipe.params.determination_method === 'any_corner_point'
                 ? 'any-corner'
                 : 'center'
             : 'center',
+
+          
+          
+// Model configuration - Load the full model config including labels
+modelId: existingRecipe.modelId,
+
+          
+
+modelName: existingRecipe.modelName || '',
+
+          
+          
+// Basic info
+name: existingRecipe.name,
+
+          
+
+points: existingRecipe.points,
+
+          
+          
+// Regions and connections
+regions: existingRecipe.regions || [],
+
+          
+
+roadType: existingRecipe.roadType,
+          
+          
+// Other fields
+sceneType: '',
+
+          
+          taskType: existingRecipe.taskType as TaskType,
+          trainDirections: existingRecipe.trainDirections,
 
           videoFile: null,
 

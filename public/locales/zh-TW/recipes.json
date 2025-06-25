@@ -99,14 +99,14 @@
   "// ========== EDIT ==========": "",
   "edit": {
     "description": "修改流程配置",
-    "save": "保存更改",
+    "save": "儲存",
     "title": "編輯流程",
     "editBasicInfo": "編輯基本資訊",
     "editingRecipe": "編輯流程",
     "taskType": "類型",
     "unsavedChanges": {
-      "message": "您有未保存的更改。是否要放棄更改並退出？",
-      "title": "未保存的更改"
+      "message": "您有未儲存的更改。是否要放棄更改並退出？",
+      "title": "未儲存的更改"
     }
   },
 
@@ -317,8 +317,8 @@
     "needTwoRegions": "需要2個以上區域",
     "noConnectionsYet": "尚無連接",
     "cancel": "取消",
-    "save": "保存",
-    "saveChanges": "保存更改",
+    "save": "儲存",
+    "saveChanges": "儲存",
     "trainDirection": "列車方向",
     "trainDirections": "列車方向設定",
     "trainDirectionsDescription": "設定每條軌道上列車的行駛方向。上行表示往右行駛，下行表示往左行駛。",

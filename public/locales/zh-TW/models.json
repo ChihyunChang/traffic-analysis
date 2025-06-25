@@ -50,7 +50,7 @@
       "title": "加載模型錯誤"
     },
     "save": {
-      "success": "配置已保存",
+      "success": "配置已儲存",
       "success_message": "模型配置已成功更新"
     },
     "title": "編輯模型配置"

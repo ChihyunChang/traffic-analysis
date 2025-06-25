@@ -309,7 +309,6 @@ labels: z.array(
 
 // Model information from API
 model: z.object({
-  license_key: z.string().optional(),
   labels: z.array(
     z.object({
       area_threshold: z.number().optional(),
@@ -321,6 +320,7 @@ model: z.object({
       width_threshold: z.number().optional(),
     })
   ).optional(),
+  license_key: z.string().optional(),
   model_id: z.number().optional(),
   model_name: z.string().optional(),
 }).optional(),
@@ -388,11 +388,13 @@ roi: z.array(z.number()).nullable().optional(),
 sub_type: z.enum(['cross', 't', 'general']).nullable().optional(),
   
   
-  updated_time: z.string().optional(),
+  
+task_active_count: z.number().optional(),
+  
   
   // Task usage counts
-  task_count: z.number().optional(),
-  task_active_count: z.number().optional(),
+task_count: z.number().optional(),
+  updated_time: z.string().optional(),
 });
 
 // UI Recipe Schema - what we use in the frontend
@@ -443,8 +445,8 @@ export const recipeSchema = z.object({
 
   // Parameters for advanced settings
   params: z.object({
-    frame_step: z.number().optional(),
     determination_method: z.string().optional(),
+    frame_step: z.number().optional(),
   }).optional(),
 
   
