@@ -31,7 +31,7 @@
     "selectRecipeDescription": "根據任務類型選擇合適的流程",
     "selectTaskTypeFirst": "請先選擇任務類型",
     "selectTaskTypeFirstDescription": "選擇任務類型後，相關流程將顯示在此處",
-    "startImmediately": "立即啟動辨識",
+    "startImmediately": "立即啟動偵測",
     "taskConfiguration": "任務配置"
   },
 

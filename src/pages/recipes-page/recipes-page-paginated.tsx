@@ -515,11 +515,12 @@ export function RecipesPagePaginated() {
         opened={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
         onConfirm={confirmDeleteRecipe}
-        title={t('recipes:deleteModal.title')}
-        message={t('recipes:deleteModal.message', {
+        title={t('recipes:modals.deleteRecipe.title')}
+        message={t('recipes:modals.deleteRecipe.message', {
           name: recipeToDelete?.name || '',
         })}
-        confirmText={t('common:action.delete')}
+        confirmText={t('recipes:modals.deleteRecipe.confirm')}
+        confirmColor="red"
         loading={deleteRecipeMutation.isPending}
       />
     </PageLayout>

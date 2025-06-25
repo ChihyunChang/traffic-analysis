@@ -120,6 +120,8 @@ export function useCreateTask() {
       // Invalidate tasks query to refetch data
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['taskStats'] });
+      // Invalidate recipes to update task counts
+      queryClient.invalidateQueries({ queryKey: ['recipes'] });
     }
   });
 }
@@ -140,6 +142,8 @@ export function useStartTask() {
       queryClient.invalidateQueries({ queryKey: ['taskStats'] });
       // Also invalidate task recipe to ensure UI updates properly
       queryClient.invalidateQueries({ queryKey: ['task-recipe', data.id] });
+      // Invalidate recipes to update active task counts
+      queryClient.invalidateQueries({ queryKey: ['recipes'] });
     },
   });
 }
@@ -159,6 +163,8 @@ export function useCreateTaskFromRecipe() {
       queryClient.invalidateQueries({ queryKey: ['taskStats'] });
       // Also invalidate the specific task to ensure it's fresh
       queryClient.invalidateQueries({ queryKey: ['task', data.id] });
+      // Invalidate recipes to update task counts
+      queryClient.invalidateQueries({ queryKey: ['recipes'] });
     }
   });
 }
@@ -185,6 +191,8 @@ export function useUpdateTask() {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task', data.id] });
       queryClient.invalidateQueries({ queryKey: ['taskStats'] });
+      // Invalidate recipes in case recipe was changed
+      queryClient.invalidateQueries({ queryKey: ['recipes'] });
     }
   });
 }
@@ -203,6 +211,8 @@ export function useCancelTask() {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task', data.id] });
       queryClient.invalidateQueries({ queryKey: ['taskStats'] });
+      // Invalidate recipes to update active task counts
+      queryClient.invalidateQueries({ queryKey: ['recipes'] });
     }
   });
 }
@@ -221,6 +231,8 @@ export function useDeleteTask() {
       // Invalidate the tasks query to refetch data
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['taskStats'] });
+      // Invalidate recipes to update task counts
+      queryClient.invalidateQueries({ queryKey: ['recipes'] });
     }
   });
 }
@@ -241,6 +253,8 @@ export function useStopTask() {
       queryClient.invalidateQueries({ queryKey: ['taskStats'] });
       // Also invalidate task recipe to ensure UI updates properly
       queryClient.invalidateQueries({ queryKey: ['task-recipe', data.id] });
+      // Invalidate recipes to update active task counts
+      queryClient.invalidateQueries({ queryKey: ['recipes'] });
     }
   });
 }
