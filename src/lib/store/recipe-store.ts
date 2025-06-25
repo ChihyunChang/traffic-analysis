@@ -669,6 +669,8 @@ export const useRecipeStore = create<RecipeState>((set) => ({
           sceneType: '',
 
           taskType: existingRecipe.taskType as TaskType,
+          
+          trainDirections: existingRecipe.trainDirections,
 
           videoFile: null,
 

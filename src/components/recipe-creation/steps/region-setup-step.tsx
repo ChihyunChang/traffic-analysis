@@ -31,11 +31,11 @@ import {
   Circle,
   Group as KonvaGroup,
   Image as KonvaImage,
+  Text as KonvaText,
   Layer,
   Line,
   Rect,
   Stage,
-  Text as KonvaText,
 } from 'react-konva';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -103,12 +103,12 @@ export function RegionSetupStep() {
   const DEFAULT_REGION_COLORS = [
     '#FF6B6B', // Red
     '#4ECDC4', // Teal
-    '#95E1D3', // Light teal
-    '#FFE66D', // Yellow
     '#6C5CE7', // Purple
+    '#FFE66D', // Yellow
     '#A8E6CF', // Light green
     '#FFD3B6', // Light orange
     '#FFA8B8', // Light pink
+    '#95E1D3', // Light teal
   ];
 
   // State management
@@ -406,6 +406,11 @@ export function RegionSetupStep() {
         roadType: 'straight',
       };
       updateRegion(updatedRegion);
+
+      // For train detection, also update the points field
+      if (isTrainDetection) {
+        setPoints(editablePoints);
+      }
 
       setIsEditMode(false);
       setEditingRegion(null);
@@ -1208,8 +1213,8 @@ export function RegionSetupStep() {
                       }
                       styles={{
                         label: {
-                          marginBottom: 8
-                        }
+                          marginBottom: 8,
+                        },
                       }}
                     />
                     <ColorPicker
