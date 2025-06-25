@@ -66,6 +66,11 @@
       "confirm": "Stop Task",
       "message": "Are you sure you want to stop the task '{{name}}'? This action cannot be undone.",
       "title": "Stop Task"
+    },
+    "restartTask": {
+      "confirm": "Restart Task",
+      "message": "Are you sure you want to restart the task '{{name}}'? This will start a new run of the task.",
+      "title": "Restart Task"
     }
   },
 

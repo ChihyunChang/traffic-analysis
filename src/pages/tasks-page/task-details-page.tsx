@@ -53,6 +53,7 @@ export function TaskDetailsPage() {
     isLoading: recipeLoading,
     error: recipeError,
   } = useTaskRecipe(taskId || '');
+
   const { mutate: stopTask, isPending: isStoppingTask } = useStopTask();
   const { mutate: deleteTask, isPending: isDeletingTask } = useDeleteTask();
   const { mutate: startTask, isPending: isStartingTask } = useStartTask();
@@ -60,6 +61,7 @@ export function TaskDetailsPage() {
   const { startTaskOptimistically, stopTaskOptimistically } = useOptimisticTaskUpdate();
   const [showStopModal, setShowStopModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showRestartModal, setShowRestartModal] = useState(false);
   const [activeTab, setActiveTab] = useState('task-info');
 
   useTaskStatusPolling({
@@ -130,8 +132,20 @@ export function TaskDetailsPage() {
   const handleRestartTask = () => {
     if (!task) return;
 
+    // Show confirmation dialog if task is completed
+    if (task.status === 'completed') {
+      setShowRestartModal(true);
+    } else {
+      confirmRestartTask();
+    }
+  };
+
+  const confirmRestartTask = () => {
+    if (!task) return;
+
     // Apply optimistic update immediately
     startTaskOptimistically(String(task.id));
+    setShowRestartModal(false);
 
     // Restart is the same as start for a stopped/completed/failed task
     startTask(String(task.id), {
@@ -439,10 +453,11 @@ export function TaskDetailsPage() {
         <Tabs.Panel value="task-info" pt="xl">
           <TaskDetectionTab
             task={task}
+            taskType={!recipeLoading ? taskRecipe?.taskType : undefined}
             isRecipeLoading={recipeLoading}
-            onStart={async () => handleStartTask()}
-            onStop={async () => handleStopTask()}
-            onRestart={async () => handleRestartTask()}
+            onStart={handleStartTask}
+            onStop={handleStopTask}
+            onRestart={handleRestartTask}
             isStarting={isStartingTask}
             isStopping={isStoppingTask}
             isRestarting={isStartingTask}
@@ -551,6 +566,19 @@ export function TaskDetailsPage() {
         cancelText={t('common:cancel')}
         confirmColor="red"
         loading={isDeletingTask}
+      />
+
+      {/* Restart Task Confirmation Dialog */}
+      <ConfirmationDialog
+        opened={showRestartModal}
+        onClose={() => setShowRestartModal(false)}
+        onConfirm={confirmRestartTask}
+        title={t('tasks:modals.restartTask.title')}
+        message={t('tasks:modals.restartTask.message', { name: task.name })}
+        confirmText={t('tasks:modals.restartTask.confirm')}
+        cancelText={t('common:cancel')}
+        confirmColor="blue"
+        loading={isStartingTask}
       />
     </div>
   );

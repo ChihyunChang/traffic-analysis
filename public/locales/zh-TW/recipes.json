@@ -194,7 +194,7 @@
   "roadType": {
     "crossroads": "十字路口",
     "straight": "路段",
-    "tJunction": "T字路口"
+    "tJunction": "T型路口"
   },
 
   "// ========== RUN TASK ==========": "",
@@ -424,7 +424,7 @@
     "model": "模型",
     "straight": "直路",
     "straightRoad": "直線路段",
-    "tJunction": "T字路口",
+    "tJunction": "T型路口",
     "crossroads": "十字路口",
     "unknown": "未知",
     "regionConfiguration": "區域配置",

@@ -2,14 +2,16 @@ import React, { useMemo } from 'react';
 
 import { UnifiedDetectionViewer } from '@/components/detection/UnifiedDetectionViewer';
 import type { Task } from '@/types/task';
+import type { TaskType } from '@/types/recipe';
 
 interface TaskDetectionTabProps {
   task: Task;
+  taskType?: TaskType;
   isRecipeLoading?: boolean;
   // Task control props
-  onStart?: () => Promise<void>;
-  onStop?: () => Promise<void>;
-  onRestart?: () => Promise<void>;
+  onStart?: () => void;
+  onStop?: () => void;
+  onRestart?: () => void;
   isStarting?: boolean;
   isStopping?: boolean;
   isRestarting?: boolean;
@@ -31,6 +33,7 @@ const getDetectionWebSocketUrl = (task: Task): string | null => {
 
 export const TaskDetectionTab: React.FC<TaskDetectionTabProps> = ({
   task,
+  taskType,
   isRecipeLoading = false,
   onStart,
   onStop,
@@ -61,6 +64,7 @@ export const TaskDetectionTab: React.FC<TaskDetectionTabProps> = ({
   return (
     <UnifiedDetectionViewer
       wsUrl={wsUrl}
+      taskType={taskType}
       // Task control props
       taskStatus={task.status}
       taskProgress={task.progress}

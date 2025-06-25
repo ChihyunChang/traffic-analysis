@@ -248,7 +248,7 @@ function RegionVisualization({
           {/* Draw connections between regions */}
           {recipe.connections &&
             recipe.connections.length > 0 &&
-            recipe.connections.map((connection, index) => {
+            recipe.connections.map((connection) => {
               const fromRegion = recipe.regions?.find((r) => r.id === connection.sourceId);
               const toRegion = recipe.regions?.find((r) => r.id === connection.destinationId);
 
@@ -261,18 +261,20 @@ function RegionVisualization({
 
               return (
                 <Arrow
-                  key={`connection-${index}`}
+                  key={connection.id}
                   points={[
                     fromCenter.x * coordScaleX,
                     fromCenter.y * coordScaleY,
                     toCenter.x * coordScaleX,
                     toCenter.y * coordScaleY,
                   ]}
-                  pointerLength={10}
-                  pointerWidth={8}
+                  pointerLength={12}
+                  pointerWidth={12}
                   fill={theme.colors.green[6]}
                   stroke={theme.colors.green[6]}
-                  strokeWidth={3}
+                  strokeWidth={2.5}
+                  dash={[8, 4]}
+                  opacity={0.8}
                 />
               );
             })}
@@ -288,12 +290,12 @@ export function TaskRecipeRegionsTab({ recipe }: TaskRecipeRegionsTabProps) {
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
 
-  // Get the road type name for display
-  const getRoadTypeName = (roadType: string) => {
+  // Get the road type name for display - matches recipe details logic
+  const getRoadTypeName = (roadType?: string) => {
     switch (roadType) {
       case 'straight':
-        return t('recipes:labels.straightRoad');
-      case 't_junction':
+        return t('recipes:labels.straight');
+      case 'tJunction':
         return t('recipes:labels.tJunction');
       case 'crossroads':
         return t('recipes:labels.crossroads');
@@ -302,8 +304,11 @@ export function TaskRecipeRegionsTab({ recipe }: TaskRecipeRegionsTabProps) {
     }
   };
 
-  // Get the road type from the recipe level
-  const roadType = recipe.roadType;
+  // Get the road type from the recipe level - matches recipe details logic
+  const roadType =
+    'roadType' in recipe && typeof recipe === 'object'
+      ? ((recipe as unknown as Record<string, unknown>).roadType as string | undefined)
+      : undefined;
 
   return (
     <Grid gutter="lg">
@@ -344,9 +349,29 @@ export function TaskRecipeRegionsTab({ recipe }: TaskRecipeRegionsTabProps) {
                     {getRoadTypeName(roadType)}
                   </Badge>
                 )}
-                <Badge size="lg" variant="light" color="blue" leftSection={<Icons.Map size={14} />}>
-                  {recipe.regions?.length || 0} regions
+                <Badge
+                  size="lg"
+                  variant="light"
+                  color="blue"
+                  leftSection={<Icons.Map size={14} />}
+                >
+                  {getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAIN_DETECTION &&
+                  recipe.points &&
+                  recipe.points.length > 0 &&
+                  (!recipe.regions || recipe.regions.length === 0)
+                    ? `1 ${t('recipes:details.roi')}`
+                    : `${recipe.regions?.length || 0} ${t('recipes:details.regions')}`}
                 </Badge>
+                {recipe.connections && recipe.connections.length > 0 && (
+                  <Badge
+                    size="lg"
+                    variant="light"
+                    color="green"
+                    leftSection={<Icons.Route size={14} />}
+                  >
+                    {recipe.connections.length} {t('recipes:details.connections')}
+                  </Badge>
+                )}
               </Group>
             </Group>
           </Box>
