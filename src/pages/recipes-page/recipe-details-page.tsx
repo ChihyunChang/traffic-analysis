@@ -28,11 +28,11 @@ import {
   Arrow,
   Group as KonvaGroup,
   Image as KonvaImage,
+  Text as KonvaText,
   Layer,
   Line,
   Rect,
   Stage,
-  Text as KonvaText,
 } from 'react-konva';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -68,8 +68,8 @@ function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme:
   const [hoveredRegion, setHoveredRegion] = useState<string | null>(null);
 
   // Fixed canvas dimensions - same as region setup step
-  const CANVAS_WIDTH = 600;
-  const CANVAS_HEIGHT = 400;
+  const CANVAS_WIDTH = 720;
+  const CANVAS_HEIGHT = 480;
 
   // Load the image directly from the extractedFrame URL
   const [frameImage, imageStatus] = useAuthenticatedImage(recipe.extractedFrame || '');
@@ -416,7 +416,7 @@ export function RecipeDetailsPage() {
             style={{
               display: 'flex',
               flexDirection: 'column',
-              height: '552px',
+              height: '580px',
               overflow: 'hidden',
             }}
           >
@@ -472,7 +472,7 @@ export function RecipeDetailsPage() {
             </Box>
 
             <Box
-              p="xl"
+              p="xs"
               style={{
                 alignItems: 'center',
                 backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[8] : 'white',
@@ -500,7 +500,7 @@ export function RecipeDetailsPage() {
 
         {/* Region Details */}
         <Grid.Col span={{ base: 12, lg: 4 }}>
-          <Stack gap="md" h="552px">
+          <Stack gap="md" h="580px">
             {/* Regions Section */}
             <Card
               p="lg"

@@ -19,11 +19,11 @@ import {
   Arrow,
   Group as KonvaGroup,
   Image as KonvaImage,
+  Text as KonvaText,
   Layer,
   Line,
   Rect,
   Stage,
-  Text as KonvaText,
 } from 'react-konva';
 
 import { Icons } from '@/components/icons';
@@ -53,13 +53,19 @@ function getBoundingBox(points: Array<{ x: number; y: number }> | undefined) {
 }
 
 // Canvas visualization component
-function RegionVisualization({ recipe, theme }: { recipe: Recipe; theme: ReturnType<typeof useMantineTheme> }) {
+function RegionVisualization({
+  recipe,
+  theme,
+}: {
+  recipe: Recipe;
+  theme: ReturnType<typeof useMantineTheme>;
+}) {
   const { t } = useTranslation(['recipes']);
   const [hoveredRegion, setHoveredRegion] = useState<string | null>(null);
 
   // Fixed canvas dimensions - same as region setup step
-  const CANVAS_WIDTH = 600;
-  const CANVAS_HEIGHT = 400;
+  const CANVAS_WIDTH = 720;
+  const CANVAS_HEIGHT = 480;
 
   // Load the image directly from the extractedFrame URL
   const [frameImage, imageStatus] = useAuthenticatedImage(recipe.extractedFrame || '');
@@ -124,15 +130,15 @@ function RegionVisualization({ recipe, theme }: { recipe: Recipe; theme: ReturnT
           )}
 
           {/* Draw regions for all tasks including train detection */}
-          {recipe.regions && recipe.regions.length > 0 && (
+          {recipe.regions &&
+            recipe.regions.length > 0 &&
             // Draw regions as polygons
             recipe.regions.map((region) => {
               const points = region.points.flatMap((p) => [p.x * coordScaleX, p.y * coordScaleY]);
               const isTrainDetection =
                 getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAIN_DETECTION;
-              const regionColor = region.color || (isTrainDetection
-                ? theme.colors.orange[5]
-                : theme.colors.blue[5]);
+              const regionColor =
+                region.color || (isTrainDetection ? theme.colors.orange[5] : theme.colors.blue[5]);
 
               return (
                 <React.Fragment key={region.id}>
@@ -149,104 +155,108 @@ function RegionVisualization({ recipe, theme }: { recipe: Recipe; theme: ReturnT
                     shadowColor={regionColor}
                     shadowOpacity={0.3}
                   />
-                  
+
                   {/* Train direction labels for train detection */}
-                  {isTrainDetection && recipe.trainDirections && (() => {
-                    const bbox = getBoundingBox(region.points);
-                    return bbox && (
-                      <>
-                        {/* Left/Upper bound label */}
-                        <KonvaGroup>
-                          <Rect
-                            x={bbox.x1 + 10}
-                            y={bbox.y1 + (bbox.y2 - bbox.y1) / 2 - 20}
-                            width={100}
-                            height={40}
-                            fill={
-                              recipe.trainDirections.upperbound === 'upward'
-                                ? theme.colors.blue[6]
-                                : theme.colors.green[6]
-                            }
-                            stroke={
-                              recipe.trainDirections.upperbound === 'upward'
-                                ? theme.colors.blue[8]
-                                : theme.colors.green[8]
-                            }
-                            strokeWidth={2}
-                            cornerRadius={8}
-                          />
-                          <KonvaText
-                            x={bbox.x1 + 10}
-                            y={bbox.y1 + (bbox.y2 - bbox.y1) / 2 - 8}
-                            width={100}
-                            align="center"
-                            text={
-                              recipe.trainDirections.upperbound === 'upward'
-                                ? t('recipes:region.upward')
-                                : t('recipes:region.downward')
-                            }
-                            fontSize={16}
-                            fontFamily="Arial"
-                            fill="white"
-                            fontStyle="bold"
-                          />
-                        </KonvaGroup>
-                        
-                        {/* Right/Lower bound label */}
-                        <KonvaGroup>
-                          <Rect
-                            x={bbox.x2 - 110}
-                            y={bbox.y1 + (bbox.y2 - bbox.y1) / 2 - 20}
-                            width={100}
-                            height={40}
-                            fill={
-                              recipe.trainDirections.lowerbound === 'upward'
-                                ? theme.colors.blue[6]
-                                : theme.colors.green[6]
-                            }
-                            stroke={
-                              recipe.trainDirections.lowerbound === 'upward'
-                                ? theme.colors.blue[8]
-                                : theme.colors.green[8]
-                            }
-                            strokeWidth={2}
-                            cornerRadius={8}
-                          />
-                          <KonvaText
-                            x={bbox.x2 - 110}
-                            y={bbox.y1 + (bbox.y2 - bbox.y1) / 2 - 8}
-                            width={100}
-                            align="center"
-                            text={
-                              recipe.trainDirections.lowerbound === 'upward'
-                                ? t('recipes:region.upward')
-                                : t('recipes:region.downward')
-                            }
-                            fontSize={16}
-                            fontFamily="Arial"
-                            fill="white"
-                            fontStyle="bold"
-                          />
-                        </KonvaGroup>
-                      </>
-                    );
-                  })()}
+                  {isTrainDetection &&
+                    recipe.trainDirections &&
+                    (() => {
+                      const bbox = getBoundingBox(region.points);
+                      return (
+                        bbox && (
+                          <>
+                            {/* Left/Upper bound label */}
+                            <KonvaGroup>
+                              <Rect
+                                x={bbox.x1 + 10}
+                                y={bbox.y1 + (bbox.y2 - bbox.y1) / 2 - 20}
+                                width={100}
+                                height={40}
+                                fill={
+                                  recipe.trainDirections.upperbound === 'upward'
+                                    ? theme.colors.blue[6]
+                                    : theme.colors.green[6]
+                                }
+                                stroke={
+                                  recipe.trainDirections.upperbound === 'upward'
+                                    ? theme.colors.blue[8]
+                                    : theme.colors.green[8]
+                                }
+                                strokeWidth={2}
+                                cornerRadius={8}
+                              />
+                              <KonvaText
+                                x={bbox.x1 + 10}
+                                y={bbox.y1 + (bbox.y2 - bbox.y1) / 2 - 8}
+                                width={100}
+                                align="center"
+                                text={
+                                  recipe.trainDirections.upperbound === 'upward'
+                                    ? t('recipes:region.upward')
+                                    : t('recipes:region.downward')
+                                }
+                                fontSize={16}
+                                fontFamily="Arial"
+                                fill="white"
+                                fontStyle="bold"
+                              />
+                            </KonvaGroup>
+
+                            {/* Right/Lower bound label */}
+                            <KonvaGroup>
+                              <Rect
+                                x={bbox.x2 - 110}
+                                y={bbox.y1 + (bbox.y2 - bbox.y1) / 2 - 20}
+                                width={100}
+                                height={40}
+                                fill={
+                                  recipe.trainDirections.lowerbound === 'upward'
+                                    ? theme.colors.blue[6]
+                                    : theme.colors.green[6]
+                                }
+                                stroke={
+                                  recipe.trainDirections.lowerbound === 'upward'
+                                    ? theme.colors.blue[8]
+                                    : theme.colors.green[8]
+                                }
+                                strokeWidth={2}
+                                cornerRadius={8}
+                              />
+                              <KonvaText
+                                x={bbox.x2 - 110}
+                                y={bbox.y1 + (bbox.y2 - bbox.y1) / 2 - 8}
+                                width={100}
+                                align="center"
+                                text={
+                                  recipe.trainDirections.lowerbound === 'upward'
+                                    ? t('recipes:region.upward')
+                                    : t('recipes:region.downward')
+                                }
+                                fontSize={16}
+                                fontFamily="Arial"
+                                fill="white"
+                                fontStyle="bold"
+                              />
+                            </KonvaGroup>
+                          </>
+                        )
+                      );
+                    })()}
                 </React.Fragment>
               );
-            })
-          )}
+            })}
 
           {/* Draw connections between regions */}
-          {recipe.connections && recipe.connections.length > 0 &&
+          {recipe.connections &&
+            recipe.connections.length > 0 &&
             recipe.connections.map((connection, index) => {
               const fromRegion = recipe.regions?.find((r) => r.id === connection.sourceId);
               const toRegion = recipe.regions?.find((r) => r.id === connection.destinationId);
-              
+
               if (!fromRegion || !toRegion) return null;
 
               const fromCenter = getRegionCenter(fromRegion);
               const toCenter = getRegionCenter(toRegion);
-              
+
               if (!fromCenter || !toCenter) return null;
 
               return (
@@ -306,12 +316,12 @@ export function TaskRecipeRegionsTab({ recipe }: TaskRecipeRegionsTabProps) {
           style={{
             display: 'flex',
             flexDirection: 'column',
-            height: '552px',
+            height: '580px',
             overflow: 'hidden',
           }}
         >
           <Box
-            p="lg"
+            p="xs"
             style={{
               backgroundColor: isDark
                 ? theme.colors.dark?.[8] || theme.colors.gray[9]
@@ -334,12 +344,7 @@ export function TaskRecipeRegionsTab({ recipe }: TaskRecipeRegionsTabProps) {
                     {getRoadTypeName(roadType)}
                   </Badge>
                 )}
-                <Badge
-                  size="lg"
-                  variant="light"
-                  color="blue"
-                  leftSection={<Icons.Map size={14} />}
-                >
+                <Badge size="lg" variant="light" color="blue" leftSection={<Icons.Map size={14} />}>
                   {recipe.regions?.length || 0} regions
                 </Badge>
               </Group>
@@ -375,22 +380,20 @@ export function TaskRecipeRegionsTab({ recipe }: TaskRecipeRegionsTabProps) {
 
       {/* Region List */}
       <Grid.Col span={{ base: 12, lg: 4 }}>
-        <Stack gap="md" h="552px">
-          <Card 
-            p="lg" 
-            radius="md" 
-            withBorder 
-            style={{ 
-              display: 'flex', 
-              flex: 1, 
+        <Stack gap="md" h="580px">
+          <Card
+            p="lg"
+            radius="md"
+            withBorder
+            style={{
+              display: 'flex',
+              flex: 1,
               flexDirection: 'column',
               height: recipe.connections?.length && recipe.connections.length > 0 ? '50%' : '100%',
             }}
           >
             <Group justify="space-between" mb="md">
-              <Title order={5}>
-                {t('recipes:details.definedRegions')}
-              </Title>
+              <Title order={5}>{t('recipes:details.definedRegions')}</Title>
               <Badge size="sm" variant="light" color="blue">
                 {`${recipe.regions?.length || 0} ${t('recipes:details.regions')}`}
               </Badge>
@@ -400,12 +403,7 @@ export function TaskRecipeRegionsTab({ recipe }: TaskRecipeRegionsTabProps) {
               <ScrollArea h="100%" offsetScrollbars scrollbarSize={6} style={{ flex: 1 }}>
                 <Stack gap="xs" pr="xs">
                   {recipe.regions.map((region, index) => (
-                    <Paper
-                      key={region.id}
-                      p="sm"
-                      radius="md"
-                      withBorder
-                    >
+                    <Paper key={region.id} p="sm" radius="md" withBorder>
                       <Group gap="xs" wrap="nowrap">
                         <Box
                           style={{
@@ -463,7 +461,7 @@ export function TaskRecipeRegionsTab({ recipe }: TaskRecipeRegionsTabProps) {
                   {recipe.connections.map((conn) => {
                     const sourceRegion = recipe.regions?.find((r) => r.id === conn.sourceId);
                     const destRegion = recipe.regions?.find((r) => r.id === conn.destinationId);
-                    
+
                     return (
                       <Paper
                         key={conn.id}
