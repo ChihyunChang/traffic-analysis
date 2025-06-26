@@ -86,13 +86,11 @@ function mapFromAPITask(apiTask: APITask): UITask {
         console.warn(`Task ${apiTask.id} has no status, defaulting to not_started`);
         return 'not_started';
       }
-      // Convert to lowercase to handle variations in casing
-      const normalizedStatus = apiTask.status.toLowerCase().replace(/\s+/g, '_');
+      // Convert to lowercase and normalize spaces to underscores
+      const normalizedStatus = apiTask.status.toLowerCase().trim().replace(/\s+/g, '_');
 
       switch (normalizedStatus) {
         case 'not_started':
-        case 'not_start':
-        case 'notstarted':
           return 'not_started';
         case 'pending':
           return 'pending';
@@ -101,12 +99,8 @@ function mapFromAPITask(apiTask: APITask): UITask {
         case 'stopped':
           return 'stopped';
         case 'failed':
-        case 'error':
           return 'failed';
         case 'completed':
-        case 'complete':
-        case 'finished':
-        case 'done':
           return 'completed';
         default:
           console.warn(`Unknown task status: "${apiTask.status}", defaulting to not_started`);
@@ -453,7 +447,7 @@ videoId: recipeResponse.videoId,
   async getTaskStatus(taskId: string, config?: AxiosRequestConfig): Promise<TaskStatusResponse> {
     try {
       // Call the status endpoint to get detailed progress information
-      const { data } = await api.post<TaskStatusResponse>(`/tasks/${taskId}/status`, {}, config);
+      const { data } = await api.get<TaskStatusResponse>(`/tasks/${taskId}/status`, config);
       return data;
     } catch (error) {
       handleError(error, { action: 'fetch status', resource: 'task' });

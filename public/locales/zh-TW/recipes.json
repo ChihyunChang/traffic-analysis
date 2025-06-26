@@ -24,6 +24,8 @@
     "description": "設置AI驅動的影片分析工作流程",
     "exitMessage": "確定要退出嗎？所有進度將會遺失。",
     "exitTitle": "退出流程創建？",
+    "success": "流程創建成功",
+    "successMessage": "您的流程已創建並可以使用。",
     "changeTaskType": "更改類型",
     "changeTaskTypeMessage": "更改類型將會移除已擷取的影格和影片。確定要繼續嗎？",
     "basicInfo": {

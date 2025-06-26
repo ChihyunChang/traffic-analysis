@@ -29,29 +29,29 @@ interface UseTaskListPollingOptions {
 // Parse progress from various formats to percentage
 function parseTaskProgress(progress: string | number | undefined): number {
   if (!progress) return 0;
-  
+
   if (typeof progress === 'string' && progress.includes('/')) {
     const [current, total] = progress.split('/').map(Number);
     return total > 0 ? (current / total) * 100 : 0;
   }
-  
+
   if (typeof progress === 'number') {
     return progress;
   }
-  
+
   return 0;
 }
 
 // Normalize API status to consistent format
 function normalizeTaskStatus(apiStatus: string | undefined, fallbackStatus: string): string {
   if (!apiStatus) return fallbackStatus;
-  
-  const status = apiStatus.toLowerCase().replace(/\s+/g, '_');
-  
+
+  // Normalize the status string: lowercase and replace spaces with underscores
+  const status = apiStatus.toLowerCase().trim().replace(/\s+/g, '_');
+
+  // Map API status values to consistent format (based on OpenAPI spec)
   switch (status) {
     case 'not_started':
-    case 'not_start':
-    case 'notstarted':
       return 'not_started';
     case 'pending':
       return 'pending';
@@ -60,15 +60,11 @@ function normalizeTaskStatus(apiStatus: string | undefined, fallbackStatus: stri
     case 'stopped':
       return 'stopped';
     case 'failed':
-    case 'error':
       return 'failed';
     case 'completed':
-    case 'complete':
-    case 'finished':
-    case 'done':
       return 'completed';
     default:
-      console.warn(`Unknown task status from API: "${apiStatus}"`);
+      console.warn(`Unknown task status from API: "${apiStatus}", using fallback: "${fallbackStatus}"`);
       return fallbackStatus;
   }
 }
@@ -77,7 +73,6 @@ function normalizeTaskStatus(apiStatus: string | undefined, fallbackStatus: stri
 async function fetchTaskStatusUpdate(task: UITask): Promise<TaskStatusUpdate | null> {
   try {
     const statusData: StatusApiResponse = await taskService.getTaskStatus(String(task.id));
-    console.log(`Task ${task.id} status update:`, statusData);
 
     const progressValue = parseTaskProgress(statusData.progress);
     const normalizedStatus = normalizeTaskStatus(statusData.status, task.status);
@@ -107,12 +102,11 @@ function updatePaginatedTasksCache(
   queryClient: ReturnType<typeof useQueryClient>,
   params: TaskPaginationParams | undefined
 ) {
-  queryClient.setQueryData(
-    ['tasks', 'paginated', params],
-    (oldData: TasksResponse | undefined) => {
-      if (!oldData) return oldData;
+  queryClient.setQueryData(['tasks', 'paginated', params], (oldData: TasksResponse | undefined) => {
+    if (!oldData) return oldData;
 
-      const updatedResults = oldData.results?.map((task) => {
+    const updatedResults =
+      oldData.results?.map((task) => {
         if (String(task.id) === String(update.taskId)) {
           return {
             ...task,
@@ -123,12 +117,11 @@ function updatePaginatedTasksCache(
         return task;
       }) || [];
 
-      return {
-        ...oldData,
-        results: updatedResults,
-      };
-    }
-  );
+    return {
+      ...oldData,
+      results: updatedResults,
+    };
+  });
 }
 
 // Update regular tasks cache
@@ -157,17 +150,14 @@ function updateIndividualTaskCache(
   update: TaskStatusUpdate,
   queryClient: ReturnType<typeof useQueryClient>
 ) {
-  queryClient.setQueryData(
-    ['task', String(update.taskId)],
-    (oldTask: UITask | undefined) => {
-      if (!oldTask) return oldTask;
-      return {
-        ...oldTask,
-        progress: update.progress,
-        status: update.status,
-      };
-    }
-  );
+  queryClient.setQueryData(['task', String(update.taskId)], (oldTask: UITask | undefined) => {
+    if (!oldTask) return oldTask;
+    return {
+      ...oldTask,
+      progress: update.progress,
+      status: update.status,
+    };
+  });
 }
 
 // Update all task caches with status updates
@@ -189,8 +179,6 @@ async function pollTaskStatus(
   queryClient: ReturnType<typeof useQueryClient>,
   params: TaskPaginationParams | undefined
 ) {
-  console.log(`Polling ${runningTasks.length} running tasks for status updates`);
-
   try {
     const statusUpdates = await fetchAllTaskStatusUpdates(runningTasks);
     updateTaskCaches(statusUpdates, queryClient, params);

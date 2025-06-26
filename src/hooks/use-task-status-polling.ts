@@ -42,13 +42,10 @@ export function useTaskStatusPolling({
         // Get detailed status with progress from the status endpoint
         const statusData = await taskService.getTaskStatus(taskId);
         
-        // Also get basic task data to update the cache
-        const updatedTask = await queryClient.fetchQuery<Task>({
-          queryKey: ['task', taskId],
-          staleTime: 0, // Always fetch fresh data
-        });
+        // Get the current task from cache without refetching
+        const currentTask = queryClient.getQueryData<Task>(['task', taskId]);
 
-        if (updatedTask && statusData) {
+        if (currentTask && statusData) {
           // Parse progress from "70/100" format to percentage
           let progressValue = 0;
           if (statusData.progress) {
@@ -62,31 +59,38 @@ export function useTaskStatusPolling({
           }
           
           // Normalize status to lowercase with underscores
-          let normalizedStatus = updatedTask.status;
+          let normalizedStatus = currentTask.status;
           if (statusData.status) {
-            const apiStatus = statusData.status.toLowerCase().replace(/\s+/g, '_');
+            const apiStatus = statusData.status.toLowerCase().trim().replace(/\s+/g, '_');
             switch (apiStatus) {
               case 'not_started':
-              case 'not_start':
-              case 'notstarted': normalizedStatus = 'not_started'; break;
-              case 'pending': normalizedStatus = 'pending'; break;
-              case 'running': normalizedStatus = 'running'; break;
-              case 'stopped': normalizedStatus = 'stopped'; break;
+                normalizedStatus = 'not_started'; 
+                break;
+              case 'pending': 
+                normalizedStatus = 'pending'; 
+                break;
+              case 'running':
+                normalizedStatus = 'running'; 
+                break;
+              case 'stopped':
+                normalizedStatus = 'stopped'; 
+                break;
               case 'failed': 
-              case 'error': normalizedStatus = 'failed'; break;
+                normalizedStatus = 'failed'; 
+                break;
               case 'completed':
-              case 'complete':
-              case 'finished':
-              case 'done': normalizedStatus = 'completed'; break;
+                normalizedStatus = 'completed'; 
+                break;
               default: 
+                console.warn(`Unknown task status from API: "${statusData.status}", keeping current status: "${currentTask.status}"`);
                 break;
             }
           }
           
           // Update task with progress data from status endpoint
           const taskWithProgress = {
-            ...updatedTask,
-            progress: progressValue !== undefined ? progressValue : updatedTask.progress,
+            ...currentTask,
+            progress: progressValue !== undefined ? progressValue : currentTask.progress,
             status: normalizedStatus,
           };
 
@@ -103,7 +107,11 @@ export function useTaskStatusPolling({
             // Also invalidate related queries to update other parts of UI
             queryClient.invalidateQueries({ queryKey: ['tasks'] });
             queryClient.invalidateQueries({ queryKey: ['taskStats'] });
-            queryClient.invalidateQueries({ queryKey: ['task-recipe', taskId] });
+            
+            // Only invalidate task-recipe if status changed to completed (recipe might be available now)
+            if (taskWithProgress.status === 'completed') {
+              queryClient.invalidateQueries({ queryKey: ['task-recipe', taskId] });
+            }
           }
 
           // Update previous status

@@ -61,18 +61,15 @@ export function useTaskStats() {
 export function useTask(id: string) {
   return useQuery({
     enabled: !!id,
-    // Always fetch fresh data for task details
-gcTime: 5 * 60 * 1000,
-    
-queryFn: async () => {
+    gcTime: 5 * 60 * 1000, // Keep in cache for 5 minutes
+    queryFn: async () => {
       if (!id) return null;
       
       // Use task service for consistency
       return await taskService.getTask(id);
     },
-    
-queryKey: ['task', id], 
-    staleTime: 0, // Keep in cache for 5 minutes
+    queryKey: ['task', id], 
+    staleTime: 30 * 1000, // Consider data fresh for 30 seconds
   });
 }
 

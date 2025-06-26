@@ -28,6 +28,8 @@
     "description": "Set up AI-powered video analysis workflows",
     "exitMessage": "Are you sure you want to exit? All your progress will be lost.",
     "exitTitle": "Exit Recipe Creation?",
+    "success": "Recipe Created Successfully",
+    "successMessage": "Your recipe has been created and is ready to use.",
     "changeTaskType": "Change Type",
     "changeTaskTypeMessage": "Changing the type will remove the captured frame and video. Are you sure you want to continue?",
     "basicInfo": {

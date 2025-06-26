@@ -288,8 +288,8 @@ color: "red",
           autoClose: 5000,
           color: "green",
           icon: <Icons.Check size={20} />,
-          message: t("recipes:creation.successMessage", "Your recipe has been created and is ready to use."),
-          title: t("recipes:creation.success", "Recipe Created Successfully"),
+          message: t("recipes:creation.successMessage"),
+          title: t("recipes:creation.success"),
         });
         
         // Set flag to prevent navigation guard from showing confirmation
