@@ -64,7 +64,9 @@ function normalizeTaskStatus(apiStatus: string | undefined, fallbackStatus: stri
     case 'completed':
       return 'completed';
     default:
-      console.warn(`Unknown task status from API: "${apiStatus}", using fallback: "${fallbackStatus}"`);
+      console.warn(
+        `Unknown task status from API: "${apiStatus}", using fallback: "${fallbackStatus}"`
+      );
       return fallbackStatus;
   }
 }
@@ -220,10 +222,6 @@ export function useTaskListPolling({
       intervalRef.current = setInterval(
         () => pollTaskStatus(runningTasks, queryClient, params),
         pollingInterval
-      );
-
-      console.log(
-        `Started polling for ${runningTasks.length} running tasks every ${pollingInterval}ms`
       );
     }
 

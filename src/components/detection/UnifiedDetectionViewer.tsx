@@ -68,12 +68,35 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
   // State management
   const [detectionData, setDetectionData] = useState<DetectionData | null>(null);
   const [currentFrameUrl, setCurrentFrameUrl] = useState<string | null>(null);
+  const [frameBuffer, setFrameBuffer] = useState<Map<number, string>>(new Map());
+  const [lastSyncedFrame, setLastSyncedFrame] = useState<string | null>(null);
 
   // Handle detection data - memoized without external deps
   const handleDetectionData = useCallback(
     (data: DetectionData) => {
+      
       // Use functional update to avoid stale closures
       setDetectionData(data);
+      
+      // If this detection has a frame_index, try to use the corresponding buffered frame
+      if (data.frame_index !== undefined) {
+        setFrameBuffer(prevBuffer => {
+          const frameUrl = prevBuffer.get(data.frame_index);
+          if (frameUrl) {
+            setCurrentFrameUrl(frameUrl);
+            setLastSyncedFrame(frameUrl);
+          } else if (prevBuffer.size > 0) {
+            // Fallback: Use the most recent frame if exact match not found
+            const latestFrame = Array.from(prevBuffer.entries())
+              .sort((a, b) => b[0] - a[0])[0];
+            if (latestFrame) {
+              setCurrentFrameUrl(latestFrame[1]);
+            }
+          }
+          return prevBuffer;
+        });
+      }
+      
       // Call the callback if provided
       if (onDetectionReceived) {
         onDetectionReceived(data);
@@ -83,14 +106,34 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
   );
 
   // Handle frame data - memoized
-  const handleFrameData = useCallback((imageUrl: string) => {
+  const handleFrameData = useCallback((imageUrl: string, frameIndex?: number) => {
+    
+    // If we have a frame index from detection data, buffer the frame
+    if (frameIndex !== undefined) {
+      setFrameBuffer(prevBuffer => {
+        const newBuffer = new Map(prevBuffer);
+        // Keep only last 10 frames to prevent memory issues
+        if (newBuffer.size > 10) {
+          const oldestKey = Array.from(newBuffer.keys())[0];
+          newBuffer.delete(oldestKey);
+        }
+        newBuffer.set(frameIndex, imageUrl);
+        return newBuffer;
+      });
+    }
+    
+    // Always update the current frame to ensure something is displayed
     setCurrentFrameUrl(imageUrl);
-  }, []);
+    
+    // If we haven't synced any frames yet, mark this as synced
+    if (!lastSyncedFrame && frameIndex !== undefined) {
+      setLastSyncedFrame(imageUrl);
+    }
+  }, [lastSyncedFrame]);
 
   // Handle socket errors - memoized
   const handleSocketError = useCallback(
     (error: Error) => {
-      console.error('Socket error:', error);
       // Defer notification to avoid render during render
       setTimeout(() => {
         notifications.show({
@@ -104,6 +147,7 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
   );
 
   // Use improved WebSocket hook
+  
   const {
     isConnected,
     isConnecting,
@@ -117,15 +161,19 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
     onFrameData: handleFrameData,
     reconnectionAttempts: 5,
     reconnectionDelay: 3000,
-    url: wsUrl, // Increased to prevent premature cleanup
+    url: wsUrl,
     validateMessages: true,
   });
+  
+  
 
   // Clear detection data when task is not running or is stopping
   useEffect(() => {
     if ((taskStatus !== 'running' && taskStatus !== 'pending') || isStopping) {
       setDetectionData(null);
       setCurrentFrameUrl(null);
+      setFrameBuffer(new Map());
+      setLastSyncedFrame(null);
     }
   }, [taskStatus, isStopping]);
 
@@ -283,29 +331,29 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
             <Box style={{ flex: 1, position: 'relative' }}>
               {showStream ? (
                 <EnhancedCanvasViewer
-                  detectionData={detectionData}
-                  width={
-                    detectionData && isTrainDetection(detectionData) && detectionData.image
-                      ? detectionData.image.width
-                      : 720
-                  }
-                  height={
-                    detectionData && isTrainDetection(detectionData) && detectionData.image
-                      ? detectionData.image.height
-                      : 480
-                  }
-                  showOverlay={true}
-                  frameImageUrl={currentFrameUrl}
-                  enableZoomPan={true}
-                  labels={detectionData?.labels}
-                  onDetectionClick={(prediction) => {
-                    notifications.show({
-                      color: 'blue',
-                      message: `${prediction.name} #${prediction.track_id}`,
-                      title: t('components:detection.detectionClicked'),
-                    });
-                  }}
-                />
+                      detectionData={detectionData}
+                      width={
+                        detectionData && isTrainDetection(detectionData) && detectionData.image
+                          ? detectionData.image.width
+                          : 720
+                      }
+                      height={
+                        detectionData && isTrainDetection(detectionData) && detectionData.image
+                          ? detectionData.image.height
+                          : 480
+                      }
+                      showOverlay={true}
+                      frameImageUrl={currentFrameUrl}
+                      enableZoomPan={true}
+                      labels={detectionData?.labels}
+                      onDetectionClick={(prediction) => {
+                        notifications.show({
+                          color: 'blue',
+                          message: `${prediction.name} #${prediction.track_id}`,
+                          title: t('components:detection.detectionClicked'),
+                        });
+                      }}
+                    />
               ) : (
                 <div
                   style={{

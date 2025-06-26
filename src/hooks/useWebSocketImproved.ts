@@ -15,7 +15,7 @@ interface UseWebSocketOptions {
   url: string | null;
   enabled?: boolean;
   onDetectionData?: (data: DetectionData) => void;
-  onFrameData?: (imageUrl: string) => void;
+  onFrameData?: (imageUrl: string, frameIndex?: number) => void;
   onError?: (error: Error) => void;
   reconnectionAttempts?: number;
   reconnectionDelay?: number;
@@ -93,12 +93,16 @@ export const useWebSocketImproved = ({
   useEffect(() => {
     protocolRef.current = new WebSocketProtocol(
       {
-        onDetectionData,
+        onDetectionData: (data) => {
+          onDetectionData?.(data);
+        },
         onError: (error) => {
           setError(error);
           onError?.(error);
         },
-        onFrameData,
+        onFrameData: (url, index) => {
+          onFrameData?.(url, index);
+        },
       },
       {
         blobCleanupDelay,
@@ -117,12 +121,16 @@ export const useWebSocketImproved = ({
       // Update handlers without recreating the protocol
       // Since handlers is now public, we can access it directly
       protocolRef.current.handlers = {
-        onDetectionData,
+        onDetectionData: (data) => {
+          onDetectionData?.(data);
+        },
         onError: (error: Error) => {
           setError(error);
           onError?.(error);
         },
-        onFrameData,
+        onFrameData: (url, index) => {
+          onFrameData?.(url, index);
+        },
       };
     }
   }, [onDetectionData, onFrameData, onError]);
@@ -158,22 +166,18 @@ export const useWebSocketImproved = ({
   const handleMessage = useCallback((event: MessageEvent) => {
     if (!mountedRef.current || !protocolRef.current) return;
 
-    const processMessage = () => {
-      if (mountedRef.current && protocolRef.current) {
-        protocolRef.current.handleMessage(event).catch((error) => {
-          console.error('Error handling message:', error);
+    // Process message immediately instead of async to ensure order
+    if (mountedRef.current && protocolRef.current) {
+      protocolRef.current.handleMessage(event)
+        .catch((error) => {
+          console.error('[WebSocket] Error handling message:', error);
         });
-      }
-    };
-
-    // Handle message asynchronously to avoid blocking
-    Promise.resolve().then(processMessage);
+    }
   }, []);
 
   const handleError = useCallback((event: Event) => {
     if (!mountedRef.current || !stateMachineRef.current) return;
 
-    console.error('WebSocket error:', event);
     const error = new Error('WebSocket connection failed');
 
     stateMachineRef.current.transition(ConnectionEvent.CONNECTION_ERROR, { error });
@@ -241,7 +245,6 @@ export const useWebSocketImproved = ({
 
     // Check if can transition to connecting
     if (!stateMachineRef.current.canTransition(ConnectionEvent.CONNECT)) {
-      console.warn('Cannot connect in current state:', stateMachineRef.current.getState());
       return;
     }
 
@@ -260,7 +263,7 @@ export const useWebSocketImproved = ({
       const socket = new WebSocket(url);
       socket.binaryType = 'arraybuffer';
       socketRef.current = socket;
-
+      
       // Attach event handlers
       socket.addEventListener('open', handleOpen);
       socket.addEventListener('message', handleMessage);

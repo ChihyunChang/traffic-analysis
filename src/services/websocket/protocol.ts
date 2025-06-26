@@ -1,14 +1,14 @@
 import type { DetectionData } from '@/types/detection';
 
 import { FrameManager } from './frameManager';
-import { MessageParser } from './messageParser';
+import { MessageParser, MessageFormat } from './messageParser';
 
 /**
  * WebSocket message handler interface
  */
 export interface MessageHandler {
   onDetectionData?: (data: DetectionData) => void;
-  onFrameData?: (imageUrl: string) => void;
+  onFrameData?: (imageUrl: string, frameIndex?: number) => void;
   onError?: (error: Error) => void;
 }
 
@@ -52,14 +52,21 @@ export class WebSocketProtocol {
         return;
       }
 
-      // Handle image data
-      if (parsed.imageData) {
-        this.handleImageData(parsed.imageData);
-      }
-
-      // Handle detection data
-      if (parsed.detectionData) {
+      // Handle synchronized data (binary format with both image and detection)
+      if (parsed.format === MessageFormat.BINARY_WITH_HEADER && parsed.imageData && parsed.detectionData) {
+        // For synchronized messages, handle them together with the same frame index
+        const frameIndex = parsed.detectionData.frame_index;
+        this.handleImageData(parsed.imageData, frameIndex);
         this.handleDetectionData(parsed.detectionData);
+      } else {
+        // Handle separate messages
+        if (parsed.imageData) {
+          this.handleImageData(parsed.imageData);
+        }
+
+        if (parsed.detectionData) {
+          this.handleDetectionData(parsed.detectionData);
+        }
       }
     } catch (error) {
       this.handleError(
@@ -71,16 +78,22 @@ export class WebSocketProtocol {
   /**
    * Handle image data
    */
-  private handleImageData(blob: Blob): void {
+  private handleImageData(blob: Blob, frameIndex?: number): void {
     try {
+      
+      // Use provided frame index or internal counter
+      const index = frameIndex !== undefined ? frameIndex : this.frameCounter;
+      
       // Add frame to manager
-      const newUrl = this.frameManager.addFrame(this.frameCounter, blob);
+      const newUrl = this.frameManager.addFrame(index, blob);
       
-      // Increment frame counter
-      this.frameCounter++;
+      // Only increment counter if we used it
+      if (frameIndex === undefined) {
+        this.frameCounter++;
+      }
       
-      // Notify handler
-      this.handlers.onFrameData?.(newUrl);
+      // Notify handler with frame index for synchronization
+      this.handlers.onFrameData?.(newUrl, frameIndex);
     } catch (error) {
       this.handleError(
         error instanceof Error ? error : new Error('Failed to handle image data')
@@ -93,6 +106,7 @@ export class WebSocketProtocol {
    */
   private handleDetectionData(data: DetectionData): void {
     try {
+      
       // Validate data if configured
       if (this.config.validateMessages) {
         this.validateDetectionData(data);
@@ -111,6 +125,7 @@ export class WebSocketProtocol {
    * Validate detection data structure
    */
   private validateDetectionData(data: DetectionData): void {
+    
     // Basic validation - can be expanded based on requirements
     if (!data || typeof data !== 'object') {
       throw new Error('Invalid detection data: not an object');
@@ -130,7 +145,6 @@ export class WebSocketProtocol {
    * Handle errors
    */
   private handleError(error: Error): void {
-    console.error('WebSocket protocol error:', error);
     this.handlers.onError?.(error);
   }
 

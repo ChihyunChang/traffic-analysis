@@ -39,6 +39,7 @@ export class MessageParser {
    */
   static async parse(data: string | ArrayBuffer | Blob): Promise<ParsedMessage> {
     try {
+      
       if (typeof data === 'string') {
         return this.parseJsonMessage(data);
       }
@@ -151,11 +152,13 @@ export class MessageParser {
     const imageData = data.slice(imageStart, imageEnd);
     const jsonData = data.slice(jsonStart, jsonEnd);
 
+
     // Create image blob
     const imageBlob = new Blob([imageData], { type: 'image/jpeg' });
 
     // Parse JSON
     const jsonString = new TextDecoder('utf-8').decode(jsonData);
+    
     let detectionData: DetectionData;
     
     try {

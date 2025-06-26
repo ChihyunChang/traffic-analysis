@@ -152,6 +152,17 @@ const router = createBrowserRouter([
         },
         path: 'profile',
       },
+      // Demo routes
+      {
+        async lazy() {
+          const { WaitingViewsDemo } = await import('../pages/demo-page');
+          return {
+            Component: WaitingViewsDemo,
+            HydrateFallback: LoadingFallback,
+          };
+        },
+        path: 'demo/waiting-views',
+      },
     ],
     element: (
       <Layout>
