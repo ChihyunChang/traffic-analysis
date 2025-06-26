@@ -39,7 +39,12 @@ export const TaskDetectionTab: React.FC<TaskDetectionTabProps> = ({
   useEffect(() => {
     (async () => {
       const publicConfig = await getPublicConfig();
-      setWsUrl(`ws://${publicConfig.WS_BASE_IP}:${task.container_port}/ws`);
+      // Only set WebSocket URL if container_port is available
+      if (task.container_port) {
+        setWsUrl(`ws://${publicConfig.WS_BASE_IP}:${task.container_port}/ws`);
+      } else {
+        setWsUrl('');
+      }
     })();
   }, [task.container_port]);
   // Don't show loading state here since it's handled at the parent level

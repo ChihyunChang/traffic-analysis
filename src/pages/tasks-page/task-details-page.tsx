@@ -15,6 +15,7 @@ import {
   useMantineTheme,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -47,6 +48,7 @@ export function TaskDetailsPage() {
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
   const { selectTask } = useTaskStore();
+  const queryClient = useQueryClient();
   const { data: task, isLoading, error, refetch } = useTask(taskId || '');
   const {
     data: taskRecipe,
@@ -81,6 +83,15 @@ export function TaskDetailsPage() {
           title: t('tasks:notifications.taskFailed'),
         });
       }
+    },
+    onTaskFailure: (failedTaskId, error) => {
+      // Additional error handling for task failures
+      console.error(`Task ${failedTaskId} failed:`, error);
+      // Refetch task details to ensure UI is up to date
+      refetch();
+      // Invalidate related queries
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['taskStats'] });
     },
     pollingInterval: 3000,
     taskId: taskId || '', // Poll every 3 seconds for pending tasks only
@@ -429,6 +440,18 @@ export function TaskDetailsPage() {
                 </Text>
                 <Text size="sm" fw={500}>
                   {task.created_user.username}
+                </Text>
+              </Group>
+            )}
+
+            {task.localPath && (
+              <Group gap="xs">
+                <Icons.File size={16} style={{ opacity: 0.6 }} />
+                <Text size="sm" c="dimmed">
+                  {t('tasks:table.filePath')}:
+                </Text>
+                <Text size="sm" fw={500} style={{ wordBreak: 'break-all' }}>
+                  {task.localPath}
                 </Text>
               </Group>
             )}

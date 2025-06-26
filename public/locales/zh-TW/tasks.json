@@ -122,7 +122,8 @@
     "title": "任務",
     "type": "類型",
     "duration": "執行時間",
-    "creator": "建立者"
+    "creator": "建立者",
+    "filePath": "檔案路徑"
   },
 
   "// ========== TASK NOT FOUND ==========": "",

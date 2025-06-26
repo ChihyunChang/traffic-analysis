@@ -122,7 +122,8 @@
     "title": "Tasks",
     "type": "Type",
     "duration": "Duration",
-    "creator": "Creator"
+    "creator": "Creator",
+    "filePath": "File Path"
   },
 
   "// ========== TASK NOT FOUND ==========": "",

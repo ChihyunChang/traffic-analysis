@@ -649,19 +649,31 @@ export const useRecipeStore = create<RecipeState>((set) => ({
 
           description: existingRecipe.description || '',
 
+          detectionPoint: existingRecipe.params?.determination_method
+            ? existingRecipe.params.determination_method === 'bottom_center'
+              ? 'bottom-center'
+              : existingRecipe.params.determination_method === 'any_corner_point'
+                ? 'any-corner'
+                : 'center'
+            : 'center',
+
           extractedFrame: extractedFrameData,
 
           extractedFrameFilename: existingRecipe.extractedFrame ? 'frame_capture.jpg' : '',
 
-          extractedFrameTime: existingRecipe.extractedFrameTime || null,
+          
+extractedFrameTime: existingRecipe.extractedFrameTime || null,
 
-          inferenceStep: existingRecipe.inferenceStep || 5,
-
-          // Load advanced settings from params if available
+          
+// Load advanced settings from params if available
 frameFrequency: existingRecipe.params?.frame_step || 5,
 
           
           
+inferenceStep: existingRecipe.inferenceStep || 5,
+
+          
+
 modelConfig: existingRecipe.modelConfig
             ? {
                 confidence: existingRecipe.confidenceThreshold || 0.5,
@@ -671,16 +683,6 @@ modelConfig: existingRecipe.modelConfig
                 modelId: existingRecipe.modelId,
               }
             : undefined,
-
-          
-
-detectionPoint: existingRecipe.params?.determination_method
-            ? existingRecipe.params.determination_method === 'bottom_center'
-              ? 'bottom-center'
-              : existingRecipe.params.determination_method === 'any_corner_point'
-                ? 'any-corner'
-                : 'center'
-            : 'center',
 
           
           

@@ -1,13 +1,17 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { taskService } from '@/lib/api/task-service';
+import type { ErrorContext } from '@/lib/errors/error-handler';
+import { handleError } from '@/lib/errors/error-handler';
 import type { Task } from '@/types/task';
 
 interface UseTaskStatusPollingOptions {
   taskId: string;
   enabled?: boolean;
   onStatusChange?: (newStatus: Task['status'], prevStatus: Task['status']) => void;
+  onTaskFailure?: (taskId: string, error: unknown) => void;
   pollingInterval?: number;
   maxRetries?: number;
 }
@@ -19,6 +23,7 @@ export function useTaskStatusPolling({
   taskId,
   enabled = true,
   onStatusChange,
+  onTaskFailure,
   pollingInterval = 3000, // 3 seconds default
   maxRetries = 3,
 }: UseTaskStatusPollingOptions) {
@@ -26,6 +31,7 @@ export function useTaskStatusPolling({
   const previousStatusRef = useRef<Task['status'] | null>(null);
   const retryCountRef = useRef(0);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const { t } = useTranslation();
 
   useEffect(() => {
     if (!enabled || !taskId) {
@@ -88,11 +94,25 @@ export function useTaskStatusPolling({
           }
           
           // Update task with progress data from status endpoint
-          const taskWithProgress = {
+          let taskWithProgress = {
             ...currentTask,
             progress: progressValue !== undefined ? progressValue : currentTask.progress,
             status: normalizedStatus,
           };
+
+          // If task is running and we don't have container_port, fetch full task details
+          if (normalizedStatus === 'running' && !currentTask.container_port) {
+            try {
+              const fullTaskDetails = await taskService.getTask(taskId);
+              taskWithProgress = {
+                ...fullTaskDetails,
+                progress: progressValue !== undefined ? progressValue : fullTaskDetails.progress,
+                status: normalizedStatus,
+              };
+            } catch (error) {
+              console.warn('Failed to fetch full task details:', error);
+            }
+          }
 
           // Update the task in cache with progress data
           queryClient.setQueryData(['task', taskId], taskWithProgress);
@@ -103,6 +123,11 @@ export function useTaskStatusPolling({
             
             // Status changed, trigger callback
             onStatusChange?.(taskWithProgress.status, previousStatusRef.current);
+            
+            // If task failed, trigger the failure callback
+            if (taskWithProgress.status === 'failed') {
+              onTaskFailure?.(taskId, new Error('Task execution failed'));
+            }
             
             // Also invalidate related queries to update other parts of UI
             queryClient.invalidateQueries({ queryKey: ['tasks'] });
@@ -135,16 +160,39 @@ export function useTaskStatusPolling({
           return;
         }
         
-        // Only log non-cancellation errors
+        // Handle non-cancellation errors
         if (!(error instanceof Error && error.message.includes('cancelled'))) {
-          // Non-cancellation errors are handled silently
+          const errorContext: ErrorContext = {
+            action: 'check task status',
+            details: { taskId },
+            resource: 'task'
+          };
+          
+          // Use error handler to display notification
+          handleError(error, errorContext, {
+            onRetry: checkStatus,
+            showNotification: true,
+            t
+          });
         }
+        
         retryCountRef.current += 1;
         
         // Stop polling after max retries
         if (retryCountRef.current >= maxRetries && intervalRef.current) {
           clearInterval(intervalRef.current);
           intervalRef.current = null;
+          
+          // Notify about polling failure
+          const maxRetriesError = new Error(`Failed to get task status after ${maxRetries} retries`);
+          handleError(maxRetriesError, {
+            action: 'poll task status',
+            details: { maxRetries, taskId },
+            resource: 'task'
+          }, {
+            showNotification: true,
+            t
+          });
         }
       }
     };
@@ -164,7 +212,7 @@ export function useTaskStatusPolling({
         intervalRef.current = null;
       }
     };
-  }, [taskId, enabled, pollingInterval, maxRetries, onStatusChange, queryClient]);
+  }, [taskId, enabled, pollingInterval, maxRetries, onStatusChange, onTaskFailure, queryClient, t]);
 
   // Return utility functions
   return {
