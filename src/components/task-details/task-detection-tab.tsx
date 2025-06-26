@@ -1,8 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { UnifiedDetectionViewer } from '@/components/detection/UnifiedDetectionViewer';
 import type { TaskType } from '@/types/recipe';
 import type { Task } from '@/types/task';
+
+import { getPublicConfig } from '../../config';
 
 interface TaskDetectionTabProps {
   task: Task;
@@ -18,19 +20,6 @@ interface TaskDetectionTabProps {
   getStatusColor?: () => string;
 }
 
-// Helper function to construct WebSocket URL
-const getDetectionWebSocketUrl = (task: Task): string | null => {
-  if (task.container_port) {
-    const baseIp = import.meta.env.WS_BASE_IP || '192.168.2.174';
-    const wsPath = import.meta.env.WS_PATH || '/ws';
-    const url = `ws://${baseIp}:${task.container_port}${wsPath}`;
-    return url;
-  }
-
-  // No WebSocket URL available if no container_port
-  return null;
-};
-
 export const TaskDetectionTab: React.FC<TaskDetectionTabProps> = ({
   task,
   taskType,
@@ -45,10 +34,14 @@ export const TaskDetectionTab: React.FC<TaskDetectionTabProps> = ({
 }) => {
   // Memoize WebSocket URL to prevent excessive recalculation
   // Must be called before any conditional returns to follow React's rules of hooks
-  const wsUrl = useMemo(() => {
-    return getDetectionWebSocketUrl(task);
-  }, [task.container_port, task.id]); // Only recalculate when container_port or task id changes
+  const [wsUrl, setWsUrl] = useState('');
 
+  useEffect(() => {
+    (async () => {
+      const publicConfig = await getPublicConfig();
+      setWsUrl(`ws://${publicConfig.WS_BASE_IP}:${task.container_port}/ws`);
+    })();
+  }, [task.container_port]);
   // Don't show loading state here since it's handled at the parent level
   // This prevents double loading indicators
 
