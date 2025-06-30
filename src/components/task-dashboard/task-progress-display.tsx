@@ -1,4 +1,4 @@
-import { Badge, Group, Progress, Stack, Text } from '@mantine/core';
+import { Badge, Group, Progress, Stack, Text, Tooltip } from '@mantine/core';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -10,6 +10,7 @@ interface Task {
   name: string;
   status: TaskStatus;
   progress?: number;
+  message?: string;
 }
 
 interface TaskProgressDisplayProps {
@@ -83,11 +84,26 @@ export const TaskProgressDisplay = React.memo<TaskProgressDisplayProps>(
     }
 
     // For all other statuses, just show the badge
-    return showBadge ? (
+    // Wrap in tooltip if task failed and has error message
+    const badge = (
       <Badge color={statusColor} variant="light" size={compact ? 'sm' : 'md'}>
         {t(`tasks:status.${task.status}`)}
       </Badge>
-    ) : null;
+    );
+
+    if (showBadge) {
+      // Show tooltip with error message for failed tasks
+      if (task.status === 'failed' && task.message) {
+        return (
+          <Tooltip label={task.message} position="top" withArrow multiline maw={300}>
+            {badge}
+          </Tooltip>
+        );
+      }
+      return badge;
+    }
+    
+    return null;
   }
 );
 

@@ -112,6 +112,7 @@ function updatePaginatedTasksCache(
         if (String(task.id) === String(update.taskId)) {
           return {
             ...task,
+            message: update.message,
             progress: update.progress,
             status: update.status,
           };
@@ -138,6 +139,7 @@ function updateRegularTasksCache(
       if (String(task.id) === String(update.taskId)) {
         return {
           ...task,
+          message: update.message,
           progress: update.progress,
           status: update.status,
         };
@@ -156,6 +158,7 @@ function updateIndividualTaskCache(
     if (!oldTask) return oldTask;
     return {
       ...oldTask,
+      message: update.message,
       progress: update.progress,
       status: update.status,
     };

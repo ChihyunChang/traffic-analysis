@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 
 import type { UpdateTaskRequest } from '../../types/api';
 import type { TaskPaginationParams } from '../../types/pagination';
@@ -8,17 +9,28 @@ import type {
   TaskUpdate 
 } from '../../types/task';
 import { taskService } from '../api/task-service';
+import { createQueryErrorHandler } from '../errors/error-handler';
 
 
 
 // Get all tasks query
 export function useTasks(filter?: TaskFilter) {
+  const { t } = useTranslation();
+  
   return useQuery({
     queryFn: async () => {
       // Use task service with filter support
       return await taskService.getTasks(filter);
     },
-    queryKey: ['tasks', filter]
+    queryKey: ['tasks', filter],
+    throwOnError: (error) => {
+      const errorHandler = createQueryErrorHandler(
+        { action: 'fetch', resource: 'tasks' },
+        t
+      );
+      errorHandler(error);
+      return false; // Don't throw, we've handled it
+    }
   });
 }
 
@@ -59,6 +71,8 @@ export function useTaskStats() {
 
 // Get a single task by ID
 export function useTask(id: string) {
+  const { t } = useTranslation();
+  
   return useQuery({
     enabled: !!id,
     gcTime: 5 * 60 * 1000, // Keep in cache for 5 minutes
@@ -70,6 +84,14 @@ export function useTask(id: string) {
     },
     queryKey: ['task', id], 
     staleTime: 30 * 1000, // Consider data fresh for 30 seconds
+    throwOnError: (error) => {
+      const errorHandler = createQueryErrorHandler(
+        { action: 'fetch', details: { taskId: id }, resource: 'task' },
+        t
+      );
+      errorHandler(error);
+      return false; // Don't throw, we've handled it
+    }
   });
 }
 
@@ -127,10 +149,19 @@ export function useCreateTask() {
 // Hook to start an existing task
 export function useStartTask() {
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   
   return useMutation({
     mutationFn: async (taskId: string) => {
       return taskService.startTask(taskId);
+    },
+    onError: (error, taskId) => {
+      // Default error handler - can be overridden at component level
+      const errorHandler = createQueryErrorHandler(
+        { action: 'start', details: { taskId }, resource: 'task' },
+        t
+      );
+      errorHandler(error);
     },
     onSuccess: (data) => {
       // Invalidate and refetch task-related queries
@@ -141,7 +172,7 @@ export function useStartTask() {
       queryClient.invalidateQueries({ queryKey: ['task-recipe', data.id] });
       // Invalidate recipes to update active task counts
       queryClient.invalidateQueries({ queryKey: ['recipes'] });
-    },
+    }
   });
 }
 
@@ -217,12 +248,21 @@ export function useCancelTask() {
 // Delete a task
 export function useDeleteTask() {
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   
   return useMutation({
     mutationFn: async (taskId: string) => {
       // Use task service for consistency
       await taskService.deleteTask(taskId);
       return taskId;
+    },
+    onError: (error, taskId) => {
+      // Default error handler - can be overridden at component level
+      const errorHandler = createQueryErrorHandler(
+        { action: 'delete', details: { taskId }, resource: 'task' },
+        t
+      );
+      errorHandler(error);
     },
     onSuccess: () => {
       // Invalidate the tasks query to refetch data
@@ -237,11 +277,20 @@ export function useDeleteTask() {
 // Stop a running task
 export function useStopTask() {
   const queryClient = useQueryClient();
+  const { t } = useTranslation();
   
   return useMutation({
     mutationFn: async (taskId: string) => {
       // Use task service for consistency
       return await taskService.stopTask(taskId);
+    },
+    onError: (error, taskId) => {
+      // Default error handler - can be overridden at component level
+      const errorHandler = createQueryErrorHandler(
+        { action: 'stop', details: { taskId }, resource: 'task' },
+        t
+      );
+      errorHandler(error);
     },
     onSuccess: (data) => {
       // Invalidate both the tasks list and the specific task query
