@@ -574,7 +574,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
     ctx.scale(transform.scale, transform.scale);
 
     // Draw image if loaded
-    if (currentImage && currentImage.complete) {
+    if (currentImage?.complete) {
       ctx.drawImage(currentImage, 0, 0);
     } else {
       // Draw placeholder
