@@ -382,7 +382,7 @@ export function FFmpegVideoPlayer({
           onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
           onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
         >
-          {captionSrc && <track kind="captions" src={captionSrc} label="Captions" />}
+          <track kind="captions" src={captionSrc ?? ''} label="Captions" />
         </video>
       </Paper>
 

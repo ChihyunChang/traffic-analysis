@@ -419,7 +419,7 @@ export function UnifiedVideoPlayer({
     // Use actual video dimensions for frame capture
     const actualWidth = video.videoWidth;
     const actualHeight = video.videoHeight;
-    
+
     canvas.width = actualWidth;
     canvas.height = actualHeight;
     ctx.drawImage(video, 0, 0, actualWidth, actualHeight);
@@ -570,7 +570,7 @@ export function UnifiedVideoPlayer({
               crossOrigin="anonymous"
             >
               {/* Render track only when captions are available to avoid empty src warning */}
-              {captionSrc && <track kind="captions" src={captionSrc} label="Captions" />}
+              <track kind="captions" src={captionSrc ?? ''} label="Captions" />
             </video>
           </Box>
         )}
