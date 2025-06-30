@@ -185,7 +185,7 @@ export function useTaskStatusPolling({
           
           // Use error handler to display notification
           handleError(error, errorContext, {
-            onRetry: checkStatus,
+            onRetry: () => { checkStatus(); },
             showNotification: true,
             t
           });
