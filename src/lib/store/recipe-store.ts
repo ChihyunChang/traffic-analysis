@@ -745,9 +745,7 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         ? 'metro'
         : formValues.taskType.includes('_thsr')
           ? 'thsr'
-          : formValues.taskType.includes('_tra')
-            ? 'tra'
-            : 'tra'; // default
+          : 'tra'; // default (includes _tra and any other cases)
 
       // Map task type to proper recipe_kind for API
       const recipe_kind: TrainDetectionPayload['recipe_kind'] =
