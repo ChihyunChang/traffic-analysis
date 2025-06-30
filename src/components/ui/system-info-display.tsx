@@ -25,14 +25,21 @@ const SystemInfoDisplay: React.FC = () => {
     );
   }
 
-  // Helper functions to calculate percentages
-  const getCpuUsagePercent = () =>
-    Math.round(systemInfo.cpu.used) === 0 && systemInfo.cpu.used > 0
-      ? 1
-      : Math.round(systemInfo.cpu.used);
-  const getMemoryUsagePercent = () =>
-    Math.round((systemInfo.memory.used / systemInfo.memory.total) * 100);
-  const getGpuUsagePercent = (gpu: GPUInfo) => Math.round((gpu.used / gpu.total) * 100);
+  // Helper functions to calculate percentages with guards
+  const getCpuUsagePercent = () => {
+    if (!systemInfo?.cpu?.used) return 0;
+    const usage = Math.round(systemInfo.cpu.used);
+    return usage === 0 && systemInfo.cpu.used > 0 ? 1 : usage;
+  };
+  
+  const getMemoryUsagePercent = () => {
+    if (!systemInfo?.memory?.used || !systemInfo?.memory?.total) return 0;
+    return Math.round((systemInfo.memory.used / systemInfo.memory.total) * 100);
+  };
+  const getGpuUsagePercent = (gpu: GPUInfo | undefined) => {
+    if (!gpu || !gpu.total) return 0;
+    return Math.round((gpu.used / gpu.total) * 100);
+  };
 
   const formatUsage = (usage: number) => `${usage}%`;
   const formatMemory = (mb: number) => {
@@ -49,50 +56,54 @@ const SystemInfoDisplay: React.FC = () => {
   const SystemInfoContent = () => (
     <Stack gap="md" style={{ minWidth: 250 }}>
       {/* CPU Section */}
-      <Box>
-        <Group justify="space-between" mb="xs">
-          <Text size="sm" fw={600}>
-            {t('systemInfo.cpu')}:
+      {systemInfo?.cpu && (
+        <Box>
+          <Group justify="space-between" mb="xs">
+            <Text size="sm" fw={600}>
+              {t('systemInfo.cpu')}:
+            </Text>
+            <Text size="sm" c="dimmed">
+              {t('systemInfo.usage')}: {formatUsage(getCpuUsagePercent())}
+            </Text>
+          </Group>
+          <Progress
+            value={getCpuUsagePercent()}
+            color={getUsageColor(getCpuUsagePercent())}
+            size="sm"
+            mb="xs"
+          />
+          <Text size="xs" c="dimmed">
+            {t('systemInfo.limit')}: {systemInfo.cpu.total_cores || 0} cores (
+            {systemInfo.cpu.physical_cores || 0} physical)
           </Text>
-          <Text size="sm" c="dimmed">
-            {t('systemInfo.usage')}: {formatUsage(getCpuUsagePercent())}
-          </Text>
-        </Group>
-        <Progress
-          value={getCpuUsagePercent()}
-          color={getUsageColor(getCpuUsagePercent())}
-          size="sm"
-          mb="xs"
-        />
-        <Text size="xs" c="dimmed">
-          {t('systemInfo.limit')}: {systemInfo.cpu.total_cores} cores (
-          {systemInfo.cpu.physical_cores} physical)
-        </Text>
-      </Box>
+        </Box>
+      )}
 
       {/* Memory Section */}
-      <Box>
-        <Group justify="space-between" mb="xs">
-          <Text size="sm" fw={600}>
-            {t('systemInfo.memory')}:
+      {systemInfo?.memory && (
+        <Box>
+          <Group justify="space-between" mb="xs">
+            <Text size="sm" fw={600}>
+              {t('systemInfo.memory')}:
+            </Text>
+            <Text size="sm" c="dimmed">
+              {t('systemInfo.usage')}: {formatUsage(getMemoryUsagePercent())}
+            </Text>
+          </Group>
+          <Progress
+            value={getMemoryUsagePercent()}
+            color={getUsageColor(getMemoryUsagePercent())}
+            size="sm"
+            mb="xs"
+          />
+          <Text size="xs" c="dimmed">
+            {formatMemory(systemInfo.memory.used || 0)} / {formatMemory(systemInfo.memory.total || 0)}
           </Text>
-          <Text size="sm" c="dimmed">
-            {t('systemInfo.usage')}: {formatUsage(getMemoryUsagePercent())}
-          </Text>
-        </Group>
-        <Progress
-          value={getMemoryUsagePercent()}
-          color={getUsageColor(getMemoryUsagePercent())}
-          size="sm"
-          mb="xs"
-        />
-        <Text size="xs" c="dimmed">
-          {formatMemory(systemInfo.memory.used)} / {formatMemory(systemInfo.memory.total)}
-        </Text>
-      </Box>
+        </Box>
+      )}
 
       {/* GPU Section - Handle multiple GPUs */}
-      {systemInfo.gpu.map((gpu, index) => (
+      {systemInfo.gpu && systemInfo.gpu.length > 0 && systemInfo.gpu.map((gpu, index) => (
         <Box key={gpu.id || index}>
           <Group justify="space-between" mb="xs">
             <Text size="sm" fw={600}>
@@ -102,9 +113,11 @@ const SystemInfoDisplay: React.FC = () => {
               {t('systemInfo.usage')}: {formatUsage(getGpuUsagePercent(gpu))}
             </Text>
           </Group>
-          <Text size="xs" c="dimmed" mb="xs">
-            {gpu.name}
-          </Text>
+          {gpu.name && (
+            <Text size="xs" c="dimmed" mb="xs">
+              {gpu.name}
+            </Text>
+          )}
           <Progress
             value={getGpuUsagePercent(gpu)}
             color={getUsageColor(getGpuUsagePercent(gpu))}
@@ -113,7 +126,7 @@ const SystemInfoDisplay: React.FC = () => {
           />
           <Group justify="space-between">
             <Text size="xs" c="dimmed">
-              {formatMemory(gpu.used)} / {formatMemory(gpu.total)}
+              {formatMemory(gpu.used || 0)} / {formatMemory(gpu.total || 0)}
             </Text>
           </Group>
         </Box>
@@ -124,30 +137,36 @@ const SystemInfoDisplay: React.FC = () => {
   // Create a compact display showing all three metrics
   const CompactDisplay = () => (
     <Group gap="xs" style={{ fontSize: '11px' }}>
-      <Group gap={4}>
-        <Text size="xs" c={getUsageColor(getCpuUsagePercent())} fw={700}>
-          CPU
-        </Text>
-        <Text size="xs" fw={700} c="dimmed">
-          {formatUsage(getCpuUsagePercent())}
-        </Text>
-      </Group>
-      <Group gap={4}>
-        <Text size="xs" c={getUsageColor(getCpuUsagePercent())} fw={700}>
-          Memory
-        </Text>
-        <Text size="xs" fw={700} c="dimmed">
-          {formatUsage(getMemoryUsagePercent())}
-        </Text>
-      </Group>
-      <Group gap={4}>
-        <Text size="xs" c={getUsageColor(getCpuUsagePercent())} fw={700}>
-          GPU
-        </Text>
-        <Text size="xs" fw={700} c="dimmed">
-          {formatUsage(getGpuUsagePercent(systemInfo.gpu[0]))}
-        </Text>
-      </Group>
+      {systemInfo?.cpu && (
+        <Group gap={4}>
+          <Text size="xs" c={getUsageColor(getCpuUsagePercent())} fw={700}>
+            CPU
+          </Text>
+          <Text size="xs" fw={700} c="dimmed">
+            {formatUsage(getCpuUsagePercent())}
+          </Text>
+        </Group>
+      )}
+      {systemInfo?.memory && (
+        <Group gap={4}>
+          <Text size="xs" c={getUsageColor(getMemoryUsagePercent())} fw={700}>
+            Memory
+          </Text>
+          <Text size="xs" fw={700} c="dimmed">
+            {formatUsage(getMemoryUsagePercent())}
+          </Text>
+        </Group>
+      )}
+      {systemInfo?.gpu && systemInfo.gpu.length > 0 && (
+        <Group gap={4}>
+          <Text size="xs" c={getUsageColor(getGpuUsagePercent(systemInfo.gpu[0]))} fw={700}>
+            GPU
+          </Text>
+          <Text size="xs" fw={700} c="dimmed">
+            {formatUsage(getGpuUsagePercent(systemInfo.gpu[0]))}
+          </Text>
+        </Group>
+      )}
     </Group>
   );
 
@@ -165,7 +184,9 @@ const SystemInfoDisplay: React.FC = () => {
           withBorder
           p="xs"
           style={{
-            borderColor: `var(--mantine-color-${getUsageColor(getCpuUsagePercent())}-6)`,
+            borderColor: systemInfo?.cpu 
+              ? `var(--mantine-color-${getUsageColor(getCpuUsagePercent())}-6)` 
+              : 'var(--mantine-color-gray-6)',
             cursor: 'pointer',
           }}
           onClick={toggle}
