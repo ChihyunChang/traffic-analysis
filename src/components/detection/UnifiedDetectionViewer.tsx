@@ -263,7 +263,7 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
             </Group>
 
             {/* Progress Bar - matching TaskProgressDisplay style */}
-            {taskProgress !== undefined && taskProgress > 0 && taskStatus === 'running' && (
+            {taskProgress !== undefined && taskStatus === 'running' && (
               <Tooltip label={`${Math.round(taskProgress)}%`} position="bottom">
                 <Progress
                   value={taskProgress}
@@ -272,6 +272,11 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
                   radius={0}
                   animated={true}
                   aria-label={`Task progress: ${taskProgress}%`}
+                  styles={{
+                    root: {
+                      backgroundColor: 'var(--mantine-color-gray-2)',
+                    },
+                  }}
                 />
               </Tooltip>
             )}

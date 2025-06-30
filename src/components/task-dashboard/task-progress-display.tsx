@@ -49,7 +49,6 @@ export const TaskProgressDisplay = React.memo<TaskProgressDisplayProps>(
     const statusColor = getStatusColor(task.status);
     const isRunning = task.status === 'running';
 
-    // Option 4: Vertical Stack Layout implementation
     // Only show progress bar and percentage for running tasks
     if (isRunning && progress !== undefined) {
       return (
