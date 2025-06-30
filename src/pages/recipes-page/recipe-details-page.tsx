@@ -564,6 +564,12 @@ export function RecipeDetailsPage() {
                                     •
                                   </Text>
                                   <Text size="xs" c="dimmed">
+                                    {recipe.points.length} {t('recipes:region.points')}
+                                  </Text>
+                                  <Text size="xs" c="dimmed">
+                                    •
+                                  </Text>
+                                  <Text size="xs" c="dimmed">
                                     ({bbox.x1}, {bbox.y1}) to ({bbox.x2}, {bbox.y2})
                                   </Text>
                                 </Group>
@@ -606,7 +612,7 @@ export function RecipeDetailsPage() {
                             </Group>
                             <Group gap="xs" mt={4}>
                               <Text size="xs" c="dimmed">
-                                {region.points.length} points
+                                {region.points.length} {t('recipes:region.points')}
                               </Text>
                             </Group>
                           </div>

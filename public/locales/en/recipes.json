@@ -304,6 +304,7 @@
     "regionNameRequired": "Region name is required",
     "regionNameExists": "Region name already exists",
     "points": "Points",
+    "pointsLabel": "Points",
     "clearPoints": "Clear points",
     "detectionArea": "Detection Area (ROI)",
     "configured": "Configured",

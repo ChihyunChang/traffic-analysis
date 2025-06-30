@@ -149,7 +149,7 @@ function RegionVisualization({
               const isTrainDetection =
                 getBaseTaskType(recipe.taskType) === MODEL_TASK_TYPES.TRAIN_DETECTION;
               const regionColor =
-                region.color || (isTrainDetection ? theme.colors.orange[5] : theme.colors.blue[5]);
+                region.color ?? (isTrainDetection ? theme.colors.orange[5] : theme.colors.blue[5]);
 
               return (
                 <React.Fragment key={region.id}>
@@ -462,7 +462,7 @@ export function TaskRecipeRegionsTab({ recipe }: TaskRecipeRegionsTabProps) {
                           </Group>
                           <Group gap="xs" mt={4}>
                             <Text size="xs" c="dimmed">
-                              {region.points?.length || 0} points
+                              {region.points?.length || 0} {t('recipes:region.points')}
                             </Text>
                           </Group>
                         </div>

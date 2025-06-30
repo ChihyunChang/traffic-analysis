@@ -18,7 +18,7 @@ import {
   useMantineTheme,
 } from '@mantine/core';
 import { Dropzone } from '@mantine/dropzone';
-import { useState, useEffect } from 'react';
+import { useEffect,useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image as KonvaImage, Layer, Stage } from 'react-konva';
 import useImage from 'use-image';
@@ -84,7 +84,7 @@ export function TaskTypeWithVideoStep() {
   };
 
   const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(
-    formValues.videoFile || null
+    formValues.videoFile ?? null
   );
   const [capturedFrame, setCapturedFrame] = useState<FrameData | null>(() => {
     try {
@@ -94,11 +94,11 @@ export function TaskTypeWithVideoStep() {
     }
   });
 
-  const [konvaImage] = useImage(capturedFrame?.imageDataUrl || '');
+  const [konvaImage] = useImage(capturedFrame?.imageDataUrl ?? '');
 
   // Sync local state with formValues when they change (e.g., after form reset)
   useEffect(() => {
-    setSelectedVideoFile(formValues.videoFile || null);
+    setSelectedVideoFile(formValues.videoFile ?? null);
     try {
       setCapturedFrame(formValues.extractedFrame ? JSON.parse(formValues.extractedFrame) : null);
     } catch {
@@ -423,12 +423,10 @@ export function TaskTypeWithVideoStep() {
                             : t('recipes:creation.importVideo.videoPreview', 'Video Preview')}
                         </Text>
                         {capturedFrame && (
-                          <>
-                            <Text size="sm" c="dimmed">
-                              {t('recipes:creation.importVideo.time', 'Time')}:{' '}
-                              {(capturedFrame.frameTime || 0).toFixed(2)}s
-                            </Text>
-                          </>
+                          <Text size="sm" c="dimmed">
+                            {t('recipes:creation.importVideo.time', 'Time')}:{' '}
+                            {(capturedFrame.frameTime ?? 0).toFixed(2)}s
+                          </Text>
                         )}
                       </Group>
                       <Group gap="xs">

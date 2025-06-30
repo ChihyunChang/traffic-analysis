@@ -1234,7 +1234,7 @@ export function RegionSetupStep() {
                 )}
                 <Group justify="space-between">
                   <Text size="xs" c="dimmed">
-                    {t('recipes:region.points')}:{' '}
+                    {t('recipes:region.pointsLabel')}:{' '}
                     {isEditMode ? editablePoints.length : currentPoints.length}
                   </Text>
                   {isDrawing && currentPoints.length > 0 && (

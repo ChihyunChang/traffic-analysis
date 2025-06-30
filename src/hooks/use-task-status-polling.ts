@@ -96,8 +96,8 @@ export function useTaskStatusPolling({
           // Update task with progress data from status endpoint
           let taskWithProgress = {
             ...currentTask,
-            message: statusData.message || currentTask.message,
-            progress: progressValue !== undefined ? progressValue : currentTask.progress,
+            message: statusData.message ?? currentTask.message,
+            progress: progressValue ?? currentTask.progress,
             status: normalizedStatus,
           };
 
@@ -107,8 +107,8 @@ export function useTaskStatusPolling({
               const fullTaskDetails = await taskService.getTask(taskId);
               taskWithProgress = {
                 ...fullTaskDetails,
-                message: statusData.message || fullTaskDetails.message,
-                progress: progressValue !== undefined ? progressValue : fullTaskDetails.progress,
+                message: statusData.message ?? fullTaskDetails.message,
+                progress: progressValue ?? fullTaskDetails.progress,
                 status: normalizedStatus,
               };
             } catch (error) {
@@ -128,7 +128,7 @@ export function useTaskStatusPolling({
             
             // If task failed, trigger the failure callback with API error message
             if (taskWithProgress.status === 'failed') {
-              const errorMessage = statusData.message || 'Task execution failed';
+              const errorMessage = statusData.message ?? 'Task execution failed';
               onTaskFailure?.(taskId, new Error(errorMessage));
               
               // Also show error notification with the API message

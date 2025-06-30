@@ -248,7 +248,7 @@ const inferVideoDimensions = (maxX: number, maxY: number) => {
   
   // If coordinates are within display bounds, use display dimensions
   if (maxX <= displayWidth * 1.2 && maxY <= displayHeight * 1.2) {
-    return { videoWidth: displayWidth, videoHeight: displayHeight };
+    return { videoHeight: displayHeight, videoWidth: displayWidth };
   }
   
   // Common video resolutions
@@ -271,10 +271,10 @@ const inferVideoDimensions = (maxX: number, maxY: number) => {
   }
   
   if (minDiff < 200) {
-    return { videoWidth: closestWidth, videoHeight: closestHeight };
+    return { videoHeight: closestHeight, videoWidth: closestWidth };
   }
   
-  return { videoWidth: Math.ceil(maxX), videoHeight: Math.ceil(maxY) };
+  return { videoHeight: Math.ceil(maxY), videoWidth: Math.ceil(maxX) };
 };
 
 const getFrameUrl = (extractedFrameData: string | null, existingRecipe: RecipeResponse) => {
@@ -320,7 +320,7 @@ const loadImageDimensions = async (frameUrl: string) => {
         const width = img.naturalWidth || img.width;
         const height = img.naturalHeight || img.height;
         URL.revokeObjectURL(objectUrl);
-        resolve({ width, height });
+        resolve({ height, width });
       };
       
       img.onerror = () => {
@@ -336,8 +336,8 @@ const loadImageDimensions = async (frameUrl: string) => {
   return new Promise<{ width: number; height: number }>((resolve, reject) => {
     img.onload = () => {
       resolve({ 
-        width: img.naturalWidth || img.width, 
-        height: img.naturalHeight || img.height 
+        height: img.naturalHeight || img.height, 
+        width: img.naturalWidth || img.width 
       });
     };
     
@@ -394,7 +394,9 @@ const prepareFormValues = (
     extractedFrame: extractedFrameData,
     extractedFrameFilename: existingRecipe.extractedFrame ? 'frame_capture.jpg' : '',
     extractedFrameTime: existingRecipe.extractedFrameTime || null,
+    displayWidth,
     frameFrequency: existingRecipe.params?.frame_step || 5,
+    displayHeight,
     inferenceStep: existingRecipe.inferenceStep || 5,
     modelConfig: existingRecipe.modelConfig
       ? {
@@ -411,18 +413,16 @@ const prepareFormValues = (
     points: transformedPoints,
     regions: transformedRegions,
     roadType: existingRecipe.roadType,
-    sceneType: '',
-    displayWidth,
-    displayHeight,
     scaleX: scaleX,
     scaleY: scaleY,
-    videoWidth: videoWidth,
-    videoHeight: videoHeight,
+    sceneType: '',
     taskType: existingRecipe.taskType as TaskType,
     trainDirections: existingRecipe.trainDirections,
     videoFile: null,
+    videoHeight: videoHeight,
     videoId: existingRecipe.videoId || '',
     videoName: existingRecipe.videoName || '',
+    videoWidth: videoWidth,
   };
 };
 
@@ -457,42 +457,75 @@ const initialFormState: RecipeFormValues = {
 
   modelName: '',
 
-  // Basic info
-  name: '',
+  
+  // Display dimensions - default to 720x480
+displayWidth: 720,
 
-  // Points for train detection
-  points: undefined,
+  
+  
+// Basic info
+name: '',
 
-  // Regions
-  regions: [] as Region[],
+  
+  
 
-  roadType: undefined,
+displayHeight: 480,
 
-  sceneType: '',
+  
 
-  // Task type
-  taskType: '',
+// Points for train detection
+points: undefined,
 
-  // Train directions - default to upward/downward
-  trainDirections: {
+  
+// Regions
+regions: [] as Region[],
+
+  
+  
+roadType: undefined,
+
+  
+  
+
+// Scale factors default to 1 (no scaling)
+scaleX: 1,
+
+  
+
+
+
+scaleY: 1,
+
+  
+  
+
+
+
+sceneType: '',
+
+  
+
+
+
+// Task type
+taskType: '',
+  
+  
+  
+
+// Train directions - default to upward/downward
+trainDirections: {
     lowerbound: 'downward',
     upperbound: 'upward',
   },
+  
 
-  videoFile: null,
-
+videoFile: null,
+  
+  
   // Video
-  videoId: '',
-
+videoId: '',
   videoName: '',
-  
-  // Display dimensions - default to 720x480
-  displayWidth: 720,
-  displayHeight: 480,
-  
-  // Scale factors default to 1 (no scaling)
-  scaleX: 1,
-  scaleY: 1,
 };
 
 // Step completion state
@@ -638,18 +671,18 @@ export const useRecipeStore = create<RecipeState>((set) => ({
     set((state) => ({
       formValues: {
         ...state.formValues,
+        displayHeight: 480,
+        displayWidth: 720,
         extractedFrame: null,
         extractedFrameFilename: '',
         extractedFrameTime: null,
+        scaleX: 1,
+        scaleY: 1,
         videoFile: null,
         videoHeight: undefined,
         videoId: '',
         videoName: '',
         videoWidth: undefined,
-        displayWidth: 720,
-        displayHeight: 480,
-        scaleX: 1,
-        scaleY: 1,
       },
       stepCompleted: {
         ...state.stepCompleted,
@@ -914,12 +947,12 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         transformedRegions,
         transformedPoints,
         {
-          displayWidth,
           displayHeight,
-          videoWidth,
-          videoHeight,
+          displayWidth,
           scaleX,
           scaleY,
+          videoHeight,
+          videoWidth,
         }
       );
 
@@ -1038,8 +1071,27 @@ export const useRecipeStore = create<RecipeState>((set) => ({
 
   setLoading: (isLoading) => set({ isLoading }),
 
+  
+  setDisplayDimensions: (width, height) =>
+    set((state) => {
+      const newState = {
+        formValues: {
+          ...state.formValues,
+          displayWidth: width,
+          displayHeight: height,
+        },
+      };
+      // Recalculate scale factors
+      const { videoWidth, videoHeight } = state.formValues;
+      if (videoWidth && videoHeight && width > 0 && height > 0) {
+        newState.formValues.scaleX = videoWidth / width;
+        newState.formValues.scaleY = videoHeight / height;
+      }
+      return newState;
+    }),
+
   // Model configuration
-  setModel: (modelId, modelName = '') =>
+setModel: (modelId, modelName = '') =>
     set((state) => ({
       formValues: {
         ...state.formValues,
@@ -1049,6 +1101,22 @@ export const useRecipeStore = create<RecipeState>((set) => ({
       isDirty: true,
     })),
 
+  calculateScaleFactors: () =>
+    set((state) => {
+      const { videoWidth, videoHeight, displayWidth = 720, displayHeight = 480 } = state.formValues;
+      if (videoWidth && videoHeight && displayWidth > 0 && displayHeight > 0) {
+        return {
+          formValues: {
+            ...state.formValues,
+            scaleX: videoWidth / displayWidth,
+            scaleY: videoHeight / displayHeight,
+          },
+        };
+      }
+      return state;
+    }),
+
+  
   setModelConfig: (config) =>
     set((state) => ({
       formValues: {
@@ -1058,7 +1126,8 @@ export const useRecipeStore = create<RecipeState>((set) => ({
       isDirty: true,
     })),
 
-  setPoints: (points) =>
+  
+setPoints: (points) =>
     set((state) => ({
       formValues: {
         ...state.formValues,
@@ -1068,27 +1137,31 @@ export const useRecipeStore = create<RecipeState>((set) => ({
     })),
 
   // List actions
-  setRecipes: (recipes) => set({ recipes }),
+setRecipes: (recipes) => set({ recipes }),
 
+  
   setRoadType: (roadType) =>
     set((state) => ({
       formValues: { ...state.formValues, roadType },
       isDirty: true,
     })),
 
-  setShowNameError: (show) =>
+  
+setShowNameError: (show) =>
     set((state) => ({
       formValues: { ...state.formValues, showNameError: show },
     })),
 
+  
   // Task type
-  setTaskType: (taskType) =>
+setTaskType: (taskType) =>
     set((state) => ({
       formValues: { ...state.formValues, taskType },
       isDirty: true,
     })),
 
-  setTrainDirections: (directions) =>
+  
+setTrainDirections: (directions) =>
     set((state) => ({
       formValues: {
         ...state.formValues,
@@ -1098,7 +1171,7 @@ export const useRecipeStore = create<RecipeState>((set) => ({
     })),
 
   // Video
-  setVideo: (videoId, file = null) =>
+setVideo: (videoId, file = null) =>
     set((state) => ({
       formValues: {
         ...state.formValues,
@@ -1125,39 +1198,6 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         newState.formValues.scaleY = height / displayHeight;
       }
       return newState;
-    }),
-
-  setDisplayDimensions: (width, height) =>
-    set((state) => {
-      const newState = {
-        formValues: {
-          ...state.formValues,
-          displayWidth: width,
-          displayHeight: height,
-        },
-      };
-      // Recalculate scale factors
-      const { videoWidth, videoHeight } = state.formValues;
-      if (videoWidth && videoHeight && width > 0 && height > 0) {
-        newState.formValues.scaleX = videoWidth / width;
-        newState.formValues.scaleY = videoHeight / height;
-      }
-      return newState;
-    }),
-
-  calculateScaleFactors: () =>
-    set((state) => {
-      const { videoWidth, videoHeight, displayWidth = 720, displayHeight = 480 } = state.formValues;
-      if (videoWidth && videoHeight && displayWidth > 0 && displayHeight > 0) {
-        return {
-          formValues: {
-            ...state.formValues,
-            scaleX: videoWidth / displayWidth,
-            scaleY: videoHeight / displayHeight,
-          },
-        };
-      }
-      return state;
     }),
 
   stepCompleted: {
