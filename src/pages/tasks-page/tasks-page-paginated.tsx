@@ -106,8 +106,8 @@ export function TasksPagePaginated() {
       await deleteTaskMutation.mutateAsync(String(taskToDelete.id));
       notifications.show({
         color: 'green',
-        message: t('tasks:notifications.deleteSuccessMessage'),
-        title: t('tasks:notifications.deleteSuccess'),
+        message: t('tasks:notifications.taskDeletedMessage', { name: taskToDelete.name }),
+        title: t('tasks:notifications.taskDeleted'),
       });
       setShowDeleteModal(false);
       setTaskToDelete(null);
@@ -115,7 +115,7 @@ export function TasksPagePaginated() {
     } catch {
       notifications.show({
         color: 'red',
-        message: t('tasks:notifications.deleteError'),
+        message: t('tasks:notifications.taskDeleteError'),
         title: t('common:error'),
       });
     }
