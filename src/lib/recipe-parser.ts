@@ -208,9 +208,20 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
   // We'll need to merge with all model labels later to show disabled ones
   // Use model.labels if available (newer API format), otherwise fall back to root-level labels
   const labels = apiRecipe.model?.labels || apiRecipe.labels || [];
+  
+  // Extract model ID logic to avoid nested ternary
+  let modelId: string;
+  if (apiRecipe.model?.model_id) {
+    modelId = apiRecipe.model.model_id.toString();
+  } else if (apiRecipe.modelops_id) {
+    modelId = apiRecipe.modelops_id.toString();
+  } else {
+    modelId = '0';
+  }
+  
   const modelConfig = {
     confidence: labels[0]?.confidence || 0.75,
-    id: apiRecipe.model?.model_id ? apiRecipe.model.model_id.toString() : apiRecipe.modelops_id ? apiRecipe.modelops_id.toString() : '0',
+    id: modelId,
     labels: labels.map((label, index) => {
       // Map vehicleCategory from categorize field
       let vehicleCategory: string | undefined;
@@ -235,7 +246,7 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
         ...(vehicleCategory && { vehicleCategory }),
       };
     }),
-    modelId: apiRecipe.modelops_id ? apiRecipe.modelops_id.toString() : '0',
+    modelId: modelId,
     name: apiRecipe.model?.model_name || '',
   };
 
@@ -338,7 +349,7 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
 
     modelConfig,
 
-    modelId: apiRecipe.modelops_id ? apiRecipe.modelops_id.toString() : '0',
+    modelId: modelId,
 
     name: recipeName,
 
