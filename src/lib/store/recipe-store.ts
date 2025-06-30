@@ -436,8 +436,8 @@ const initialFormState: RecipeFormValues = {
 
   description: '',
 
-  // Detection point - default to bottom-center for traffic statistics, center for train
-  detectionPoint: 'bottom-center' as const,
+  // Detection point - default to center (train detection default)
+  detectionPoint: 'center' as const,
 
   extractedFrame: null,
 
@@ -445,8 +445,8 @@ const initialFormState: RecipeFormValues = {
 
   extractedFrameTime: null,
 
-  // Frame frequency - default to 2 seconds for traffic statistics, 5 for train detection
-  frameFrequency: 2,
+  // Frame frequency - default to 5 seconds (train detection default)
+  frameFrequency: 5,
 
   inferenceStep: 3,
 
@@ -631,22 +631,30 @@ export const useRecipeStore = create<RecipeState>((set) => ({
     })),
 
   clearModelData: () =>
-    set((state) => ({
-      formValues: {
-        ...state.formValues,
-        classFilter: ['car', 'truck', 'bus', 'person'],
-        confidenceThreshold: 0.5,
-        frameFrequency: 5,
-        inferenceStep: 3,
-        modelConfig: undefined,
-        modelId: '',
-        modelName: '',
-      },
-      stepCompleted: {
-        ...state.stepCompleted,
-        step2: false,
-      },
-    })),
+    set((state) => {
+      // Check task type prefix similar to model filtering
+      const taskTypePrefix = state.formValues.taskType ? state.formValues.taskType.split('_').slice(0, 2).join('_') : '';
+      
+      // Set defaults based on task type prefix
+      const defaultFrameFrequency = taskTypePrefix === 'traffic_statistics' ? 2 : 5;
+      
+      return {
+        formValues: {
+          ...state.formValues,
+          classFilter: ['car', 'truck', 'bus', 'person'],
+          confidenceThreshold: 0.5,
+          frameFrequency: defaultFrameFrequency,
+          inferenceStep: 3,
+          modelConfig: undefined,
+          modelId: '',
+          modelName: '',
+        },
+        stepCompleted: {
+          ...state.stepCompleted,
+          step2: false,
+        },
+      };
+    }),
 
   clearRegionsData: () =>
     set((state) => ({
@@ -810,7 +818,7 @@ export const useRecipeStore = create<RecipeState>((set) => ({
             if (formValues.detectionPoint === 'any-corner') return 'any_corner_point';
             return 'center';
           })(),
-          frame_step: formValues.frameFrequency ?? 5,
+          frame_step: formValues.frameFrequency ?? 5, // Default for train detection
         },
       };
 
@@ -869,7 +877,7 @@ export const useRecipeStore = create<RecipeState>((set) => ({
             if (formValues.detectionPoint === 'any-corner') return 'any_corner_point';
             return 'center';
           })(),
-          frame_step: formValues.frameFrequency ?? 5,
+          frame_step: formValues.frameFrequency ?? 2, // Default for traffic statistics
         },
       };
 
@@ -1155,10 +1163,30 @@ setShowNameError: (show) =>
   
   // Task type
 setTaskType: (taskType) =>
-    set((state) => ({
-      formValues: { ...state.formValues, taskType },
-      isDirty: true,
-    })),
+    set((state) => {
+      // Check task type prefix similar to model filtering
+      const taskTypePrefix = taskType ? taskType.split('_').slice(0, 2).join('_') : '';
+      
+      // Set defaults based on task type prefix
+      let defaultFrameFrequency = 5; // Default for train_detection
+      let defaultDetectionPoint: 'center' | 'bottom-center' = 'center'; // Default for train_detection
+      
+      if (taskTypePrefix === 'traffic_statistics') {
+        defaultFrameFrequency = 2;
+        defaultDetectionPoint = 'bottom-center';
+      }
+      
+      return {
+        formValues: { 
+          ...state.formValues, 
+          taskType,
+          // Always set the defaults when task type changes
+          frameFrequency: defaultFrameFrequency,
+          detectionPoint: defaultDetectionPoint
+        },
+        isDirty: true,
+      };
+    }),
 
   
 setTrainDirections: (directions) =>

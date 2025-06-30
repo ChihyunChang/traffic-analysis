@@ -161,21 +161,23 @@ const ModelTableRow: React.FC<ModelTableRowProps> = React.memo(
         >
           <Group gap="xs">
             <Badge
-              color={
-                model.model_kind === ModelKind.TrafficStatistics
-                  ? 'blue'
-                  : model.model_kind === ModelKind.TrainDetection
-                    ? 'green'
-                    : 'gray'
-              }
+              color={(() => {
+                if (model.model_kind === ModelKind.TrafficStatistics) return 'blue';
+                if (model.model_kind === ModelKind.TrainDetection) return 'green';
+                return 'gray';
+              })()}
               variant="light"
               size="md"
             >
-              {model.model_kind === ModelKind.TrafficStatistics
-                ? t('common:taskType.trafficStatistics')
-                : model.model_kind === ModelKind.TrainDetection
-                  ? t('common:taskType.trainDetection')
-                  : 'Unknown'}
+              {(() => {
+                if (model.model_kind === ModelKind.TrafficStatistics) {
+                  return t('common:taskType.trafficStatistics');
+                }
+                if (model.model_kind === ModelKind.TrainDetection) {
+                  return t('common:taskType.trainDetection');
+                }
+                return 'Unknown';
+              })()}
             </Badge>
           </Group>
         </Table.Td>
@@ -561,13 +563,16 @@ export function ModelConfigStep() {
 
           // Use the file passed from the upload dialog
           // Determine model kind based on base task type - use enum values
-          const modelKind =
-            config.kind ||
-            (baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS
-              ? ModelKind.TrafficStatistics
-              : baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION
-                ? ModelKind.TrainDetection
-                : ModelKind.TrafficStatistics);
+          const modelKind = (() => {
+            if (config.kind) return config.kind;
+            if (baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS) {
+              return ModelKind.TrafficStatistics;
+            }
+            if (baseTaskType === MODEL_TASK_TYPES.TRAIN_DETECTION) {
+              return ModelKind.TrainDetection;
+            }
+            return ModelKind.TrafficStatistics;
+          })();
 
           // Get the default license or first available license
           const licenses = licensesData?.results || [];
@@ -1273,8 +1278,9 @@ export function ModelConfigStep() {
                             <NumberInput
                               value={(() => {
                                 if (formValues.frameFrequency) return formValues.frameFrequency;
-                                if (baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS) return 2;
-                                return 5;
+                                // Check task type prefix similar to model filtering
+                                const taskTypePrefix = formValues.taskType ? formValues.taskType.split('_').slice(0, 2).join('_') : '';
+                                return taskTypePrefix === 'traffic_statistics' ? 2 : 5;
                               })()}
                               onChange={(value) =>
                                 setFrameFrequency(typeof value === 'number' ? value : undefined)
@@ -1283,9 +1289,10 @@ export function ModelConfigStep() {
                               max={60}
                               step={1}
                               suffix={` ${t('models:recipeCreation.frameStepUnit')}`}
-                              placeholder={
-                                baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS ? '2' : '5'
-                              }
+                              placeholder={(() => {
+                                const taskTypePrefix = formValues.taskType ? formValues.taskType.split('_').slice(0, 2).join('_') : '';
+                                return taskTypePrefix === 'traffic_statistics' ? '2' : '5';
+                              })()}
                               style={{ maxWidth: 200 }}
                               size="sm"
                             />
@@ -1318,12 +1325,12 @@ export function ModelConfigStep() {
                               </div>
                             </Group>
                             <Select
-                              value={
-                                formValues.detectionPoint ||
-                                (formValues.taskType?.startsWith('traffic_statistics')
-                                  ? 'bottom-center'
-                                  : 'center')
-                              }
+                              value={(() => {
+                                if (formValues.detectionPoint) return formValues.detectionPoint;
+                                // Check task type prefix similar to model filtering
+                                const taskTypePrefix = formValues.taskType ? formValues.taskType.split('_').slice(0, 2).join('_') : '';
+                                return taskTypePrefix === 'traffic_statistics' ? 'bottom-center' : 'center';
+                              })()}
                               onChange={(value) =>
                                 setDetectionPoint(
                                   value as 'center' | 'bottom-center' | 'any-corner' | undefined
@@ -1348,31 +1355,37 @@ export function ModelConfigStep() {
                               ]}
                               size="sm"
                               style={{ maxWidth: 300 }}
-                              renderOption={({ option }) => (
-                                <Tooltip
-                                  label={
-                                    option.value === 'center'
-                                      ? t('recipes:region.detectionPointCenterTooltip')
-                                      : option.value === 'bottom-center'
-                                        ? t('recipes:region.detectionPointBottomCenterTooltip')
-                                        : t('recipes:region.detectionPointAnyCornerTooltip')
+                              renderOption={({ option }) => {
+                                const tooltipLabel = (() => {
+                                  if (option.value === 'center') {
+                                    return t('recipes:region.detectionPointCenterTooltip');
                                   }
-                                  position="right"
-                                  multiline
-                                  w={350}
-                                  withinPortal
-                                  zIndex={9999}
-                                  offset={10}
-                                  withArrow
-                                  arrowSize={8}
-                                  transitionProps={{
-                                    duration: 200,
-                                    transition: 'fade',
-                                  }}
-                                >
-                                  <div style={{ width: '100%' }}>{option.label}</div>
-                                </Tooltip>
-                              )}
+                                  if (option.value === 'bottom-center') {
+                                    return t('recipes:region.detectionPointBottomCenterTooltip');
+                                  }
+                                  return t('recipes:region.detectionPointAnyCornerTooltip');
+                                })();
+                                
+                                return (
+                                  <Tooltip
+                                    label={tooltipLabel}
+                                    position="right"
+                                    multiline
+                                    w={350}
+                                    withinPortal
+                                    zIndex={9999}
+                                    offset={10}
+                                    withArrow
+                                    arrowSize={8}
+                                    transitionProps={{
+                                      duration: 200,
+                                      transition: 'fade',
+                                    }}
+                                  >
+                                    <div style={{ width: '100%' }}>{option.label}</div>
+                                  </Tooltip>
+                                );
+                              }}
                             />
                           </Stack>
                         </Paper>

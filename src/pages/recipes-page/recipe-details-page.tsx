@@ -335,7 +335,7 @@ export function RecipeDetailsPage() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Get recipe from API
-  const { data: recipe, isLoading, error } = useRecipe(recipeId || '', {
+  const { data: recipe, isLoading, error } = useRecipe(recipeId ?? '', {
     // Disable query when deleting to prevent errors
     enabled: !isDeleting,
   });
