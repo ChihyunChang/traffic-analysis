@@ -91,8 +91,8 @@ export function RegionSetupStep() {
   const DEFAULT_STAGE_WIDTH = 720;
   const DEFAULT_STAGE_HEIGHT = 480;
 
-  const STAGE_WIDTH = formValues.displayWidth || DEFAULT_STAGE_WIDTH;
-  const STAGE_HEIGHT = formValues.displayHeight || DEFAULT_STAGE_HEIGHT;
+  const STAGE_WIDTH = formValues.displayWidth ?? DEFAULT_STAGE_WIDTH;
+  const STAGE_HEIGHT = formValues.displayHeight ?? DEFAULT_STAGE_HEIGHT;
 
   const videoSize = { height: STAGE_HEIGHT, width: STAGE_WIDTH };
   
@@ -1645,7 +1645,7 @@ export function RegionSetupStep() {
                                   <Box
                                     style={{
                                       backgroundColor:
-                                        regions.find((r) => r.id === conn.sourceId)?.color ||
+                                        regions.find((r) => r.id === conn.sourceId)?.color ??
                                         getRegionColor(conn.sourceId),
                                       borderRadius: '50%',
                                       flexShrink: 0,
@@ -1678,7 +1678,7 @@ export function RegionSetupStep() {
                                   <Box
                                     style={{
                                       backgroundColor:
-                                        regions.find((r) => r.id === conn.destinationId)?.color ||
+                                        regions.find((r) => r.id === conn.destinationId)?.color ??
                                         getRegionColor(conn.destinationId),
                                       borderRadius: '50%',
                                       flexShrink: 0,
