@@ -18,7 +18,7 @@ import {
   useMantineTheme,
 } from '@mantine/core';
 import { Dropzone } from '@mantine/dropzone';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image as KonvaImage, Layer, Stage } from 'react-konva';
 import useImage from 'use-image';
@@ -95,6 +95,16 @@ export function TaskTypeWithVideoStep() {
   });
 
   const [konvaImage] = useImage(capturedFrame?.imageDataUrl || '');
+
+  // Sync local state with formValues when they change (e.g., after form reset)
+  useEffect(() => {
+    setSelectedVideoFile(formValues.videoFile || null);
+    try {
+      setCapturedFrame(formValues.extractedFrame ? JSON.parse(formValues.extractedFrame) : null);
+    } catch {
+      setCapturedFrame(null);
+    }
+  }, [formValues.videoFile, formValues.extractedFrame]);
 
   const taskTypes: Array<{
     color: string;

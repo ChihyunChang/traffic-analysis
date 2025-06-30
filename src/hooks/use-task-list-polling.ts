@@ -221,12 +221,10 @@ export function useTaskListPolling({
     }
 
     // Set up polling interval for running tasks
-    if (!intervalRef.current) {
-      intervalRef.current = setInterval(
-        () => pollTaskStatus(runningTasks, queryClient, params),
-        pollingInterval
-      );
-    }
+    intervalRef.current ??= setInterval(
+      () => pollTaskStatus(runningTasks, queryClient, params),
+      pollingInterval
+    );
 
     // Cleanup function
     return () => {

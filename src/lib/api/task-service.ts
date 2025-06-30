@@ -271,7 +271,7 @@ recipe_kind: data.recipe_kind || 'train_detection_tra',
 roi: undefined, 
         
         
-        updated_time: data.updated_time || new Date().toISOString(),
+        updated_time: data.updated_time ?? new Date().toISOString(),
       };
 
       // Use the existing parser to convert to UI Recipe format

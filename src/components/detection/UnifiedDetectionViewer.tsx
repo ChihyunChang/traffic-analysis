@@ -205,7 +205,7 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
   // Extract helper to get current predictions
   const getCurrentPredictions = () => {
     if (taskStatus === 'running' && detectionData) {
-      return detectionData.predictions || [];
+      return detectionData.predictions ?? [];
     }
     return [];
   };

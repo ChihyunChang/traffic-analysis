@@ -777,7 +777,7 @@ export const useRecipeStore = create<RecipeState>((set) => ({
             if (formValues.detectionPoint === 'any-corner') return 'any_corner_point';
             return 'center';
           })(),
-          frame_step: formValues.frameFrequency || 5,
+          frame_step: formValues.frameFrequency ?? 5,
         },
       };
 
@@ -836,7 +836,7 @@ export const useRecipeStore = create<RecipeState>((set) => ({
             if (formValues.detectionPoint === 'any-corner') return 'any_corner_point';
             return 'center';
           })(),
-          frame_step: formValues.frameFrequency || 5,
+          frame_step: formValues.frameFrequency ?? 5,
         },
       };
 
@@ -897,7 +897,7 @@ export const useRecipeStore = create<RecipeState>((set) => ({
       const scaleY = videoHeight / displayHeight;
       
       // Transform regions
-      const transformedRegions = (existingRecipe.regions || []).map(region => ({
+      const transformedRegions = (existingRecipe.regions ?? []).map(region => ({
         ...region,
         points: transformCoordinates(region.points, scaleX, scaleY),
       }));

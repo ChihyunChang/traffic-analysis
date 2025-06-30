@@ -101,7 +101,7 @@ export const VideoPlayer = forwardRef<HTMLVideoElement, VideoPlayerProps>(
             display: 'flex',
             height,
             justifyContent: 'center',
-            width: width || '100%',
+            width: width ?? '100%',
           }}
         >
           <Text c={isDark ? 'red.4' : 'red.6'} size="sm">
@@ -122,7 +122,7 @@ export const VideoPlayer = forwardRef<HTMLVideoElement, VideoPlayerProps>(
             display: 'flex',
             height,
             justifyContent: 'center',
-            width: width || '100%',
+            width: width ?? '100%',
           }}
         >
           <Center>
@@ -140,7 +140,7 @@ export const VideoPlayer = forwardRef<HTMLVideoElement, VideoPlayerProps>(
           borderRadius: '8px',
           height,
           overflow: 'hidden',
-          width: width || '100%',
+          width: width ?? '100%',
         }}
       >
         <video
@@ -176,7 +176,7 @@ export const VideoPlayer = forwardRef<HTMLVideoElement, VideoPlayerProps>(
             width: '100%',
           }}
         >
-          {captionSrc && <track kind="captions" src={captionSrc} label="Captions" />}
+          <track kind="captions" src={captionSrc ?? ''} label="Captions" />
         </video>
       </Box>
     );

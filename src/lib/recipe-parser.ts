@@ -247,7 +247,7 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
       };
     }),
     modelId: modelId,
-    name: apiRecipe.model?.model_name || '',
+    name: apiRecipe.model?.model_name ?? '',
   };
 
   // Map API recipe_kind to proper task type format (OpenAPI spec)
@@ -326,7 +326,7 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
 
   const result = {
     // Add task count fields for table display
-    activeUsedTasksCount: apiRecipe.task_active_count || 0,
+    activeUsedTasksCount: apiRecipe.task_active_count ?? 0,
 
     classFilter: labels.map((l) => l.label),
 
@@ -335,7 +335,7 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
     connections: connections.length > 0 ? connections : undefined,
 
     // Assume HD video frame height
-    createdAt: apiRecipe.created_time || new Date().toISOString(),
+    createdAt: apiRecipe.created_time ?? new Date().toISOString(),
 
     // Map creator info if available
     createdBy: apiRecipe.created_user,
@@ -387,7 +387,7 @@ taskType: taskType as TaskType,
     
     
     
-totalUsedTasksCount: apiRecipe.task_count || 0,
+totalUsedTasksCount: apiRecipe.task_count ?? 0,
 
     
 // Map API direction format to UI trainDirections format

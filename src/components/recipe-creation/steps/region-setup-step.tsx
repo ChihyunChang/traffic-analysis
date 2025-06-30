@@ -378,7 +378,7 @@ export function RegionSetupStep() {
     setRegionName(region.name);
     // Use the region's saved color if available, otherwise use defaults
     setRegionColor(
-      region.color || DEFAULT_REGION_COLORS[regions.indexOf(region) % DEFAULT_REGION_COLORS.length]
+      region.color ?? DEFAULT_REGION_COLORS[regions.indexOf(region) % DEFAULT_REGION_COLORS.length]
     );
     setEditablePoints([...region.points]);
     setShowNameError(false);
@@ -404,7 +404,7 @@ export function RegionSetupStep() {
 
       const updatedRegion: Region = {
         color:
-          regionColor ||
+          regionColor ??
           DEFAULT_REGION_COLORS[
             regions.findIndex((r) => r.id === editingRegion) % DEFAULT_REGION_COLORS.length
           ],
