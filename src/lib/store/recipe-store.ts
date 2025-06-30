@@ -352,10 +352,10 @@ const loadImageDimensions = async (frameUrl: string) => {
 const transformCoordinates = (
   coords: { x: number; y: number }[], 
   scaleX: number, 
-  scaleY: number,
-  needsScaling: boolean
+  scaleY: number
 ) => {
-  if (!needsScaling) return coords;
+  // Always transform if scale factors are not 1
+  if (scaleX === 1 && scaleY === 1) return coords;
   return coords.map(point => ({
     x: Math.round(point.x / scaleX),
     y: Math.round(point.y / scaleY),
@@ -381,10 +381,9 @@ const prepareFormValues = (
     videoHeight: number;
     scaleX: number;
     scaleY: number;
-    needsScaling: boolean;
   }
 ): RecipeFormValues => {
-  const { displayWidth, displayHeight, videoWidth, videoHeight, scaleX, scaleY, needsScaling } = dimensions;
+  const { displayWidth, displayHeight, videoWidth, videoHeight, scaleX, scaleY } = dimensions;
   
   return {
     classFilter: existingRecipe.classFilter || [],
@@ -415,10 +414,10 @@ const prepareFormValues = (
     sceneType: '',
     displayWidth,
     displayHeight,
-    scaleX: needsScaling ? scaleX : 1,
-    scaleY: needsScaling ? scaleY : 1,
-    videoWidth: needsScaling ? videoWidth : displayWidth,
-    videoHeight: needsScaling ? videoHeight : displayHeight,
+    scaleX: scaleX,
+    scaleY: scaleY,
+    videoWidth: videoWidth,
+    videoHeight: videoHeight,
     taskType: existingRecipe.taskType as TaskType,
     trainDirections: existingRecipe.trainDirections,
     videoFile: null,
@@ -901,19 +900,16 @@ export const useRecipeStore = create<RecipeState>((set) => ({
       const displayHeight = 480;
       const scaleX = videoWidth / displayWidth;
       const scaleY = videoHeight / displayHeight;
-      const needsScaling = maxX > displayWidth || maxY > displayHeight;
       
       // Transform regions
-      const transformedRegions = needsScaling 
-        ? (existingRecipe.regions || []).map(region => ({
-            ...region,
-            points: transformCoordinates(region.points, scaleX, scaleY, needsScaling),
-          }))
-        : (existingRecipe.regions || []);
+      const transformedRegions = (existingRecipe.regions || []).map(region => ({
+        ...region,
+        points: transformCoordinates(region.points, scaleX, scaleY),
+      }));
       
       // Transform points
       const transformedPoints = existingRecipe.points
-        ? transformCoordinates(existingRecipe.points, scaleX, scaleY, needsScaling)
+        ? transformCoordinates(existingRecipe.points, scaleX, scaleY)
         : undefined;
 
       // Prepare form values
@@ -929,7 +925,6 @@ export const useRecipeStore = create<RecipeState>((set) => ({
           videoHeight,
           scaleX,
           scaleY,
-          needsScaling,
         }
       );
 
