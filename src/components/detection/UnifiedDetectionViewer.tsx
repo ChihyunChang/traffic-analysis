@@ -172,6 +172,86 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
     return taskType?.startsWith('traffic_statistics') ?? false;
   };
 
+  // Extract helper to get train detection results
+  const getTrainDetectionResults = () => {
+    if (taskStatus === 'running' && detectionData && isTrainDetection(detectionData)) {
+      return detectionData.results;
+    }
+    return [];
+  };
+
+  // Extract helper to get traffic statistic results
+  const getTrafficStatisticResults = () => {
+    if (taskStatus === 'running' && detectionData && isTrafficStatistic(detectionData)) {
+      return detectionData.results;
+    }
+    return [];
+  };
+
+  // Extract helper to get regions
+  const getRegions = () => {
+    if (taskStatus === 'running' && detectionData && isTrafficStatistic(detectionData)) {
+      const regionAndDirection = detectionData.region_and_direction;
+      if (regionAndDirection?.regions) {
+        return regionAndDirection.regions;
+      }
+      if (regionAndDirection?.region) {
+        return [regionAndDirection.region];
+      }
+    }
+    return [];
+  };
+
+  // Extract helper to get current predictions
+  const getCurrentPredictions = () => {
+    if (taskStatus === 'running' && detectionData) {
+      return detectionData.predictions || [];
+    }
+    return [];
+  };
+
+  // Extract helper to get labels
+  const getLabels = () => {
+    if (taskStatus === 'running' && detectionData) {
+      return detectionData.labels;
+    }
+    return undefined;
+  };
+
+  // Extract helper to render the appropriate component
+  const renderDetectionComponent = () => {
+    // Handle explicit taskType
+    if (taskType) {
+      if (isTrainDetectionRecipe(taskType)) {
+        return <TrainPassageHistory results={getTrainDetectionResults()} />;
+      }
+      if (isTrafficStatisticRecipe(taskType)) {
+        return (
+          <TrafficStatisticsDisplay
+            results={getTrafficStatisticResults()}
+            regions={getRegions()}
+            currentPredictions={getCurrentPredictions()}
+            labels={getLabels()}
+          />
+        );
+      }
+    }
+    
+    // Fallback logic when no taskType or unknown type
+    if (!detectionData || isTrainDetection(detectionData)) {
+      return <TrainPassageHistory results={getTrainDetectionResults()} />;
+    }
+    
+    return (
+      <TrafficStatisticsDisplay
+        results={getTrafficStatisticResults()}
+        regions={getRegions()}
+        currentPredictions={getCurrentPredictions()}
+        labels={getLabels()}
+      />
+    );
+  };
+
 
   return (
     <Stack gap="md">
@@ -459,93 +539,7 @@ export const UnifiedDetectionViewer: React.FC<UnifiedDetectionViewerProps> = ({
         </Stack>
 
         {/* Right Column - Results History (Train Passage History for train, Hourly Traffic Statistics for traffic) */}
-        <Box>
-          {(() => {
-            // If we have taskType, use it to determine the component
-            if (taskType) {
-              if (isTrainDetectionRecipe(taskType)) {
-                return (
-                  <TrainPassageHistory
-                    results={
-                      taskStatus === 'running' && detectionData && isTrainDetection(detectionData) 
-                        ? detectionData.results 
-                        : []
-                    }
-                  />
-                );
-              } else if (isTrafficStatisticRecipe(taskType)) {
-                return (
-                  <TrafficStatisticsDisplay
-                    results={
-                      taskStatus === 'running' && detectionData && isTrafficStatistic(detectionData) 
-                        ? detectionData.results 
-                        : []
-                    }
-                    regions={
-                      taskStatus === 'running' && detectionData && isTrafficStatistic(detectionData)
-                        ? detectionData.region_and_direction?.regions ||
-                          (detectionData.region_and_direction?.region
-                            ? [detectionData.region_and_direction.region]
-                            : [])
-                        : []
-                    }
-                    currentPredictions={
-                      taskStatus === 'running' && detectionData 
-                        ? detectionData.predictions || [] 
-                        : []
-                    }
-                    labels={
-                      taskStatus === 'running' && detectionData 
-                        ? detectionData.labels 
-                        : undefined
-                    }
-                  />
-                );
-              }
-            }
-            
-            // Fallback to original logic if no taskType or unknown type
-            if (!detectionData || isTrainDetection(detectionData)) {
-              return (
-                <TrainPassageHistory
-                  results={
-                    taskStatus === 'running' && detectionData && isTrainDetection(detectionData) 
-                      ? detectionData.results 
-                      : []
-                  }
-                />
-              );
-            } else {
-              return (
-                <TrafficStatisticsDisplay
-                  results={
-                    taskStatus === 'running' && detectionData && isTrafficStatistic(detectionData) 
-                      ? detectionData.results 
-                      : []
-                  }
-                  regions={
-                    taskStatus === 'running' && detectionData && isTrafficStatistic(detectionData)
-                      ? detectionData.region_and_direction?.regions ||
-                        (detectionData.region_and_direction?.region
-                          ? [detectionData.region_and_direction.region]
-                          : [])
-                      : []
-                  }
-                  currentPredictions={
-                    taskStatus === 'running' && detectionData 
-                      ? detectionData.predictions || [] 
-                      : []
-                  }
-                  labels={
-                    taskStatus === 'running' && detectionData 
-                      ? detectionData.labels 
-                      : undefined
-                  }
-                />
-              );
-            }
-          })()}
-        </Box>
+        <Box>{renderDetectionComponent()}</Box>
       </div>
     </Stack>
   );

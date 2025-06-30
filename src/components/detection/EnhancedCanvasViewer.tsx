@@ -76,7 +76,6 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
   // Load frame image when URL changes
   useEffect(() => {
     if (frameImageUrl) {
-
       const img = new Image();
 
       // Set up handlers before setting src
@@ -295,7 +294,6 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
       const boxWidth = x2 - x1;
       const boxHeight = y2 - y1;
 
-
       // Draw bounding box - use color from labels map first, then fallback to prediction color
       const predictionColor = labelColorMap[prediction.name] || prediction.color || '#00FF00';
       ctx.strokeStyle = predictionColor;
@@ -419,7 +417,6 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
           }
         });
       }
-
     },
     [transform.scale, labelColorMap]
   );
@@ -660,7 +657,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
       if (isTrainDetection(detectionData)) {
         statsText = `Frame: ${detectionData.frame_index} | Processing: ${detectionData.timing.total_time_ms.toFixed(1)}ms `;
       } else if (isTrafficStatistic(detectionData)) {
-        statsText = `Frame: ${detectionData.frame_index} | ${detectionData.timing.total_time_ms.toFixed(1)}ms`;
+        statsText = `Frame: ${detectionData.frame_index} | Processing: ${detectionData.timing.total_time_ms.toFixed(1)}ms`;
       }
     } else {
       statsText = 'Waiting for data...';
@@ -669,7 +666,6 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
     ctx.fillStyle = 'white';
     ctx.font = '14px monospace';
     ctx.fillText(statsText, 10, 20);
-
 
     // Zoom indicator
     if (transform.scale !== 1) {
@@ -693,7 +689,6 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
     canvas.addEventListener('wheel', handleWheel, { passive: false });
     return () => canvas.removeEventListener('wheel', handleWheel);
   }, [handleWheel, enableZoomPan]);
-
 
   return (
     <Box style={{ backgroundColor: '#1a1b1e', height, position: 'relative', width }}>
