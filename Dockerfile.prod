@@ -1,5 +1,5 @@
 # Build stage
-FROM node:20.12.0-slim as build-stage
+FROM node:20.12.0-slim AS build-stage
 
 WORKDIR /app
 
@@ -15,7 +15,7 @@ RUN npm run build
 # RUN jq 'to_entries | map_values({ (.key) : ("${" + .key + "}") }) | reduce .[] as $item ({}; . + $item)' ./dist/config.json > ./dist/config.tmp.json && mv ./dist/config.tmp.json ./dist/config.json
 
 # Production stage
-FROM nginx:stable-alpine-slim as production-stage
+FROM nginx:stable-alpine-slim AS production-stage
 
 RUN apk update
 RUN apk add moreutils
