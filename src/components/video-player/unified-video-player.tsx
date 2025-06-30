@@ -28,6 +28,7 @@ interface UnifiedVideoPlayerProps {
   height?: number;
   fastMode?: boolean; // Enable ultra-fast conversion mode
   captionSrc?: string; // Optional caption/subtitle source
+  muted?: boolean; // Mute video (defaults to true for accessibility)
 }
 
 type LoadingState = 'idle' | 'loading-ffmpeg' | 'processing-video' | 'ready' | 'error';
@@ -56,6 +57,7 @@ export function UnifiedVideoPlayer({
   height = 300,
   fastMode = false,
   captionSrc,
+  muted = true,
 }: UnifiedVideoPlayerProps) {
   const { t } = useTranslation(['components']);
 
@@ -541,6 +543,7 @@ export function UnifiedVideoPlayer({
               ref={videoRef}
               src={videoUrl}
               controls
+              muted={muted}
               width={width}
               height={height}
               style={{

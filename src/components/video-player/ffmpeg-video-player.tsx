@@ -29,6 +29,7 @@ interface FFmpegVideoPlayerProps {
   height?: number;
   fastMode?: boolean; // Enable ultra-fast conversion mode
   captionSrc?: string; // Optional caption/subtitle source
+  muted?: boolean; // Mute video (defaults to true for accessibility)
 }
 
 export function FFmpegVideoPlayer({
@@ -38,6 +39,7 @@ export function FFmpegVideoPlayer({
   height = 300,
   fastMode = false,
   captionSrc,
+  muted = true,
 }: FFmpegVideoPlayerProps) {
   const { t } = useTranslation(['common', 'components']);
   const [loaded, setLoaded] = useState(false);
@@ -375,6 +377,7 @@ export function FFmpegVideoPlayer({
           width={width}
           height={height}
           controls
+          muted={muted}
           style={{ display: 'block' }}
           onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
           onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
