@@ -445,8 +445,8 @@ const initialFormState: RecipeFormValues = {
 
   extractedFrameTime: null,
 
-  // Frame frequency - default to 5 seconds
-  frameFrequency: 5,
+  // Frame frequency - default to 2 seconds for traffic statistics, 5 for train detection
+  frameFrequency: 2,
 
   inferenceStep: 3,
 

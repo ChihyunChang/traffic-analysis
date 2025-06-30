@@ -331,8 +331,14 @@ export function RecipeDetailsPage() {
   const exportRecipe = useExportRecipe();
   const deleteRecipeMutation = useDeleteRecipe();
 
+  // State to track if we're deleting
+  const [isDeleting, setIsDeleting] = useState(false);
+
   // Get recipe from API
-  const { data: recipe, isLoading, error } = useRecipe(recipeId || '');
+  const { data: recipe, isLoading, error } = useRecipe(recipeId || '', {
+    // Disable query when deleting to prevent errors
+    enabled: !isDeleting,
+  });
 
   const handleBack = () => {
     navigate('/recipes');
@@ -349,6 +355,9 @@ export function RecipeDetailsPage() {
   const confirmDeleteRecipe = async () => {
     if (!recipeId) return;
 
+    // Set deleting state to disable the query
+    setIsDeleting(true);
+    
     try {
       await deleteRecipeMutation.mutateAsync(recipeId);
       notifications.show({
@@ -364,6 +373,8 @@ export function RecipeDetailsPage() {
         message: t('recipes:notifications.deleteError'),
         title: t('common:error'),
       });
+      // Reset deleting state if delete fails
+      setIsDeleting(false);
     } finally {
       setShowDeleteModal(false);
     }
@@ -1132,7 +1143,7 @@ export function RecipeDetailsPage() {
     );
   };
 
-  if (isLoading) {
+  if (isLoading || isDeleting) {
     return (
       <Center h="50vh">
         <Loader size="lg" />
@@ -1140,7 +1151,7 @@ export function RecipeDetailsPage() {
     );
   }
 
-  if (error || !recipe) {
+  if ((error || !recipe) && !isDeleting) {
     return (
       <Container size="sm" mt="xl">
         <Center>

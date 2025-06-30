@@ -88,11 +88,11 @@ export function useRecipesPaginated(params: RecipePaginationParams = {}) {
 }
 
 // Get a single recipe by ID
-export function useRecipe(id: string) {
+export function useRecipe(id: string, options?: { enabled?: boolean }) {
   const updateRecipe = useRecipeStore((state) => state.updateRecipe);
 
   return useQuery({
-    enabled: !!id,
+    enabled: !!id && (options?.enabled !== false),
     queryFn: async () => {
       if (!id) {
         return null;

@@ -1271,10 +1271,11 @@ export function ModelConfigStep() {
                               </div>
                             </Group>
                             <NumberInput
-                              value={
-                                formValues.frameFrequency ||
-                                (baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS ? 2 : 5)
-                              }
+                              value={(() => {
+                                if (formValues.frameFrequency) return formValues.frameFrequency;
+                                if (baseTaskType === MODEL_TASK_TYPES.TRAFFIC_STATISTICS) return 2;
+                                return 5;
+                              })()}
                               onChange={(value) =>
                                 setFrameFrequency(typeof value === 'number' ? value : undefined)
                               }
