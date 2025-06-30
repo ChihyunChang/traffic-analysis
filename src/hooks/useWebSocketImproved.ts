@@ -63,6 +63,7 @@ export const useWebSocketImproved = ({
   const stateMachineRef = useRef<ConnectionStateMachine | null>(null);
   const protocolRef = useRef<WebSocketProtocol | null>(null);
   const mountedRef = useRef(true);
+  const currentUrlRef = useRef<string | null>(null);
 
   // Initialize state machine with proper config
   useEffect(() => {
@@ -179,6 +180,9 @@ export const useWebSocketImproved = ({
     const error = new Error('WebSocket connection failed');
 
     stateMachineRef.current.transition(ConnectionEvent.CONNECTION_ERROR, { error });
+    
+    // Clear socket ref on error
+    socketRef.current = null;
   }, []);
 
   const showReconnectionNotification = useCallback((context: ConnectionContext) => {
@@ -224,7 +228,12 @@ export const useWebSocketImproved = ({
       // Check if should retry
       if (stateMachineRef.current.shouldRetry()) {
         stateMachineRef.current.transition(ConnectionEvent.CLOSE);
-        showReconnectionNotification(context);
+        
+        // Only show notification if this is not the first retry attempt
+        // This prevents showing error when the connection succeeds quickly
+        if (context.retryCount > 0) {
+          showReconnectionNotification(context);
+        }
         
         const delay = stateMachineRef.current.getRetryDelay();
         scheduleReconnection(delay);
@@ -330,13 +339,34 @@ export const useWebSocketImproved = ({
     }, delay);
   };
 
-  // Manage connection based on enabled state
+  // Manage connection based on enabled state and URL changes
   useEffect(() => {
-    if (!url) return;
+    // If URL changed while connected, disconnect first
+    if (currentUrlRef.current && currentUrlRef.current !== url && shouldDisconnect(state)) {
+      disconnect();
+      // Clear any pending reconnection
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
+      }
+      // Reset state machine for new connection
+      stateMachineRef.current?.reset();
+    }
+
+    currentUrlRef.current = url;
+
+    if (!url) {
+      if (shouldDisconnect(state)) {
+        disconnect();
+      }
+      return;
+    }
 
     if (enabled && shouldConnect(state)) {
       // Add initial delay for container readiness
-      const delay = state === ConnectionState.IDLE ? 3000 : 1000;
+      // Use shorter delay if URL just changed (task restart scenario)
+      const isUrlChange = currentUrlRef.current && currentUrlRef.current !== url;
+      const delay = state === ConnectionState.IDLE && !isUrlChange ? 3000 : 500;
       const timer = scheduleConnection(delay);
       return () => clearTimeout(timer);
     } else if (!enabled && shouldDisconnect(state)) {

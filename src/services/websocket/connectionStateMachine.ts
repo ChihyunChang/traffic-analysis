@@ -138,6 +138,13 @@ export class ConnectionStateMachine {
       to: ConnectionState.ERROR,
     },
 
+    // Close from error state
+    {
+      event: ConnectionEvent.CLOSE,
+      from: [ConnectionState.ERROR],
+      to: ConnectionState.DISCONNECTED,
+    },
+
     // Manual reconnect
     {
       action: (ctx) => {
