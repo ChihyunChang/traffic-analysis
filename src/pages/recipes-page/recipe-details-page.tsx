@@ -356,7 +356,8 @@ export function RecipeDetailsPage() {
         message: t('recipes:notifications.deleteSuccessMessage'),
         title: t('recipes:notifications.deleteSuccess'),
       });
-      navigate('/recipes');
+      // Navigate and replace history to prevent back navigation to deleted recipe
+      navigate('/recipes', { replace: true });
     } catch {
       notifications.show({
         color: 'red',

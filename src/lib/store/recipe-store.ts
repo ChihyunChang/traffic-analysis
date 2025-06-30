@@ -290,7 +290,7 @@ const getFrameUrl = (extractedFrameData: string | null, existingRecipe: RecipeRe
   }
   
   const existingRecipeWithFrame = existingRecipe as RecipeResponse & { frameImageUrl?: string };
-  return existingRecipeWithFrame.frameImageUrl || existingRecipe.extractedFrame || '';
+  return existingRecipeWithFrame.frameImageUrl ?? existingRecipe.extractedFrame ?? '';
 };
 
 const loadImageDimensions = async (frameUrl: string) => {
@@ -395,7 +395,7 @@ const prepareFormValues = (
     extractedFrameFilename: existingRecipe.extractedFrame ? 'frame_capture.jpg' : '',
     extractedFrameTime: existingRecipe.extractedFrameTime || null,
     displayWidth,
-    frameFrequency: existingRecipe.params?.frame_step || 5,
+    frameFrequency: existingRecipe.params?.frame_step ?? 5,
     displayHeight,
     inferenceStep: existingRecipe.inferenceStep || 5,
     modelConfig: existingRecipe.modelConfig

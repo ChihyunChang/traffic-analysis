@@ -77,10 +77,18 @@ function extractNestedErrorMessage(data: unknown): string {
   const errorData = data as Record<string, unknown>;
 
   if (typeof errorData.message === 'string') {
+    // Handle specific API error messages that need translation
+    if (errorData.message === 'No Recipes matches the given query.') {
+      return 'Recipe not found';
+    }
     return errorData.message;
   }
 
   if (typeof errorData.error === 'string') {
+    // Handle specific API error messages that need translation
+    if (errorData.error === 'No Recipes matches the given query.') {
+      return 'Recipe not found';
+    }
     return errorData.error;
   }
 

@@ -207,7 +207,7 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
   // Note: The API only returns labels that are enabled in the recipe
   // We'll need to merge with all model labels later to show disabled ones
   // Use model.labels if available (newer API format), otherwise fall back to root-level labels
-  const labels = apiRecipe.model?.labels || apiRecipe.labels || [];
+  const labels = apiRecipe.model?.labels ?? apiRecipe.labels ?? [];
   
   // Extract model ID logic to avoid nested ternary
   let modelId: string;
@@ -232,14 +232,14 @@ export function parseAPIRecipeToUI(apiRecipe: APIRecipeResponse): RecipeResponse
       }
 
       return {
-        areaThreshold: label.area_threshold || 0,
+        areaThreshold: label.area_threshold ?? 0,
         color: label.color || '#FF6B6B', // Default color if missing
         confidence: label.confidence || 0.75,
         enabled: true, // These are the enabled labels from the recipe
         heightThreshold: label.height_threshold || 0,
         id: `label_${index}`,
         name: label.label,
-        widthThreshold: label.width_threshold || 0,
+        widthThreshold: label.width_threshold ?? 0,
         // Include categorize field if present
         ...(label.categorize && { categorize: label.categorize }),
         // Include vehicleCategory if mapped

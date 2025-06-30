@@ -156,9 +156,7 @@ export class ModelParser {
 
       // If still no model_id, generate a unique one based on timestamp
       // This ensures we always have a valid model_id for the API
-      if (!modelId) {
-        modelId = Date.now();
-      }
+      modelId ??= Date.now();
 
       const modelConfig: ModelConfig = {
         algorithm: configJson.algorithm,

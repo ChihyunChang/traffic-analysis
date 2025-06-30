@@ -117,6 +117,10 @@ export function useRecipe(id: string) {
       if (error && typeof error === 'object' && 'status' in error && error.status === 404) {
         return false;
       }
+      // Also check if the error message indicates not found
+      if (error instanceof Error && error.message.includes('Recipe not found')) {
+        return false;
+      }
       const shouldRetry = failureCount < 2;
       return shouldRetry;
     },
