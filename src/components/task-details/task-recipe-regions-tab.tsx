@@ -70,9 +70,20 @@ function RegionVisualization({
   // Load the image directly from the extractedFrame URL
   const [frameImage, imageStatus] = useAuthenticatedImage(recipe.extractedFrame || '');
 
-  // No coordinate scaling needed - regions are already saved in canvas coordinates
-  const coordScaleX = 1;
-  const coordScaleY = 1;
+  // Calculate scale factors for reverse transformation
+  // Get actual image dimensions from loaded image
+  const [coordScaleX, setCoordScaleX] = useState(1);
+  const [coordScaleY, setCoordScaleY] = useState(1);
+  
+  React.useEffect(() => {
+    if (frameImage) {
+      const actualWidth = frameImage.width;
+      const actualHeight = frameImage.height;
+      // Reverse scale factors: divide by scale to convert from actual to display
+      setCoordScaleX(CANVAS_WIDTH / actualWidth);
+      setCoordScaleY(CANVAS_HEIGHT / actualHeight);
+    }
+  }, [frameImage]);
 
   // Get center point of a region
   const getRegionCenter = (region: Region | undefined) => {
@@ -160,7 +171,11 @@ function RegionVisualization({
                   {isTrainDetection &&
                     recipe.trainDirections &&
                     (() => {
-                      const bbox = getBoundingBox(region.points);
+                      const scaledPoints = region.points.map(p => ({
+                        x: p.x * coordScaleX,
+                        y: p.y * coordScaleY
+                      }));
+                      const bbox = getBoundingBox(scaledPoints);
                       return (
                         bbox && (
                           <>

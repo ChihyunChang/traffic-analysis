@@ -74,9 +74,20 @@ function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme:
   // Load the image directly from the extractedFrame URL
   const [frameImage, imageStatus] = useAuthenticatedImage(recipe.extractedFrame || '');
 
-  // No coordinate scaling needed - regions are already saved in canvas coordinates
-  const coordScaleX = 1;
-  const coordScaleY = 1;
+  // Calculate scale factors for reverse transformation
+  // Get actual image dimensions from loaded image
+  const [coordScaleX, setCoordScaleX] = useState(1);
+  const [coordScaleY, setCoordScaleY] = useState(1);
+  
+  React.useEffect(() => {
+    if (frameImage) {
+      const actualWidth = frameImage.width;
+      const actualHeight = frameImage.height;
+      // Reverse scale factors: divide by scale to convert from actual to display
+      setCoordScaleX(CANVAS_WIDTH / actualWidth);
+      setCoordScaleY(CANVAS_HEIGHT / actualHeight);
+    }
+  }, [frameImage]);
 
   // Get center point of a region
   const getRegionCenter = (region: Region | undefined) => {
@@ -165,7 +176,11 @@ function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme:
                     recipe.points &&
                     recipe.points.length > 0 &&
                     (() => {
-                      const bbox = getBoundingBox(recipe.points);
+                      const scaledPoints = recipe.points.map(p => ({
+                        x: p.x * coordScaleX,
+                        y: p.y * coordScaleY
+                      }));
+                      const bbox = getBoundingBox(scaledPoints);
                       return (
                         bbox && (
                           <>
@@ -226,20 +241,8 @@ function RegionVisualization({ recipe, theme }: { recipe: RecipeResponse; theme:
                                 cornerRadius={8}
                               />
                               <KonvaText
-                                x={
-                                  recipe.points && recipe.points.length > 0
-                                    ? Math.max(...recipe.points.map((p) => p.x)) - 110
-                                    : 0
-                                }
-                                y={
-                                  recipe.points && recipe.points.length > 0
-                                    ? Math.min(...recipe.points.map((p) => p.y)) +
-                                      (Math.max(...recipe.points.map((p) => p.y)) -
-                                        Math.min(...recipe.points.map((p) => p.y))) /
-                                        2 -
-                                      8
-                                    : 0
-                                }
+                                x={bbox.x2 - 110}
+                                y={bbox.y1 + (bbox.y2 - bbox.y1) / 2 - 8}
                                 width={100}
                                 align="center"
                                 text={

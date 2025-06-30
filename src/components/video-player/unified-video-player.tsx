@@ -414,9 +414,13 @@ export function UnifiedVideoPlayer({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    canvas.width = width;
-    canvas.height = height;
-    ctx.drawImage(video, 0, 0, width, height);
+    // Use actual video dimensions for frame capture
+    const actualWidth = video.videoWidth;
+    const actualHeight = video.videoHeight;
+    
+    canvas.width = actualWidth;
+    canvas.height = actualHeight;
+    ctx.drawImage(video, 0, 0, actualWidth, actualHeight);
 
     const frame: FrameData = {
       frameTime: video.currentTime,
@@ -425,7 +429,7 @@ export function UnifiedVideoPlayer({
     };
 
     onFrameCaptured(frame);
-  }, [width, height, onFrameCaptured]);
+  }, [onFrameCaptured]);
 
   // Render empty state
   if (!file) {

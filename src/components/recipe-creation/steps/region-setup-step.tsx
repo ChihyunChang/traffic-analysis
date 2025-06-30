@@ -81,19 +81,27 @@ export function RegionSetupStep() {
     updateConnections,
     setPoints,
     setTrainDirections,
+    setDisplayDimensions,
   } = useRecipeStore();
   const theme = useMantineTheme();
   const computedColorScheme = useComputedColorScheme();
   const isDark = computedColorScheme === 'dark';
 
-  // Use video dimensions from store, with defaults
+  // Use display dimensions from store, with defaults
   const DEFAULT_STAGE_WIDTH = 720;
   const DEFAULT_STAGE_HEIGHT = 480;
 
-  const STAGE_WIDTH = formValues.videoWidth || DEFAULT_STAGE_WIDTH;
-  const STAGE_HEIGHT = formValues.videoHeight || DEFAULT_STAGE_HEIGHT;
+  const STAGE_WIDTH = formValues.displayWidth || DEFAULT_STAGE_WIDTH;
+  const STAGE_HEIGHT = formValues.displayHeight || DEFAULT_STAGE_HEIGHT;
 
   const videoSize = { height: STAGE_HEIGHT, width: STAGE_WIDTH };
+  
+  // Set display dimensions when component mounts if not already set
+  useEffect(() => {
+    if (!formValues.displayWidth || !formValues.displayHeight) {
+      setDisplayDimensions(DEFAULT_STAGE_WIDTH, DEFAULT_STAGE_HEIGHT);
+    }
+  }, [formValues.displayWidth, formValues.displayHeight, setDisplayDimensions]);
 
   // All tasks now use polygon drawing mode
   const baseTaskType = formValues.taskType ? getBaseTaskType(formValues.taskType) : null;

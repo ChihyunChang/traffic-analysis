@@ -392,7 +392,11 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
               <ActionIcon
                 size="sm"
                 variant="subtle"
-                onClick={() => setShowEditNameModal(true)}
+                onClick={() => {
+                  setTempRecipeName(formValues.name || '');
+                  setTempRecipeDescription(formValues.description || '');
+                  setShowEditNameModal(true);
+                }}
                 title={t('edit.editDetailsTooltip', 'Edit recipe name and description')}
                 style={{ flexShrink: 0 }}
               >
@@ -658,7 +662,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
               'recipes:creation.basicInfo.namePlaceholder',
               'Enter a descriptive name for this recipe'
             )}
-            value={tempRecipeName || formValues.name}
+            value={tempRecipeName}
             onChange={(event) => setTempRecipeName(event.currentTarget.value)}
             data-autofocus
             required
@@ -669,7 +673,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
               'recipes:creation.basicInfo.descriptionPlaceholder',
               'Enter recipe description (optional)'
             )}
-            value={tempRecipeDescription || formValues.description}
+            value={tempRecipeDescription}
             onChange={(event) => setTempRecipeDescription(event.currentTarget.value)}
             rows={3}
             autosize
@@ -689,14 +693,12 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
             <Button
               onClick={() => {
                 const updates: { name?: string; description?: string } = {};
-                const newName = tempRecipeName || formValues.name;
-                const newDescription = tempRecipeDescription || formValues.description;
 
-                if (newName.trim()) {
-                  updates.name = newName.trim();
+                if (tempRecipeName.trim()) {
+                  updates.name = tempRecipeName.trim();
                 }
-                if (newDescription !== formValues.description) {
-                  updates.description = newDescription.trim();
+                if (tempRecipeDescription !== formValues.description) {
+                  updates.description = tempRecipeDescription.trim();
                 }
 
                 if (Object.keys(updates).length > 0) {
@@ -707,7 +709,7 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
                 setTempRecipeName('');
                 setTempRecipeDescription('');
               }}
-              disabled={!(tempRecipeName || formValues.name).trim()}
+              disabled={!tempRecipeName.trim()}
             >
               {t('common:button.save')}
             </Button>

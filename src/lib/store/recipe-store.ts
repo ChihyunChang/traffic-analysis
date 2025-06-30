@@ -154,6 +154,14 @@ export interface RecipeFormValues {
   extractedFrame?: string | null;
   extractedFrameTime?: number | null;
   extractedFrameFilename?: string; // For API payload
+  
+  // Display dimensions for UI
+  displayWidth?: number;
+  displayHeight?: number;
+  
+  // Scale factors for coordinate transformation
+  scaleX?: number;
+  scaleY?: number;
 
   // Regions
   regions: Region[];
@@ -249,6 +257,14 @@ const initialFormState: RecipeFormValues = {
   videoId: '',
 
   videoName: '',
+  
+  // Display dimensions - default to 720x480
+  displayWidth: 720,
+  displayHeight: 480,
+  
+  // Scale factors default to 1 (no scaling)
+  scaleX: 1,
+  scaleY: 1,
 };
 
 // Step completion state
@@ -302,6 +318,8 @@ interface RecipeState {
   // Video
   setVideo: (videoId: string, file?: File | null) => void;
   setVideoDimensions: (width: number, height: number) => void;
+  setDisplayDimensions: (width: number, height: number) => void;
+  calculateScaleFactors: () => void;
   setExtractedFrame: (frame: string | null, time: number | null, filename?: string) => void;
   clearVideoData: () => void;
 
@@ -400,6 +418,10 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         videoId: '',
         videoName: '',
         videoWidth: undefined,
+        displayWidth: 720,
+        displayHeight: 480,
+        scaleX: 1,
+        scaleY: 1,
       },
       stepCompleted: {
         ...state.stepCompleted,
@@ -474,10 +496,11 @@ export const useRecipeStore = create<RecipeState>((set) => ({
           (typeof formValues.extractedFrame === 'string' &&
             formValues.extractedFrame.includes('imageDataUrl')));
 
-      // Use points directly
+      // Apply scale transformation to points
+      const { scaleX = 1, scaleY = 1 } = formValues;
       const points = formValues.points.map((p) => ({
-        x: Math.round(p.x),
-        y: Math.round(p.y),
+        x: Math.round(p.x * scaleX),
+        y: Math.round(p.y * scaleY),
       }));
 
       // Map train directions from UI to API format
@@ -555,6 +578,9 @@ export const useRecipeStore = create<RecipeState>((set) => ({
             ? RecipeKind.TRAFFIC_STATISTICS_T_JUNCTION
             : RecipeKind.TRAFFIC_STATISTICS_STRAIGHT_ROAD;
 
+      // Apply scale transformation to region points
+      const { scaleX = 1, scaleY = 1 } = formValues;
+      
       const payload: TrafficStatisticsPayload = {
         ...(shouldIncludeFrame && { frame: formValues.extractedFrame }),
         modelops_id: modelId,
@@ -562,7 +588,10 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         polygons: formValues.regions.map((region) => ({
           id: region.id,
           name: region.name,
-          points: region.points,
+          points: region.points.map((p) => ({
+            x: Math.round(p.x * scaleX),
+            y: Math.round(p.y * scaleY),
+          })),
           ...(region.color && { color: region.color }),
         })),
         recipe_kind,
@@ -635,6 +664,183 @@ export const useRecipeStore = create<RecipeState>((set) => ({
         });
       }
 
+      // Calculate video dimensions from frame if available
+      let videoWidth = 720;
+      let videoHeight = 480;
+      
+      // First, check if we can infer dimensions from the max coordinates in regions
+      // This is a fallback if image loading fails
+      let maxX = 0;
+      let maxY = 0;
+      
+      if (existingRecipe.regions && existingRecipe.regions.length > 0) {
+        existingRecipe.regions.forEach(region => {
+          region.points.forEach(point => {
+            maxX = Math.max(maxX, point.x);
+            maxY = Math.max(maxY, point.y);
+          });
+        });
+      }
+      
+      if (existingRecipe.points && existingRecipe.points.length > 0) {
+        existingRecipe.points.forEach(point => {
+          maxX = Math.max(maxX, point.x);
+          maxY = Math.max(maxY, point.y);
+        });
+      }
+      
+      // If max coordinates are significantly larger than display dimensions,
+      // we can infer that the regions are in actual video coordinates
+      if (maxX > 720 * 1.2 || maxY > 480 * 1.2) {
+        // Use the actual max coordinates as a baseline for dimensions
+        // Common video resolutions that might match
+        const commonWidths = [1920, 1280, 1024, 960, 854, 640];
+        const commonHeights = [1080, 720, 576, 540, 480, 360];
+        
+        // Find the closest common resolution
+        let closestWidth = commonWidths[0];
+        let closestHeight = commonHeights[0];
+        let minDiff = Math.abs(maxX - closestWidth) + Math.abs(maxY - closestHeight);
+        
+        for (const w of commonWidths) {
+          for (const h of commonHeights) {
+            const diff = Math.abs(maxX - w) + Math.abs(maxY - h);
+            if (diff < minDiff) {
+              minDiff = diff;
+              closestWidth = w;
+              closestHeight = h;
+            }
+          }
+        }
+        
+        // Use the closest common resolution if it's reasonably close
+        if (minDiff < 200) {
+          videoWidth = closestWidth;
+          videoHeight = closestHeight;
+        } else {
+          // Otherwise, use the exact max coordinates
+          videoWidth = Math.ceil(maxX);
+          videoHeight = Math.ceil(maxY);
+        }
+      }
+      
+      // Try to get dimensions from the frame image using authenticated fetch
+      let frameUrl = '';
+      
+      // Determine the frame URL
+      if (extractedFrameData) {
+        try {
+          const frameData = JSON.parse(extractedFrameData);
+          if (frameData.imageDataUrl) {
+            frameUrl = frameData.imageDataUrl;
+          }
+        } catch (parseError) {
+          console.warn('Could not parse frame data:', parseError);
+        }
+      } else if (existingRecipeWithFrame.frameImageUrl) {
+        frameUrl = existingRecipeWithFrame.frameImageUrl;
+      } else if (existingRecipe.extractedFrame) {
+        frameUrl = existingRecipe.extractedFrame;
+      }
+      
+      if (frameUrl) {
+        try {
+          // Import the utility function
+          const { constructRecipeFrameUrl } = await import('../utils/image-utils');
+          
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          
+          // Get auth token from localStorage
+          const token = localStorage.getItem('token');
+          
+          // Construct full URL for relative paths
+          const fullUrl = constructRecipeFrameUrl(frameUrl);
+          
+          // If it's not a data URL, fetch with authentication
+          if (!fullUrl.startsWith('data:')) {
+            // Fetch the image with auth headers
+            const response = await fetch(fullUrl, {
+              headers: {
+                'Authorization': token ? `Token ${token}` : '',
+              },
+            });
+
+            if (!response.ok) {
+              throw new Error(`Failed to fetch image: ${response.status}`);
+            }
+
+            // Convert to blob and create object URL
+            const blob = await response.blob();
+            const objectUrl = URL.createObjectURL(blob);
+            
+            // Load the object URL into image
+            await new Promise<void>((resolve, reject) => {
+              img.onload = () => {
+                videoWidth = img.naturalWidth || img.width;
+                videoHeight = img.naturalHeight || img.height;
+                URL.revokeObjectURL(objectUrl);
+                resolve();
+              };
+              
+              img.onerror = () => {
+                URL.revokeObjectURL(objectUrl);
+                reject(new Error('Failed to load image'));
+              };
+              
+              img.src = objectUrl;
+            });
+          } else {
+            // For data URLs, load directly
+            await new Promise<void>((resolve, reject) => {
+              img.onload = () => {
+                videoWidth = img.naturalWidth || img.width;
+                videoHeight = img.naturalHeight || img.height;
+                resolve();
+              };
+              
+              img.onerror = () => {
+                reject(new Error('Failed to load data URL image'));
+              };
+              
+              img.src = fullUrl;
+            });
+          }
+        } catch (error) {
+          console.warn('Could not determine video dimensions from frame, using inferred dimensions', error);
+          // Keep inferred dimensions from coordinate analysis
+        }
+      }
+      
+      // Calculate scale factors for reverse transformation
+      const displayWidth = 720;
+      const displayHeight = 480;
+      const scaleX = videoWidth / displayWidth;
+      const scaleY = videoHeight / displayHeight;
+      
+      // Reverse transform regions and points only if scaling is needed
+      // If all coordinates are already within display bounds, no transformation needed
+      const needsScaling = maxX > displayWidth || maxY > displayHeight;
+      
+      const transformedRegions = needsScaling 
+        ? (existingRecipe.regions || []).map(region => ({
+            ...region,
+            points: region.points.map(point => ({
+              x: Math.round(point.x / scaleX),
+              y: Math.round(point.y / scaleY),
+            })),
+          }))
+        : (existingRecipe.regions || []);
+      
+      const transformedPoints = existingRecipe.points
+        ? needsScaling 
+          ? existingRecipe.points.map(point => ({
+              x: Math.round(point.x / scaleX),
+              y: Math.round(point.y / scaleY),
+            }))
+          : existingRecipe.points
+        : undefined;
+
       // Convert API response back to form values, using actual recipe data
       set({
         activeStep: 0,
@@ -700,20 +906,25 @@ name: existingRecipe.name,
 
           
 
-points: existingRecipe.points,
+points: transformedPoints,
 
           
           
-// Regions and connections
-regions: existingRecipe.regions || [],
-
-          
+// Regions and connections - use transformed regions
+regions: transformedRegions,
 
 roadType: existingRecipe.roadType,
           
-          
 // Other fields
 sceneType: '',
+          
+// Set dimensions and scale factors
+displayWidth: displayWidth,
+displayHeight: displayHeight,
+scaleX: needsScaling ? scaleX : 1,
+scaleY: needsScaling ? scaleY : 1,
+videoWidth: needsScaling ? videoWidth : displayWidth,
+videoHeight: needsScaling ? videoHeight : displayHeight,
 
           
           taskType: existingRecipe.taskType as TaskType,
@@ -908,13 +1119,55 @@ sceneType: '',
     })),
 
   setVideoDimensions: (width, height) =>
-    set((state) => ({
-      formValues: {
-        ...state.formValues,
-        videoHeight: height,
-        videoWidth: width,
-      },
-    })),
+    set((state) => {
+      const newState = {
+        formValues: {
+          ...state.formValues,
+          videoHeight: height,
+          videoWidth: width,
+        },
+      };
+      // Calculate scale factors after setting video dimensions
+      const { displayWidth = 720, displayHeight = 480 } = state.formValues;
+      if (displayWidth > 0 && displayHeight > 0) {
+        newState.formValues.scaleX = width / displayWidth;
+        newState.formValues.scaleY = height / displayHeight;
+      }
+      return newState;
+    }),
+
+  setDisplayDimensions: (width, height) =>
+    set((state) => {
+      const newState = {
+        formValues: {
+          ...state.formValues,
+          displayWidth: width,
+          displayHeight: height,
+        },
+      };
+      // Recalculate scale factors
+      const { videoWidth, videoHeight } = state.formValues;
+      if (videoWidth && videoHeight && width > 0 && height > 0) {
+        newState.formValues.scaleX = videoWidth / width;
+        newState.formValues.scaleY = videoHeight / height;
+      }
+      return newState;
+    }),
+
+  calculateScaleFactors: () =>
+    set((state) => {
+      const { videoWidth, videoHeight, displayWidth = 720, displayHeight = 480 } = state.formValues;
+      if (videoWidth && videoHeight && displayWidth > 0 && displayHeight > 0) {
+        return {
+          formValues: {
+            ...state.formValues,
+            scaleX: videoWidth / displayWidth,
+            scaleY: videoHeight / displayHeight,
+          },
+        };
+      }
+      return state;
+    }),
 
   stepCompleted: {
     step0: false,
