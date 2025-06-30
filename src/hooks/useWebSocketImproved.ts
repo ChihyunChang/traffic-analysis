@@ -14,8 +14,7 @@ import type { DetectionData } from '@/types/detection';
 interface UseWebSocketOptions {
   url: string | null;
   enabled?: boolean;
-  onDetectionData?: (data: DetectionData) => void;
-  onFrameData?: (imageUrl: string, frameIndex?: number) => void;
+  onSynchronizedData: (imageUrl: string, data: DetectionData, frameIndex: number) => void;
   onError?: (error: Error) => void;
   reconnectionAttempts?: number;
   reconnectionDelay?: number;
@@ -42,8 +41,7 @@ interface UseWebSocketReturn {
 export const useWebSocketImproved = ({
   url,
   enabled = true,
-  onDetectionData,
-  onFrameData,
+  onSynchronizedData,
   onError,
   reconnectionAttempts = 5,
   reconnectionDelay = 1000,
@@ -93,15 +91,12 @@ export const useWebSocketImproved = ({
   useEffect(() => {
     protocolRef.current = new WebSocketProtocol(
       {
-        onDetectionData: (data) => {
-          onDetectionData?.(data);
-        },
         onError: (error) => {
           setError(error);
           onError?.(error);
         },
-        onFrameData: (url, index) => {
-          onFrameData?.(url, index);
+        onSynchronizedData: (url, data, index) => {
+          onSynchronizedData(url, data, index);
         },
       },
       {
@@ -121,19 +116,16 @@ export const useWebSocketImproved = ({
       // Update handlers without recreating the protocol
       // Since handlers is now public, we can access it directly
       protocolRef.current.handlers = {
-        onDetectionData: (data) => {
-          onDetectionData?.(data);
-        },
         onError: (error: Error) => {
           setError(error);
           onError?.(error);
         },
-        onFrameData: (url, index) => {
-          onFrameData?.(url, index);
+        onSynchronizedData: (url, data, index) => {
+          onSynchronizedData(url, data, index);
         },
       };
     }
-  }, [onDetectionData, onFrameData, onError]);
+  }, [onSynchronizedData, onError]);
 
   // Update stats only when connected and throttled
   useEffect(() => {
@@ -146,7 +138,11 @@ export const useWebSocketImproved = ({
         // Use requestAnimationFrame to avoid blocking
         requestAnimationFrame(() => {
           if (mountedRef.current) {
-            setStats(protocolRef.current!.getStats());
+            const protocolStats = protocolRef.current!.getStats();
+            setStats({
+              activeBlobUrls: protocolStats.activeBlobUrls,
+              framesReceived: protocolStats.frameCount
+            });
           }
         });
       }
@@ -170,12 +166,14 @@ export const useWebSocketImproved = ({
     if (mountedRef.current && protocolRef.current) {
       protocolRef.current.handleMessage(event)
         .catch((error) => {
-          console.error('[WebSocket] Error handling message:', error);
+          if (onError) {
+            onError(error instanceof Error ? error : new Error('Failed to handle message'));
+          }
         });
     }
   }, []);
 
-  const handleError = useCallback((event: Event) => {
+  const handleError = useCallback(() => {
     if (!mountedRef.current || !stateMachineRef.current) return;
 
     const error = new Error('WebSocket connection failed');

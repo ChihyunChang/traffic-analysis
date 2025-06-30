@@ -17,7 +17,6 @@ export class BlobUrlManager {
     const existingEntry = this.urls.get(key);
     if (existingEntry && existingEntry.timeout) {
       // Let the scheduled cleanup handle it
-      console.log(`Blob URL for ${key} will be cleaned up by scheduled timeout`);
     }
 
     const url = URL.createObjectURL(blob);
@@ -67,8 +66,8 @@ export class BlobUrlManager {
     // Revoke the URL safely
     try {
       URL.revokeObjectURL(entry.url);
-    } catch (error) {
-      console.warn(`Failed to revoke blob URL for ${key}:`, error);
+    } catch {
+      // Failed to revoke blob URL
     }
     
     this.urls.delete(key);

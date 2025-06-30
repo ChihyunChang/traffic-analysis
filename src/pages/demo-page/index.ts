@@ -1,1 +1,0 @@
-export { WaitingViewsDemo } from './waiting-views-demo';

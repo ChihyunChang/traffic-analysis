@@ -1,27 +1,17 @@
 import type { DetectionData } from '@/types/detection';
 
-// Message format types
+// Message format types - simplified since we only have one format
 export enum MessageFormat {
-  JPEG_IMAGE = 'jpeg_image',
-  PNG_IMAGE = 'png_image',
   BINARY_WITH_HEADER = 'binary_with_header',
-  JSON_DATA = 'json_data',
-  UNKNOWN = 'unknown',
 }
 
-// Parsed message result
+// Parsed message result - Always contains both image and detection data
 export interface ParsedMessage {
-  format: MessageFormat;
-  imageData?: Blob;
-  detectionData?: DetectionData;
+  imageData: Blob;
+  detectionData: DetectionData;
+  frameIndex: number;
   error?: Error;
 }
-
-// File signatures
-const FILE_SIGNATURES = {
-  JPEG: [0xff, 0xd8, 0xff],
-  PNG: [0x89, 0x50, 0x4e, 0x47],
-} as const;
 
 // Header structure for binary format
 interface BinaryHeader {
@@ -35,13 +25,12 @@ export class MessageParser {
   private static readonly MAX_JSON_SIZE = 1 * 1024 * 1024; // 1MB
 
   /**
-   * Parse incoming WebSocket message
+   * Parse incoming WebSocket message - expects binary format with image + detection data
    */
-  static async parse(data: string | ArrayBuffer | Blob): Promise<ParsedMessage> {
+  static async parse(data: string | ArrayBuffer | Blob): Promise<ParsedMessage | { error: Error }> {
     try {
-      
       if (typeof data === 'string') {
-        return this.parseJsonMessage(data);
+        throw new Error('Expected binary message with image and detection data, but received string');
       }
 
       const arrayBuffer = data instanceof ArrayBuffer 
@@ -52,89 +41,18 @@ export class MessageParser {
     } catch (error) {
       return {
         error: error instanceof Error ? error : new Error('Unknown parsing error'),
-        format: MessageFormat.UNKNOWN,
       };
     }
-  }
-
-  /**
-   * Parse JSON message
-   */
-  private static parseJsonMessage(data: string): ParsedMessage {
-    try {
-      const detectionData: DetectionData = JSON.parse(data);
-      return {
-        detectionData,
-        format: MessageFormat.JSON_DATA,
-      };
-    } catch (error) {
-      throw new Error(`Failed to parse JSON: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
-  }
-
-  /**
-   * Parse binary message (could be image or binary with header)
-   */
-  private static parseBinaryMessage(data: ArrayBuffer): ParsedMessage {
-    if (data.byteLength === 0) {
-      throw new Error('Empty message received');
-    }
-
-    const uint8Array = new Uint8Array(data);
-    
-    // Check for direct image formats
-    const imageFormat = this.detectImageFormat(uint8Array);
-    if (imageFormat !== MessageFormat.UNKNOWN) {
-      return {
-        format: imageFormat,
-        imageData: new Blob([data], { 
-          type: imageFormat === MessageFormat.JPEG_IMAGE ? 'image/jpeg' : 'image/png' 
-        }),
-      };
-    }
-
-    // Try to parse as binary format with header
-    return this.parseBinaryWithHeader(data, uint8Array);
-  }
-
-  /**
-   * Detect if data is a direct image format
-   */
-  private static detectImageFormat(data: Uint8Array): MessageFormat {
-    if (data.length < 4) {
-      return MessageFormat.UNKNOWN;
-    }
-
-    // Check JPEG signature
-    if (this.matchesSignature(data, FILE_SIGNATURES.JPEG)) {
-      return MessageFormat.JPEG_IMAGE;
-    }
-
-    // Check PNG signature
-    if (this.matchesSignature(data, FILE_SIGNATURES.PNG)) {
-      return MessageFormat.PNG_IMAGE;
-    }
-
-    return MessageFormat.UNKNOWN;
-  }
-
-  /**
-   * Check if data matches a file signature
-   */
-  private static matchesSignature(data: Uint8Array, signature: readonly number[]): boolean {
-    if (data.length < signature.length) {
-      return false;
-    }
-
-    return signature.every((byte, index) => data[index] === byte);
   }
 
   /**
    * Parse binary format with header (image + JSON)
    */
-  private static parseBinaryWithHeader(data: ArrayBuffer, uint8Array: Uint8Array): ParsedMessage {
+  private static parseBinaryMessage(data: ArrayBuffer): ParsedMessage {
+    const uint8Array = new Uint8Array(data);
+    
     if (data.byteLength < this.HEADER_SIZE) {
-      throw new Error(`Message too small for binary format. Expected at least ${this.HEADER_SIZE} bytes, got ${data.byteLength}`);
+      throw new Error(`Message too small. Expected at least ${this.HEADER_SIZE} bytes, got ${data.byteLength}`);
     }
 
     // Read header
@@ -152,7 +70,6 @@ export class MessageParser {
     const imageData = data.slice(imageStart, imageEnd);
     const jsonData = data.slice(jsonStart, jsonEnd);
 
-
     // Create image blob
     const imageBlob = new Blob([imageData], { type: 'image/jpeg' });
 
@@ -164,12 +81,17 @@ export class MessageParser {
     try {
       detectionData = JSON.parse(jsonString);
     } catch (error) {
-      throw new Error(`Failed to parse embedded JSON: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      throw new Error(`Failed to parse detection data: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    }
+
+    // Validate detection data has frame_index
+    if (detectionData.frame_index === undefined) {
+      throw new Error('Detection data missing required frame_index');
     }
 
     return {
       detectionData,
-      format: MessageFormat.BINARY_WITH_HEADER,
+      frameIndex: detectionData.frame_index,
       imageData: imageBlob,
     };
   }
@@ -206,8 +128,8 @@ export class MessageParser {
     const expectedSize = this.HEADER_SIZE + header.imageSize + header.jsonSize;
     if (expectedSize !== totalSize) {
       throw new Error(
-        `Size mismatch - Expected: ${expectedSize}, Actual: ${totalSize} ` +
-        `(Header: ${this.HEADER_SIZE}, Image: ${header.imageSize}, JSON: ${header.jsonSize})`
+        `Size mismatch. Expected ${expectedSize} bytes (header: ${this.HEADER_SIZE}, ` +
+        `image: ${header.imageSize}, json: ${header.jsonSize}), but got ${totalSize} bytes`
       );
     }
   }

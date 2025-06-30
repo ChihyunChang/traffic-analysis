@@ -1,14 +1,13 @@
 import type { DetectionData } from '@/types/detection';
 
 import { FrameManager } from './frameManager';
-import { MessageParser, MessageFormat } from './messageParser';
+import { MessageParser, type ParsedMessage } from './messageParser';
 
 /**
  * WebSocket message handler interface
  */
 export interface MessageHandler {
-  onDetectionData?: (data: DetectionData) => void;
-  onFrameData?: (imageUrl: string, frameIndex?: number) => void;
+  onSynchronizedData: (imageUrl: string, data: DetectionData, frameIndex: number) => void;
   onError?: (error: Error) => void;
 }
 
@@ -28,7 +27,6 @@ export class WebSocketProtocol {
   private frameManager: FrameManager;
   public handlers: MessageHandler; // Made public for efficient updates
   private config: Required<ProtocolConfig>;
-  private frameCounter = 0;
 
   constructor(handlers: MessageHandler, config: ProtocolConfig = {}) {
     this.handlers = handlers;
@@ -41,33 +39,31 @@ export class WebSocketProtocol {
   }
 
   /**
-   * Handle incoming WebSocket message
+   * Handle incoming WebSocket message - expects binary format with image + detection data
    */
   async handleMessage(event: MessageEvent): Promise<void> {
     try {
       const parsed = await MessageParser.parse(event.data);
       
-      if (parsed.error) {
+      if ('error' in parsed && parsed.error) {
         this.handleError(parsed.error);
         return;
       }
 
-      // Handle synchronized data (binary format with both image and detection)
-      if (parsed.format === MessageFormat.BINARY_WITH_HEADER && parsed.imageData && parsed.detectionData) {
-        // For synchronized messages, handle them together with the same frame index
-        const frameIndex = parsed.detectionData.frame_index;
-        this.handleImageData(parsed.imageData, frameIndex);
-        this.handleDetectionData(parsed.detectionData);
-      } else {
-        // Handle separate messages
-        if (parsed.imageData) {
-          this.handleImageData(parsed.imageData);
-        }
+      // Type guard ensures parsed is ParsedMessage here
+      const message = parsed as ParsedMessage;
 
-        if (parsed.detectionData) {
-          this.handleDetectionData(parsed.detectionData);
-        }
+      // Add frame to manager to get URL
+      const imageUrl = this.frameManager.addFrame(message.frameIndex, message.imageData);
+      
+      
+      // Validate detection data if configured
+      if (this.config.validateMessages) {
+        this.validateDetectionData(message.detectionData);
       }
+      
+      // Call synchronized handler with all data
+      this.handlers.onSynchronizedData(imageUrl, message.detectionData, message.frameIndex);
     } catch (error) {
       this.handleError(
         error instanceof Error ? error : new Error('Unknown error handling message')
@@ -75,51 +71,6 @@ export class WebSocketProtocol {
     }
   }
 
-  /**
-   * Handle image data
-   */
-  private handleImageData(blob: Blob, frameIndex?: number): void {
-    try {
-      
-      // Use provided frame index or internal counter
-      const index = frameIndex !== undefined ? frameIndex : this.frameCounter;
-      
-      // Add frame to manager
-      const newUrl = this.frameManager.addFrame(index, blob);
-      
-      // Only increment counter if we used it
-      if (frameIndex === undefined) {
-        this.frameCounter++;
-      }
-      
-      // Notify handler with frame index for synchronization
-      this.handlers.onFrameData?.(newUrl, frameIndex);
-    } catch (error) {
-      this.handleError(
-        error instanceof Error ? error : new Error('Failed to handle image data')
-      );
-    }
-  }
-
-  /**
-   * Handle detection data
-   */
-  private handleDetectionData(data: DetectionData): void {
-    try {
-      
-      // Validate data if configured
-      if (this.config.validateMessages) {
-        this.validateDetectionData(data);
-      }
-
-      // Notify handler
-      this.handlers.onDetectionData?.(data);
-    } catch (error) {
-      this.handleError(
-        error instanceof Error ? error : new Error('Failed to handle detection data')
-      );
-    }
-  }
 
   /**
    * Validate detection data structure
@@ -155,7 +106,6 @@ export class WebSocketProtocol {
     const frameStats = this.frameManager.getStats();
     return {
       activeBlobUrls: frameStats.frameCount,
-      framesReceived: this.frameCounter,
       ...frameStats,
     };
   }
@@ -165,6 +115,5 @@ export class WebSocketProtocol {
    */
   cleanup(): void {
     this.frameManager.cleanup();
-    this.frameCounter = 0;
   }
 }

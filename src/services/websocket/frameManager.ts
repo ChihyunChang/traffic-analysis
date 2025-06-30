@@ -84,8 +84,8 @@ export class FrameManager {
         if (age > this.cleanupDelay) {
           try {
             URL.revokeObjectURL(frame.url);
-          } catch (error) {
-            console.warn(`Failed to revoke blob URL for frame ${frameNumber}:`, error);
+          } catch {
+            // Failed to revoke blob URL
           }
           this.frames.delete(frameNumber);
         }
@@ -112,11 +112,11 @@ export class FrameManager {
       clearTimeout(this.cleanupTimer);
     }
 
-    for (const [frameNumber, frame] of this.frames) {
+    for (const [, frame] of this.frames) {
       try {
         URL.revokeObjectURL(frame.url);
-      } catch (error) {
-        console.warn(`Failed to revoke blob URL for frame ${frameNumber}:`, error);
+      } catch {
+        // Failed to revoke blob URL
       }
     }
 

@@ -45,8 +45,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
   const { t } = useTranslation('components');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const overlayRef = useRef<HTMLCanvasElement | null>(null);
-  const imageRef = useRef<HTMLImageElement | null>(null);
-  const [imageLoaded, setImageLoaded] = useState(false);
+  const [currentImage, setCurrentImage] = useState<HTMLImageElement | null>(null);
 
   // Transform state for zoom/pan
   const [transform, setTransform] = useState<Transform>({
@@ -63,9 +62,6 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
   const [hoveredRegion, setHoveredRegion] = useState<string | null>(null);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
 
-  // Image cache
-  const imageCache = useMemo(() => new Map<string, HTMLImageElement>(), []);
-
   // Create label color map from labels prop
   const labelColorMap = useMemo(() => {
     const colorMap: Record<string, string> = {};
@@ -79,15 +75,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
 
   // Load frame image when URL changes
   useEffect(() => {
-    if (frameImageUrl && frameImageUrl.startsWith('blob:')) {
-      // Check if this is a valid blob URL
-      // Check cache first
-      const cachedImage = imageCache.get(frameImageUrl);
-      if (cachedImage && cachedImage.complete && cachedImage.naturalWidth > 0) {
-        imageRef.current = cachedImage;
-        setImageLoaded(true);
-        return;
-      }
+    if (frameImageUrl) {
 
       const img = new Image();
 
@@ -95,67 +83,25 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
       img.onload = () => {
         // Verify the image actually loaded
         if (img.complete && img.naturalWidth > 0) {
-          imageRef.current = img;
-          imageCache.set(frameImageUrl, img);
-          setImageLoaded(true);
-
-          // Clean up old cached images (keep last 10)
-          if (imageCache.size > 10) {
-            const firstKey = imageCache.keys().next().value;
-            if (firstKey && firstKey !== frameImageUrl) {
-              imageCache.delete(firstKey);
-            }
-          }
+          // Use state instead of ref to trigger re-render
+          setCurrentImage(img);
         }
       };
 
       img.onerror = () => {
-        // Only log actual errors, not revoked blob URLs
-        if (frameImageUrl && !frameImageUrl.startsWith('blob:')) {
-          console.warn('Failed to load frame image:', frameImageUrl);
-        }
-        setImageLoaded(false);
-
-        // Remove from cache if it exists
-        if (imageCache.has(frameImageUrl)) {
-          imageCache.delete(frameImageUrl);
-        }
+        setCurrentImage(null);
       };
 
       // Try to load the image
       try {
         img.src = frameImageUrl;
-      } catch (error) {
-        console.warn('Error setting image src:', error);
-        setImageLoaded(false);
-      }
-    } else if (frameImageUrl) {
-      // Non-blob URL - this might be a regular HTTP URL which is also valid
-      const img = new Image();
-
-      img.onload = () => {
-        if (img.complete && img.naturalWidth > 0) {
-          imageRef.current = img;
-          setImageLoaded(true);
-        }
-      };
-
-      img.onerror = () => {
-        console.warn('Failed to load image from URL:', frameImageUrl);
-        setImageLoaded(false);
-      };
-
-      try {
-        img.src = frameImageUrl;
-      } catch (error) {
-        console.warn('Error setting image src:', error);
-        setImageLoaded(false);
+      } catch {
+        setCurrentImage(null);
       }
     } else {
-      imageRef.current = null;
-      setImageLoaded(false);
+      setCurrentImage(null);
     }
-  }, [frameImageUrl, imageCache]);
+  }, [frameImageUrl, detectionData?.frame_index, detectionData?.predictions?.length]);
 
   // Reset zoom/pan
   const resetTransform = useCallback(() => {
@@ -279,15 +225,15 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
         if (detectionData && isTrafficStatistic(detectionData)) {
           // Handle both single region and multiple regions
           const regionsToCheck: TrafficRegion[] = [];
-          
+
           if (detectionData.region_and_direction?.region) {
             regionsToCheck.push(detectionData.region_and_direction.region);
           }
-          
+
           if (detectionData.region_and_direction?.regions) {
             regionsToCheck.push(...detectionData.region_and_direction.regions);
           }
-          
+
           for (const region of regionsToCheck) {
             const points = region.polygon || region.points;
             if (points && isPointInPolygon({ x, y }, points)) {
@@ -348,6 +294,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
       const [x1, y1, x2, y2] = prediction.rectangle;
       const boxWidth = x2 - x1;
       const boxHeight = y2 - y1;
+
 
       // Draw bounding box - use color from labels map first, then fallback to prediction color
       const predictionColor = labelColorMap[prediction.name] || prediction.color || '#00FF00';
@@ -472,6 +419,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
           }
         });
       }
+
     },
     [transform.scale, labelColorMap]
   );
@@ -605,7 +553,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
         ctx.restore();
       }
     },
-    [transform.scale]
+    [t, transform.scale]
   );
 
   // Main draw function
@@ -629,8 +577,8 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
     ctx.scale(transform.scale, transform.scale);
 
     // Draw image if loaded
-    if (imageLoaded && imageRef.current) {
-      ctx.drawImage(imageRef.current, 0, 0);
+    if (currentImage && currentImage.complete) {
+      ctx.drawImage(currentImage, 0, 0);
     } else {
       // Draw placeholder
       ctx.fillStyle = '#2a2b2e';
@@ -646,20 +594,20 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
       }
     } else if (detectionData && isTrafficStatistic(detectionData)) {
       // Drawing traffic regions
-      
+
       // Handle both single region and multiple regions
       const regionsToProcess: TrafficRegion[] = [];
-      
+
       // Check for single region
       if (detectionData.region_and_direction?.region) {
         regionsToProcess.push(detectionData.region_and_direction.region);
       }
-      
+
       // Check for multiple regions
       if (detectionData.region_and_direction?.regions) {
         regionsToProcess.push(...detectionData.region_and_direction.regions);
       }
-      
+
       regionsToProcess.forEach((region: TrafficRegion) => {
         // Check for both 'polygon' and 'points' field names
         const points = region.polygon || region.points;
@@ -679,7 +627,17 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
     }
 
     ctx.restore();
-  }, [detectionData, transform, imageLoaded, drawDetectionBox, drawRegion]);
+  }, [
+    transform.offsetX,
+    transform.offsetY,
+    transform.scale,
+    currentImage,
+    detectionData,
+    width,
+    height,
+    drawRegion,
+    drawDetectionBox,
+  ]);
 
   // Draw overlay
   const drawOverlay = useCallback(() => {
@@ -712,6 +670,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
     ctx.font = '14px monospace';
     ctx.fillText(statsText, 10, 20);
 
+
     // Zoom indicator
     if (transform.scale !== 1) {
       const zoomText = `${Math.round(transform.scale * 100)}%`;
@@ -724,7 +683,7 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
   useEffect(() => {
     draw();
     drawOverlay();
-  }, [draw, drawOverlay]);
+  }, [draw, drawOverlay, currentImage]); // Add currentImage to trigger immediate redraw
 
   // Set up wheel event listener
   useEffect(() => {
@@ -735,39 +694,6 @@ export const EnhancedCanvasViewer: React.FC<EnhancedCanvasViewerProps> = ({
     return () => canvas.removeEventListener('wheel', handleWheel);
   }, [handleWheel, enableZoomPan]);
 
-  // Clean up on unmount
-  useEffect(() => {
-    return () => {
-      // Clean up all cached images
-      imageCache.forEach((_img, url) => {
-        try {
-          // Don't set src to empty string as it can cause errors
-          // Just revoke blob URLs
-          if (url && url.startsWith('blob:')) {
-            URL.revokeObjectURL(url);
-          }
-        } catch {
-          // Ignore errors during cleanup
-        }
-      });
-      imageCache.clear();
-
-      // Clean up current image ref
-      if (imageRef.current) {
-        imageRef.current = null;
-      }
-
-      // Clean up current frame URL
-      if (frameImageUrl && frameImageUrl.startsWith('blob:')) {
-        try {
-          URL.revokeObjectURL(frameImageUrl);
-        } catch {
-          // Ignore errors during cleanup
-        }
-      }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Empty deps - only run on unmount
 
   return (
     <Box style={{ backgroundColor: '#1a1b1e', height, position: 'relative', width }}>
