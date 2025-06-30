@@ -387,14 +387,14 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
                   whiteSpace: 'nowrap',
                 }}
               >
-                {formValues.name || t('edit.unnamedRecipe', 'Unnamed Recipe')}
+                {formValues.name ?? t('edit.unnamedRecipe', 'Unnamed Recipe')}
               </Title>
               <ActionIcon
                 size="sm"
                 variant="subtle"
                 onClick={() => {
-                  setTempRecipeName(formValues.name || '');
-                  setTempRecipeDescription(formValues.description || '');
+                  setTempRecipeName(formValues.name ?? '');
+                  setTempRecipeDescription(formValues.description ?? '');
                   setShowEditNameModal(true);
                 }}
                 title={t('edit.editDetailsTooltip', 'Edit recipe name and description')}
@@ -603,10 +603,10 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
         size="sm"
         styles={{
           content: {
-            backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+            backgroundColor: isDark ? theme.colors.dark?.[7] ?? theme.colors.gray[9] : theme.white,
           },
           header: {
-            backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+            backgroundColor: isDark ? theme.colors.dark?.[7] ?? theme.colors.gray[9] : theme.white,
           },
         }}
       >
@@ -732,10 +732,10 @@ export function RecipeEditStepper({ recipeId }: { recipeId: string }) {
             paddingTop: 0,
           },
           content: {
-            backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+            backgroundColor: isDark ? theme.colors.dark?.[7] ?? theme.colors.gray[9] : theme.white,
           },
           header: {
-            backgroundColor: isDark ? theme.colors.dark?.[7] || theme.colors.gray[9] : theme.white,
+            backgroundColor: isDark ? theme.colors.dark?.[7] ?? theme.colors.gray[9] : theme.white,
             paddingBottom: 0,
           },
         }}
