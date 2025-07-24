@@ -1181,7 +1181,7 @@ export function RecipeDetailsPage() {
         onClose={() => setShowDeleteModal(false)}
         onConfirm={confirmDeleteRecipe}
         title={t('recipes:modals.deleteRecipe.title')}
-        message={t('recipes:modals.deleteRecipe.message', { name: recipe.name })}
+        message={t('recipes:modals.deleteRecipe.message', { name: recipe?.name ?? '' })}
         confirmText={t('recipes:modals.deleteRecipe.confirm')}
         cancelText={t('common:button.cancel')}
         confirmColor="red"
