@@ -10,7 +10,7 @@ ENVSUBST_TARGETS="$ENVSUBST_TARGETS /usr/share/nginx/html/config.json"
 
 for file in $ENVSUBST_TARGETS
 do
-  cat $file | envsubst $EXISTING_VARS < $file | sponge $file
+  envsubst $EXISTING_VARS < $file | sponge $file
 done
 
 nginx -g "daemon off;"

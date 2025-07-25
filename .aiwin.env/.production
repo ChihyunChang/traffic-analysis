@@ -1,0 +1,4 @@
+# Production environment variables
+NGINX_SERVER_CONFIG=http
+NGINX_SERVER_NAME=localhost
+BACKEND_BASE_URL=http://localhost:8080
