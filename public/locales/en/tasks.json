@@ -25,6 +25,20 @@
     "descriptionPlaceholder": "Enter task description",
     "localPath": "Local File Path",
     "localPathPlaceholder": "Enter video file path",
+    "localPathDescription": "Please use Linux path format (forward slashes /)",
+    "localPathPopover": {
+      "title": "Linux Path Format",
+      "validExamples": "Valid examples:",
+      "invalidExamples": "Invalid examples:",
+      "examples": {
+        "absolute": "/mnt/raid/video_folder",
+        "home": "/home/user/videos",
+        "relative": "./local/videos",
+        "windows1": "C:\\\\folder\\\\file",
+        "windows2": "D:/folder",
+        "doubleSlash": "/path//folder"
+      }
+    },
     "noRecipesAvailable": "No recipes available",
     "noRecipesAvailableDescription": "There are no recipes available for this task type",
     "selectRecipe": "Select Recipe",
@@ -145,6 +159,7 @@
   "validation": {
     "nameRequired": "Task name is required",
     "localPathRequired": "Local file path is required",
+    "pathFormatInvalid": "Please use Linux path format (forward slashes /)",
     "recipeRequired": "Recipe selection is required"
   },
 

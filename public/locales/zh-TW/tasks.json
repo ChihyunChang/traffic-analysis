@@ -25,6 +25,20 @@
     "descriptionPlaceholder": "輸入任務描述",
     "localPath": "本地檔案路徑",
     "localPathPlaceholder": "輸入影片檔案路徑",
+    "localPathDescription": "請使用 Linux 路徑格式（正斜線 /）",
+    "localPathPopover": {
+      "title": "Linux 路徑格式",
+      "validExamples": "正確格式：",
+      "invalidExamples": "錯誤格式：",
+      "examples": {
+        "absolute": "/mnt/raid/video_folder",
+        "home": "/home/user/videos",
+        "relative": "./local/videos",
+        "windows1": "C:\\\\folder\\\\file",
+        "windows2": "D:/folder",
+        "doubleSlash": "/path//folder"
+      }
+    },
     "noRecipesAvailable": "沒有可用的流程",
     "noRecipesAvailableDescription": "此任務類型目前沒有可用的流程",
     "selectRecipe": "選擇流程",
@@ -142,6 +156,7 @@
   "validation": {
     "nameRequired": "任務名稱為必填項目",
     "localPathRequired": "本地檔案路徑為必填項目",
+    "pathFormatInvalid": "請使用 Linux 路徑格式（正斜線 /）",
     "recipeRequired": "必須選擇流程"
   },
 

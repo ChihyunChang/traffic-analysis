@@ -1,11 +1,14 @@
 import {
+  ActionIcon,
   Alert,
   Badge,
   Button,
   Checkbox,
+  Code,
   Group,
   Loader,
   Paper,
+  Popover,
   Stack,
   Text,
   TextInput,
@@ -39,7 +42,55 @@ import type { TaskResultType } from '@/types/task';
 const createTaskFormSchema = (t: (key: string) => string) =>
   z.object({
     description: z.string().optional(),
-    localPath: z.string().min(1, t('tasks:validation.localPathRequired')),
+    localPath: z
+      .string()
+      .min(1, t('tasks:validation.localPathRequired'))
+      .refine(
+        (path) => {
+          // Validate Linux path format
+
+          // Reject Windows-style paths (backslashes)
+          if (path.includes('\\')) {
+            return false;
+          }
+
+          // Reject Windows drive letters (C:, D:, etc.)
+          if (/^[A-Za-z]:/.test(path)) {
+            return false;
+          }
+
+          // Reject invalid characters for Linux paths
+          const invalidChars = /[<>"|?*\x00-\x1f]/;
+          if (invalidChars.test(path)) {
+            return false;
+          }
+
+          // Reject paths with double slashes (except at start for network paths)
+          if (path.includes('//') && !path.startsWith('//')) {
+            return false;
+          }
+
+          // Reject paths ending with slash (except root)
+          if (path.length > 1 && path.endsWith('/')) {
+            return false;
+          }
+
+          // Must be absolute path starting with / or relative path
+          if (
+            !path.startsWith('/') &&
+            !path.startsWith('./') &&
+            !path.startsWith('../') &&
+            path.includes(':')
+          ) {
+            return false;
+          }
+
+          return true;
+        },
+        {
+          message: t('tasks:validation.pathFormatInvalid'),
+        }
+      ),
     name: z.string().min(1, t('tasks:validation.nameRequired')),
     recipeId: z.string().min(1, t('tasks:validation.recipeRequired')),
     startImmediately: z.boolean(),
@@ -130,7 +181,7 @@ export function TaskForm({ mode, task, onSuccess, preSelectedRecipeId }: TaskFor
   // Sync selectedRecipe state when recipes data loads (for edit mode)
   useEffect(() => {
     if (mode === 'edit' && task?.recipeId && paginatedData.results.length > 0 && !selectedRecipe) {
-      const foundRecipe = paginatedData.results.find(r => r.id === task.recipeId);
+      const foundRecipe = paginatedData.results.find((r) => r.id === task.recipeId);
       if (foundRecipe) {
         setSelectedRecipe(foundRecipe);
       }
@@ -243,15 +294,17 @@ export function TaskForm({ mode, task, onSuccess, preSelectedRecipeId }: TaskFor
   const createTaskMutation = useMutation({
     mutationFn: async (values: TaskFormValues) => {
       // Find the selected recipe to get its taskType
-      const recipe = paginatedData.results.find(r => r.id === values.recipeId);
-      
+      const recipe = paginatedData.results.find((r) => r.id === values.recipeId);
+
       const taskData = {
         description: values.description || '',
         localPath: values.localPath,
         name: values.name,
         priority: 'medium' as const,
         recipeId: values.recipeId,
-        taskType: (recipe?.taskType?.startsWith('train_detection') ? 'train_detection' : 'traffic_statistics') as TaskResultType,
+        taskType: (recipe?.taskType?.startsWith('train_detection')
+          ? 'train_detection'
+          : 'traffic_statistics') as TaskResultType,
       };
 
       const task = await taskService.createTask(taskData);
@@ -298,11 +351,11 @@ export function TaskForm({ mode, task, onSuccess, preSelectedRecipeId }: TaskFor
       const updateData = {
         description: values.description,
         // Use numeric recipe ID directly
-folder: values.localPath,
-        
-licenses_id: 1,
-        
-name: values.name, 
+        folder: values.localPath,
+
+        licenses_id: 1,
+
+        name: values.name,
         recipes_id: parseInt(values.recipeId), // Include folder field for update
       };
 
@@ -362,32 +415,90 @@ name: values.name,
               : theme.colors.gray[2],
           }}
         >
-          <Group grow>
-            <TextInput
-              label={t('tasks:creation.name')}
-              placeholder={t('tasks:creation.namePlaceholder')}
-              leftSection={<Icons.File size={16} />}
-              size="sm"
-              required
-              {...form.getInputProps('name')}
-            />
+          <Group grow align="flex-start">
+            <Stack gap={0}>
+              <TextInput
+                label={t('tasks:creation.name')}
+                placeholder={t('tasks:creation.namePlaceholder')}
+                leftSection={<Icons.File size={16} />}
+                size="sm"
+                required
+                {...form.getInputProps('name')}
+              />
+            </Stack>
 
-            <TextInput
-              label={t('tasks:creation.description')}
-              placeholder={t('tasks:creation.descriptionPlaceholder')}
-              leftSection={<Icons.FileText size={16} />}
-              size="sm"
-              {...form.getInputProps('description')}
-            />
+            <Stack gap={0}>
+              <TextInput
+                label={t('tasks:creation.description')}
+                placeholder={t('tasks:creation.descriptionPlaceholder')}
+                leftSection={<Icons.FileText size={16} />}
+                size="sm"
+                {...form.getInputProps('description')}
+              />
+            </Stack>
 
-            <TextInput
-              label={t('tasks:creation.localPath')}
-              placeholder={t('tasks:creation.localPathPlaceholder')}
-              leftSection={<Icons.Folder size={16} />}
-              size="sm"
-              required
-              {...form.getInputProps('localPath')}
-            />
+            <Stack gap={0}>
+              <TextInput
+                label={
+                  <Group gap="xs" align="center">
+                    <Text>{t('tasks:creation.localPath')}</Text>
+                    <Text c="red">*</Text>
+                    <Popover width={300} position="top" withArrow shadow="md">
+                      <Popover.Target>
+                        <ActionIcon variant="subtle" size="xs" color="gray">
+                          <Icons.InfoCircle size={14} />
+                        </ActionIcon>
+                      </Popover.Target>
+                      <Popover.Dropdown>
+                        <Stack gap="xs">
+                          <Text size="sm" fw={600}>
+                            {t('tasks:creation.localPathPopover.title')}
+                          </Text>
+
+                          <div>
+                            <Text size="xs" c="green" fw={500} mb={4}>
+                              {t('tasks:creation.localPathPopover.validExamples')}
+                            </Text>
+                            <Stack gap={2}>
+                              <Code c="green">
+                                {t('tasks:creation.localPathPopover.examples.absolute')}
+                              </Code>
+                              <Code c="green">
+                                {t('tasks:creation.localPathPopover.examples.home')}
+                              </Code>
+                              <Code c="green">
+                                {t('tasks:creation.localPathPopover.examples.relative')}
+                              </Code>
+                            </Stack>
+                          </div>
+
+                          <div>
+                            <Text size="xs" c="red" fw={500} mb={4}>
+                              {t('tasks:creation.localPathPopover.invalidExamples')}
+                            </Text>
+                            <Stack gap={2}>
+                              <Code c="red">
+                                {t('tasks:creation.localPathPopover.examples.windows1')}
+                              </Code>
+                              <Code c="red">
+                                {t('tasks:creation.localPathPopover.examples.windows2')}
+                              </Code>
+                              <Code c="red">
+                                {t('tasks:creation.localPathPopover.examples.doubleSlash')}
+                              </Code>
+                            </Stack>
+                          </div>
+                        </Stack>
+                      </Popover.Dropdown>
+                    </Popover>
+                  </Group>
+                }
+                placeholder="/mnt/raid/video_folder"
+                leftSection={<Icons.Folder size={16} />}
+                size="sm"
+                {...form.getInputProps('localPath')}
+              />
+            </Stack>
           </Group>
         </Paper>
 
